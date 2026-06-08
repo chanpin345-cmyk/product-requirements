@@ -1,0 +1,6 @@
+- generic [active]:
+  - alert [ref=e1]
+  - generic [ref=e2]:
+    - button "⚙️" [ref=e3]:
+      - generic [ref=e4]: ⚙️
+    - generic [ref=e6]: 平台管理员

@@ -1,0 +1,2055 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - main [ref=e3]:
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - link "返回首页" [ref=e8] [cursor=pointer]:
+          - /url: /
+          - button "返回首页" [ref=e9]:
+            - img
+            - text: 返回首页
+        - generic [ref=e10]:
+          - img
+          - text: PRD 文档中心
+        - generic [ref=e11]:
+          - img
+          - text: 核心旅程流程图视图
+      - generic [ref=e12]:
+        - paragraph [ref=e13]: Starrysea
+        - heading "Starrysea RWA 资产代币化平台汇总产品需求 PRD" [level=1] [ref=e14]
+        - paragraph [ref=e15]: 覆盖投资者门户、发行方门户、中介机构门户、管理后台的一体化产品需求汇总文档。
+      - generic [ref=e16]:
+        - link "平台汇总 PRD" [ref=e17] [cursor=pointer]:
+          - /url: /prd/platform-summary-prd
+        - link "投资者门户 PRD" [ref=e18] [cursor=pointer]:
+          - /url: /prd/investor-prd
+        - link "发行方门户 PRD" [ref=e19] [cursor=pointer]:
+          - /url: /prd/issuer-prd
+        - link "中介机构 PRD" [ref=e20] [cursor=pointer]:
+          - /url: /prd/intermediary-prd
+        - link "管理后台 PRD" [ref=e21] [cursor=pointer]:
+          - /url: /prd/admin-prd
+    - generic [ref=e24]:
+      - generic [ref=e25]:
+        - paragraph [ref=e26]: 文档展示已升级
+        - paragraph [ref=e27]: 当前文档中的核心用户旅程与详细流程章节已切换为可视化流程图样式，正文结构继续保持 PRD 原始内容。
+      - link "查看原始 Markdown" [ref=e28] [cursor=pointer]:
+        - /url: /prd/platform-summary-prd.md
+    - generic [ref=e30]:
+      - complementary [ref=e31]:
+        - generic [ref=e33]:
+          - generic [ref=e34]:
+            - paragraph [ref=e35]: 章节导航
+            - paragraph [ref=e36]: 快速跳转到核心旅程、详细流程图和验收章节。
+          - navigation [ref=e37]:
+            - generic [ref=e38]:
+              - link "一、文档信息" [ref=e39] [cursor=pointer]:
+                - /url: "#一-文档信息"
+              - generic [ref=e40]:
+                - link "1.1 基础信息" [ref=e41] [cursor=pointer]:
+                  - /url: "#1-1-基础信息"
+                - link "1.2 版本历史" [ref=e42] [cursor=pointer]:
+                  - /url: "#1-2-版本历史"
+                - link "1.3 名词解释" [ref=e43] [cursor=pointer]:
+                  - /url: "#1-3-名词解释"
+            - generic [ref=e44]:
+              - link "二、项目背景与目标" [ref=e45] [cursor=pointer]:
+                - /url: "#二-项目背景与目标"
+              - generic [ref=e46]:
+                - link "2.1 业务背景" [ref=e47] [cursor=pointer]:
+                  - /url: "#2-1-业务背景"
+                - link "2.2 产品目标" [ref=e48] [cursor=pointer]:
+                  - /url: "#2-2-产品目标"
+                - link "2.3 业务边界" [ref=e49] [cursor=pointer]:
+                  - /url: "#2-3-业务边界"
+                - link "2.4 成功指标" [ref=e50] [cursor=pointer]:
+                  - /url: "#2-4-成功指标"
+            - generic [ref=e51]:
+              - link "三、用户角色与使用场景" [ref=e52] [cursor=pointer]:
+                - /url: "#三-用户角色与使用场景"
+              - generic [ref=e53]:
+                - link "3.1 用户角色" [ref=e54] [cursor=pointer]:
+                  - /url: "#3-1-用户角色"
+                - link "3.2 核心用户旅程" [ref=e55] [cursor=pointer]:
+                  - /url: "#3-2-核心用户旅程"
+            - generic [ref=e56]:
+              - link "四、产品整体架构" [ref=e57] [cursor=pointer]:
+                - /url: "#四-产品整体架构"
+              - generic [ref=e58]:
+                - link "4.1 系统架构" [ref=e59] [cursor=pointer]:
+                  - /url: "#4-1-系统架构"
+                - link "4.2 数据流概要" [ref=e60] [cursor=pointer]:
+                  - /url: "#4-2-数据流概要"
+                - link "4.3 外部依赖" [ref=e61] [cursor=pointer]:
+                  - /url: "#4-3-外部依赖"
+            - generic [ref=e62]:
+              - link "五、功能需求明细" [ref=e63] [cursor=pointer]:
+                - /url: "#五-功能需求明细"
+              - generic [ref=e64]:
+                - link "5.1 投资者门户" [ref=e65] [cursor=pointer]:
+                  - /url: "#5-1-投资者门户"
+                - link "5.2 发行方门户" [ref=e66] [cursor=pointer]:
+                  - /url: "#5-2-发行方门户"
+                - link "5.3 中介机构门户" [ref=e67] [cursor=pointer]:
+                  - /url: "#5-3-中介机构门户"
+                - link "5.4 管理后台" [ref=e68] [cursor=pointer]:
+                  - /url: "#5-4-管理后台"
+            - generic [ref=e69]:
+              - link "六、非功能需求" [ref=e70] [cursor=pointer]:
+                - /url: "#六-非功能需求"
+              - generic [ref=e71]:
+                - link "6.1 性能需求" [ref=e72] [cursor=pointer]:
+                  - /url: "#6-1-性能需求"
+                - link "6.2 安全需求" [ref=e73] [cursor=pointer]:
+                  - /url: "#6-2-安全需求"
+                - link "6.3 可用性需求" [ref=e74] [cursor=pointer]:
+                  - /url: "#6-3-可用性需求"
+                - link "6.4 合规需求" [ref=e75] [cursor=pointer]:
+                  - /url: "#6-4-合规需求"
+            - link "七、业务规则" [ref=e77] [cursor=pointer]:
+              - /url: "#七-业务规则"
+            - generic [ref=e78]:
+              - link "八、接口与第三方对接" [ref=e79] [cursor=pointer]:
+                - /url: "#八-接口与第三方对接"
+              - generic [ref=e80]:
+                - link "8.1 对外接口" [ref=e81] [cursor=pointer]:
+                  - /url: "#8-1-对外接口"
+                - link "8.2 第三方对接" [ref=e82] [cursor=pointer]:
+                  - /url: "#8-2-第三方对接"
+            - generic [ref=e83]:
+              - link "九、数据字典与错误码" [ref=e84] [cursor=pointer]:
+                - /url: "#九-数据字典与错误码"
+              - generic [ref=e85]:
+                - link "9.1 核心字段" [ref=e86] [cursor=pointer]:
+                  - /url: "#9-1-核心字段"
+                - link "9.2 状态枚举" [ref=e87] [cursor=pointer]:
+                  - /url: "#9-2-状态枚举"
+                - link "9.3 错误码规范" [ref=e88] [cursor=pointer]:
+                  - /url: "#9-3-错误码规范"
+            - generic [ref=e89]:
+              - link "十、项目规划与验收标准" [ref=e90] [cursor=pointer]:
+                - /url: "#十-项目规划与验收标准"
+              - generic [ref=e91]:
+                - link "10.1 版本规划" [ref=e92] [cursor=pointer]:
+                  - /url: "#10-1-版本规划"
+                - link "10.2 验收标准" [ref=e93] [cursor=pointer]:
+                  - /url: "#10-2-验收标准"
+            - link "十一、附录" [ref=e95] [cursor=pointer]:
+              - /url: "#十一-附录"
+            - generic [ref=e96]:
+              - link "十二、功能详细说明与流程图" [ref=e97] [cursor=pointer]:
+                - /url: "#十二-功能详细说明与流程图"
+              - generic [ref=e98]:
+                - 'link "12.1 `【一期】` 四门户主闭环" [ref=e99] [cursor=pointer]':
+                  - /url: "#12-1-一期-四门户主闭环"
+                - 'link "12.2 `【一期】` 统一项目状态机" [ref=e100] [cursor=pointer]':
+                  - /url: "#12-2-一期-统一项目状态机"
+                - 'link "12.3 `【一期】` 跨门户资料流与文件披露" [ref=e101] [cursor=pointer]':
+                  - /url: "#12-3-一期-跨门户资料流与文件披露"
+                - 'link "12.4 `【一期】` 统一准入与权限控制" [ref=e102] [cursor=pointer]':
+                  - /url: "#12-4-一期-统一准入与权限控制"
+                - 'link "12.5 `【一期】` 一期验收主流程" [ref=e103] [cursor=pointer]':
+                  - /url: "#12-5-一期-一期验收主流程"
+      - generic [ref=e106]:
+        - heading "Starrysea RWA 资产代币化平台汇总产品需求 PRD" [level=3] [ref=e108]
+        - generic [ref=e109]:
+          - paragraph [ref=e110]: 适用范围：Starrysea 四门户整体产品规划，包括投资者门户、发行方门户、中介机构门户、管理后台，以及一期 RWA 资产代币化发行到投资者申购的完整闭环。
+          - generic [ref=e111]:
+            - generic [ref=e113]:
+              - generic [ref=e114]: 章节
+              - generic [ref=e115]: 一、文档信息
+            - generic [ref=e116]:
+              - generic [ref=e117]:
+                - heading "1.1 基础信息" [level=3] [ref=e119]
+                - table [ref=e123]:
+                  - rowgroup [ref=e124]:
+                    - row "项目 内容" [ref=e125]:
+                      - columnheader "项目" [ref=e126]
+                      - columnheader "内容" [ref=e127]
+                  - rowgroup [ref=e128]:
+                    - row "文档名称 Starrysea RWA 资产代币化平台汇总产品需求 PRD" [ref=e129]:
+                      - cell "文档名称" [ref=e130]
+                      - cell "Starrysea RWA 资产代币化平台汇总产品需求 PRD" [ref=e131]
+                    - row "文档版本 V1.0" [ref=e132]:
+                      - cell "文档版本" [ref=e133]
+                      - cell "V1.0" [ref=e134]
+                    - row "编写日期 2026-06-08" [ref=e135]:
+                      - cell "编写日期" [ref=e136]
+                      - cell "2026-06-08" [ref=e137]
+                    - row "撰写人 产品团队" [ref=e138]:
+                      - cell "撰写人" [ref=e139]
+                      - cell "产品团队" [ref=e140]
+                    - row "适用阶段 需求确认、技术设计、交互设计、开发排期、测试验收" [ref=e141]:
+                      - cell "适用阶段" [ref=e142]
+                      - cell "需求确认、技术设计、交互设计、开发排期、测试验收" [ref=e143]
+                    - row "阅读对象 产品、前端、后端、测试、运营、风控、法务、商务、管理层" [ref=e144]:
+                      - cell "阅读对象" [ref=e145]
+                      - cell "产品、前端、后端、测试、运营、风控、法务、商务、管理层" [ref=e146]
+              - generic [ref=e147]:
+                - heading "1.2 版本历史" [level=3] [ref=e149]
+                - table [ref=e153]:
+                  - rowgroup [ref=e154]:
+                    - row "版本 更新日期 更新人 更新内容" [ref=e155]:
+                      - columnheader "版本" [ref=e156]
+                      - columnheader "更新日期" [ref=e157]
+                      - columnheader "更新人" [ref=e158]
+                      - columnheader "更新内容" [ref=e159]
+                  - rowgroup [ref=e160]:
+                    - row "V1.0 2026-06-08 产品团队 初始版本，汇总四门户一期和后续规划" [ref=e161]:
+                      - cell "V1.0" [ref=e162]
+                      - cell "2026-06-08" [ref=e163]
+                      - cell "产品团队" [ref=e164]
+                      - cell "初始版本，汇总四门户一期和后续规划" [ref=e165]
+              - generic [ref=e166]:
+                - heading "1.3 名词解释" [level=3] [ref=e168]
+                - table [ref=e172]:
+                  - rowgroup [ref=e173]:
+                    - row "名词 解释" [ref=e174]:
+                      - columnheader "名词" [ref=e175]
+                      - columnheader "解释" [ref=e176]
+                  - rowgroup [ref=e177]:
+                    - row "RWA 现实世界资产代币化" [ref=e178]:
+                      - cell "RWA" [ref=e179]
+                      - cell "现实世界资产代币化" [ref=e180]
+                    - row "发行方 提供底层资产并发起 RWA 发行申请的机构" [ref=e181]:
+                      - cell "发行方" [ref=e182]
+                      - cell "提供底层资产并发起 RWA 发行申请的机构" [ref=e183]
+                    - row "中介机构 为项目提供法律、审计、基金秘书、持牌券商等服务的机构" [ref=e184]:
+                      - cell "中介机构" [ref=e185]
+                      - cell "为项目提供法律、审计、基金秘书、持牌券商等服务的机构" [ref=e186]
+                    - row "持牌券商 负责钱包维护、项目审核、代币化申请和上线申请的关键机构" [ref=e187]:
+                      - cell "持牌券商" [ref=e188]
+                      - cell "负责钱包维护、项目审核、代币化申请和上线申请的关键机构" [ref=e189]
+                    - row "管理后台 平台级准入、资产、代币化和上线审核中心" [ref=e190]:
+                      - cell "管理后台" [ref=e191]
+                      - cell "平台级准入、资产、代币化和上线审核中心" [ref=e192]
+                    - row "投资者门户 投资者浏览、认证、认购和持仓查看入口" [ref=e193]:
+                      - cell "投资者门户" [ref=e194]
+                      - cell "投资者浏览、认证、认购和持仓查看入口" [ref=e195]
+                    - row "首发审核 管理后台对首次发行资料进行审核" [ref=e196]:
+                      - cell "首发审核" [ref=e197]
+                      - cell "管理后台对首次发行资料进行审核" [ref=e198]
+                    - row "上线审核 管理后台对投资者门户上线申请进行审核" [ref=e199]:
+                      - cell "上线审核" [ref=e200]
+                      - cell "管理后台对投资者门户上线申请进行审核" [ref=e201]
+          - generic [ref=e202]:
+            - generic [ref=e204]:
+              - generic [ref=e205]: 章节
+              - generic [ref=e206]: 二、项目背景与目标
+            - generic [ref=e207]:
+              - generic [ref=e208]:
+                - heading "2.1 业务背景" [level=3] [ref=e210]
+                - generic [ref=e211]:
+                  - paragraph [ref=e212]: RWA 资产代币化需要连接资产方、专业服务机构、平台审核方和合格投资者。平台要同时满足资产发行效率、专业机构协作、合规审核、代币化执行和投资者适当性要求。
+                  - paragraph [ref=e213]: Starrysea 采用四门户结构，分别服务投资者、发行方、中介机构和平台管理员，通过统一项目状态和共享数据模型完成从资产发行到投资者申购的业务闭环。
+              - generic [ref=e214]:
+                - heading "2.2 产品目标" [level=3] [ref=e216]
+                - list [ref=e218]:
+                  - listitem [ref=e219]:
+                    - code [ref=e220]: 【一期】
+                    - text: 完成 RWA 资产发行申请闭环。
+                  - listitem [ref=e221]:
+                    - code [ref=e222]: 【一期】
+                    - text: 完成中介机构协作与资料交付闭环。
+                  - listitem [ref=e223]:
+                    - code [ref=e224]: 【一期】
+                    - text: 完成发行方复核、持牌券商审核、管理后台首发审核闭环。
+                  - listitem [ref=e225]:
+                    - code [ref=e226]: 【一期】
+                    - text: 完成 RWA 代币化申请和上线审核闭环。
+                  - listitem [ref=e227]:
+                    - code [ref=e228]: 【一期】
+                    - text: 完成投资者门户上线和投资者申购闭环。
+                  - listitem [ref=e229]: 建立统一状态、统一资料、统一审核、统一披露的产品架构。
+              - generic [ref=e230]:
+                - heading "2.3 业务边界" [level=3] [ref=e232]
+                - generic [ref=e233]:
+                  - paragraph [ref=e234]: 包含范围：
+                  - list [ref=e235]:
+                    - listitem [ref=e236]:
+                      - code [ref=e237]: 【一期】
+                      - text: 四门户登录注册与准入。
+                    - listitem [ref=e238]:
+                      - code [ref=e239]: 【一期】
+                      - text: 发行方资产申请。
+                    - listitem [ref=e240]:
+                      - code [ref=e241]: 【一期】
+                      - text: 中介机构任务协作。
+                    - listitem [ref=e242]:
+                      - code [ref=e243]: 【一期】
+                      - text: 持牌券商钱包维护、项目审核和代币化申请。
+                    - listitem [ref=e244]:
+                      - code [ref=e245]: 【一期】
+                      - text: 管理后台准入、首发、代币化和上线审核。
+                    - listitem [ref=e246]:
+                      - code [ref=e247]: 【一期】
+                      - text: 投资者产品浏览、合格认证和申购。
+                    - listitem [ref=e248]: 平台数据看板、审计日志、风控规则等二期增强。
+                  - paragraph [ref=e249]: 不包含范围：
+                  - list [ref=e250]:
+                    - listitem [ref=e251]: 真实链上合约代码。
+                    - listitem [ref=e252]: 法币清算和支付通道。
+                    - listitem [ref=e253]: 第三方服务商自身后台。
+                    - listitem [ref=e254]: 内部 OA、财务、人事系统。
+              - generic [ref=e255]:
+                - heading "2.4 成功指标" [level=3] [ref=e257]
+                - table [ref=e261]:
+                  - rowgroup [ref=e262]:
+                    - row "指标 目标" [ref=e263]:
+                      - columnheader "指标" [ref=e264]
+                      - columnheader "目标" [ref=e265]
+                  - rowgroup [ref=e266]:
+                    - row "一期主流程跑通率 100%" [ref=e267]:
+                      - cell "一期主流程跑通率" [ref=e268]
+                      - cell "100%" [ref=e269]
+                    - row "项目状态跨门户一致率 100%" [ref=e270]:
+                      - cell "项目状态跨门户一致率" [ref=e271]
+                      - cell "100%" [ref=e272]
+                    - row "关键资料披露完整率 100%" [ref=e273]:
+                      - cell "关键资料披露完整率" [ref=e274]
+                      - cell "100%" [ref=e275]
+                    - row "审核动作留痕完整率 100%" [ref=e276]:
+                      - cell "审核动作留痕完整率" [ref=e277]
+                      - cell "100%" [ref=e278]
+                    - row "投资者申购闭环成功率 ≥ 95%" [ref=e279]:
+                      - cell "投资者申购闭环成功率" [ref=e280]
+                      - cell "≥ 95%" [ref=e281]
+                    - row "发行方和中介任务同步成功率 ≥ 99%" [ref=e282]:
+                      - cell "发行方和中介任务同步成功率" [ref=e283]
+                      - cell "≥ 99%" [ref=e284]
+          - generic [ref=e285]:
+            - generic [ref=e287]:
+              - generic [ref=e288]: 章节
+              - generic [ref=e289]: 三、用户角色与使用场景
+            - generic [ref=e290]:
+              - generic [ref=e291]:
+                - heading "3.1 用户角色" [level=3] [ref=e293]
+                - table [ref=e297]:
+                  - rowgroup [ref=e298]:
+                    - row "角色 门户 核心职责" [ref=e299]:
+                      - columnheader "角色" [ref=e300]
+                      - columnheader "门户" [ref=e301]
+                      - columnheader "核心职责" [ref=e302]
+                  - rowgroup [ref=e303]:
+                    - row "游客 / 普通投资者 投资者门户 浏览产品，发起认证" [ref=e304]:
+                      - cell "游客 / 普通投资者" [ref=e305]
+                      - cell "投资者门户" [ref=e306]
+                      - cell "浏览产品，发起认证" [ref=e307]
+                    - row "合格个人 / 机构投资者 投资者门户 认证后申购 RWA 产品" [ref=e308]:
+                      - cell "合格个人 / 机构投资者" [ref=e309]
+                      - cell "投资者门户" [ref=e310]
+                      - cell "认证后申购 RWA 产品" [ref=e311]
+                    - row "发行方 发行方门户 提交资产申请、指派中介、审核资料" [ref=e312]:
+                      - cell "发行方" [ref=e313]
+                      - cell "发行方门户" [ref=e314]
+                      - cell "提交资产申请、指派中介、审核资料" [ref=e315]
+                    - row "律师事务所 中介机构门户 提交法律意见与合规文件" [ref=e316]:
+                      - cell "律师事务所" [ref=e317]
+                      - cell "中介机构门户" [ref=e318]
+                      - cell "提交法律意见与合规文件" [ref=e319]
+                    - row "会计 / 审计机构 中介机构门户 提交审计、估值与核验材料" [ref=e320]:
+                      - cell "会计 / 审计机构" [ref=e321]
+                      - cell "中介机构门户" [ref=e322]
+                      - cell "提交审计、估值与核验材料" [ref=e323]
+                    - row "技术审计机构 中介机构门户 提交智能合约安全审计文件" [ref=e324]:
+                      - cell "技术审计机构" [ref=e325]
+                      - cell "中介机构门户" [ref=e326]
+                      - cell "提交智能合约安全审计文件" [ref=e327]
+                    - row "基金秘书 中介机构门户 维护 NAV、收益、分红与治理披露" [ref=e328]:
+                      - cell "基金秘书" [ref=e329]
+                      - cell "中介机构门户" [ref=e330]
+                      - cell "维护 NAV、收益、分红与治理披露" [ref=e331]
+                    - row "持牌券商 中介机构门户 钱包维护、项目审核、代币化和上线申请" [ref=e332]:
+                      - cell "持牌券商" [ref=e333]
+                      - cell "中介机构门户" [ref=e334]
+                      - cell "钱包维护、项目审核、代币化和上线申请" [ref=e335]
+                    - row "管理员 管理后台 准入、首发、代币化、上线审核" [ref=e336]:
+                      - cell "管理员" [ref=e337]
+                      - cell "管理后台" [ref=e338]
+                      - cell "准入、首发、代币化、上线审核" [ref=e339]
+              - generic [ref=e340]:
+                - heading "3.2 核心用户旅程" [level=3] [ref=e342]
+                - generic [ref=e343]:
+                  - paragraph [ref=e344]:
+                    - code [ref=e345]: 【一期】
+                    - text: 平台主旅程：
+                  - list [ref=e346]:
+                    - listitem [ref=e347]: 发行方注册并完成企业准入。
+                    - listitem [ref=e348]: 中介机构注册并完成企业准入。
+                    - listitem [ref=e349]: 发行方创建 RWA 资产申请并指派中介机构。
+                    - listitem [ref=e350]: 中介机构完成专业资料交付。
+                    - listitem [ref=e351]: 发行方复核所有中介资料。
+                    - listitem [ref=e352]: 持牌券商完成钱包维护和项目审核。
+                    - listitem [ref=e353]: 管理后台完成首发审核。
+                    - listitem [ref=e354]: 持牌券商提交 RWA 代币化申请。
+                    - listitem [ref=e355]: 管理后台审核并完成代币化。
+                    - listitem [ref=e356]: 持牌券商提交上线申请。
+                    - listitem [ref=e357]: 管理后台审核通过并上线投资者门户。
+                    - listitem [ref=e358]: 投资者浏览产品、完成认证并申购。
+                  - generic [ref=e360]:
+                    - generic [ref=e361]:
+                      - generic [ref=e362]:
+                        - generic [ref=e363]: 流程图
+                        - generic [ref=e364]: 一期主流程图
+                      - generic [ref=e365]: 从发行方发起资产申请，到投资者完成申购的全平台闭环主线。
+                    - generic [ref=e367]:
+                      - generic [ref=e368]:
+                        - generic [ref=e369]:
+                          - generic [ref=e370]:
+                            - generic [ref=e371]: "01"
+                            - generic [ref=e372]: 发行方
+                          - heading "发行方注册并完成准入" [level=4] [ref=e373]
+                          - paragraph [ref=e374]: 注册账号并补齐企业材料，等待管理员审核生效。
+                        - img [ref=e376]
+                        - generic [ref=e378]:
+                          - generic [ref=e379]:
+                            - generic [ref=e380]: "02"
+                            - generic [ref=e381]: 中介机构
+                          - heading "中介机构注册并完成准入" [level=4] [ref=e382]
+                          - paragraph [ref=e383]: 各角色机构提交企业材料与执业资质。
+                        - img [ref=e385]
+                        - generic [ref=e387]:
+                          - generic [ref=e388]:
+                            - generic [ref=e389]: "03"
+                            - generic [ref=e390]: 发行方
+                          - heading "发行方创建 RWA 资产申请" [level=4] [ref=e391]
+                          - paragraph [ref=e392]: 填写底层资产信息、代币参数并选择协作机构。
+                        - img [ref=e394]
+                        - generic [ref=e396]:
+                          - generic [ref=e397]:
+                            - generic [ref=e398]: "04"
+                            - generic [ref=e399]: 中介机构
+                          - heading "中介机构完成协作交付" [level=4] [ref=e400]
+                          - paragraph [ref=e401]: 上传法律、审计、技术、基金秘书和钱包相关资料。
+                      - img [ref=e403]
+                      - generic [ref=e405]:
+                        - generic [ref=e406]:
+                          - generic [ref=e407]:
+                            - generic [ref=e408]: "05"
+                            - generic [ref=e409]: 发行方
+                          - heading "发行方复核全部资料" [level=4] [ref=e410]
+                          - paragraph [ref=e411]: 逐项查看中介提交内容并通过或驳回补正。
+                        - img [ref=e413]
+                        - generic [ref=e415]:
+                          - generic [ref=e416]:
+                            - generic [ref=e417]: "06"
+                            - generic [ref=e418]: 持牌券商
+                          - heading "持牌券商完成项目审核" [level=4] [ref=e419]
+                          - paragraph [ref=e420]: 对发行方与各机构资料做二次项目级审核。
+                        - img [ref=e422]
+                        - generic [ref=e424]:
+                          - generic [ref=e425]:
+                            - generic [ref=e426]: "07"
+                            - generic [ref=e427]: 管理后台
+                          - heading "管理后台完成首发审核" [level=4] [ref=e428]
+                          - paragraph [ref=e429]: 审核项目首次发行资料并推进到可代币化阶段。
+                        - img [ref=e431]
+                        - generic [ref=e433]:
+                          - generic [ref=e434]:
+                            - generic [ref=e435]: "08"
+                            - generic [ref=e436]: 持牌券商
+                          - heading "持牌券商发起 RWA 代币化申请" [level=4] [ref=e437]
+                          - paragraph [ref=e438]: 提交代币化申请并确认项目代币参数。
+                      - img [ref=e440]
+                      - generic [ref=e442]:
+                        - generic [ref=e443]:
+                          - generic [ref=e444]:
+                            - generic [ref=e445]: "09"
+                            - generic [ref=e446]: 管理后台
+                          - heading "管理后台审核并完成代币化" [level=4] [ref=e447]
+                          - paragraph [ref=e448]: 执行或确认代币化完成，项目进入待上线。
+                        - img [ref=e450]
+                        - generic [ref=e452]:
+                          - generic [ref=e453]:
+                            - generic [ref=e454]: "10"
+                            - generic [ref=e455]: 持牌券商
+                          - heading "持牌券商申请上线投资者门户" [level=4] [ref=e456]
+                          - paragraph [ref=e457]: 发起投资者门户上架申请。
+                        - img [ref=e459]
+                        - generic [ref=e461]:
+                          - generic [ref=e462]:
+                            - generic [ref=e463]: "11"
+                            - generic [ref=e464]: 管理后台
+                          - heading "管理后台审核上线" [level=4] [ref=e465]
+                          - paragraph [ref=e466]: 审核通过后同步到投资者门户可见。
+                        - img [ref=e468]
+                        - generic [ref=e470]:
+                          - generic [ref=e471]:
+                            - generic [ref=e472]: "12"
+                            - generic [ref=e473]: 投资者
+                          - heading "投资者认证并完成申购" [level=4] [ref=e474]
+                          - paragraph [ref=e475]: 浏览产品、完成合格认证并提交认购。
+          - generic [ref=e476]:
+            - generic [ref=e478]:
+              - generic [ref=e479]: 章节
+              - generic [ref=e480]: 四、产品整体架构
+            - generic [ref=e481]:
+              - generic [ref=e482]:
+                - heading "4.1 系统架构" [level=3] [ref=e484]
+                - generic [ref=e485]:
+                  - paragraph [ref=e486]: 四门户结构：
+                  - list [ref=e487]:
+                    - listitem [ref=e488]: 投资者门户：浏览、认证、申购、持仓。
+                    - listitem [ref=e489]: 发行方门户：资产申请、协作、复核、状态追踪。
+                    - listitem [ref=e490]: 中介机构门户：任务、资料、钱包、基金运营、代币化申请。
+                    - listitem [ref=e491]: 管理后台：准入、审核、配置、监管、日志。
+                  - paragraph [ref=e492]: 核心服务：
+                  - list [ref=e493]:
+                    - listitem [ref=e494]: 用户与权限服务。
+                    - listitem [ref=e495]: 项目与资产服务。
+                    - listitem [ref=e496]: 任务协作服务。
+                    - listitem [ref=e497]: 文件与证据包服务。
+                    - listitem [ref=e498]: 审核流服务。
+                    - listitem [ref=e499]: 资产属性配置服务。
+                    - listitem [ref=e500]: 投资者认证与申购服务。
+                    - listitem [ref=e501]: 通知与审计日志服务。
+              - generic [ref=e502]:
+                - heading "4.2 数据流概要" [level=3] [ref=e504]
+                - list [ref=e506]:
+                  - listitem [ref=e507]: 资产数据由发行方发起。
+                  - listitem [ref=e508]: 专业资料由中介机构补充。
+                  - listitem [ref=e509]: 发行方进行第一层资料复核。
+                  - listitem [ref=e510]: 持牌券商进行项目级复核。
+                  - listitem [ref=e511]: 管理后台进行平台级审核。
+                  - listitem [ref=e512]: 审核通过后进入代币化与上线。
+                  - listitem [ref=e513]: 投资者门户读取已上线披露数据。
+                  - listitem [ref=e514]: 投资者认证和申购数据回流管理后台、持牌券商和投资者中心。
+              - generic [ref=e515]:
+                - heading "4.3 外部依赖" [level=3] [ref=e517]
+                - list [ref=e519]:
+                  - listitem [ref=e520]: KYC/KYB/UBO 服务。
+                  - listitem [ref=e521]: 企业证照核验服务。
+                  - listitem [ref=e522]: 文件存储服务。
+                  - listitem [ref=e523]: 邮件和站内信服务。
+                  - listitem [ref=e524]: 钱包地址校验服务。
+                  - listitem [ref=e525]: 链上信息服务。
+                  - listitem [ref=e526]: 风控名单筛查服务。
+          - generic [ref=e527]:
+            - generic [ref=e529]:
+              - generic [ref=e530]: 章节
+              - generic [ref=e531]: 五、功能需求明细
+            - generic [ref=e532]:
+              - generic [ref=e533]:
+                - heading "5.1 投资者门户" [level=3] [ref=e535]
+                - list [ref=e537]:
+                  - listitem [ref=e538]:
+                    - code [ref=e539]: 【一期】
+                    - text: 产品列表。
+                  - listitem [ref=e540]:
+                    - code [ref=e541]: 【一期】
+                    - text: 产品详情与分组披露。
+                  - listitem [ref=e542]:
+                    - code [ref=e543]: 【一期】
+                    - text: 登录、注册、找回密码。
+                  - listitem [ref=e544]:
+                    - code [ref=e545]: 【一期】
+                    - text: 合格投资者认证升级。
+                  - listitem [ref=e546]:
+                    - code [ref=e547]: 【一期】
+                    - text: 申购流程。
+                  - listitem [ref=e548]: 持仓、分红、赎回、历史记录。
+              - generic [ref=e549]:
+                - heading "5.2 发行方门户" [level=3] [ref=e551]
+                - list [ref=e553]:
+                  - listitem [ref=e554]:
+                    - code [ref=e555]: 【一期】
+                    - text: 企业快速注册与材料补齐。
+                  - listitem [ref=e556]:
+                    - code [ref=e557]: 【一期】
+                    - text: 资产管理。
+                  - listitem [ref=e558]:
+                    - code [ref=e559]: 【一期】
+                    - text: 发行新资产。
+                  - listitem [ref=e560]:
+                    - code [ref=e561]: 【一期】
+                    - text: 中介机构指派。
+                  - listitem [ref=e562]:
+                    - code [ref=e563]: 【一期】
+                    - text: 协作状态跟踪。
+                  - listitem [ref=e564]:
+                    - code [ref=e565]: 【一期】
+                    - text: 资料复核与提交持牌券商审核。
+              - generic [ref=e566]:
+                - heading "5.3 中介机构门户" [level=3] [ref=e568]
+                - list [ref=e570]:
+                  - listitem [ref=e571]:
+                    - code [ref=e572]: 【一期】
+                    - text: 机构快速注册与材料补齐。
+                  - listitem [ref=e573]:
+                    - code [ref=e574]: 【一期】
+                    - text: 项目协作。
+                  - listitem [ref=e575]:
+                    - code [ref=e576]: 【一期】
+                    - text: 资料交付。
+                  - listitem [ref=e577]:
+                    - code [ref=e578]: 【一期】
+                    - text: 持牌券商项目管理与钱包维护。
+                  - listitem [ref=e579]:
+                    - code [ref=e580]: 【一期】
+                    - text: 持牌券商项目审核台。
+                  - listitem [ref=e581]:
+                    - code [ref=e582]: 【一期】
+                    - text: 基金秘书 NAV、预估年化、分红维护。
+                  - listitem [ref=e583]:
+                    - code [ref=e584]: 【一期】
+                    - text: 白名单管理、投资者管理。
+              - generic [ref=e585]:
+                - heading "5.4 管理后台" [level=3] [ref=e587]
+                - list [ref=e589]:
+                  - listitem [ref=e590]:
+                    - code [ref=e591]: 【一期】
+                    - text: 用户管理。
+                  - listitem [ref=e592]:
+                    - code [ref=e593]: 【一期】
+                    - text: 发行方审核。
+                  - listitem [ref=e594]:
+                    - code [ref=e595]: 【一期】
+                    - text: 中介机构审核。
+                  - listitem [ref=e596]:
+                    - code [ref=e597]: 【一期】
+                    - text: 合格投资者审核。
+                  - listitem [ref=e598]:
+                    - code [ref=e599]: 【一期】
+                    - text: 资产中心首发审核。
+                  - listitem [ref=e600]:
+                    - code [ref=e601]: 【一期】
+                    - text: 代币化申请审核。
+                  - listitem [ref=e602]:
+                    - code [ref=e603]: 【一期】
+                    - text: 上线申请审核。
+                  - listitem [ref=e604]:
+                    - code [ref=e605]: 【一期】
+                    - text: 资产属性配置。
+          - generic [ref=e606]:
+            - generic [ref=e608]:
+              - generic [ref=e609]: 章节
+              - generic [ref=e610]: 六、非功能需求
+            - generic [ref=e611]:
+              - generic [ref=e612]:
+                - heading "6.1 性能需求" [level=3] [ref=e614]
+                - list [ref=e616]:
+                  - listitem [ref=e617]: 四门户核心页面加载小于 3 秒。
+                  - listitem [ref=e618]: 文件上传支持 10MB 以内文件。
+                  - listitem [ref=e619]: 状态流转 5 秒内跨端同步。
+                  - listitem [ref=e620]: 关键提交动作平均响应小于 2 秒。
+              - generic [ref=e621]:
+                - heading "6.2 安全需求" [level=3] [ref=e623]
+                - list [ref=e625]:
+                  - listitem [ref=e626]: 敏感材料加密存储。
+                  - listitem [ref=e627]: 密码不可明文存储。
+                  - listitem [ref=e628]: 权限按门户、角色、项目范围控制。
+                  - listitem [ref=e629]: 文件查看和下载必须鉴权。
+                  - listitem [ref=e630]: 审核与申购操作必须留痕。
+              - generic [ref=e631]:
+                - heading "6.3 可用性需求" [level=3] [ref=e633]
+                - list [ref=e635]:
+                  - listitem [ref=e636]: 新用户、空数据、待审核、驳回、补正都需有明确状态。
+                  - listitem [ref=e637]: 不可出现按钮无响应。
+                  - listitem [ref=e638]: 不可出现演示页面空白。
+                  - listitem [ref=e639]: 当前可操作按钮高亮，不可操作按钮灰置。
+              - generic [ref=e640]:
+                - heading "6.4 合规需求" [level=3] [ref=e642]
+                - list [ref=e644]:
+                  - listitem [ref=e645]: 满足 KYC、KYB、AML、投资者适当性要求。
+                  - listitem [ref=e646]: 审计日志至少保留 7 年。
+                  - listitem [ref=e647]: 文件版本、审核结论、签署记录可追溯。
+                  - listitem [ref=e648]: 支持监管证据包导出。
+          - generic [ref=e649]:
+            - generic [ref=e651]:
+              - generic [ref=e652]: 章节
+              - generic [ref=e653]: 七、业务规则
+            - list [ref=e655]:
+              - listitem [ref=e656]: 发行方未生效不可发行资产。
+              - listitem [ref=e657]: 中介机构未生效不可被指派。
+              - listitem [ref=e658]: 投资者未完成合格认证不可申购。
+              - listitem [ref=e659]: 发行方不维护 NAV、预估年化、分红。
+              - listitem [ref=e660]: 发行方不执行代币化。
+              - listitem [ref=e661]: 持牌券商负责钱包、项目审核、代币化申请、上线申请。
+              - listitem [ref=e662]: 管理后台只审核首发、代币化和上线，不审核已上线项目日常更新。
+              - listitem [ref=e663]: 投资者门户只展示已上线项目。
+          - generic [ref=e664]:
+            - generic [ref=e666]:
+              - generic [ref=e667]: 章节
+              - generic [ref=e668]: 八、接口与第三方对接
+            - generic [ref=e669]:
+              - generic [ref=e670]:
+                - heading "8.1 对外接口" [level=3] [ref=e672]
+                - list [ref=e674]:
+                  - listitem [ref=e675]: 用户认证状态查询。
+                  - listitem [ref=e676]: 项目状态查询。
+                  - listitem [ref=e677]: 文件资料查询。
+                  - listitem [ref=e678]: 审核结果提交。
+                  - listitem [ref=e679]: 资产属性配置查询。
+                  - listitem [ref=e680]: 投资者申购资格校验。
+                  - listitem [ref=e681]: 产品上线状态查询。
+              - generic [ref=e682]:
+                - heading "8.2 第三方对接" [level=3] [ref=e684]
+                - list [ref=e686]:
+                  - listitem [ref=e687]: KYC/KYB/UBO 服务商。
+                  - listitem [ref=e688]: 企业证照核验服务商。
+                  - listitem [ref=e689]: 文件存储服务。
+                  - listitem [ref=e690]: 邮件短信服务。
+                  - listitem [ref=e691]: 链上钱包与合约信息服务。
+                  - listitem [ref=e692]: 风控名单服务。
+          - generic [ref=e693]:
+            - generic [ref=e695]:
+              - generic [ref=e696]: 章节
+              - generic [ref=e697]: 九、数据字典与错误码
+            - generic [ref=e698]:
+              - generic [ref=e699]:
+                - heading "9.1 核心字段" [level=3] [ref=e701]
+                - list [ref=e703]:
+                  - listitem [ref=e704]: 用户 ID、角色、认证状态。
+                  - listitem [ref=e705]: 项目 ID、资产名称、资产类型、项目状态。
+                  - listitem [ref=e706]: 中介任务 ID、机构类型、任务状态。
+                  - listitem [ref=e707]: 文件 ID、版本、审核状态。
+                  - listitem [ref=e708]: 钱包类型、地址、链、审核状态。
+                  - listitem [ref=e709]: 投资者认证状态、申购金额、申购状态。
+              - generic [ref=e710]:
+                - heading "9.2 状态枚举" [level=3] [ref=e712]
+                - list [ref=e714]:
+                  - listitem [ref=e715]: 用户状态：待生效、待审核、已生效、已驳回、冻结。
+                  - listitem [ref=e716]: 项目状态：草稿、协作中、待发行方复核、待券商审核、待后台审核、待代币化、待上线、已上线。
+                  - listitem [ref=e717]: 文件状态：未提交、已提交、已通过、已驳回。
+                  - listitem [ref=e718]: 申购状态：待提交、处理中、成功、失败。
+              - generic [ref=e719]:
+                - heading "9.3 错误码规范" [level=3] [ref=e721]
+                - list [ref=e723]:
+                  - listitem [ref=e724]: 1000 系列：参数异常。
+                  - listitem [ref=e725]: 2000 系列：材料或文件异常。
+                  - listitem [ref=e726]: 3000 系列：状态流转异常。
+                  - listitem [ref=e727]: 4000 系列：权限异常。
+                  - listitem [ref=e728]: 5000 系列：服务端异常。
+                  - listitem [ref=e729]: 6000 系列：第三方接口异常。
+          - generic [ref=e730]:
+            - generic [ref=e732]:
+              - generic [ref=e733]: 章节
+              - generic [ref=e734]: 十、项目规划与验收标准
+            - generic [ref=e735]:
+              - generic [ref=e736]:
+                - heading "10.1 版本规划" [level=3] [ref=e738]
+                - table [ref=e742]:
+                  - rowgroup [ref=e743]:
+                    - row "版本 范围" [ref=e744]:
+                      - columnheader "版本" [ref=e745]
+                      - columnheader "范围" [ref=e746]
+                  - rowgroup [ref=e747]:
+                    - row "V1.0 【一期】 四门户最小发行、代币化、上线、申购闭环" [ref=e748]:
+                      - cell "V1.0" [ref=e749]
+                      - cell "【一期】 四门户最小发行、代币化、上线、申购闭环" [ref=e750]:
+                        - code [ref=e751]: 【一期】
+                        - text: 四门户最小发行、代币化、上线、申购闭环
+                    - row "V1.5 持仓、分红、赎回、审计日志、证据包、数据看板" [ref=e752]:
+                      - cell "V1.5" [ref=e753]
+                      - cell "持仓、分红、赎回、审计日志、证据包、数据看板" [ref=e754]
+                    - row "V2.0 AI 审核、链上监控、监管报表、智能投顾、运营自动化" [ref=e755]:
+                      - cell "V2.0" [ref=e756]
+                      - cell "AI 审核、链上监控、监管报表、智能投顾、运营自动化" [ref=e757]
+              - generic [ref=e758]:
+                - heading "10.2 验收标准" [level=3] [ref=e760]
+                - list [ref=e762]:
+                  - listitem [ref=e763]:
+                    - code [ref=e764]: 【一期】
+                    - text: 发行方可提交新 RWA 资产申请。
+                  - listitem [ref=e765]:
+                    - code [ref=e766]: 【一期】
+                    - text: 中介机构可完成资料交付。
+                  - listitem [ref=e767]:
+                    - code [ref=e768]: 【一期】
+                    - text: 发行方可完成资料复核。
+                  - listitem [ref=e769]:
+                    - code [ref=e770]: 【一期】
+                    - text: 持牌券商可完成钱包维护、项目审核、代币化申请和上线申请。
+                  - listitem [ref=e771]:
+                    - code [ref=e772]: 【一期】
+                    - text: 管理后台可完成首发、代币化、上线审核。
+                  - listitem [ref=e773]:
+                    - code [ref=e774]: 【一期】
+                    - text: 投资者可浏览已上线产品并完成申购。
+                  - listitem [ref=e775]:
+                    - code [ref=e776]: 【一期】
+                    - text: 四端项目状态保持一致。
+          - generic [ref=e777]:
+            - generic [ref=e779]:
+              - generic [ref=e780]: 章节
+              - generic [ref=e781]: 十一、附录
+            - list [ref=e783]:
+              - listitem [ref=e784]: 四门户产品原型。
+              - listitem [ref=e785]: 一期主流程图。
+              - listitem [ref=e786]: 项目状态机。
+              - listitem [ref=e787]: 审核流转图。
+              - listitem [ref=e788]: 合规要求清单。
+              - listitem [ref=e789]: 数据字典与字段配置清单。
+          - generic [ref=e790]:
+            - generic [ref=e792]:
+              - generic [ref=e793]: 章节
+              - generic [ref=e794]: 十二、功能详细说明与流程图
+            - generic [ref=e795]:
+              - generic [ref=e796]:
+                - 'heading "12.1 `【一期】` 四门户主闭环" [level=3] [ref=e798]'
+                - generic [ref=e799]:
+                  - paragraph [ref=e800]: 功能目标：打通发行方、中介机构、管理后台和投资者门户之间的最小业务闭环，实现 RWA 资产从发行申请到投资者申购的完整演示和一期开发目标。
+                  - paragraph [ref=e801]: 覆盖门户：
+                  - list [ref=e802]:
+                    - listitem [ref=e803]: 发行方门户：资产申请、机构指派、资料复核。
+                    - listitem [ref=e804]: 中介机构门户：任务协作、资料交付、钱包维护、项目审核、代币化和上线申请。
+                    - listitem [ref=e805]: 管理后台：准入、首发、代币化、上线审核。
+                    - listitem [ref=e806]: 投资者门户：产品浏览、认证升级、申购。
+                  - paragraph [ref=e807]: 主流程：
+                  - list [ref=e808]:
+                    - listitem [ref=e809]: 发行方和中介机构完成注册与企业准入。
+                    - listitem [ref=e810]: 发行方创建 RWA 资产发行申请。
+                    - listitem [ref=e811]: 发行方指派持牌券商、基金秘书、律所、会计审计、技术审计等机构。
+                    - listitem [ref=e812]: 系统向中介机构同步协作任务。
+                    - listitem [ref=e813]: 中介机构按职责完成文件、钱包或运营数据交付。
+                    - listitem [ref=e814]: 发行方逐项审核全部中介资料和钱包报备。
+                    - listitem [ref=e815]: 发行方提交给持牌券商审核。
+                    - listitem [ref=e816]: 持牌券商在项目审核台审核全量资料。
+                    - listitem [ref=e817]: 持牌券商提交管理后台首发审核。
+                    - listitem [ref=e818]: 管理后台首发审核通过。
+                    - listitem [ref=e819]: 持牌券商提交 RWA 代币化申请。
+                    - listitem [ref=e820]: 管理后台审核并完成代币化。
+                    - listitem [ref=e821]: 持牌券商申请上线投资者门户。
+                    - listitem [ref=e822]: 管理后台审核上线申请。
+                    - listitem [ref=e823]: 投资者门户展示产品。
+                    - listitem [ref=e824]: 投资者完成登录、认证和申购。
+                  - paragraph [ref=e825]: 异常处理：
+                  - list [ref=e826]:
+                    - listitem [ref=e827]: 任一准入审核驳回：对应用户进入待补正状态。
+                    - listitem [ref=e828]: 中介资料驳回：回到中介补正。
+                    - listitem [ref=e829]: 发行方复核未完成：不得提交持牌券商审核。
+                    - listitem [ref=e830]: 持牌券商审核未通过：回到对应资料补正。
+                    - listitem [ref=e831]: 管理后台首发、代币化、上线任一审核驳回：回到前序角色补正。
+                    - listitem [ref=e832]: 投资者认证未通过：不得申购。
+                  - paragraph [ref=e833]: 验收点：
+                  - list [ref=e834]:
+                    - listitem [ref=e835]:
+                      - code [ref=e836]: 【一期】
+                      - text: 全流程可以从发行方创建项目跑到投资者申购成功。
+                    - listitem [ref=e837]:
+                      - code [ref=e838]: 【一期】
+                      - text: 每个门户都能看到与自身相关的下一步动作。
+                    - listitem [ref=e839]:
+                      - code [ref=e840]: 【一期】
+                      - text: 项目状态在四端一致。
+                    - listitem [ref=e841]:
+                      - code [ref=e842]: 【一期】
+                      - text: 所有关键动作都有按钮反馈，不允许无响应。
+                  - generic [ref=e843]:
+                    - generic [ref=e844]:
+                      - generic [ref=e845]:
+                        - generic [ref=e846]: 流程图
+                        - generic [ref=e847]: 流程节点图
+                      - generic [ref=e848]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e849]:
+                      - generic [ref=e850]:
+                        - generic [ref=e851]:
+                          - generic [ref=e852]:
+                            - img [ref=e853]
+                            - text: 流程画布
+                          - generic [ref=e857]: 主干流程 + 条件分支
+                        - generic [ref=e858]:
+                          - generic [ref=e860]:
+                            - generic [ref=e861]:
+                              - generic [ref=e863]: "01"
+                              - paragraph [ref=e864]: 发行方和中介机构完成准入
+                            - img [ref=e865]
+                          - generic [ref=e869]:
+                            - generic [ref=e870]:
+                              - generic [ref=e872]: "02"
+                              - paragraph [ref=e873]: 发行方创建 RWA 资产申请
+                            - img [ref=e874]
+                          - generic [ref=e878]:
+                            - generic [ref=e879]:
+                              - generic [ref=e881]: "03"
+                              - paragraph [ref=e882]: 发行方指派参与中介机构
+                            - img [ref=e883]
+                          - generic [ref=e887]:
+                            - generic [ref=e888]:
+                              - generic [ref=e890]: "04"
+                              - paragraph [ref=e891]: 中介机构接收协作任务
+                            - img [ref=e892]
+                          - generic [ref=e896]:
+                            - generic [ref=e897]:
+                              - generic [ref=e899]: "05"
+                              - paragraph [ref=e900]: 中介机构提交资料/钱包/运营数据
+                            - img [ref=e901]
+                          - generic [ref=e905]:
+                            - generic [ref=e906]:
+                              - generic [ref=e908]: "06"
+                              - paragraph [ref=e909]: 发行方逐项复核
+                            - img [ref=e910]
+                          - generic [ref=e913]:
+                            - generic [ref=e914]:
+                              - generic [ref=e915]:
+                                - generic [ref=e916]:
+                                  - generic [ref=e917]: "07"
+                                  - generic [ref=e918]: 判断节点
+                                - paragraph [ref=e919]: 发行方是否全部通过
+                              - img [ref=e920]
+                            - generic [ref=e924]:
+                              - generic [ref=e925]: 是
+                              - img [ref=e926]
+                              - generic [ref=e928]: 提交持牌券商审核
+                          - generic [ref=e929]:
+                            - generic [ref=e930]:
+                              - generic [ref=e931]:
+                                - generic [ref=e933]: "08"
+                                - paragraph [ref=e934]: 退回中介补正
+                              - img [ref=e935]
+                            - generic [ref=e939]:
+                              - generic [ref=e940]: 默认
+                              - img [ref=e941]
+                              - generic [ref=e943]: 中介机构提交资料/钱包/运营数据
+                          - generic [ref=e945]:
+                            - generic [ref=e946]:
+                              - generic [ref=e948]: "09"
+                              - paragraph [ref=e949]: 提交持牌券商审核
+                            - img [ref=e950]
+                          - generic [ref=e954]:
+                            - generic [ref=e955]:
+                              - generic [ref=e957]: "10"
+                              - paragraph [ref=e958]: 持牌券商项目审核台
+                            - img [ref=e959]
+                          - generic [ref=e962]:
+                            - generic [ref=e963]:
+                              - generic [ref=e964]:
+                                - generic [ref=e965]:
+                                  - generic [ref=e966]: "11"
+                                  - generic [ref=e967]: 判断节点
+                                - paragraph [ref=e968]: 券商是否通过
+                              - img [ref=e969]
+                            - generic [ref=e973]:
+                              - generic [ref=e974]: 否
+                              - img [ref=e975]
+                              - generic [ref=e977]: 退回中介补正
+                          - generic [ref=e979]:
+                            - generic [ref=e980]:
+                              - generic [ref=e982]: "12"
+                              - paragraph [ref=e983]: 提交管理后台首发审核
+                            - img [ref=e984]
+                          - generic [ref=e987]:
+                            - generic [ref=e988]:
+                              - generic [ref=e989]:
+                                - generic [ref=e990]:
+                                  - generic [ref=e991]: "13"
+                                  - generic [ref=e992]: 判断节点
+                                - paragraph [ref=e993]: 首发审核是否通过
+                              - img [ref=e994]
+                            - generic [ref=e998]:
+                              - generic [ref=e999]: 否
+                              - img [ref=e1000]
+                              - generic [ref=e1002]: 退回中介补正
+                          - generic [ref=e1004]:
+                            - generic [ref=e1005]:
+                              - generic [ref=e1007]: "14"
+                              - paragraph [ref=e1008]: 持牌券商提交 RWA 代币化申请
+                            - img [ref=e1009]
+                          - generic [ref=e1013]:
+                            - generic [ref=e1014]:
+                              - generic [ref=e1016]: "15"
+                              - paragraph [ref=e1017]: 管理后台审核并完成代币化
+                            - img [ref=e1018]
+                          - generic [ref=e1022]:
+                            - generic [ref=e1023]:
+                              - generic [ref=e1025]: "16"
+                              - paragraph [ref=e1026]: 持牌券商申请上线投资者门户
+                            - img [ref=e1027]
+                          - generic [ref=e1031]:
+                            - generic [ref=e1032]:
+                              - generic [ref=e1034]: "17"
+                              - paragraph [ref=e1035]: 管理后台上线审核
+                            - img [ref=e1036]
+                          - generic [ref=e1040]:
+                            - generic [ref=e1041]:
+                              - generic [ref=e1043]: "18"
+                              - paragraph [ref=e1044]: 产品上线投资者门户
+                            - img [ref=e1045]
+                          - generic [ref=e1050]:
+                            - generic [ref=e1052]: "19"
+                            - paragraph [ref=e1053]: 投资者认证并申购
+                      - generic [ref=e1055]:
+                        - generic [ref=e1056]:
+                          - img [ref=e1057]
+                          - text: 关键分支
+                        - generic [ref=e1061]:
+                          - generic [ref=e1062]:
+                            - generic [ref=e1063]:
+                              - generic [ref=e1064]: 分支来源
+                              - paragraph [ref=e1065]: 发行方是否全部通过
+                            - generic [ref=e1068]:
+                              - generic [ref=e1069]: 是
+                              - img [ref=e1070]
+                              - generic [ref=e1072]: 提交持牌券商审核
+                              - generic [ref=e1073]: 回到主线
+                          - generic [ref=e1074]:
+                            - generic [ref=e1075]:
+                              - generic [ref=e1076]: 分支来源
+                              - paragraph [ref=e1077]: 退回中介补正
+                            - generic [ref=e1080]:
+                              - generic [ref=e1081]: 默认流转
+                              - img [ref=e1082]
+                              - generic [ref=e1084]: 中介机构提交资料/钱包/运营数据
+                              - generic [ref=e1085]: 回到主线
+                          - generic [ref=e1086]:
+                            - generic [ref=e1087]:
+                              - generic [ref=e1088]: 分支来源
+                              - paragraph [ref=e1089]: 券商是否通过
+                            - generic [ref=e1092]:
+                              - generic [ref=e1093]: 否
+                              - img [ref=e1094]
+                              - generic [ref=e1096]: 退回中介补正
+                              - generic [ref=e1097]: 回到主线
+                          - generic [ref=e1098]:
+                            - generic [ref=e1099]:
+                              - generic [ref=e1100]: 分支来源
+                              - paragraph [ref=e1101]: 首发审核是否通过
+                            - generic [ref=e1104]:
+                              - generic [ref=e1105]: 否
+                              - img [ref=e1106]
+                              - generic [ref=e1108]: 退回中介补正
+                              - generic [ref=e1109]: 回到主线
+                      - generic [ref=e1110]:
+                        - generic [ref=e1111]:
+                          - img [ref=e1112]
+                          - text: 分支与流转关系
+                        - generic [ref=e1116]:
+                          - generic [ref=e1117]:
+                            - generic [ref=e1118]: 发行方和中介机构完成准入
+                            - img [ref=e1119]
+                            - generic [ref=e1121]: 发行方创建 RWA 资产申请
+                          - generic [ref=e1122]:
+                            - generic [ref=e1123]: 发行方创建 RWA 资产申请
+                            - img [ref=e1124]
+                            - generic [ref=e1126]: 发行方指派参与中介机构
+                          - generic [ref=e1127]:
+                            - generic [ref=e1128]: 发行方指派参与中介机构
+                            - img [ref=e1129]
+                            - generic [ref=e1131]: 中介机构接收协作任务
+                          - generic [ref=e1132]:
+                            - generic [ref=e1133]: 中介机构接收协作任务
+                            - img [ref=e1134]
+                            - generic [ref=e1136]: 中介机构提交资料/钱包/运营数据
+                          - generic [ref=e1137]:
+                            - generic [ref=e1138]: 中介机构提交资料/钱包/运营数据
+                            - img [ref=e1139]
+                            - generic [ref=e1141]: 发行方逐项复核
+                          - generic [ref=e1142]:
+                            - generic [ref=e1143]: 发行方逐项复核
+                            - img [ref=e1144]
+                            - generic [ref=e1146]: 发行方是否全部通过
+                          - generic [ref=e1147]:
+                            - generic [ref=e1148]: 发行方是否全部通过
+                            - img [ref=e1149]
+                            - generic [ref=e1151]: 否
+                            - generic [ref=e1152]: 退回中介补正
+                          - generic [ref=e1153]:
+                            - generic [ref=e1154]: 退回中介补正
+                            - img [ref=e1155]
+                            - generic [ref=e1157]: 中介机构提交资料/钱包/运营数据
+                          - generic [ref=e1158]:
+                            - generic [ref=e1159]: 发行方是否全部通过
+                            - img [ref=e1160]
+                            - generic [ref=e1162]: 是
+                            - generic [ref=e1163]: 提交持牌券商审核
+                          - generic [ref=e1164]:
+                            - generic [ref=e1165]: 提交持牌券商审核
+                            - img [ref=e1166]
+                            - generic [ref=e1168]: 持牌券商项目审核台
+                          - generic [ref=e1169]:
+                            - generic [ref=e1170]: 持牌券商项目审核台
+                            - img [ref=e1171]
+                            - generic [ref=e1173]: 券商是否通过
+                          - generic [ref=e1174]:
+                            - generic [ref=e1175]: 券商是否通过
+                            - img [ref=e1176]
+                            - generic [ref=e1178]: 否
+                            - generic [ref=e1179]: 退回中介补正
+                          - generic [ref=e1180]:
+                            - generic [ref=e1181]: 券商是否通过
+                            - img [ref=e1182]
+                            - generic [ref=e1184]: 是
+                            - generic [ref=e1185]: 提交管理后台首发审核
+                          - generic [ref=e1186]:
+                            - generic [ref=e1187]: 提交管理后台首发审核
+                            - img [ref=e1188]
+                            - generic [ref=e1190]: 首发审核是否通过
+                          - generic [ref=e1191]:
+                            - generic [ref=e1192]: 首发审核是否通过
+                            - img [ref=e1193]
+                            - generic [ref=e1195]: 否
+                            - generic [ref=e1196]: 退回中介补正
+                          - generic [ref=e1197]:
+                            - generic [ref=e1198]: 首发审核是否通过
+                            - img [ref=e1199]
+                            - generic [ref=e1201]: 是
+                            - generic [ref=e1202]: 持牌券商提交 RWA 代币化申请
+                          - generic [ref=e1203]:
+                            - generic [ref=e1204]: 持牌券商提交 RWA 代币化申请
+                            - img [ref=e1205]
+                            - generic [ref=e1207]: 管理后台审核并完成代币化
+                          - generic [ref=e1208]:
+                            - generic [ref=e1209]: 管理后台审核并完成代币化
+                            - img [ref=e1210]
+                            - generic [ref=e1212]: 持牌券商申请上线投资者门户
+                          - generic [ref=e1213]:
+                            - generic [ref=e1214]: 持牌券商申请上线投资者门户
+                            - img [ref=e1215]
+                            - generic [ref=e1217]: 管理后台上线审核
+                          - generic [ref=e1218]:
+                            - generic [ref=e1219]: 管理后台上线审核
+                            - img [ref=e1220]
+                            - generic [ref=e1222]: 产品上线投资者门户
+                          - generic [ref=e1223]:
+                            - generic [ref=e1224]: 产品上线投资者门户
+                            - img [ref=e1225]
+                            - generic [ref=e1227]: 投资者认证并申购
+              - generic [ref=e1228]:
+                - 'heading "12.2 `【一期】` 统一项目状态机" [level=3] [ref=e1230]'
+                - generic [ref=e1231]:
+                  - paragraph [ref=e1232]: 功能目标：用一套统一状态支撑四门户展示，避免发行方、中介、管理后台、投资者门户看到不同项目状态。
+                  - paragraph [ref=e1233]: 状态列表：
+                  - list [ref=e1234]:
+                    - listitem [ref=e1235]: 草稿。
+                    - listitem [ref=e1236]: 待中介协作。
+                    - listitem [ref=e1237]: 中介协作中。
+                    - listitem [ref=e1238]: 待发行方复核。
+                    - listitem [ref=e1239]: 待持牌券商审核。
+                    - listitem [ref=e1240]: 待管理后台首发审核。
+                    - listitem [ref=e1241]: 待 RWA 代币化申请。
+                    - listitem [ref=e1242]: RWA 代币化审核中。
+                    - listitem [ref=e1243]: 已完成 RWA 代币化，待上线。
+                    - listitem [ref=e1244]: 待上线审核。
+                    - listitem [ref=e1245]: 已上线投资者门户。
+                    - listitem [ref=e1246]: 已驳回 / 待补正。
+                  - paragraph [ref=e1247]: 状态展示规则：
+                  - list [ref=e1248]:
+                    - listitem [ref=e1249]: 发行方重点展示协作、复核、提交审核状态。
+                    - listitem [ref=e1250]: 中介机构重点展示任务、资料、钱包、审核状态。
+                    - listitem [ref=e1251]: 管理后台重点展示首发、代币化、上线审核状态。
+                    - listitem [ref=e1252]: 投资者门户只展示已上线投资者门户的产品。
+                  - paragraph [ref=e1253]: 验收点：
+                  - list [ref=e1254]:
+                    - listitem [ref=e1255]:
+                      - code [ref=e1256]: 【一期】
+                      - text: 状态在四门户展示文案可不同，但底层状态值必须一致。
+                    - listitem [ref=e1257]:
+                      - code [ref=e1258]: 【一期】
+                      - text: 状态变化后，各门户刷新后展示一致。
+                    - listitem [ref=e1259]:
+                      - code [ref=e1260]: 【一期】
+                      - text: 每个状态都能对应下一步责任方。
+                  - generic [ref=e1261]:
+                    - generic [ref=e1262]:
+                      - generic [ref=e1263]:
+                        - generic [ref=e1264]: 状态图
+                        - generic [ref=e1265]: 状态流转图
+                      - generic [ref=e1266]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e1267]:
+                      - generic [ref=e1268]:
+                        - generic [ref=e1269]:
+                          - generic [ref=e1270]:
+                            - img [ref=e1271]
+                            - text: 流程画布
+                          - generic [ref=e1275]: 状态主轴 + 状态跳转
+                        - generic [ref=e1276]:
+                          - generic [ref=e1278]:
+                            - generic [ref=e1279]:
+                              - generic [ref=e1281]: "01"
+                              - paragraph [ref=e1282]: 开始 / 结束
+                            - img [ref=e1283]
+                          - generic [ref=e1287]:
+                            - generic [ref=e1288]:
+                              - generic [ref=e1290]: "02"
+                              - paragraph [ref=e1291]: Draft
+                            - img [ref=e1292]
+                          - generic [ref=e1296]:
+                            - generic [ref=e1297]:
+                              - generic [ref=e1299]: "03"
+                              - paragraph [ref=e1300]: CollaborationPending
+                            - img [ref=e1301]
+                          - generic [ref=e1305]:
+                            - generic [ref=e1306]:
+                              - generic [ref=e1308]: "04"
+                              - paragraph [ref=e1309]: CollaborationInProgress
+                            - img [ref=e1310]
+                          - generic [ref=e1313]:
+                            - generic [ref=e1314]:
+                              - generic [ref=e1315]:
+                                - generic [ref=e1317]: "05"
+                                - paragraph [ref=e1318]: IssuerReview
+                              - img [ref=e1319]
+                            - generic [ref=e1323]:
+                              - generic [ref=e1324]: 发行方驳回补正
+                              - img [ref=e1325]
+                              - generic [ref=e1327]: CollaborationInProgress
+                          - generic [ref=e1328]:
+                            - generic [ref=e1329]:
+                              - generic [ref=e1330]:
+                                - generic [ref=e1332]: "06"
+                                - paragraph [ref=e1333]: BrokerReview
+                              - img [ref=e1334]
+                            - generic [ref=e1338]:
+                              - generic [ref=e1339]: 持牌券商驳回补正
+                              - img [ref=e1340]
+                              - generic [ref=e1342]: CollaborationInProgress
+                          - generic [ref=e1343]:
+                            - generic [ref=e1344]:
+                              - generic [ref=e1345]:
+                                - generic [ref=e1347]: "07"
+                                - paragraph [ref=e1348]: AdminInitialReview
+                              - img [ref=e1349]
+                            - generic [ref=e1353]:
+                              - generic [ref=e1354]: 管理后台驳回
+                              - img [ref=e1355]
+                              - generic [ref=e1357]: CollaborationInProgress
+                          - generic [ref=e1359]:
+                            - generic [ref=e1360]:
+                              - generic [ref=e1362]: "08"
+                              - paragraph [ref=e1363]: TokenizationReady
+                            - img [ref=e1364]
+                          - generic [ref=e1368]:
+                            - generic [ref=e1369]:
+                              - generic [ref=e1371]: "09"
+                              - paragraph [ref=e1372]: TokenizationReview
+                            - img [ref=e1373]
+                          - generic [ref=e1377]:
+                            - generic [ref=e1378]:
+                              - generic [ref=e1380]: "10"
+                              - paragraph [ref=e1381]: TokenizedReadyToList
+                            - img [ref=e1382]
+                          - generic [ref=e1386]:
+                            - generic [ref=e1387]:
+                              - generic [ref=e1389]: "11"
+                              - paragraph [ref=e1390]: ListingReview
+                            - img [ref=e1391]
+                          - generic [ref=e1394]:
+                            - generic [ref=e1396]:
+                              - generic [ref=e1398]: "12"
+                              - paragraph [ref=e1399]: Listed
+                            - generic [ref=e1402]:
+                              - generic [ref=e1403]: 默认
+                              - img [ref=e1404]
+                              - generic [ref=e1406]: 开始 / 结束
+                      - generic [ref=e1407]:
+                        - generic [ref=e1408]:
+                          - img [ref=e1409]
+                          - text: 关键分支
+                        - generic [ref=e1413]:
+                          - generic [ref=e1414]:
+                            - generic [ref=e1415]:
+                              - generic [ref=e1416]: 分支来源
+                              - paragraph [ref=e1417]: IssuerReview
+                            - generic [ref=e1420]:
+                              - generic [ref=e1421]: 发行方驳回补正
+                              - img [ref=e1422]
+                              - generic [ref=e1424]: CollaborationInProgress
+                              - generic [ref=e1425]: 回到主线
+                          - generic [ref=e1426]:
+                            - generic [ref=e1427]:
+                              - generic [ref=e1428]: 分支来源
+                              - paragraph [ref=e1429]: BrokerReview
+                            - generic [ref=e1432]:
+                              - generic [ref=e1433]: 持牌券商驳回补正
+                              - img [ref=e1434]
+                              - generic [ref=e1436]: CollaborationInProgress
+                              - generic [ref=e1437]: 回到主线
+                          - generic [ref=e1438]:
+                            - generic [ref=e1439]:
+                              - generic [ref=e1440]: 分支来源
+                              - paragraph [ref=e1441]: AdminInitialReview
+                            - generic [ref=e1444]:
+                              - generic [ref=e1445]: 管理后台驳回
+                              - img [ref=e1446]
+                              - generic [ref=e1448]: CollaborationInProgress
+                              - generic [ref=e1449]: 回到主线
+                          - generic [ref=e1450]:
+                            - generic [ref=e1451]:
+                              - generic [ref=e1452]: 分支来源
+                              - paragraph [ref=e1453]: Listed
+                            - generic [ref=e1456]:
+                              - generic [ref=e1457]: 默认流转
+                              - img [ref=e1458]
+                              - generic [ref=e1460]: 开始 / 结束
+                              - generic [ref=e1461]: 回到主线
+                      - generic [ref=e1462]:
+                        - generic [ref=e1463]:
+                          - img [ref=e1464]
+                          - text: 状态流转关系
+                        - generic [ref=e1468]:
+                          - generic [ref=e1469]:
+                            - generic [ref=e1470]: 开始 / 结束
+                            - img [ref=e1471]
+                            - generic [ref=e1473]: 发行方保存草稿
+                            - generic [ref=e1474]: Draft
+                          - generic [ref=e1475]:
+                            - generic [ref=e1476]: Draft
+                            - img [ref=e1477]
+                            - generic [ref=e1479]: 提交发行申请
+                            - generic [ref=e1480]: CollaborationPending
+                          - generic [ref=e1481]:
+                            - generic [ref=e1482]: CollaborationPending
+                            - img [ref=e1483]
+                            - generic [ref=e1485]: 中介接收任务
+                            - generic [ref=e1486]: CollaborationInProgress
+                          - generic [ref=e1487]:
+                            - generic [ref=e1488]: CollaborationInProgress
+                            - img [ref=e1489]
+                            - generic [ref=e1491]: 中介提交资料
+                            - generic [ref=e1492]: IssuerReview
+                          - generic [ref=e1493]:
+                            - generic [ref=e1494]: IssuerReview
+                            - img [ref=e1495]
+                            - generic [ref=e1497]: 发行方驳回补正
+                            - generic [ref=e1498]: CollaborationInProgress
+                          - generic [ref=e1499]:
+                            - generic [ref=e1500]: IssuerReview
+                            - img [ref=e1501]
+                            - generic [ref=e1503]: 发行方全部通过
+                            - generic [ref=e1504]: BrokerReview
+                          - generic [ref=e1505]:
+                            - generic [ref=e1506]: BrokerReview
+                            - img [ref=e1507]
+                            - generic [ref=e1509]: 持牌券商驳回补正
+                            - generic [ref=e1510]: CollaborationInProgress
+                          - generic [ref=e1511]:
+                            - generic [ref=e1512]: BrokerReview
+                            - img [ref=e1513]
+                            - generic [ref=e1515]: 持牌券商提交首发审核
+                            - generic [ref=e1516]: AdminInitialReview
+                          - generic [ref=e1517]:
+                            - generic [ref=e1518]: AdminInitialReview
+                            - img [ref=e1519]
+                            - generic [ref=e1521]: 管理后台驳回
+                            - generic [ref=e1522]: CollaborationInProgress
+                          - generic [ref=e1523]:
+                            - generic [ref=e1524]: AdminInitialReview
+                            - img [ref=e1525]
+                            - generic [ref=e1527]: 首发审核通过
+                            - generic [ref=e1528]: TokenizationReady
+                          - generic [ref=e1529]:
+                            - generic [ref=e1530]: TokenizationReady
+                            - img [ref=e1531]
+                            - generic [ref=e1533]: 持牌券商提交代币化申请
+                            - generic [ref=e1534]: TokenizationReview
+                          - generic [ref=e1535]:
+                            - generic [ref=e1536]: TokenizationReview
+                            - img [ref=e1537]
+                            - generic [ref=e1539]: 管理后台完成代币化
+                            - generic [ref=e1540]: TokenizedReadyToList
+                          - generic [ref=e1541]:
+                            - generic [ref=e1542]: TokenizedReadyToList
+                            - img [ref=e1543]
+                            - generic [ref=e1545]: 持牌券商申请上线
+                            - generic [ref=e1546]: ListingReview
+                          - generic [ref=e1547]:
+                            - generic [ref=e1548]: ListingReview
+                            - img [ref=e1549]
+                            - generic [ref=e1551]: 管理后台上线审核通过
+                            - generic [ref=e1552]: Listed
+                          - generic [ref=e1553]:
+                            - generic [ref=e1554]: Listed
+                            - img [ref=e1555]
+                            - generic [ref=e1557]: 开始 / 结束
+              - generic [ref=e1558]:
+                - 'heading "12.3 `【一期】` 跨门户资料流与文件披露" [level=3] [ref=e1560]'
+                - generic [ref=e1561]:
+                  - paragraph [ref=e1562]: 功能目标：保证发行方、各中介机构、管理后台和投资者门户使用同一套项目资料，支持最新版本、历史版本、查看、下载和审核留痕。
+                  - paragraph [ref=e1563]: 资料来源：
+                  - list [ref=e1564]:
+                    - listitem [ref=e1565]: 发行方：资产基础信息、底层资产信息、代币参数、参与机构、发行说明。
+                    - listitem [ref=e1566]: 律师事务所：法律意见书、合规审阅文件。
+                    - listitem [ref=e1567]: 会计 / 审计机构：审计报告、估值复核、资产核验材料。
+                    - listitem [ref=e1568]: 技术审计机构：智能合约审计报告、漏洞复测报告。
+                    - listitem [ref=e1569]: 基金秘书：NAV、预估年化收益、分红、会议与治理文件。
+                    - listitem [ref=e1570]: 持牌券商：钱包报备、运营方案、项目审核结论。
+                  - paragraph [ref=e1571]: 主流程：
+                  - list [ref=e1572]:
+                    - listitem [ref=e1573]: 发行方创建项目资料底稿。
+                    - listitem [ref=e1574]: 中介机构按任务上传资料。
+                    - listitem [ref=e1575]: 发行方按提供方维度审核资料。
+                    - listitem [ref=e1576]: 持牌券商项目审核台按提供方维度复核资料。
+                    - listitem [ref=e1577]: 管理后台审核首发与上线申请。
+                    - listitem [ref=e1578]: 投资者门户按提供方分组展示已披露资料。
+                  - paragraph [ref=e1579]: 异常处理：
+                  - list [ref=e1580]:
+                    - listitem [ref=e1581]: 文件被驳回：保留历史版本，最新状态为待补正。
+                    - listitem [ref=e1582]: 文件缺失：在项目审核中展示缺失项，阻止提交下一步。
+                    - listitem [ref=e1583]: 文件更新：投资者门户仅展示审核通过的最新版本，并可查看历史版本。
+                  - paragraph [ref=e1584]: 验收点：
+                  - list [ref=e1585]:
+                    - listitem [ref=e1586]:
+                      - code [ref=e1587]: 【一期】
+                      - text: 文件上传时必须绑定项目和任务。
+                    - listitem [ref=e1588]:
+                      - code [ref=e1589]: 【一期】
+                      - text: 投资者门户文件资料按提供方分组。
+                    - listitem [ref=e1590]:
+                      - code [ref=e1591]: 【一期】
+                      - text: 发行方和持牌券商都可逐项查看和审核资料。
+                  - generic [ref=e1592]:
+                    - generic [ref=e1593]:
+                      - generic [ref=e1594]:
+                        - generic [ref=e1595]: 流程图
+                        - generic [ref=e1596]: 流程节点图
+                      - generic [ref=e1597]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e1598]:
+                      - generic [ref=e1599]:
+                        - generic [ref=e1600]:
+                          - generic [ref=e1601]:
+                            - img [ref=e1602]
+                            - text: 流程画布
+                          - generic [ref=e1606]: 主干流程 + 条件分支
+                        - generic [ref=e1607]:
+                          - generic [ref=e1609]:
+                            - generic [ref=e1610]:
+                              - generic [ref=e1612]: "01"
+                              - paragraph [ref=e1613]: 发行方资料
+                            - img [ref=e1614]
+                          - generic [ref=e1617]:
+                            - generic [ref=e1618]:
+                              - generic [ref=e1619]:
+                                - generic [ref=e1621]: "02"
+                                - paragraph [ref=e1622]: 项目资料池
+                              - img [ref=e1623]
+                            - generic [ref=e1627]:
+                              - generic [ref=e1628]: 默认
+                              - img [ref=e1629]
+                              - generic [ref=e1631]: 发行方复核
+                          - generic [ref=e1632]:
+                            - generic [ref=e1633]:
+                              - generic [ref=e1634]:
+                                - generic [ref=e1636]: "03"
+                                - paragraph [ref=e1637]: 律所资料
+                              - img [ref=e1638]
+                            - generic [ref=e1642]:
+                              - generic [ref=e1643]: 默认
+                              - img [ref=e1644]
+                              - generic [ref=e1646]: 项目资料池
+                          - generic [ref=e1647]:
+                            - generic [ref=e1648]:
+                              - generic [ref=e1649]:
+                                - generic [ref=e1651]: "04"
+                                - paragraph [ref=e1652]: 审计/会计资料
+                              - img [ref=e1653]
+                            - generic [ref=e1657]:
+                              - generic [ref=e1658]: 默认
+                              - img [ref=e1659]
+                              - generic [ref=e1661]: 项目资料池
+                          - generic [ref=e1662]:
+                            - generic [ref=e1663]:
+                              - generic [ref=e1664]:
+                                - generic [ref=e1666]: "05"
+                                - paragraph [ref=e1667]: 技术审计资料
+                              - img [ref=e1668]
+                            - generic [ref=e1672]:
+                              - generic [ref=e1673]: 默认
+                              - img [ref=e1674]
+                              - generic [ref=e1676]: 项目资料池
+                          - generic [ref=e1677]:
+                            - generic [ref=e1678]:
+                              - generic [ref=e1679]:
+                                - generic [ref=e1681]: "06"
+                                - paragraph [ref=e1682]: 基金秘书披露数据
+                              - img [ref=e1683]
+                            - generic [ref=e1687]:
+                              - generic [ref=e1688]: 默认
+                              - img [ref=e1689]
+                              - generic [ref=e1691]: 项目资料池
+                          - generic [ref=e1692]:
+                            - generic [ref=e1693]:
+                              - generic [ref=e1694]:
+                                - generic [ref=e1696]: "07"
+                                - paragraph [ref=e1697]: 持牌券商资料与钱包
+                              - img [ref=e1698]
+                            - generic [ref=e1702]:
+                              - generic [ref=e1703]: 默认
+                              - img [ref=e1704]
+                              - generic [ref=e1706]: 项目资料池
+                          - generic [ref=e1708]:
+                            - generic [ref=e1709]:
+                              - generic [ref=e1711]: "08"
+                              - paragraph [ref=e1712]: 发行方复核
+                            - img [ref=e1713]
+                          - generic [ref=e1717]:
+                            - generic [ref=e1718]:
+                              - generic [ref=e1720]: "09"
+                              - paragraph [ref=e1721]: 持牌券商项目审核台
+                            - img [ref=e1722]
+                          - generic [ref=e1726]:
+                            - generic [ref=e1727]:
+                              - generic [ref=e1729]: "10"
+                              - paragraph [ref=e1730]: 管理后台审核
+                            - img [ref=e1731]
+                          - generic [ref=e1736]:
+                            - generic [ref=e1738]: "11"
+                            - paragraph [ref=e1739]: 投资者门户分组披露
+                      - generic [ref=e1741]:
+                        - generic [ref=e1742]:
+                          - img [ref=e1743]
+                          - text: 关键分支
+                        - generic [ref=e1747]:
+                          - generic [ref=e1748]:
+                            - generic [ref=e1749]:
+                              - generic [ref=e1750]: 分支来源
+                              - paragraph [ref=e1751]: 项目资料池
+                            - generic [ref=e1754]:
+                              - generic [ref=e1755]: 默认流转
+                              - img [ref=e1756]
+                              - generic [ref=e1758]: 发行方复核
+                              - generic [ref=e1759]: 回到主线
+                          - generic [ref=e1760]:
+                            - generic [ref=e1761]:
+                              - generic [ref=e1762]: 分支来源
+                              - paragraph [ref=e1763]: 律所资料
+                            - generic [ref=e1766]:
+                              - generic [ref=e1767]: 默认流转
+                              - img [ref=e1768]
+                              - generic [ref=e1770]: 项目资料池
+                              - generic [ref=e1771]: 回到主线
+                          - generic [ref=e1772]:
+                            - generic [ref=e1773]:
+                              - generic [ref=e1774]: 分支来源
+                              - paragraph [ref=e1775]: 审计/会计资料
+                            - generic [ref=e1778]:
+                              - generic [ref=e1779]: 默认流转
+                              - img [ref=e1780]
+                              - generic [ref=e1782]: 项目资料池
+                              - generic [ref=e1783]: 回到主线
+                          - generic [ref=e1784]:
+                            - generic [ref=e1785]:
+                              - generic [ref=e1786]: 分支来源
+                              - paragraph [ref=e1787]: 技术审计资料
+                            - generic [ref=e1790]:
+                              - generic [ref=e1791]: 默认流转
+                              - img [ref=e1792]
+                              - generic [ref=e1794]: 项目资料池
+                              - generic [ref=e1795]: 回到主线
+                          - generic [ref=e1796]:
+                            - generic [ref=e1797]:
+                              - generic [ref=e1798]: 分支来源
+                              - paragraph [ref=e1799]: 基金秘书披露数据
+                            - generic [ref=e1802]:
+                              - generic [ref=e1803]: 默认流转
+                              - img [ref=e1804]
+                              - generic [ref=e1806]: 项目资料池
+                              - generic [ref=e1807]: 回到主线
+                          - generic [ref=e1808]:
+                            - generic [ref=e1809]:
+                              - generic [ref=e1810]: 分支来源
+                              - paragraph [ref=e1811]: 持牌券商资料与钱包
+                            - generic [ref=e1814]:
+                              - generic [ref=e1815]: 默认流转
+                              - img [ref=e1816]
+                              - generic [ref=e1818]: 项目资料池
+                              - generic [ref=e1819]: 回到主线
+                      - generic [ref=e1820]:
+                        - generic [ref=e1821]:
+                          - img [ref=e1822]
+                          - text: 分支与流转关系
+                        - generic [ref=e1826]:
+                          - generic [ref=e1827]:
+                            - generic [ref=e1828]: 发行方资料
+                            - img [ref=e1829]
+                            - generic [ref=e1831]: 项目资料池
+                          - generic [ref=e1832]:
+                            - generic [ref=e1833]: 律所资料
+                            - img [ref=e1834]
+                            - generic [ref=e1836]: 项目资料池
+                          - generic [ref=e1837]:
+                            - generic [ref=e1838]: 审计/会计资料
+                            - img [ref=e1839]
+                            - generic [ref=e1841]: 项目资料池
+                          - generic [ref=e1842]:
+                            - generic [ref=e1843]: 技术审计资料
+                            - img [ref=e1844]
+                            - generic [ref=e1846]: 项目资料池
+                          - generic [ref=e1847]:
+                            - generic [ref=e1848]: 基金秘书披露数据
+                            - img [ref=e1849]
+                            - generic [ref=e1851]: 项目资料池
+                          - generic [ref=e1852]:
+                            - generic [ref=e1853]: 持牌券商资料与钱包
+                            - img [ref=e1854]
+                            - generic [ref=e1856]: 项目资料池
+                          - generic [ref=e1857]:
+                            - generic [ref=e1858]: 项目资料池
+                            - img [ref=e1859]
+                            - generic [ref=e1861]: 发行方复核
+                          - generic [ref=e1862]:
+                            - generic [ref=e1863]: 发行方复核
+                            - img [ref=e1864]
+                            - generic [ref=e1866]: 持牌券商项目审核台
+                          - generic [ref=e1867]:
+                            - generic [ref=e1868]: 持牌券商项目审核台
+                            - img [ref=e1869]
+                            - generic [ref=e1871]: 管理后台审核
+                          - generic [ref=e1872]:
+                            - generic [ref=e1873]: 管理后台审核
+                            - img [ref=e1874]
+                            - generic [ref=e1876]: 投资者门户分组披露
+              - generic [ref=e1877]:
+                - 'heading "12.4 `【一期】` 统一准入与权限控制" [level=3] [ref=e1879]'
+                - generic [ref=e1880]:
+                  - paragraph [ref=e1881]: 功能目标：确保不同角色只有在完成必要准入后才能进入业务流程，并且只操作自己有权限的数据。
+                  - paragraph [ref=e1882]: 准入规则：
+                  - list [ref=e1883]:
+                    - listitem [ref=e1884]: 发行方：快速注册后待生效，提交企业材料并经管理后台审核通过后可发行资产。
+                    - listitem [ref=e1885]: 中介机构：快速注册后待生效，提交企业材料并经管理后台审核通过后可被指派和处理任务。
+                    - listitem [ref=e1886]: 投资者：普通投资者可浏览产品；完成合格个人或机构认证后才可申购。
+                    - listitem [ref=e1887]: 管理员：按角色权限查看和审核对应对象。
+                  - paragraph [ref=e1888]: 权限规则：
+                  - list [ref=e1889]:
+                    - listitem [ref=e1890]: 发行方只能管理自己发行的项目。
+                    - listitem [ref=e1891]: 中介机构只能编辑自己被指派的任务成果。
+                    - listitem [ref=e1892]: 持牌券商只能管理自己负责的项目。
+                    - listitem [ref=e1893]: 基金秘书只能维护自己负责项目的 NAV、预估年化、分红。
+                    - listitem [ref=e1894]: 投资者只能查看自己的认证、申购、持仓数据。
+                  - paragraph [ref=e1895]: 验收点：
+                  - list [ref=e1896]:
+                    - listitem [ref=e1897]:
+                      - code [ref=e1898]: 【一期】
+                      - text: 待生效 B 端用户点击功能时必须被引导补齐材料。
+                    - listitem [ref=e1899]:
+                      - code [ref=e1900]: 【一期】
+                      - text: 普通投资者点击认购时必须进入认证升级。
+                    - listitem [ref=e1901]:
+                      - code [ref=e1902]: 【一期】
+                      - text: 越权访问项目时需提示无权限。
+                  - generic [ref=e1903]:
+                    - generic [ref=e1904]:
+                      - generic [ref=e1905]:
+                        - generic [ref=e1906]: 流程图
+                        - generic [ref=e1907]: 流程节点图
+                      - generic [ref=e1908]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e1909]:
+                      - generic [ref=e1910]:
+                        - generic [ref=e1911]:
+                          - generic [ref=e1912]:
+                            - img [ref=e1913]
+                            - text: 流程画布
+                          - generic [ref=e1917]: 主干流程 + 条件分支
+                        - generic [ref=e1918]:
+                          - generic [ref=e1920]:
+                            - generic [ref=e1921]:
+                              - generic [ref=e1923]: "01"
+                              - paragraph [ref=e1924]: 用户访问门户
+                            - img [ref=e1925]
+                          - generic [ref=e1928]:
+                            - generic [ref=e1929]:
+                              - generic [ref=e1930]:
+                                - generic [ref=e1931]:
+                                  - generic [ref=e1932]: "02"
+                                  - generic [ref=e1933]: 判断节点
+                                - paragraph [ref=e1934]: 角色类型
+                              - img [ref=e1935]
+                            - generic [ref=e1937]:
+                              - generic [ref=e1939]:
+                                - generic [ref=e1940]: 中介机构
+                                - img [ref=e1941]
+                                - generic [ref=e1943]: 机构准入是否通过
+                              - generic [ref=e1945]:
+                                - generic [ref=e1946]: 投资者
+                                - img [ref=e1947]
+                                - generic [ref=e1949]: 是否发起认购
+                          - generic [ref=e1950]:
+                            - generic [ref=e1951]:
+                              - generic [ref=e1952]:
+                                - generic [ref=e1953]:
+                                  - generic [ref=e1954]: "03"
+                                  - generic [ref=e1955]: 判断节点
+                                - paragraph [ref=e1956]: 企业准入是否通过
+                              - img [ref=e1957]
+                            - generic [ref=e1959]:
+                              - generic [ref=e1961]:
+                                - generic [ref=e1962]: 否
+                                - img [ref=e1963]
+                                - generic [ref=e1965]: 引导补齐企业材料
+                              - generic [ref=e1967]:
+                                - generic [ref=e1968]: 是
+                                - img [ref=e1969]
+                                - generic [ref=e1971]: 进入发行方业务
+                          - generic [ref=e1972]:
+                            - generic [ref=e1973]:
+                              - generic [ref=e1974]:
+                                - generic [ref=e1975]:
+                                  - generic [ref=e1976]: "04"
+                                  - generic [ref=e1977]: 判断节点
+                                - paragraph [ref=e1978]: 机构准入是否通过
+                              - img [ref=e1979]
+                            - generic [ref=e1981]:
+                              - generic [ref=e1983]:
+                                - generic [ref=e1984]: 否
+                                - img [ref=e1985]
+                                - generic [ref=e1987]: 引导补齐企业材料
+                              - generic [ref=e1989]:
+                                - generic [ref=e1990]: 是
+                                - img [ref=e1991]
+                                - generic [ref=e1993]: 进入中介协作
+                          - generic [ref=e1994]:
+                            - generic [ref=e1995]:
+                              - generic [ref=e1996]:
+                                - generic [ref=e1997]:
+                                  - generic [ref=e1998]: "05"
+                                  - generic [ref=e1999]: 判断节点
+                                - paragraph [ref=e2000]: 是否发起认购
+                              - img [ref=e2001]
+                            - generic [ref=e2003]:
+                              - generic [ref=e2005]:
+                                - generic [ref=e2006]: 否
+                                - img [ref=e2007]
+                                - generic [ref=e2009]: 允许浏览产品
+                              - generic [ref=e2011]:
+                                - generic [ref=e2012]: 是
+                                - img [ref=e2013]
+                                - generic [ref=e2015]: 是否合格投资者
+                          - generic [ref=e2017]:
+                            - generic [ref=e2018]:
+                              - generic [ref=e2020]: "06"
+                              - paragraph [ref=e2021]: 引导补齐企业材料
+                            - img [ref=e2022]
+                          - generic [ref=e2026]:
+                            - generic [ref=e2027]:
+                              - generic [ref=e2029]: "07"
+                              - paragraph [ref=e2030]: 进入发行方业务
+                            - img [ref=e2031]
+                          - generic [ref=e2035]:
+                            - generic [ref=e2036]:
+                              - generic [ref=e2038]: "08"
+                              - paragraph [ref=e2039]: 进入中介协作
+                            - img [ref=e2040]
+                          - generic [ref=e2044]:
+                            - generic [ref=e2045]:
+                              - generic [ref=e2047]: "09"
+                              - paragraph [ref=e2048]: 允许浏览产品
+                            - img [ref=e2049]
+                          - generic [ref=e2052]:
+                            - generic [ref=e2053]:
+                              - generic [ref=e2054]:
+                                - generic [ref=e2055]:
+                                  - generic [ref=e2056]: "10"
+                                  - generic [ref=e2057]: 判断节点
+                                - paragraph [ref=e2058]: 是否合格投资者
+                              - img [ref=e2059]
+                            - generic [ref=e2063]:
+                              - generic [ref=e2064]: 是
+                              - img [ref=e2065]
+                              - generic [ref=e2067]: 进入申购流程
+                          - generic [ref=e2069]:
+                            - generic [ref=e2070]:
+                              - generic [ref=e2072]: "11"
+                              - paragraph [ref=e2073]: 进入升级认证
+                            - img [ref=e2074]
+                          - generic [ref=e2079]:
+                            - generic [ref=e2081]: "12"
+                            - paragraph [ref=e2082]: 进入申购流程
+                      - generic [ref=e2084]:
+                        - generic [ref=e2085]:
+                          - img [ref=e2086]
+                          - text: 关键分支
+                        - generic [ref=e2090]:
+                          - generic [ref=e2091]:
+                            - generic [ref=e2092]:
+                              - generic [ref=e2093]: 分支来源
+                              - paragraph [ref=e2094]: 角色类型
+                            - generic [ref=e2095]:
+                              - generic [ref=e2097]:
+                                - generic [ref=e2098]: 中介机构
+                                - img [ref=e2099]
+                                - generic [ref=e2101]: 机构准入是否通过
+                                - generic [ref=e2102]: 回到主线
+                              - generic [ref=e2104]:
+                                - generic [ref=e2105]: 投资者
+                                - img [ref=e2106]
+                                - generic [ref=e2108]: 是否发起认购
+                                - generic [ref=e2109]: 回到主线
+                          - generic [ref=e2110]:
+                            - generic [ref=e2111]:
+                              - generic [ref=e2112]: 分支来源
+                              - paragraph [ref=e2113]: 企业准入是否通过
+                            - generic [ref=e2114]:
+                              - generic [ref=e2116]:
+                                - generic [ref=e2117]: 否
+                                - img [ref=e2118]
+                                - generic [ref=e2120]: 引导补齐企业材料
+                                - generic [ref=e2121]: 回到主线
+                              - generic [ref=e2123]:
+                                - generic [ref=e2124]: 是
+                                - img [ref=e2125]
+                                - generic [ref=e2127]: 进入发行方业务
+                                - generic [ref=e2128]: 回到主线
+                          - generic [ref=e2129]:
+                            - generic [ref=e2130]:
+                              - generic [ref=e2131]: 分支来源
+                              - paragraph [ref=e2132]: 机构准入是否通过
+                            - generic [ref=e2133]:
+                              - generic [ref=e2135]:
+                                - generic [ref=e2136]: 否
+                                - img [ref=e2137]
+                                - generic [ref=e2139]: 引导补齐企业材料
+                                - generic [ref=e2140]: 回到主线
+                              - generic [ref=e2142]:
+                                - generic [ref=e2143]: 是
+                                - img [ref=e2144]
+                                - generic [ref=e2146]: 进入中介协作
+                                - generic [ref=e2147]: 回到主线
+                          - generic [ref=e2148]:
+                            - generic [ref=e2149]:
+                              - generic [ref=e2150]: 分支来源
+                              - paragraph [ref=e2151]: 是否发起认购
+                            - generic [ref=e2152]:
+                              - generic [ref=e2154]:
+                                - generic [ref=e2155]: 否
+                                - img [ref=e2156]
+                                - generic [ref=e2158]: 允许浏览产品
+                                - generic [ref=e2159]: 回到主线
+                              - generic [ref=e2161]:
+                                - generic [ref=e2162]: 是
+                                - img [ref=e2163]
+                                - generic [ref=e2165]: 是否合格投资者
+                                - generic [ref=e2166]: 回到主线
+                          - generic [ref=e2167]:
+                            - generic [ref=e2168]:
+                              - generic [ref=e2169]: 分支来源
+                              - paragraph [ref=e2170]: 是否合格投资者
+                            - generic [ref=e2173]:
+                              - generic [ref=e2174]: 是
+                              - img [ref=e2175]
+                              - generic [ref=e2177]: 进入申购流程
+                              - generic [ref=e2178]: 回到主线
+                      - generic [ref=e2179]:
+                        - generic [ref=e2180]:
+                          - img [ref=e2181]
+                          - text: 分支与流转关系
+                        - generic [ref=e2185]:
+                          - generic [ref=e2186]:
+                            - generic [ref=e2187]: 用户访问门户
+                            - img [ref=e2188]
+                            - generic [ref=e2190]: 角色类型
+                          - generic [ref=e2191]:
+                            - generic [ref=e2192]: 角色类型
+                            - img [ref=e2193]
+                            - generic [ref=e2195]: 发行方
+                            - generic [ref=e2196]: 企业准入是否通过
+                          - generic [ref=e2197]:
+                            - generic [ref=e2198]: 角色类型
+                            - img [ref=e2199]
+                            - generic [ref=e2201]: 中介机构
+                            - generic [ref=e2202]: 机构准入是否通过
+                          - generic [ref=e2203]:
+                            - generic [ref=e2204]: 角色类型
+                            - img [ref=e2205]
+                            - generic [ref=e2207]: 投资者
+                            - generic [ref=e2208]: 是否发起认购
+                          - generic [ref=e2209]:
+                            - generic [ref=e2210]: 企业准入是否通过
+                            - img [ref=e2211]
+                            - generic [ref=e2213]: 否
+                            - generic [ref=e2214]: 引导补齐企业材料
+                          - generic [ref=e2215]:
+                            - generic [ref=e2216]: 机构准入是否通过
+                            - img [ref=e2217]
+                            - generic [ref=e2219]: 否
+                            - generic [ref=e2220]: 引导补齐企业材料
+                          - generic [ref=e2221]:
+                            - generic [ref=e2222]: 企业准入是否通过
+                            - img [ref=e2223]
+                            - generic [ref=e2225]: 是
+                            - generic [ref=e2226]: 进入发行方业务
+                          - generic [ref=e2227]:
+                            - generic [ref=e2228]: 机构准入是否通过
+                            - img [ref=e2229]
+                            - generic [ref=e2231]: 是
+                            - generic [ref=e2232]: 进入中介协作
+                          - generic [ref=e2233]:
+                            - generic [ref=e2234]: 是否发起认购
+                            - img [ref=e2235]
+                            - generic [ref=e2237]: 否
+                            - generic [ref=e2238]: 允许浏览产品
+                          - generic [ref=e2239]:
+                            - generic [ref=e2240]: 是否发起认购
+                            - img [ref=e2241]
+                            - generic [ref=e2243]: 是
+                            - generic [ref=e2244]: 是否合格投资者
+                          - generic [ref=e2245]:
+                            - generic [ref=e2246]: 是否合格投资者
+                            - img [ref=e2247]
+                            - generic [ref=e2249]: 否
+                            - generic [ref=e2250]: 进入升级认证
+                          - generic [ref=e2251]:
+                            - generic [ref=e2252]: 是否合格投资者
+                            - img [ref=e2253]
+                            - generic [ref=e2255]: 是
+                            - generic [ref=e2256]: 进入申购流程
+              - generic [ref=e2257]:
+                - 'heading "12.5 `【一期】` 一期验收主流程" [level=3] [ref=e2259]'
+                - generic [ref=e2260]:
+                  - paragraph [ref=e2261]: 功能目标：为研发、测试、产品验收提供一条可重复执行的端到端验收路径。
+                  - paragraph [ref=e2262]: 验收路径：
+                  - list [ref=e2263]:
+                    - listitem [ref=e2264]: 管理后台准备资产类型和发行字段配置。
+                    - listitem [ref=e2265]: 发行方注册并提交企业材料。
+                    - listitem [ref=e2266]: 管理后台审核发行方通过。
+                    - listitem [ref=e2267]: 中介机构注册并提交企业材料。
+                    - listitem [ref=e2268]: 管理后台审核中介机构通过。
+                    - listitem [ref=e2269]: 发行方创建 RWA 资产并指派中介机构。
+                    - listitem [ref=e2270]: 中介机构上传资料。
+                    - listitem [ref=e2271]: 持牌券商维护 6 类钱包。
+                    - listitem [ref=e2272]: 发行方审核所有资料通过。
+                    - listitem [ref=e2273]: 持牌券商项目审核通过并提交首发审核。
+                    - listitem [ref=e2274]: 管理后台首发审核通过。
+                    - listitem [ref=e2275]: 持牌券商提交 RWA 代币化申请。
+                    - listitem [ref=e2276]: 管理后台代币化审核通过。
+                    - listitem [ref=e2277]: 持牌券商申请上线。
+                    - listitem [ref=e2278]: 管理后台上线审核通过。
+                    - listitem [ref=e2279]: 投资者门户出现产品。
+                    - listitem [ref=e2280]: 投资者注册、认证并申购。
+                  - paragraph [ref=e2281]: 验收通过标准：
+                  - list [ref=e2282]:
+                    - listitem [ref=e2283]:
+                      - code [ref=e2284]: 【一期】
+                      - text: 每一步都有明确入口和按钮。
+                    - listitem [ref=e2285]:
+                      - code [ref=e2286]: 【一期】
+                      - text: 每一步完成后状态正确变化。
+                    - listitem [ref=e2287]:
+                      - code [ref=e2288]: 【一期】
+                      - text: 下一责任方能看到待办。
+                    - listitem [ref=e2289]:
+                      - code [ref=e2290]: 【一期】
+                      - text: 投资者最终能完成申购。
+                  - generic [ref=e2291]:
+                    - generic [ref=e2292]:
+                      - generic [ref=e2293]:
+                        - generic [ref=e2294]: 流程图
+                        - generic [ref=e2295]: 流程节点图
+                      - generic [ref=e2296]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e2297]:
+                      - generic [ref=e2298]:
+                        - generic [ref=e2299]:
+                          - generic [ref=e2300]:
+                            - img [ref=e2301]
+                            - text: 流程画布
+                          - generic [ref=e2305]: 主干流程 + 条件分支
+                        - generic [ref=e2306]:
+                          - generic [ref=e2308]:
+                            - generic [ref=e2309]:
+                              - generic [ref=e2311]: "01"
+                              - paragraph [ref=e2312]: 配置资产类型和字段
+                            - img [ref=e2313]
+                          - generic [ref=e2317]:
+                            - generic [ref=e2318]:
+                              - generic [ref=e2320]: "02"
+                              - paragraph [ref=e2321]: 发行方准入通过
+                            - img [ref=e2322]
+                          - generic [ref=e2326]:
+                            - generic [ref=e2327]:
+                              - generic [ref=e2329]: "03"
+                              - paragraph [ref=e2330]: 中介机构准入通过
+                            - img [ref=e2331]
+                          - generic [ref=e2335]:
+                            - generic [ref=e2336]:
+                              - generic [ref=e2338]: "04"
+                              - paragraph [ref=e2339]: 发行方创建资产并指派中介
+                            - img [ref=e2340]
+                          - generic [ref=e2344]:
+                            - generic [ref=e2345]:
+                              - generic [ref=e2347]: "05"
+                              - paragraph [ref=e2348]: 中介提交资料
+                            - img [ref=e2349]
+                          - generic [ref=e2353]:
+                            - generic [ref=e2354]:
+                              - generic [ref=e2356]: "06"
+                              - paragraph [ref=e2357]: 持牌券商维护钱包
+                            - img [ref=e2358]
+                          - generic [ref=e2362]:
+                            - generic [ref=e2363]:
+                              - generic [ref=e2365]: "07"
+                              - paragraph [ref=e2366]: 发行方审核通过
+                            - img [ref=e2367]
+                          - generic [ref=e2371]:
+                            - generic [ref=e2372]:
+                              - generic [ref=e2374]: "08"
+                              - paragraph [ref=e2375]: 持牌券商审核通过
+                            - img [ref=e2376]
+                          - generic [ref=e2380]:
+                            - generic [ref=e2381]:
+                              - generic [ref=e2383]: "09"
+                              - paragraph [ref=e2384]: 管理后台首发审核通过
+                            - img [ref=e2385]
+                          - generic [ref=e2389]:
+                            - generic [ref=e2390]:
+                              - generic [ref=e2392]: "10"
+                              - paragraph [ref=e2393]: RWA 代币化完成
+                            - img [ref=e2394]
+                          - generic [ref=e2398]:
+                            - generic [ref=e2399]:
+                              - generic [ref=e2401]: "11"
+                              - paragraph [ref=e2402]: 上线审核通过
+                            - img [ref=e2403]
+                          - generic [ref=e2407]:
+                            - generic [ref=e2408]:
+                              - generic [ref=e2410]: "12"
+                              - paragraph [ref=e2411]: 投资者门户展示产品
+                            - img [ref=e2412]
+                          - generic [ref=e2417]:
+                            - generic [ref=e2419]: "13"
+                            - paragraph [ref=e2420]: 投资者完成认证与申购
+                      - generic [ref=e2422]:
+                        - generic [ref=e2423]:
+                          - img [ref=e2424]
+                          - text: 分支与流转关系
+                        - generic [ref=e2428]:
+                          - generic [ref=e2429]:
+                            - generic [ref=e2430]: 配置资产类型和字段
+                            - img [ref=e2431]
+                            - generic [ref=e2433]: 发行方准入通过
+                          - generic [ref=e2434]:
+                            - generic [ref=e2435]: 发行方准入通过
+                            - img [ref=e2436]
+                            - generic [ref=e2438]: 中介机构准入通过
+                          - generic [ref=e2439]:
+                            - generic [ref=e2440]: 中介机构准入通过
+                            - img [ref=e2441]
+                            - generic [ref=e2443]: 发行方创建资产并指派中介
+                          - generic [ref=e2444]:
+                            - generic [ref=e2445]: 发行方创建资产并指派中介
+                            - img [ref=e2446]
+                            - generic [ref=e2448]: 中介提交资料
+                          - generic [ref=e2449]:
+                            - generic [ref=e2450]: 中介提交资料
+                            - img [ref=e2451]
+                            - generic [ref=e2453]: 持牌券商维护钱包
+                          - generic [ref=e2454]:
+                            - generic [ref=e2455]: 持牌券商维护钱包
+                            - img [ref=e2456]
+                            - generic [ref=e2458]: 发行方审核通过
+                          - generic [ref=e2459]:
+                            - generic [ref=e2460]: 发行方审核通过
+                            - img [ref=e2461]
+                            - generic [ref=e2463]: 持牌券商审核通过
+                          - generic [ref=e2464]:
+                            - generic [ref=e2465]: 持牌券商审核通过
+                            - img [ref=e2466]
+                            - generic [ref=e2468]: 管理后台首发审核通过
+                          - generic [ref=e2469]:
+                            - generic [ref=e2470]: 管理后台首发审核通过
+                            - img [ref=e2471]
+                            - generic [ref=e2473]: RWA 代币化完成
+                          - generic [ref=e2474]:
+                            - generic [ref=e2475]: RWA 代币化完成
+                            - img [ref=e2476]
+                            - generic [ref=e2478]: 上线审核通过
+                          - generic [ref=e2479]:
+                            - generic [ref=e2480]: 上线审核通过
+                            - img [ref=e2481]
+                            - generic [ref=e2483]: 投资者门户展示产品
+                          - generic [ref=e2484]:
+                            - generic [ref=e2485]: 投资者门户展示产品
+                            - img [ref=e2486]
+                            - generic [ref=e2488]: 投资者完成认证与申购
+  - region "Notifications alt+T"
+  - generic [ref=e2489]:
+    - button "⚙️" [ref=e2490]:
+      - generic [ref=e2491]: ⚙️
+    - generic [ref=e2493]: 平台管理员

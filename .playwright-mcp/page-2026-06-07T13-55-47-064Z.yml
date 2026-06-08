@@ -1,0 +1,256 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e24]: 工作台
+            - generic "工作台有待处理内容" [ref=e25]
+          - link "项目协作 一期 项目协作有待处理内容" [ref=e26] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e27]
+            - generic [ref=e30]:
+              - generic [ref=e31]: 项目协作
+              - generic [ref=e32]: 一期
+            - generic "项目协作有待处理内容" [ref=e33]
+        - generic [ref=e34]:
+          - paragraph [ref=e35]: 资料归档
+          - link "资料交付 一期 资料交付有待处理内容" [ref=e36] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e37]
+            - generic [ref=e39]:
+              - generic [ref=e40]: 资料交付
+              - generic [ref=e41]: 一期
+            - generic "资料交付有待处理内容" [ref=e42]
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e50]: 电子签章
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: 支持能力
+          - link "尽调模板" [ref=e53] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e54]
+            - generic [ref=e58]: 尽调模板
+          - link "知识库" [ref=e59] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e60]
+            - generic [ref=e63]: 知识库
+          - link "收入统计" [ref=e64] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e65]
+            - generic [ref=e68]: 收入统计
+          - link "我的资料" [ref=e69] [cursor=pointer]:
+            - /url: /intermediary/profile
+            - img [ref=e70]
+            - generic [ref=e74]: 我的资料
+      - generic [ref=e75]:
+        - generic [ref=e76]:
+          - generic [ref=e77]: ⚙️
+          - generic [ref=e78]: 平台管理员
+        - button "连接钱包" [ref=e80]:
+          - img
+          - text: 连接钱包
+        - generic [ref=e81]:
+          - link "登录" [ref=e82] [cursor=pointer]:
+            - /url: /auth/intermediary/login
+            - button "登录" [ref=e83]:
+              - img
+              - text: 登录
+          - link "注册" [ref=e84] [cursor=pointer]:
+            - /url: /auth/intermediary/register
+            - button "注册" [ref=e85]:
+              - img
+              - text: 注册
+        - button [ref=e86]:
+          - img
+    - generic [ref=e87]:
+      - banner [ref=e88]:
+        - heading "工作台" [level=1] [ref=e90]
+        - generic [ref=e91]:
+          - generic [ref=e93]:
+            - img [ref=e94]
+            - textbox "搜索..." [ref=e97]
+          - button "zh" [ref=e98]:
+            - img
+            - generic [ref=e99]: zh
+          - button "4" [ref=e100]:
+            - img
+            - generic [ref=e101]: "4"
+      - main [ref=e102]:
+        - generic [ref=e103]:
+          - generic [ref=e105]:
+            - img [ref=e107]
+            - generic [ref=e111]:
+              - generic [ref=e112]:
+                - heading "一期开发目标" [level=3] [ref=e113]
+                - generic [ref=e114]:
+                  - img
+                  - text: 一期闭环
+              - paragraph [ref=e115]: 一期中白名单管理属于持牌券商侧投资者准入闭环的一部分，用于支撑投资者认购前的钱包准入与状态管理。
+              - generic [ref=e116]:
+                - generic [ref=e117]: 维护项目白名单钱包
+                - generic [ref=e118]: 查看钱包准入状态
+                - generic [ref=e119]: 支撑投资者申购前校验
+                - generic [ref=e120]: 联动投资者运营流程
+          - generic [ref=e121]:
+            - heading "白名单管理" [level=1] [ref=e122]
+            - paragraph [ref=e123]: 管理持牌券商负责运营的 RWA 项目白名单钱包，查看持仓、冻结/解冻与审核状态。
+          - generic [ref=e126]:
+            - generic [ref=e127]:
+              - img [ref=e128]
+              - generic [ref=e130]: 选择资产：
+            - combobox [ref=e131]:
+              - generic: 全球美元货币市场基金 (Ethereum)
+              - img
+            - generic [ref=e132]: MMF-Global-USD
+          - generic [ref=e133]:
+            - generic [ref=e136]:
+              - img [ref=e138]
+              - generic [ref=e141]:
+                - paragraph [ref=e142]: 白名单钱包总数
+                - paragraph [ref=e143]: "3"
+            - generic [ref=e146]:
+              - img [ref=e148]
+              - generic [ref=e151]:
+                - paragraph [ref=e152]: 活跃
+                - paragraph [ref=e153]: "2"
+            - generic [ref=e156]:
+              - img [ref=e158]
+              - generic [ref=e160]:
+                - paragraph [ref=e161]: 待审核
+                - paragraph [ref=e162]: "1"
+            - generic [ref=e165]:
+              - img [ref=e167]
+              - generic [ref=e171]:
+                - paragraph [ref=e172]: 已冻结/已拒绝
+                - paragraph [ref=e173]: 0/0
+            - generic [ref=e176]:
+              - img [ref=e178]
+              - generic [ref=e181]:
+                - paragraph [ref=e182]: 持仓总额
+                - paragraph [ref=e183]: $60,000
+          - generic [ref=e184]:
+            - generic [ref=e186]:
+              - generic [ref=e187]:
+                - generic [ref=e188]: 白名单钱包列表
+                - generic [ref=e189]: 全球美元货币市场基金 - Ethereum
+              - generic [ref=e190]:
+                - generic [ref=e191]:
+                  - img [ref=e192]
+                  - textbox "搜索钱包或投资者..." [ref=e195]
+                - button "添加钱包" [ref=e196]:
+                  - img
+                  - text: 添加钱包
+                - button "批量导入" [ref=e197]:
+                  - img
+                  - text: 批量导入
+            - table [ref=e200]:
+              - rowgroup [ref=e201]:
+                - row "钱包地址 链 投资者 类型 持仓金额 持有RWA资产 状态 加入日期 操作" [ref=e202]:
+                  - columnheader "钱包地址" [ref=e203]
+                  - columnheader "链" [ref=e204]
+                  - columnheader "投资者" [ref=e205]
+                  - columnheader "类型" [ref=e206]
+                  - columnheader "持仓金额" [ref=e207]
+                  - columnheader "持有RWA资产" [ref=e208]
+                  - columnheader "状态" [ref=e209]
+                  - columnheader "加入日期" [ref=e210]
+                  - columnheader "操作" [ref=e211]
+              - rowgroup [ref=e212]:
+                - row "0x1a2B3c4D...cDeF12 Ethereum 张三 zhangsan@example.com 普通投资者 $15,000 全球美元货币... 活跃 2026-02-15" [ref=e213]:
+                  - cell "0x1a2B3c4D...cDeF12" [ref=e214]:
+                    - generic [ref=e215]: 0x1a2B3c4D...cDeF12
+                  - cell "Ethereum" [ref=e216]:
+                    - generic [ref=e217]: Ethereum
+                  - cell "张三 zhangsan@example.com" [ref=e218]:
+                    - generic [ref=e219]:
+                      - paragraph [ref=e220]: 张三
+                      - paragraph [ref=e221]: zhangsan@example.com
+                  - cell "普通投资者" [ref=e222]:
+                    - generic [ref=e223]: 普通投资者
+                  - cell "$15,000" [ref=e224]
+                  - cell "全球美元货币..." [ref=e225]:
+                    - generic [ref=e227]: 全球美元货币...
+                  - cell "活跃" [ref=e228]:
+                    - generic [ref=e229]: 活跃
+                  - cell "2026-02-15" [ref=e230]
+                  - cell [ref=e231]:
+                    - generic [ref=e232]:
+                      - button [ref=e233]:
+                        - img
+                      - button [ref=e234]:
+                        - img
+                - row "0x5e6F7g8H...1u2V3w Polygon 李四 lisi@example.com 合格投资者 $45,000 全球美元货币... 全球AI算力... 活跃 2026-02-20" [ref=e235]:
+                  - cell "0x5e6F7g8H...1u2V3w" [ref=e236]:
+                    - generic [ref=e237]: 0x5e6F7g8H...1u2V3w
+                  - cell "Polygon" [ref=e238]:
+                    - generic [ref=e239]: Polygon
+                  - cell "李四 lisi@example.com" [ref=e240]:
+                    - generic [ref=e241]:
+                      - paragraph [ref=e242]: 李四
+                      - paragraph [ref=e243]: lisi@example.com
+                  - cell "合格投资者" [ref=e244]:
+                    - generic [ref=e245]: 合格投资者
+                  - cell "$45,000" [ref=e246]
+                  - cell "全球美元货币... 全球AI算力..." [ref=e247]:
+                    - generic [ref=e248]:
+                      - generic [ref=e249]: 全球美元货币...
+                      - generic [ref=e250]: 全球AI算力...
+                  - cell "活跃" [ref=e251]:
+                    - generic [ref=e252]: 活跃
+                  - cell "2026-02-20" [ref=e253]
+                  - cell [ref=e254]:
+                    - generic [ref=e255]:
+                      - button [ref=e256]:
+                        - img
+                      - button [ref=e257]:
+                        - img
+                - row "0x7788AABB...9900AB Polygon 陈静 chenjing@example.com 合格投资者 $0 - 待审核 2026-05-12" [ref=e258]:
+                  - cell "0x7788AABB...9900AB" [ref=e259]:
+                    - generic [ref=e260]: 0x7788AABB...9900AB
+                  - cell "Polygon" [ref=e261]:
+                    - generic [ref=e262]: Polygon
+                  - cell "陈静 chenjing@example.com" [ref=e263]:
+                    - generic [ref=e264]:
+                      - paragraph [ref=e265]: 陈静
+                      - paragraph [ref=e266]: chenjing@example.com
+                  - cell "合格投资者" [ref=e267]:
+                    - generic [ref=e268]: 合格投资者
+                  - cell "$0" [ref=e269]
+                  - cell "-" [ref=e270]:
+                    - generic [ref=e272]: "-"
+                  - cell "待审核" [ref=e273]:
+                    - generic [ref=e274]: 待审核
+                  - cell "2026-05-12" [ref=e275]
+                  - cell [ref=e276]:
+                    - generic [ref=e277]:
+                      - button [ref=e278]:
+                        - img
+                      - button "通过审核" [ref=e279]:
+                        - img
+                      - button "拒绝申请" [ref=e280]:
+                        - img
+          - generic [ref=e283]:
+            - img [ref=e284]
+            - generic [ref=e286]:
+              - paragraph [ref=e287]: 白名单管理说明
+              - list [ref=e288]:
+                - listitem [ref=e289]: "- 冻结投资者时，该投资者名下的所有白名单钱包都会被冻结"
+                - listitem [ref=e290]: "- 解冻投资者时，该投资者名下的所有白名单钱包都会被解冻"
+                - listitem [ref=e291]: "- 可以冻结指定白名单钱包中的某个RWA资产持仓"
+                - listitem [ref=e292]: "- 已验证的白名单钱包不可删除，仅可冻结/解冻"
+  - region "Notifications alt+T"
+  - generic [ref=e293]:
+    - button "⚙️" [ref=e294]:
+      - generic [ref=e295]: ⚙️
+    - generic [ref=e297]: 平台管理员

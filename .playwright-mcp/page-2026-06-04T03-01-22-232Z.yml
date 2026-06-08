@@ -1,0 +1,385 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "报告交付 报告交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/reports
+            - img [ref=e34]
+            - generic [ref=e37]: 报告交付
+            - generic "报告交付有待处理内容" [ref=e38]
+          - link "资料中心" [ref=e39] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e40]
+            - generic [ref=e42]: 资料中心
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e49]: 电子签章
+        - generic [ref=e50]:
+          - paragraph [ref=e51]: 支持能力
+          - link "尽调模板" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e53]
+            - generic [ref=e56]: 尽调模板
+          - link "知识库" [ref=e57] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e58]
+            - generic [ref=e60]: 知识库
+          - link "收入统计" [ref=e61] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e62]
+            - generic [ref=e64]: 收入统计
+          - link "我的资料" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e66]
+            - generic [ref=e69]: 我的资料
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - generic [ref=e72]: 🏭
+          - generic [ref=e73]: RWA项目方
+        - button "连接钱包" [ref=e75]:
+          - img
+          - text: 连接钱包
+        - button [ref=e76]:
+          - img
+    - generic [ref=e77]:
+      - banner [ref=e78]:
+        - heading "工作台" [level=1] [ref=e80]
+        - generic [ref=e81]:
+          - generic [ref=e83]:
+            - img [ref=e84]
+            - textbox "搜索..." [ref=e87]
+          - button "zh" [ref=e88]:
+            - img
+            - generic [ref=e89]: zh
+          - button "4" [ref=e90]:
+            - img
+            - generic [ref=e91]: "4"
+      - main [ref=e92]:
+        - generic [ref=e93]:
+          - generic [ref=e94]:
+            - heading "中介机构工作台" [level=1] [ref=e95]
+            - paragraph [ref=e96]: 会计师事务所后台 · 待处理任务、项目进度跟踪
+          - generic [ref=e97]:
+            - generic [ref=e99]:
+              - generic [ref=e100]: 发行方指派任务
+              - generic [ref=e101]: 1 项待处理
+            - generic [ref=e105]:
+              - generic [ref=e106]:
+                - paragraph [ref=e107]: 全球AI算力ETF · 出具暂停期间估值复核
+                - paragraph [ref=e108]: 来源：RWA项目方风控负责人 · 截止：2026-06-18
+              - generic [ref=e109]:
+                - button "开始处理" [ref=e110]
+                - button "完成并提交" [ref=e111]
+                - button "去处理任务" [ref=e112]
+          - generic [ref=e116]:
+            - generic [ref=e117]:
+              - generic [ref=e118]:
+                - img [ref=e120]
+                - generic [ref=e122]:
+                  - generic [ref=e123]:
+                    - generic [ref=e124]: 平台机构码
+                    - generic [ref=e125]:
+                      - img
+                      - text: 已认证
+                  - generic [ref=e126]: RWA-ACC-K7M3P9
+                  - generic [ref=e127]: 毕马威会计师事务所 · 会计师事务所 · 审核通过于 2026-04-22 16:30
+              - generic [ref=e128]:
+                - button "审计报告" [ref=e129]:
+                  - img
+                  - text: 审计报告
+                - button "尽调模板" [ref=e130]:
+                  - img
+                  - text: 尽调模板
+                - button "收入统计" [ref=e131]:
+                  - img
+                  - text: 收入统计
+                - button "复制机构码" [ref=e132]:
+                  - img
+                  - text: 复制机构码
+            - generic [ref=e133]:
+              - img [ref=e134]
+              - generic [ref=e136]: 该机构码是您在 RWA 平台的唯一身份标识,用于资产发行项目对接、合同签署、对外协作等场景。请妥善保管并向您的客户提供此机构码以便建立合作关系。
+          - generic [ref=e137]:
+            - generic [ref=e138]:
+              - generic [ref=e140]:
+                - generic [ref=e141]:
+                  - generic [ref=e142]: 会计师事务所服务流程
+                  - paragraph [ref=e143]: 按当前中介身份展示该机构在项目协作中的关键节点
+                - generic [ref=e144]: 可追踪
+              - generic [ref=e146]:
+                - generic [ref=e148]:
+                  - img [ref=e150]
+                  - generic [ref=e152]:
+                    - generic [ref=e153]:
+                      - paragraph [ref=e154]: 项目接入
+                      - generic [ref=e155]: 已完成
+                    - paragraph [ref=e156]: 以会计师事务所身份接收发行方服务委托
+                - generic [ref=e158]:
+                  - img [ref=e160]
+                  - generic [ref=e163]:
+                    - generic [ref=e164]:
+                      - paragraph [ref=e165]: 资料尽调
+                      - generic [ref=e166]: 当前
+                    - paragraph [ref=e167]: 核验发行方材料、底层资产证明与项目边界
+                - generic [ref=e169]:
+                  - img [ref=e171]
+                  - generic [ref=e174]:
+                    - generic [ref=e175]:
+                      - paragraph [ref=e176]: 交付物提交
+                      - generic [ref=e177]: 当前
+                    - paragraph [ref=e178]: 上传报告并等待发行方确认和平台审核
+                - generic [ref=e180]:
+                  - img [ref=e182]
+                  - generic [ref=e185]:
+                    - generic [ref=e186]:
+                      - paragraph [ref=e187]: 归档复用
+                      - generic [ref=e188]: 待处理
+                    - paragraph [ref=e189]: 通过后沉淀到文件、时间线、知识库和收入统计
+            - generic [ref=e190]:
+              - generic [ref=e192]:
+                - generic [ref=e193]:
+                  - generic [ref=e194]: 机构下一步
+                  - paragraph [ref=e195]: 仅显示当前中介身份相关任务，避免跨角色干扰
+                - generic [ref=e196]: 3 项
+              - generic [ref=e197]:
+                - link "全球AI算力ETF · 出具暂停期间估值复核 待处理 针对暂停期间 NAV 波动与成分股估值模型出具复核报告。 客户：RWA项目方风控负责人 · 截止：2026-06-18" [ref=e198] [cursor=pointer]:
+                  - /url: /intermediary/reports
+                  - generic [ref=e199]:
+                    - img [ref=e202]
+                    - generic [ref=e205]:
+                      - generic [ref=e206]:
+                        - paragraph [ref=e207]: 全球AI算力ETF · 出具暂停期间估值复核
+                        - generic [ref=e208]: 待处理
+                      - paragraph [ref=e209]: 针对暂停期间 NAV 波动与成分股估值模型出具复核报告。
+                      - paragraph [ref=e210]: 客户：RWA项目方风控负责人 · 截止：2026-06-18
+                    - button [ref=e211]:
+                      - img
+                - link "亚太绿色债券基金审计 进行中 2026年Q2财务审计与底层资产抽样核验 客户：Green Finance Ltd. · 截止：2026-06-15" [ref=e212] [cursor=pointer]:
+                  - /url: /intermediary/reports
+                  - generic [ref=e213]:
+                    - img [ref=e216]
+                    - generic [ref=e219]:
+                      - generic [ref=e220]:
+                        - paragraph [ref=e221]: 亚太绿色债券基金审计
+                        - generic [ref=e222]: 进行中
+                      - paragraph [ref=e223]: 2026年Q2财务审计与底层资产抽样核验
+                      - paragraph [ref=e224]: 客户：Green Finance Ltd. · 截止：2026-06-15
+                    - button [ref=e225]:
+                      - img
+                - link "科技创新股权基金估值 审核中 基金资产独立估值报告复核 客户：TechVenture Capital · 截止：2026-06-10" [ref=e226] [cursor=pointer]:
+                  - /url: /intermediary/reports
+                  - generic [ref=e227]:
+                    - img [ref=e230]
+                    - generic [ref=e233]:
+                      - generic [ref=e234]:
+                        - paragraph [ref=e235]: 科技创新股权基金估值
+                        - generic [ref=e236]: 审核中
+                      - paragraph [ref=e237]: 基金资产独立估值报告复核
+                      - paragraph [ref=e238]: 客户：TechVenture Capital · 截止：2026-06-10
+                    - button [ref=e239]:
+                      - img
+          - generic [ref=e240]:
+            - generic [ref=e241]:
+              - generic [ref=e242]:
+                - generic [ref=e243]: 中介机构待办任务中心
+                - generic [ref=e244]: 把待审核、待补正、待签署、待查看的事项聚合到当前角色首页。
+              - generic [ref=e246]:
+                - generic [ref=e247]:
+                  - generic [ref=e248]:
+                    - generic [ref=e249]:
+                      - img [ref=e251]
+                      - generic [ref=e254]:
+                        - generic [ref=e255]:
+                          - paragraph [ref=e256]: 复核副募资钱包报备
+                          - generic [ref=e257]: "1"
+                        - paragraph [ref=e258]: 副钱包报备仍待审核，可在通过后指定为主募资钱包。
+                        - paragraph [ref=e259]: 关联资产：投资级公司债券基金
+                    - generic [ref=e260]: 高优先级
+                  - generic [ref=e261]:
+                    - generic [ref=e262]: 中介机构 · 待处理
+                    - link "处理" [ref=e263] [cursor=pointer]:
+                      - /url: /intermediary/operations/fundraising-wallets
+                      - text: 处理
+                      - img
+                - generic [ref=e264]:
+                  - generic [ref=e265]:
+                    - generic [ref=e266]:
+                      - img [ref=e268]
+                      - generic [ref=e271]:
+                        - paragraph [ref=e273]: 处理资料补正任务
+                        - paragraph [ref=e274]: 如文件被驳回，可查看原因并重新提交。
+                    - generic [ref=e275]: 中优先级
+                  - generic [ref=e276]:
+                    - generic [ref=e277]: 中介机构 · 处理中
+                    - link "处理" [ref=e278] [cursor=pointer]:
+                      - /url: /intermediary/files
+                      - text: 处理
+                      - img
+            - generic [ref=e279]:
+              - generic [ref=e280]:
+                - generic [ref=e281]: 协议与文件中心
+                - generic [ref=e282]: 统一追溯 KYC/KYB、测评、认购协议、份额协议书和参与方资料。
+              - generic [ref=e284]:
+                - generic [ref=e285]:
+                  - generic [ref=e286]:
+                    - img [ref=e288]
+                    - generic [ref=e291]:
+                      - generic [ref=e292]:
+                        - paragraph [ref=e293]: 王强-合格投资者KYC与资产认证档案
+                        - generic [ref=e294]: 已通过
+                      - paragraph [ref=e295]: 投资者认证 · 王强 · 投资级公司债券基金 · 2026-01-08 09:27
+                  - generic [ref=e296]:
+                    - button "查看" [ref=e297]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e298]:
+                      - img
+                      - text: 下载
+                - generic [ref=e299]:
+                  - generic [ref=e300]:
+                    - img [ref=e302]
+                    - generic [ref=e305]:
+                      - generic [ref=e306]:
+                        - paragraph [ref=e307]: 王强-风险测评与RWA知识测评回执
+                        - generic [ref=e308]: 已通过
+                      - paragraph [ref=e309]: 投资者测评 · 王强 · 投资级公司债券基金 · 2026-01-08 09:45
+                  - generic [ref=e310]:
+                    - button "查看" [ref=e311]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e312]:
+                      - img
+                      - text: 下载
+          - generic [ref=e313]:
+            - generic [ref=e315]:
+              - img [ref=e317]
+              - generic [ref=e320]:
+                - paragraph [ref=e321]: 待处理
+                - paragraph [ref=e322]: "2"
+            - generic [ref=e324]:
+              - img [ref=e326]
+              - generic [ref=e329]:
+                - paragraph [ref=e330]: 进行中
+                - paragraph [ref=e331]: "1"
+            - generic [ref=e333]:
+              - img [ref=e335]
+              - generic [ref=e337]:
+                - paragraph [ref=e338]: 审核中
+                - paragraph [ref=e339]: "1"
+            - generic [ref=e341]:
+              - img [ref=e343]
+              - generic [ref=e346]:
+                - paragraph [ref=e347]: 已完成
+                - paragraph [ref=e348]: "0"
+          - generic [ref=e349]:
+            - generic [ref=e352]: 协作通知
+            - generic [ref=e355]: 当前没有新的协作通知。
+          - generic [ref=e356]:
+            - generic [ref=e358]:
+              - generic [ref=e359]: 任务动态
+              - generic [ref=e360]: 0 条
+            - generic [ref=e363]: 当前没有新的任务操作动态。
+          - generic [ref=e364]:
+            - generic [ref=e366]:
+              - generic [ref=e367]: 待处理任务
+              - combobox [ref=e368]:
+                - generic: 全部状态
+                - img
+            - generic [ref=e370]:
+              - generic [ref=e371] [cursor=pointer]:
+                - generic [ref=e374]:
+                  - generic [ref=e375]:
+                    - paragraph [ref=e376]: 全球AI算力ETF · 出具暂停期间估值复核
+                    - generic [ref=e377]: 审计
+                  - paragraph [ref=e378]: "针对暂停期间 NAV 波动与成分股估值模型出具复核报告。 | 客户: RWA项目方风控负责人"
+                - generic [ref=e379]:
+                  - generic [ref=e380]: 待处理
+                  - generic [ref=e381]:
+                    - img [ref=e382]
+                    - text: 2026-06-18
+                  - img [ref=e384]
+              - generic [ref=e386] [cursor=pointer]:
+                - generic [ref=e389]:
+                  - generic [ref=e390]:
+                    - paragraph [ref=e391]: 亚太绿色债券基金审计
+                    - generic [ref=e392]: 审计
+                  - paragraph [ref=e393]: "2026年Q2财务审计与底层资产抽样核验 | 客户: Green Finance Ltd."
+                - generic [ref=e394]:
+                  - generic [ref=e395]: 进行中
+                  - generic [ref=e396]:
+                    - img [ref=e397]
+                    - text: 2026-06-15
+                  - img [ref=e399]
+              - generic [ref=e401] [cursor=pointer]:
+                - generic [ref=e404]:
+                  - generic [ref=e405]:
+                    - paragraph [ref=e406]: 科技创新股权基金估值
+                    - generic [ref=e407]: 估值
+                  - paragraph [ref=e408]: "基金资产独立估值报告复核 | 客户: TechVenture Capital"
+                - generic [ref=e409]:
+                  - generic [ref=e410]: 审核中
+                  - generic [ref=e411]:
+                    - img [ref=e412]
+                    - text: 2026-06-10
+                  - img [ref=e414]
+              - generic [ref=e416] [cursor=pointer]:
+                - generic [ref=e419]:
+                  - generic [ref=e420]:
+                    - paragraph [ref=e421]: 亚太投资级债券基金
+                    - generic [ref=e422]: 审计
+                  - paragraph [ref=e423]: "半年度审计报告 | 客户: Asia Bond Partners"
+                - generic [ref=e424]:
+                  - generic [ref=e425]: 待处理
+                  - generic [ref=e426]:
+                    - img [ref=e427]
+                    - text: 2026-07-01
+                  - img [ref=e429]
+          - generic [ref=e431]:
+            - generic [ref=e433]: 项目进度
+            - generic [ref=e435]:
+              - generic [ref=e436]:
+                - generic [ref=e437]:
+                  - generic [ref=e439]:
+                    - paragraph [ref=e440]: 亚太绿色债券基金审计
+                    - generic [ref=e441]: Green Finance Ltd.
+                  - generic [ref=e442]: 进行中
+                - generic [ref=e447]: 65%
+                - generic [ref=e448]:
+                  - generic [ref=e449]: "开始: 2026-04-01"
+                  - generic [ref=e450]: "任务: 5/8"
+              - generic [ref=e451]:
+                - generic [ref=e452]:
+                  - generic [ref=e454]:
+                    - paragraph [ref=e455]: 科技创新股权基金估值
+                    - generic [ref=e456]: TechVenture Capital
+                  - generic [ref=e457]: 进行中
+                - generic [ref=e462]: 85%
+                - generic [ref=e463]:
+                  - generic [ref=e464]: "开始: 2026-03-01"
+                  - generic [ref=e465]: "任务: 4/5"
+  - region "Notifications alt+T"
+  - generic [ref=e466]:
+    - button "🏭" [ref=e467]:
+      - generic [ref=e468]: 🏭
+    - generic [ref=e470]: RWA项目方

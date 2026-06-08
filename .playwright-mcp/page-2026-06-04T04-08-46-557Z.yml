@@ -1,0 +1,156 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "资料交付 资料交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e34]
+            - generic [ref=e36]: 资料交付
+            - generic "资料交付有待处理内容" [ref=e37]
+          - link "电子签章" [ref=e38] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e39]
+            - generic [ref=e44]: 电子签章
+        - generic [ref=e45]:
+          - paragraph [ref=e46]: 支持能力
+          - link "尽调模板" [ref=e47] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e48]
+            - generic [ref=e51]: 尽调模板
+          - link "知识库" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e53]
+            - generic [ref=e55]: 知识库
+          - link "收入统计" [ref=e56] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e57]
+            - generic [ref=e59]: 收入统计
+          - link "我的资料" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e61]
+            - generic [ref=e64]: 我的资料
+      - generic [ref=e65]:
+        - generic [ref=e66]:
+          - generic [ref=e67]: 🏭
+          - generic [ref=e68]: RWA项目方
+        - button "连接钱包" [ref=e70]:
+          - img
+          - text: 连接钱包
+        - button [ref=e71]:
+          - img
+    - generic [ref=e72]:
+      - banner [ref=e73]:
+        - heading "工作台" [level=1] [ref=e75]
+        - generic [ref=e76]:
+          - generic [ref=e78]:
+            - img [ref=e79]
+            - textbox "搜索..." [ref=e82]
+          - button "zh" [ref=e83]:
+            - img
+            - generic [ref=e84]: zh
+          - button "4" [ref=e85]:
+            - img
+            - generic [ref=e86]: "4"
+      - main [ref=e87]:
+        - generic [ref=e88]:
+          - generic [ref=e89]:
+            - generic [ref=e90]:
+              - heading "基金秘书总览" [level=1] [ref=e91]
+              - paragraph [ref=e92]: 查看参与的 RWA 项目全量资料、投资者摘要、法定申报事项，并维护 NAV 与年化收益。
+            - generic [ref=e93]: 基金秘书专属演示后台
+          - generic [ref=e94]:
+            - generic [ref=e95]:
+              - generic [ref=e96]:
+                - generic [ref=e97]:
+                  - img [ref=e98]
+                  - text: 参与项目
+                - generic [ref=e102]: 基金秘书可查看其参与的 RWA 项目全量信息与治理事项。
+              - generic [ref=e103]:
+                - button "全球不动产收益基金 已上线/已通过 RE-Global-01 · Global Real Estate Partners 下个申报：2026-06-09 维护 NAV 与年化收益披露" [ref=e104]:
+                  - generic [ref=e105]:
+                    - paragraph [ref=e106]: 全球不动产收益基金
+                    - generic [ref=e107]: 已上线/已通过
+                  - paragraph [ref=e108]: RE-Global-01 · Global Real Estate Partners
+                  - paragraph [ref=e109]: 下个申报：2026-06-09 维护 NAV 与年化收益披露
+                - button "高收益债券精选基金 已上线/已通过 HY-Bond-USD · Fixed Income Pro 下个申报：2026-06-17 基金治理文件更新" [ref=e110]:
+                  - generic [ref=e111]:
+                    - paragraph [ref=e112]: 高收益债券精选基金
+                    - generic [ref=e113]: 已上线/已通过
+                  - paragraph [ref=e114]: HY-Bond-USD · Fixed Income Pro
+                  - paragraph [ref=e115]: 下个申报：2026-06-17 基金治理文件更新
+                - button "欧元货币市场基金 已上线/已通过 MMF-Europa-EUR · Euro Liquidity Partners 下个申报：2026-06-15 基金治理文件更新" [ref=e116]:
+                  - generic [ref=e117]:
+                    - paragraph [ref=e118]: 欧元货币市场基金
+                    - generic [ref=e119]: 已上线/已通过
+                  - paragraph [ref=e120]: MMF-Europa-EUR · Euro Liquidity Partners
+                  - paragraph [ref=e121]: 下个申报：2026-06-15 基金治理文件更新
+                - button "全球美元货币市场基金 已上线/已通过 MMF-Global-USD · Global Asset Management 下个申报：2026-06-11 基金治理文件更新" [ref=e122]:
+                  - generic [ref=e123]:
+                    - paragraph [ref=e124]: 全球美元货币市场基金
+                    - generic [ref=e125]: 已上线/已通过
+                  - paragraph [ref=e126]: MMF-Global-USD · Global Asset Management
+                  - paragraph [ref=e127]: 下个申报：2026-06-11 基金治理文件更新
+            - generic [ref=e128]:
+              - tablist [ref=e129]:
+                - tab "项目总览" [selected] [ref=e130]
+                - tab "投资者摘要" [ref=e131]
+                - tab "法定申报" [ref=e132]
+                - tab "NAV净值维护" [ref=e133]
+                - tab "预估年化收益" [ref=e134]
+                - tab "分红维护" [ref=e135]
+              - tabpanel "项目总览" [ref=e136]:
+                - generic [ref=e137]:
+                  - generic [ref=e139]:
+                    - paragraph [ref=e140]: 当前 NAV
+                    - paragraph [ref=e141]: "2.3456"
+                  - generic [ref=e143]:
+                    - paragraph [ref=e144]: 年化收益
+                    - paragraph [ref=e145]: 7.2%
+                  - generic [ref=e147]:
+                    - paragraph [ref=e148]: 投资者数量
+                    - paragraph [ref=e149]: "41"
+                  - generic [ref=e151]:
+                    - paragraph [ref=e152]: 最近治理任务
+                    - paragraph [ref=e153]: 2026-06-09 维护 NAV 与年化收益披露
+                - generic [ref=e154]:
+                  - generic [ref=e156]:
+                    - img [ref=e157]
+                    - text: 基金秘书职责边界
+                  - generic [ref=e160]:
+                    - generic [ref=e161]: 法定申报与年审：NAR1、BR 续期、SCR、董事/股东/注册地址变更。
+                    - generic [ref=e162]: 基金治理与会议事务：董事会、股东会、投决会决议与纪要归档。
+                    - generic [ref=e163]: 运营支持：维护 NAV、年化收益、披露节奏，协同律师/审计/托管机构。
+                - generic [ref=e164]:
+                  - generic [ref=e165]:
+                    - generic [ref=e166]: 发行方指派任务（共享数据）
+                    - generic [ref=e167]: 以下任务来自发行方门户的服务机构指派，和「项目协作」页保持同源。
+                  - generic [ref=e169]:
+                    - generic [ref=e170]:
+                      - paragraph [ref=e171]: 维护 NAV 与年化收益披露
+                      - generic [ref=e172]: 待处理
+                    - paragraph [ref=e173]: 来源节点：上线前基金运营治理 · 截止：2026-06-09
+  - region "Notifications alt+T"
+  - generic [ref=e174]:
+    - button "🏭" [ref=e175]:
+      - generic [ref=e176]: 🏭
+    - generic [ref=e178]: RWA项目方

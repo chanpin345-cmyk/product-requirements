@@ -1,0 +1,55 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: 🏭
+          - generic [ref=e41]: RWA项目方
+        - button "连接钱包" [ref=e43]:
+          - img
+          - text: 连接钱包
+        - button [ref=e44]:
+          - img
+    - generic [ref=e45]:
+      - banner [ref=e46]:
+        - heading "工作台" [level=1] [ref=e48]
+        - generic [ref=e49]:
+          - generic [ref=e51]:
+            - img [ref=e52]
+            - textbox "搜索..." [ref=e55]
+          - button "zh" [ref=e56]:
+            - img
+            - generic [ref=e57]: zh
+          - button "4" [ref=e58]:
+            - img
+            - generic [ref=e59]: "4"
+      - main [ref=e60]:
+        - paragraph [ref=e64]: 加载中...
+  - region "Notifications alt+T"
+  - generic [ref=e65]:
+    - button "🏭" [ref=e66]:
+      - generic [ref=e67]: 🏭
+    - generic [ref=e69]: RWA项目方

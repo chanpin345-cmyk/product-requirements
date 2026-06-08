@@ -1,0 +1,408 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e24]: 工作台
+        - generic [ref=e25]:
+          - paragraph [ref=e26]: 发行主线
+          - link "资产管理 一期" [ref=e27] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e28]
+            - generic [ref=e32]:
+              - generic [ref=e33]: 资产管理
+              - generic [ref=e34]: 一期
+          - link "中介协作 一期" [ref=e35] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e36]
+            - generic [ref=e40]:
+              - generic [ref=e41]: 中介协作
+              - generic [ref=e42]: 一期
+        - generic [ref=e43]:
+          - paragraph [ref=e44]: 发行运营
+          - link "投资者沟通" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e46]
+            - generic [ref=e50]: 投资者沟通
+          - link "合规提醒" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e52]
+            - generic [ref=e57]: 合规提醒
+          - link "批量操作" [ref=e58] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e59]
+            - generic [ref=e63]: 批量操作
+          - link "风险预警" [ref=e64] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e65]
+            - generic [ref=e68]: 风险预警
+          - link "代币经济学" [ref=e69] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e70]
+            - generic [ref=e76]: 代币经济学
+          - link "DAO治理" [ref=e77] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e78]
+            - generic [ref=e82]: DAO治理
+          - link "跨链部署" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e84]
+            - generic [ref=e88]: 跨链部署
+        - generic [ref=e89]:
+          - paragraph [ref=e90]: 资料归档
+          - link "资料交付" [ref=e91] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e92]
+            - generic [ref=e95]: 资料交付
+          - link "电子签章" [ref=e96] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e97]
+            - generic [ref=e103]: 电子签章
+      - generic [ref=e104]:
+        - generic [ref=e105]:
+          - generic [ref=e106]: ⚙️
+          - generic [ref=e107]: 平台管理员
+        - button "连接钱包" [ref=e109]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e110]:
+          - generic [ref=e112]: 林
+          - generic [ref=e113]:
+            - paragraph [ref=e114]: 林项目
+            - paragraph [ref=e115]: issuer-approved@rwa-platform.com
+        - button [ref=e116]:
+          - img
+    - generic [ref=e117]:
+      - banner [ref=e118]:
+        - heading "工作台" [level=1] [ref=e120]
+        - generic [ref=e121]:
+          - generic [ref=e123]:
+            - img [ref=e124]
+            - textbox "搜索..." [ref=e127]
+          - button "zh" [ref=e128]:
+            - img
+            - generic [ref=e129]: zh
+          - button "4" [ref=e130]:
+            - img
+            - generic [ref=e131]: "4"
+      - main [ref=e132]:
+        - generic [ref=e142]:
+          - generic [ref=e143]:
+            - generic [ref=e144]:
+              - generic [ref=e145]:
+                - heading "发行方仪表盘" [level=1] [ref=e146]
+                - generic [ref=e147]: 一期
+              - paragraph [ref=e148]: 管理您的 RWA 资产和投资者关系
+            - link "发行新产品" [ref=e149] [cursor=pointer]:
+              - /url: /issuer/assets/new
+              - button "发行新产品" [ref=e150]:
+                - img
+                - text: 发行新产品
+          - generic [ref=e151]:
+            - generic [ref=e152]:
+              - generic [ref=e154]:
+                - generic [ref=e155]: 总资产管理规模
+                - generic [ref=e156]: 一期
+              - generic [ref=e158]:
+                - img [ref=e160]
+                - generic [ref=e162]:
+                  - paragraph [ref=e163]: $240.51M
+                  - generic [ref=e164]:
+                    - img [ref=e165]
+                    - text: +2.34%
+            - generic [ref=e168]:
+              - generic [ref=e170]:
+                - generic [ref=e171]: 总投资者数
+                - generic [ref=e172]: 一期
+              - generic [ref=e174]:
+                - img [ref=e176]
+                - generic [ref=e181]:
+                  - paragraph [ref=e182]: 2,994
+                  - generic [ref=e183]:
+                    - img [ref=e184]
+                    - text: +127 本月
+            - generic [ref=e187]:
+              - generic [ref=e189]:
+                - generic [ref=e190]: 活跃资产
+                - generic [ref=e191]: 一期
+              - generic [ref=e193]:
+                - img [ref=e195]
+                - generic [ref=e197]:
+                  - paragraph [ref=e198]: "3"
+                  - paragraph [ref=e199]: 共 5 个资产
+            - generic [ref=e200]:
+              - generic [ref=e202]:
+                - generic [ref=e203]: 待处理事项
+                - generic [ref=e204]: 一期
+              - generic [ref=e206]:
+                - img [ref=e208]
+                - generic [ref=e211]:
+                  - paragraph [ref=e212]: "6"
+                  - paragraph [ref=e213]: 待审核
+          - generic [ref=e214]:
+            - generic [ref=e215]:
+              - generic [ref=e217]:
+                - generic [ref=e218]:
+                  - generic [ref=e219]:
+                    - generic [ref=e220]: RWA 发行生命周期
+                    - generic [ref=e221]: 一期
+                  - paragraph [ref=e222]: 从资产立项、交付物协作、持牌券商复核、管理后台首发审核到代币化上线
+                - generic [ref=e223]: 可追踪
+              - generic [ref=e225]:
+                - generic [ref=e228]:
+                  - img [ref=e230]
+                  - generic [ref=e234]:
+                    - generic [ref=e235]:
+                      - paragraph [ref=e236]: 资产立项
+                      - generic [ref=e237]: 当前
+                    - paragraph [ref=e238]: 创建 RWA 产品并补齐底层资产、发行方 KYB 和风险披露
+                - generic [ref=e241]:
+                  - img [ref=e243]
+                  - generic [ref=e247]:
+                    - generic [ref=e248]:
+                      - paragraph [ref=e249]: 中介交付
+                      - generic [ref=e250]: 当前
+                    - paragraph [ref=e251]: 指派法律、审计、技术与持牌运营机构完成交付物
+                - generic [ref=e254]:
+                  - img [ref=e256]
+                  - generic [ref=e258]:
+                    - generic [ref=e259]:
+                      - paragraph [ref=e260]: 持牌券商复核与首发审核
+                      - generic [ref=e261]: 当前
+                    - paragraph [ref=e262]: 1 个资产正在持牌券商复核或管理后台首发审核中
+                - generic [ref=e264]:
+                  - img [ref=e266]
+                  - generic [ref=e268]:
+                    - generic [ref=e269]:
+                      - paragraph [ref=e270]: 代币化与上线运营
+                      - generic [ref=e271]: 当前
+                    - paragraph [ref=e272]: 持牌券商发起 RWA代币化、申请上线投资者门户，管理后台审核通过后进入运营
+            - generic [ref=e273]:
+              - generic [ref=e275]:
+                - generic [ref=e276]:
+                  - generic [ref=e277]:
+                    - generic [ref=e278]: 发行方下一步
+                    - generic [ref=e279]: 一期
+                  - paragraph [ref=e280]: 围绕资产发行和运营聚合待办事项
+                - generic [ref=e281]: 3 项
+              - generic [ref=e282]:
+                - link "补全草稿资产材料 待补材料 1 个资产仍处于草稿，需要补齐底层资产、报告和代币参数" [ref=e283] [cursor=pointer]:
+                  - /url: /issuer/assets
+                  - generic [ref=e284]:
+                    - img [ref=e287]
+                    - generic [ref=e290]:
+                      - generic [ref=e291]:
+                        - paragraph [ref=e292]: 补全草稿资产材料
+                        - generic [ref=e293]: 待补材料
+                      - paragraph [ref=e294]: 1 个资产仍处于草稿，需要补齐底层资产、报告和代币参数
+                    - button [ref=e295]:
+                      - img
+                - link "确认中介机构交付物 报告协作 法律意见书、审计报告、钱包报备等需经发行方确认后流转持牌券商复核与管理后台首发审核" [ref=e296] [cursor=pointer]:
+                  - /url: /issuer/reports
+                  - generic [ref=e297]:
+                    - img [ref=e300]
+                    - generic [ref=e304]:
+                      - generic [ref=e305]:
+                        - paragraph [ref=e306]: 确认中介机构交付物
+                        - generic [ref=e307]: 报告协作
+                      - paragraph [ref=e308]: 法律意见书、审计报告、钱包报备等需经发行方确认后流转持牌券商复核与管理后台首发审核
+                    - button [ref=e309]:
+                      - img
+                - link "处理投资者与白名单 运营中 关注申购资格、钱包白名单、额度调整和异常交易" [ref=e310] [cursor=pointer]:
+                  - /url: /issuer/assets
+                  - generic [ref=e311]:
+                    - img [ref=e314]
+                    - generic [ref=e316]:
+                      - generic [ref=e317]:
+                        - paragraph [ref=e318]: 处理投资者与白名单
+                        - generic [ref=e319]: 运营中
+                      - paragraph [ref=e320]: 关注申购资格、钱包白名单、额度调整和异常交易
+                    - button [ref=e321]:
+                      - img
+          - generic [ref=e322]:
+            - generic [ref=e323]:
+              - generic [ref=e324]:
+                - generic [ref=e325]:
+                  - generic [ref=e326]: 发行方待办任务中心
+                  - generic [ref=e327]: 一期
+                - generic [ref=e328]: 把待审核、待补正、待签署、待查看的事项聚合到当前角色首页。
+              - generic [ref=e330]:
+                - generic [ref=e331]:
+                  - generic [ref=e332]:
+                    - generic [ref=e333]:
+                      - img [ref=e335]
+                      - generic [ref=e337]:
+                        - generic [ref=e338]:
+                          - paragraph [ref=e339]: 补充资产发行申请资料
+                          - generic [ref=e340]: "1"
+                        - paragraph [ref=e341]: 资产证明与估值报告仍处于待审核状态，请关注管理后台反馈。
+                        - paragraph [ref=e342]: 关联资产：投资级公司债券基金
+                    - generic [ref=e343]: 高优先级
+                  - generic [ref=e344]:
+                    - generic [ref=e345]: 发行方 · 待处理
+                    - link "处理" [ref=e346] [cursor=pointer]:
+                      - /url: /issuer/assets
+                      - text: 处理
+                      - img
+                - generic [ref=e347]:
+                  - generic [ref=e348]:
+                    - generic [ref=e349]:
+                      - img [ref=e351]
+                      - generic [ref=e353]:
+                        - paragraph [ref=e355]: 查看项目协作与审核状态
+                        - paragraph [ref=e356]: 跟进中介协作进度、资料审核结论与提交状态。
+                        - paragraph [ref=e357]: 关联资产：投资级公司债券基金
+                    - generic [ref=e358]: 中优先级
+                  - generic [ref=e359]:
+                    - generic [ref=e360]: 发行方 · 处理中
+                    - link "处理" [ref=e361] [cursor=pointer]:
+                      - /url: /issuer/intermediaries
+                      - text: 处理
+                      - img
+            - generic [ref=e362]:
+              - generic [ref=e363]:
+                - generic [ref=e364]:
+                  - generic [ref=e365]: 协议与文件中心
+                  - generic [ref=e366]: 一期
+                - generic [ref=e367]: 统一追溯 KYC/KYB、测评、认购协议、份额协议书和参与方资料。
+              - generic [ref=e369]:
+                - generic [ref=e370]:
+                  - generic [ref=e371]:
+                    - img [ref=e373]
+                    - generic [ref=e376]:
+                      - generic [ref=e377]:
+                        - paragraph [ref=e378]: 王强-合格投资者KYC与资产认证档案
+                        - generic [ref=e379]: 已通过
+                      - paragraph [ref=e380]: 投资者认证 · 王强 · 投资级公司债券基金 · 2026-01-08 09:27
+                  - generic [ref=e381]:
+                    - button "查看" [ref=e382]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e383]:
+                      - img
+                      - text: 下载
+                - generic [ref=e384]:
+                  - generic [ref=e385]:
+                    - img [ref=e387]
+                    - generic [ref=e390]:
+                      - generic [ref=e391]:
+                        - paragraph [ref=e392]: 王强-风险测评与RWA知识测评回执
+                        - generic [ref=e393]: 已通过
+                      - paragraph [ref=e394]: 投资者测评 · 王强 · 投资级公司债券基金 · 2026-01-08 09:45
+                  - generic [ref=e395]:
+                    - button "查看" [ref=e396]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e397]:
+                      - img
+                      - text: 下载
+          - generic [ref=e398]:
+            - generic [ref=e400]:
+              - generic [ref=e401]: 快捷操作
+              - generic [ref=e402]: 一期
+            - generic [ref=e403]:
+              - link "发行新产品" [ref=e404] [cursor=pointer]:
+                - /url: /issuer/assets/new
+                - generic [ref=e405]:
+                  - generic [ref=e406]:
+                    - img [ref=e408]
+                    - generic [ref=e409]: 发行新产品
+                  - img [ref=e410]
+              - link "数据报表" [ref=e412] [cursor=pointer]:
+                - /url: /issuer/reports
+                - generic [ref=e413]:
+                  - generic [ref=e414]:
+                    - img [ref=e416]
+                    - generic [ref=e418]: 数据报表
+                  - img [ref=e419]
+          - generic [ref=e421]:
+            - generic [ref=e423]:
+              - generic [ref=e424]:
+                - generic [ref=e425]: 我的资产
+                - generic [ref=e426]: 一期
+              - link "查看全部" [ref=e427] [cursor=pointer]:
+                - /url: /issuer/assets
+                - button "查看全部" [ref=e428]:
+                  - text: 查看全部
+                  - img
+            - generic [ref=e430]:
+              - link "MMF MMF-Global-USD 活跃 Global USD Money Market Fund $15,593,000 1523 投资者" [ref=e431] [cursor=pointer]:
+                - /url: /issuer/assets/1
+                - generic [ref=e432]:
+                  - generic [ref=e433]:
+                    - generic [ref=e434]: MMF
+                    - generic [ref=e435]:
+                      - generic [ref=e436]:
+                        - paragraph [ref=e437]: MMF-Global-USD
+                        - generic [ref=e438]: 活跃
+                      - paragraph [ref=e439]: Global USD Money Market Fund
+                  - generic [ref=e440]:
+                    - paragraph [ref=e441]: $15,593,000
+                    - paragraph [ref=e442]: 1523 投资者
+              - link "FB- FB-HY-Bond-USD 活跃 High Yield Bond Fund $13,742,000 892 投资者" [ref=e443] [cursor=pointer]:
+                - /url: /issuer/assets/2
+                - generic [ref=e444]:
+                  - generic [ref=e445]:
+                    - generic [ref=e446]: FB-
+                    - generic [ref=e447]:
+                      - generic [ref=e448]:
+                        - paragraph [ref=e449]: FB-HY-Bond-USD
+                        - generic [ref=e450]: 活跃
+                      - paragraph [ref=e451]: High Yield Bond Fund
+                  - generic [ref=e452]:
+                    - paragraph [ref=e453]: $13,742,000
+                    - paragraph [ref=e454]: 892 投资者
+              - link "DGR DGRF 活跃 Digital Gold Reserve Fund $5,028,000 156 投资者" [ref=e455] [cursor=pointer]:
+                - /url: /issuer/assets/3
+                - generic [ref=e456]:
+                  - generic [ref=e457]:
+                    - generic [ref=e458]: DGR
+                    - generic [ref=e459]:
+                      - generic [ref=e460]:
+                        - paragraph [ref=e461]: DGRF
+                        - generic [ref=e462]: 活跃
+                      - paragraph [ref=e463]: Digital Gold Reserve Fund
+                  - generic [ref=e464]:
+                    - paragraph [ref=e465]: $5,028,000
+                    - paragraph [ref=e466]: 156 投资者
+              - link "APA APAC-TECH 待审核 APAC Tech Growth ETF $6,048,000 345 投资者" [ref=e467] [cursor=pointer]:
+                - /url: /issuer/assets/4
+                - generic [ref=e468]:
+                  - generic [ref=e469]:
+                    - generic [ref=e470]: APA
+                    - generic [ref=e471]:
+                      - generic [ref=e472]:
+                        - paragraph [ref=e473]: APAC-TECH
+                        - generic [ref=e474]: 待审核
+                      - paragraph [ref=e475]: APAC Tech Growth ETF
+                  - generic [ref=e476]:
+                    - paragraph [ref=e477]: $6,048,000
+                    - paragraph [ref=e478]: 345 投资者
+              - link "GEI GEIF 待审核 Green Energy Infrastructure Fund $200,100,000 78 投资者" [ref=e479] [cursor=pointer]:
+                - /url: /issuer/assets/5
+                - generic [ref=e480]:
+                  - generic [ref=e481]:
+                    - generic [ref=e482]: GEI
+                    - generic [ref=e483]:
+                      - generic [ref=e484]:
+                        - paragraph [ref=e485]: GEIF
+                        - generic [ref=e486]: 待审核
+                      - paragraph [ref=e487]: Green Energy Infrastructure Fund
+                  - generic [ref=e488]:
+                    - paragraph [ref=e489]: $200,100,000
+                    - paragraph [ref=e490]: 78 投资者
+  - region "Notifications alt+T"
+  - generic [ref=e137]:
+    - button "⚙️" [ref=e138]:
+      - generic [ref=e139]: ⚙️
+    - generic [ref=e141]: 平台管理员

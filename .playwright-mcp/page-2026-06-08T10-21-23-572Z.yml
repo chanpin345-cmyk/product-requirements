@@ -1,0 +1,1701 @@
+- generic [active] [ref=e7]:
+  - alert [ref=e1]: 投资者门户 PRD | Starrysea
+  - main [ref=e4513]:
+    - generic [ref=e4515]:
+      - generic [ref=e4516]:
+        - link "返回首页" [ref=e4517] [cursor=pointer]:
+          - /url: /
+          - button "返回首页" [ref=e4518]:
+            - img
+            - text: 返回首页
+        - generic [ref=e4519]:
+          - img
+          - text: PRD 文档中心
+        - generic [ref=e4520]:
+          - img
+          - text: 核心旅程流程图视图
+      - generic [ref=e4521]:
+        - paragraph [ref=e4522]: Starrysea
+        - heading "Starrysea 投资者门户产品需求 PRD" [level=1] [ref=e4523]
+        - paragraph [ref=e4524]: 聚焦产品浏览、普通投资者快速注册、合格认证分流与申购闭环。
+      - generic [ref=e4525]:
+        - link "平台汇总 PRD" [ref=e4526] [cursor=pointer]:
+          - /url: /prd/platform-summary-prd
+        - link "投资者门户 PRD" [ref=e4527] [cursor=pointer]:
+          - /url: /prd/investor-prd
+        - link "发行方门户 PRD" [ref=e4528] [cursor=pointer]:
+          - /url: /prd/issuer-prd
+        - link "中介机构 PRD" [ref=e4529] [cursor=pointer]:
+          - /url: /prd/intermediary-prd
+        - link "管理后台 PRD" [ref=e4530] [cursor=pointer]:
+          - /url: /prd/admin-prd
+    - generic [ref=e4533]:
+      - generic [ref=e4534]:
+        - paragraph [ref=e4535]: 文档展示已升级
+        - paragraph [ref=e4536]: 当前文档中的核心用户旅程与详细流程章节已切换为可视化流程图样式，正文结构继续保持 PRD 原始内容。
+      - link "查看原始 Markdown" [ref=e4537] [cursor=pointer]:
+        - /url: /prd-files/investor-prd.md
+    - generic [ref=e4539]:
+      - complementary [ref=e4540]:
+        - generic [ref=e4542]:
+          - generic [ref=e4543]:
+            - paragraph [ref=e4544]: 章节导航
+            - paragraph [ref=e4545]: 快速跳转到核心旅程、详细流程图和验收章节。
+          - navigation [ref=e4546]:
+            - generic [ref=e4547]:
+              - link "一、文档信息" [ref=e4548] [cursor=pointer]:
+                - /url: "#一-文档信息"
+              - generic [ref=e4549]:
+                - link "1.1 基础信息" [ref=e4550] [cursor=pointer]:
+                  - /url: "#1-1-基础信息"
+                - link "1.2 版本历史" [ref=e4551] [cursor=pointer]:
+                  - /url: "#1-2-版本历史"
+                - link "1.3 名词解释" [ref=e4552] [cursor=pointer]:
+                  - /url: "#1-3-名词解释"
+            - generic [ref=e4553]:
+              - link "二、项目背景与目标" [ref=e4554] [cursor=pointer]:
+                - /url: "#二-项目背景与目标"
+              - generic [ref=e4555]:
+                - link "2.1 业务背景" [ref=e4556] [cursor=pointer]:
+                  - /url: "#2-1-业务背景"
+                - link "2.2 产品目标" [ref=e4557] [cursor=pointer]:
+                  - /url: "#2-2-产品目标"
+                - link "2.3 业务边界" [ref=e4558] [cursor=pointer]:
+                  - /url: "#2-3-业务边界"
+                - link "2.4 成功指标" [ref=e4559] [cursor=pointer]:
+                  - /url: "#2-4-成功指标"
+            - generic [ref=e4560]:
+              - link "三、用户角色与使用场景" [ref=e4561] [cursor=pointer]:
+                - /url: "#三-用户角色与使用场景"
+              - generic [ref=e4562]:
+                - link "3.1 用户角色" [ref=e4563] [cursor=pointer]:
+                  - /url: "#3-1-用户角色"
+                - link "3.2 核心用户旅程" [ref=e4564] [cursor=pointer]:
+                  - /url: "#3-2-核心用户旅程"
+            - generic [ref=e4565]:
+              - link "四、产品整体架构" [ref=e4566] [cursor=pointer]:
+                - /url: "#四-产品整体架构"
+              - generic [ref=e4567]:
+                - link "4.1 系统架构" [ref=e4568] [cursor=pointer]:
+                  - /url: "#4-1-系统架构"
+                - link "4.2 数据流概要" [ref=e4569] [cursor=pointer]:
+                  - /url: "#4-2-数据流概要"
+                - link "4.3 外部依赖" [ref=e4570] [cursor=pointer]:
+                  - /url: "#4-3-外部依赖"
+            - generic [ref=e4571]:
+              - link "五、功能需求明细" [ref=e4572] [cursor=pointer]:
+                - /url: "#五-功能需求明细"
+              - generic [ref=e4573]:
+                - link "5.1 用户中心模块" [ref=e4574] [cursor=pointer]:
+                  - /url: "#5-1-用户中心模块"
+                - link "5.2 投资广场模块" [ref=e4575] [cursor=pointer]:
+                  - /url: "#5-2-投资广场模块"
+                - link "5.3 产品详情模块" [ref=e4576] [cursor=pointer]:
+                  - /url: "#5-3-产品详情模块"
+                - link "5.4 合格投资者升级认证模块" [ref=e4577] [cursor=pointer]:
+                  - /url: "#5-4-合格投资者升级认证模块"
+                - link "5.5 申购模块" [ref=e4578] [cursor=pointer]:
+                  - /url: "#5-5-申购模块"
+                - link "5.6 持仓与分红模块" [ref=e4579] [cursor=pointer]:
+                  - /url: "#5-6-持仓与分红模块"
+            - generic [ref=e4580]:
+              - link "六、非功能需求" [ref=e4581] [cursor=pointer]:
+                - /url: "#六-非功能需求"
+              - generic [ref=e4582]:
+                - link "6.1 性能需求" [ref=e4583] [cursor=pointer]:
+                  - /url: "#6-1-性能需求"
+                - link "6.2 安全需求" [ref=e4584] [cursor=pointer]:
+                  - /url: "#6-2-安全需求"
+                - link "6.3 可用性需求" [ref=e4585] [cursor=pointer]:
+                  - /url: "#6-3-可用性需求"
+                - link "6.4 合规需求" [ref=e4586] [cursor=pointer]:
+                  - /url: "#6-4-合规需求"
+            - link "七、业务规则" [ref=e4588] [cursor=pointer]:
+              - /url: "#七-业务规则"
+            - generic [ref=e4589]:
+              - link "八、接口与第三方对接" [ref=e4590] [cursor=pointer]:
+                - /url: "#八-接口与第三方对接"
+              - generic [ref=e4591]:
+                - link "8.1 对外接口" [ref=e4592] [cursor=pointer]:
+                  - /url: "#8-1-对外接口"
+                - link "8.2 第三方对接" [ref=e4593] [cursor=pointer]:
+                  - /url: "#8-2-第三方对接"
+            - generic [ref=e4594]:
+              - link "九、数据字典与错误码" [ref=e4595] [cursor=pointer]:
+                - /url: "#九-数据字典与错误码"
+              - generic [ref=e4596]:
+                - link "9.1 核心字段" [ref=e4597] [cursor=pointer]:
+                  - /url: "#9-1-核心字段"
+                - link "9.2 状态枚举" [ref=e4598] [cursor=pointer]:
+                  - /url: "#9-2-状态枚举"
+                - link "9.3 错误码规范" [ref=e4599] [cursor=pointer]:
+                  - /url: "#9-3-错误码规范"
+            - generic [ref=e4600]:
+              - link "十、项目规划与验收标准" [ref=e4601] [cursor=pointer]:
+                - /url: "#十-项目规划与验收标准"
+              - generic [ref=e4602]:
+                - link "10.1 版本规划" [ref=e4603] [cursor=pointer]:
+                  - /url: "#10-1-版本规划"
+                - link "10.2 验收标准" [ref=e4604] [cursor=pointer]:
+                  - /url: "#10-2-验收标准"
+            - link "十一、附录" [ref=e4606] [cursor=pointer]:
+              - /url: "#十一-附录"
+            - generic [ref=e4607]:
+              - link "十二、功能详细说明与流程图" [ref=e4608] [cursor=pointer]:
+                - /url: "#十二-功能详细说明与流程图"
+              - generic [ref=e4609]:
+                - 'link "12.1 `【一期】` 普通投资者快速注册与登录" [ref=e4610] [cursor=pointer]':
+                  - /url: "#12-1-一期-普通投资者快速注册与登录"
+                - 'link "12.2 `【一期】` 产品列表与产品详情披露" [ref=e4611] [cursor=pointer]':
+                  - /url: "#12-2-一期-产品列表与产品详情披露"
+                - 'link "12.3 `【一期】` 合格投资者升级认证" [ref=e4612] [cursor=pointer]':
+                  - /url: "#12-3-一期-合格投资者升级认证"
+                - 'link "12.4 `【一期】` RWA 产品申购" [ref=e4613] [cursor=pointer]':
+                  - /url: "#12-4-一期-rwa-产品申购"
+      - generic [ref=e4616]:
+        - heading "Starrysea 投资者门户产品需求 PRD" [level=3] [ref=e4618]
+        - generic [ref=e4619]:
+          - paragraph [ref=e4620]: 适用范围：投资者注册登录、普通投资者浏览、合格投资者认证、RWA 产品详情披露、认购申购、持仓与收益查看。
+          - generic [ref=e4621]:
+            - generic [ref=e4623]:
+              - generic [ref=e4624]: 章节
+              - generic [ref=e4625]: 一、文档信息
+            - generic [ref=e4626]:
+              - generic [ref=e4627]:
+                - heading "1.1 基础信息" [level=3] [ref=e4629]
+                - table [ref=e4633]:
+                  - rowgroup [ref=e4634]:
+                    - row "项目 内容" [ref=e4635]:
+                      - columnheader "项目" [ref=e4636]
+                      - columnheader "内容" [ref=e4637]
+                  - rowgroup [ref=e4638]:
+                    - row "文档名称 Starrysea 投资者门户产品需求 PRD" [ref=e4639]:
+                      - cell "文档名称" [ref=e4640]
+                      - cell "Starrysea 投资者门户产品需求 PRD" [ref=e4641]
+                    - row "文档版本 V1.0" [ref=e4642]:
+                      - cell "文档版本" [ref=e4643]
+                      - cell "V1.0" [ref=e4644]
+                    - row "编写日期 2026-06-08" [ref=e4645]:
+                      - cell "编写日期" [ref=e4646]
+                      - cell "2026-06-08" [ref=e4647]
+                    - row "撰写人 产品团队" [ref=e4648]:
+                      - cell "撰写人" [ref=e4649]
+                      - cell "产品团队" [ref=e4650]
+                    - row "适用阶段 需求确认、技术设计、交互设计、测试验收" [ref=e4651]:
+                      - cell "适用阶段" [ref=e4652]
+                      - cell "需求确认、技术设计、交互设计、测试验收" [ref=e4653]
+                    - row "阅读对象 产品、前端、后端、测试、运营、风控、法务、商务" [ref=e4654]:
+                      - cell "阅读对象" [ref=e4655]
+                      - cell "产品、前端、后端、测试、运营、风控、法务、商务" [ref=e4656]
+              - generic [ref=e4657]:
+                - heading "1.2 版本历史" [level=3] [ref=e4659]
+                - table [ref=e4663]:
+                  - rowgroup [ref=e4664]:
+                    - row "版本 更新日期 更新人 更新内容" [ref=e4665]:
+                      - columnheader "版本" [ref=e4666]
+                      - columnheader "更新日期" [ref=e4667]
+                      - columnheader "更新人" [ref=e4668]
+                      - columnheader "更新内容" [ref=e4669]
+                  - rowgroup [ref=e4670]:
+                    - row "V1.0 2026-06-08 产品团队 初始版本，覆盖投资者门户一期闭环与后续扩展范围" [ref=e4671]:
+                      - cell "V1.0" [ref=e4672]
+                      - cell "2026-06-08" [ref=e4673]
+                      - cell "产品团队" [ref=e4674]
+                      - cell "初始版本，覆盖投资者门户一期闭环与后续扩展范围" [ref=e4675]
+              - generic [ref=e4676]:
+                - heading "1.3 名词解释" [level=3] [ref=e4678]
+                - table [ref=e4682]:
+                  - rowgroup [ref=e4683]:
+                    - row "名词 解释" [ref=e4684]:
+                      - columnheader "名词" [ref=e4685]
+                      - columnheader "解释" [ref=e4686]
+                  - rowgroup [ref=e4687]:
+                    - row "RWA Real World Asset，现实世界资产代币化产品" [ref=e4688]:
+                      - cell "RWA" [ref=e4689]
+                      - cell "Real World Asset，现实世界资产代币化产品" [ref=e4690]
+                    - row "KYC 个人身份实名认证" [ref=e4691]:
+                      - cell "KYC" [ref=e4692]
+                      - cell "个人身份实名认证" [ref=e4693]
+                    - row "KYB 机构或企业资质认证" [ref=e4694]:
+                      - cell "KYB" [ref=e4695]
+                      - cell "机构或企业资质认证" [ref=e4696]
+                    - row "UBO 最终受益人，机构认证中需穿透识别" [ref=e4697]:
+                      - cell "UBO" [ref=e4698]
+                      - cell "最终受益人，机构认证中需穿透识别" [ref=e4699]
+                    - row "合格个人投资者 通过 KYC、资产认证、风险测评等流程的个人投资者" [ref=e4700]:
+                      - cell "合格个人投资者" [ref=e4701]
+                      - cell "通过 KYC、资产认证、风险测评等流程的个人投资者" [ref=e4702]
+                    - row "合格机构投资者 通过 KYB、UBO、机构资产认证等流程的机构投资者" [ref=e4703]:
+                      - cell "合格机构投资者" [ref=e4704]
+                      - cell "通过 KYB、UBO、机构资产认证等流程的机构投资者" [ref=e4705]
+                    - row "NAV Net Asset Value，基金或资产净值" [ref=e4706]:
+                      - cell "NAV" [ref=e4707]
+                      - cell "Net Asset Value，基金或资产净值" [ref=e4708]
+                    - row "白名单钱包 通过准入校验、允许参与指定 RWA 产品申购的钱包地址" [ref=e4709]:
+                      - cell "白名单钱包" [ref=e4710]
+                      - cell "通过准入校验、允许参与指定 RWA 产品申购的钱包地址" [ref=e4711]
+                    - row "风险认知书 投资者在申购前需签署的风险确认文件" [ref=e4712]:
+                      - cell "风险认知书" [ref=e4713]
+                      - cell "投资者在申购前需签署的风险确认文件" [ref=e4714]
+                    - row "申购 投资者认购已上线 RWA 产品份额或代币的过程" [ref=e4715]:
+                      - cell "申购" [ref=e4716]
+                      - cell "投资者认购已上线 RWA 产品份额或代币的过程" [ref=e4717]
+          - generic [ref=e4718]:
+            - generic [ref=e4720]:
+              - generic [ref=e4721]: 章节
+              - generic [ref=e4722]: 二、项目背景与目标
+            - generic [ref=e4723]:
+              - generic [ref=e4724]:
+                - heading "2.1 业务背景" [level=3] [ref=e4726]
+                - generic [ref=e4727]:
+                  - paragraph [ref=e4728]: Starrysea 平台面向境内外合格投资者提供 RWA 产品线上浏览、认证、申购和持仓管理能力。投资者侧既要满足金融产品信息披露的完整性，也要满足合格投资者准入、风险适当性、钱包白名单和申购额度控制要求。
+                  - paragraph [ref=e4729]: 当前平台需要把投资者体验从“注册即认证”收敛为“普通投资者快速注册、浏览产品，在发起认购时再进入合格投资者认证”的模式，降低初次访问门槛，同时保证真实申购动作受到严格准入控制。
+              - generic [ref=e4730]:
+                - heading "2.2 产品目标" [level=3] [ref=e4732]
+                - list [ref=e4734]:
+                  - listitem [ref=e4735]:
+                    - code [ref=e4736]: 【一期】
+                    - text: 支持游客和普通投资者浏览已上线 RWA 产品。
+                  - listitem [ref=e4737]:
+                    - code [ref=e4738]: 【一期】
+                    - text: 支持普通投资者快速注册、登录、找回密码。
+                  - listitem [ref=e4739]:
+                    - code [ref=e4740]: 【一期】
+                    - text: 支持认购入口触发登录校验与合格投资者认证分流。
+                  - listitem [ref=e4741]:
+                    - code [ref=e4742]: 【一期】
+                    - text: 支持合格个人投资者、合格机构投资者认证流程。
+                  - listitem [ref=e4743]:
+                    - code [ref=e4744]: 【一期】
+                    - text: 支持产品详情页展示发行方与中介机构提交的关键披露信息。
+                  - listitem [ref=e4745]:
+                    - code [ref=e4746]: 【一期】
+                    - text: 支持投资者完成 RWA 产品申购闭环。
+                  - listitem [ref=e4747]: 支持后续持仓、分红、赎回、交易记录、收益追踪等投资者资产管理能力。
+              - generic [ref=e4748]:
+                - heading "2.3 业务边界" [level=3] [ref=e4750]
+                - generic [ref=e4751]:
+                  - paragraph [ref=e4752]: 包含范围：
+                  - list [ref=e4753]:
+                    - listitem [ref=e4754]:
+                      - code [ref=e4755]: 【一期】
+                      - text: 投资者注册、登录、找回密码。
+                    - listitem [ref=e4756]:
+                      - code [ref=e4757]: 【一期】
+                      - text: 投资广场产品列表与筛选。
+                    - listitem [ref=e4758]:
+                      - code [ref=e4759]: 【一期】
+                      - text: 产品详情、文件资料披露、前五大持仓钱包披露。
+                    - listitem [ref=e4760]:
+                      - code [ref=e4761]: 【一期】
+                      - text: 合格投资者认证升级流程。
+                    - listitem [ref=e4762]:
+                      - code [ref=e4763]: 【一期】
+                      - text: 申购前身份、认证、风险确认校验。
+                    - listitem [ref=e4764]:
+                      - code [ref=e4765]: 【一期】
+                      - text: 申购流程与结果展示。
+                    - listitem [ref=e4766]: 投资者中心、持仓、分红、赎回、历史记录、个人设置。
+                  - paragraph [ref=e4767]: 不包含范围：
+                  - list [ref=e4768]:
+                    - listitem [ref=e4769]: 链上智能合约逻辑细节。
+                    - listitem [ref=e4770]: 法币出入金清算。
+                    - listitem [ref=e4771]: 第三方 KYC 服务商后台。
+                    - listitem [ref=e4772]: 投资建议自动生成与真实投顾服务。
+              - generic [ref=e4773]:
+                - heading "2.4 成功指标" [level=3] [ref=e4775]
+                - table [ref=e4779]:
+                  - rowgroup [ref=e4780]:
+                    - row "指标 目标" [ref=e4781]:
+                      - columnheader "指标" [ref=e4782]
+                      - columnheader "目标" [ref=e4783]
+                  - rowgroup [ref=e4784]:
+                    - row "产品列表页面加载成功率 ≥ 99%" [ref=e4785]:
+                      - cell "产品列表页面加载成功率" [ref=e4786]
+                      - cell "≥ 99%" [ref=e4787]
+                    - row "游客访问产品详情成功率 ≥ 99%" [ref=e4788]:
+                      - cell "游客访问产品详情成功率" [ref=e4789]
+                      - cell "≥ 99%" [ref=e4790]
+                    - row "普通投资者注册完成率 ≥ 90%" [ref=e4791]:
+                      - cell "普通投资者注册完成率" [ref=e4792]
+                      - cell "≥ 90%" [ref=e4793]
+                    - row "认购入口登录回跳成功率 ≥ 95%" [ref=e4794]:
+                      - cell "认购入口登录回跳成功率" [ref=e4795]
+                      - cell "≥ 95%" [ref=e4796]
+                    - row "合格投资者认证提交成功率 ≥ 95%" [ref=e4797]:
+                      - cell "合格投资者认证提交成功率" [ref=e4798]
+                      - cell "≥ 95%" [ref=e4799]
+                    - row "申购流程提交成功率 ≥ 95%" [ref=e4800]:
+                      - cell "申购流程提交成功率" [ref=e4801]
+                      - cell "≥ 95%" [ref=e4802]
+                    - row "关键披露字段完整率 100%" [ref=e4803]:
+                      - cell "关键披露字段完整率" [ref=e4804]
+                      - cell "100%" [ref=e4805]
+          - generic [ref=e4806]:
+            - generic [ref=e4808]:
+              - generic [ref=e4809]: 章节
+              - generic [ref=e4810]: 三、用户角色与使用场景
+            - generic [ref=e4811]:
+              - generic [ref=e4812]:
+                - heading "3.1 用户角色" [level=3] [ref=e4814]
+                - table [ref=e4818]:
+                  - rowgroup [ref=e4819]:
+                    - row "角色 说明 核心诉求" [ref=e4820]:
+                      - columnheader "角色" [ref=e4821]
+                      - columnheader "说明" [ref=e4822]
+                      - columnheader "核心诉求" [ref=e4823]
+                  - rowgroup [ref=e4824]:
+                    - row "游客 未登录用户 浏览产品、了解收益与风险、决定是否注册" [ref=e4825]:
+                      - cell "游客" [ref=e4826]
+                      - cell "未登录用户" [ref=e4827]
+                      - cell "浏览产品、了解收益与风险、决定是否注册" [ref=e4828]
+                    - row "普通投资者 已快速注册但未完成合格认证 浏览产品、发起认证、准备申购" [ref=e4829]:
+                      - cell "普通投资者" [ref=e4830]
+                      - cell "已快速注册但未完成合格认证" [ref=e4831]
+                      - cell "浏览产品、发起认证、准备申购" [ref=e4832]
+                    - row "合格个人投资者 完成 KYC 与资产认证的个人 查看详情、认购、管理持仓" [ref=e4833]:
+                      - cell "合格个人投资者" [ref=e4834]
+                      - cell "完成 KYC 与资产认证的个人" [ref=e4835]
+                      - cell "查看详情、认购、管理持仓" [ref=e4836]
+                    - row "合格机构投资者 完成 KYB、UBO、机构资产认证的机构 高额度申购、管理机构持仓" [ref=e4837]:
+                      - cell "合格机构投资者" [ref=e4838]
+                      - cell "完成 KYB、UBO、机构资产认证的机构" [ref=e4839]
+                      - cell "高额度申购、管理机构持仓" [ref=e4840]
+                    - row "运营客服 协助投资者理解流程 查看用户反馈与认证状态" [ref=e4841]:
+                      - cell "运营客服" [ref=e4842]
+                      - cell "协助投资者理解流程" [ref=e4843]
+                      - cell "查看用户反馈与认证状态" [ref=e4844]
+                    - row "风控审核人员 处理高风险或大额认证 审核资产证明、风险等级与异常行为" [ref=e4845]:
+                      - cell "风控审核人员" [ref=e4846]
+                      - cell "处理高风险或大额认证" [ref=e4847]
+                      - cell "审核资产证明、风险等级与异常行为" [ref=e4848]
+              - generic [ref=e4849]:
+                - heading "3.2 核心用户旅程" [level=3] [ref=e4851]
+                - generic [ref=e4852]:
+                  - paragraph [ref=e4853]: 游客旅程：
+                  - list [ref=e4854]:
+                    - listitem [ref=e4855]: 进入官网。
+                    - listitem [ref=e4856]: 点击投资者门户或投资者浏览产品。
+                    - listitem [ref=e4857]: 浏览投资广场。
+                    - listitem [ref=e4858]: 进入产品详情页查看披露信息。
+                    - listitem [ref=e4859]: 点击开始认购。
+                    - listitem [ref=e4860]: 跳转登录页。
+                    - listitem [ref=e4861]: 登录后回到原产品认购流程。
+                  - paragraph [ref=e4862]: 普通投资者旅程：
+                  - list [ref=e4863]:
+                    - listitem [ref=e4864]: 快速注册普通投资者账户。
+                    - listitem [ref=e4865]: 浏览产品并点击认购。
+                    - listitem [ref=e4866]: 系统提示选择升级为合格个人或合格机构投资者。
+                    - listitem [ref=e4867]: 完成 KYC/KYB、资产认证、风险测评、RWA 知识测评和风险认知书签署。
+                    - listitem [ref=e4868]: 认证通过后回跳认购页。
+                    - listitem [ref=e4869]: 选择认购金额、链、钱包并提交。
+                  - paragraph [ref=e4870]: 合格投资者旅程：
+                  - list [ref=e4871]:
+                    - listitem [ref=e4872]: 登录投资者门户。
+                    - listitem [ref=e4873]: 浏览产品详情。
+                    - listitem [ref=e4874]: 点击开始认购。
+                    - listitem [ref=e4875]: 系统校验认证状态、风险等级、钱包和申购额度。
+                    - listitem [ref=e4876]: 投资者确认风险并提交申购。
+                    - listitem [ref=e4877]: 查看申购结果、协议记录与后续持仓。
+                  - generic [ref=e4878]:
+                    - generic [ref=e4879]:
+                      - generic [ref=e4880]:
+                        - generic [ref=e4881]:
+                          - generic [ref=e4882]: 流程图
+                          - generic [ref=e4883]: 游客旅程流程图
+                        - generic [ref=e4884]: 游客可直接浏览产品，但在认购前必须先登录。
+                      - generic [ref=e4886]:
+                        - generic [ref=e4887]:
+                          - generic [ref=e4888]:
+                            - generic [ref=e4889]:
+                              - generic [ref=e4890]: "01"
+                              - generic [ref=e4891]: 游客
+                            - heading "进入官网" [level=4] [ref=e4892]
+                          - img [ref=e4894]
+                          - generic [ref=e4896]:
+                            - generic [ref=e4897]:
+                              - generic [ref=e4898]: "02"
+                              - generic [ref=e4899]: 游客
+                            - heading "进入投资者门户" [level=4] [ref=e4900]
+                            - paragraph [ref=e4901]: 从首页或门户入口进入投资广场。
+                          - img [ref=e4903]
+                          - generic [ref=e4905]:
+                            - generic [ref=e4906]:
+                              - generic [ref=e4907]: "03"
+                              - generic [ref=e4908]: 游客
+                            - heading "浏览投资广场" [level=4] [ref=e4909]
+                            - paragraph [ref=e4910]: 查看资产列表、筛选与核心指标。
+                          - img [ref=e4912]
+                          - generic [ref=e4914]:
+                            - generic [ref=e4915]:
+                              - generic [ref=e4916]: "04"
+                              - generic [ref=e4917]: 游客
+                            - heading "查看产品详情" [level=4] [ref=e4918]
+                            - paragraph [ref=e4919]: 浏览披露信息、文件资料与关键收益数据。
+                        - img [ref=e4921]
+                        - generic [ref=e4923]:
+                          - generic [ref=e4924]:
+                            - generic [ref=e4925]:
+                              - generic [ref=e4926]: "05"
+                              - generic [ref=e4927]: 游客
+                            - heading "点击开始认购" [level=4] [ref=e4928]
+                          - img [ref=e4930]
+                          - generic [ref=e4932]:
+                            - generic [ref=e4933]:
+                              - generic [ref=e4934]: "06"
+                              - generic [ref=e4935]: 系统
+                            - heading "跳转登录页" [level=4] [ref=e4936]
+                            - paragraph [ref=e4937]: 要求先登录后继续申购动作。
+                          - img [ref=e4939]
+                          - generic [ref=e4941]:
+                            - generic [ref=e4942]:
+                              - generic [ref=e4943]: "07"
+                              - generic [ref=e4944]: 系统
+                            - heading "登录成功回到原产品" [level=4] [ref=e4945]
+                            - paragraph [ref=e4946]: 保留认购上下文并回跳到原认购页。
+                    - generic [ref=e4947]:
+                      - generic [ref=e4948]:
+                        - generic [ref=e4949]:
+                          - generic [ref=e4950]: 流程图
+                          - generic [ref=e4951]: 普通投资者升级旅程流程图
+                        - generic [ref=e4952]: 普通投资者先快速注册，认购时再触发合格认证升级。
+                      - generic [ref=e4954]:
+                        - generic [ref=e4955]:
+                          - generic [ref=e4956]:
+                            - generic [ref=e4957]:
+                              - generic [ref=e4958]: "01"
+                              - generic [ref=e4959]: 普通投资者
+                            - heading "快速注册普通投资者" [level=4] [ref=e4960]
+                            - paragraph [ref=e4961]: 仅创建浏览型账户，不在注册阶段触发 KYC/KYB。
+                          - img [ref=e4963]
+                          - generic [ref=e4965]:
+                            - generic [ref=e4966]:
+                              - generic [ref=e4967]: "02"
+                              - generic [ref=e4968]: 普通投资者
+                            - heading "浏览产品并点击认购" [level=4] [ref=e4969]
+                          - img [ref=e4971]
+                          - generic [ref=e4973]:
+                            - generic [ref=e4974]:
+                              - generic [ref=e4975]: "03"
+                              - generic [ref=e4976]: 系统
+                            - heading "选择升级认证类型" [level=4] [ref=e4977]
+                            - paragraph [ref=e4978]: 选择合格个人投资者或合格机构投资者。
+                          - img [ref=e4980]
+                          - generic [ref=e4982]:
+                            - generic [ref=e4983]:
+                              - generic [ref=e4984]: "04"
+                              - generic [ref=e4985]: 投资者
+                            - heading "完成 KYC/KYB 与资产认证" [level=4] [ref=e4986]
+                            - paragraph [ref=e4987]: 包括测评、RWA 知识测评与风险认知书。
+                        - img [ref=e4989]
+                        - generic [ref=e4991]:
+                          - generic [ref=e4992]:
+                            - generic [ref=e4993]:
+                              - generic [ref=e4994]: "05"
+                              - generic [ref=e4995]: 系统
+                            - heading "认证通过后回跳认购页" [level=4] [ref=e4996]
+                          - img [ref=e4998]
+                          - generic [ref=e5000]:
+                            - generic [ref=e5001]:
+                              - generic [ref=e5002]: "06"
+                              - generic [ref=e5003]: 投资者
+                            - heading "填写认购信息并提交" [level=4] [ref=e5004]
+                            - paragraph [ref=e5005]: 选择金额、链和钱包后提交申购。
+                    - generic [ref=e5006]:
+                      - generic [ref=e5007]:
+                        - generic [ref=e5008]:
+                          - generic [ref=e5009]: 流程图
+                          - generic [ref=e5010]: 合格投资者申购流程图
+                        - generic [ref=e5011]: 已完成认证的投资者可直接进入申购校验流程。
+                      - generic [ref=e5013]:
+                        - generic [ref=e5014]:
+                          - generic [ref=e5015]:
+                            - generic [ref=e5016]:
+                              - generic [ref=e5017]: "01"
+                              - generic [ref=e5018]: 合格投资者
+                            - heading "登录投资者门户" [level=4] [ref=e5019]
+                          - img [ref=e5021]
+                          - generic [ref=e5023]:
+                            - generic [ref=e5024]:
+                              - generic [ref=e5025]: "02"
+                              - generic [ref=e5026]: 合格投资者
+                            - heading "浏览产品详情" [level=4] [ref=e5027]
+                          - img [ref=e5029]
+                          - generic [ref=e5031]:
+                            - generic [ref=e5032]:
+                              - generic [ref=e5033]: "03"
+                              - generic [ref=e5034]: 合格投资者
+                            - heading "点击开始认购" [level=4] [ref=e5035]
+                          - img [ref=e5037]
+                          - generic [ref=e5039]:
+                            - generic [ref=e5040]:
+                              - generic [ref=e5041]: "04"
+                              - generic [ref=e5042]: 系统
+                            - heading "系统校验资格与额度" [level=4] [ref=e5043]
+                            - paragraph [ref=e5044]: 校验认证状态、风险等级、钱包与申购限额。
+                        - img [ref=e5046]
+                        - generic [ref=e5048]:
+                          - generic [ref=e5049]:
+                            - generic [ref=e5050]:
+                              - generic [ref=e5051]: "05"
+                              - generic [ref=e5052]: 合格投资者
+                            - heading "确认风险并提交申购" [level=4] [ref=e5053]
+                          - img [ref=e5055]
+                          - generic [ref=e5057]:
+                            - generic [ref=e5058]:
+                              - generic [ref=e5059]: "06"
+                              - generic [ref=e5060]: 合格投资者
+                            - heading "查看结果与持仓记录" [level=4] [ref=e5061]
+                            - paragraph [ref=e5062]: 可查看申购结果、协议记录与后续持仓。
+          - generic [ref=e5063]:
+            - generic [ref=e5065]:
+              - generic [ref=e5066]: 章节
+              - generic [ref=e5067]: 四、产品整体架构
+            - generic [ref=e5068]:
+              - generic [ref=e5069]:
+                - heading "4.1 系统架构" [level=3] [ref=e5071]
+                - generic [ref=e5072]:
+                  - paragraph [ref=e5073]: 投资者门户由以下能力组成：
+                  - list [ref=e5074]:
+                    - listitem [ref=e5075]: 官网入口与投资者入口。
+                    - listitem [ref=e5076]: 投资广场与产品详情。
+                    - listitem [ref=e5077]: 登录、注册、找回密码。
+                    - listitem [ref=e5078]: 合格投资者认证升级。
+                    - listitem [ref=e5079]: 认购申购流程。
+                    - listitem [ref=e5080]: 持仓、分红、赎回、交易记录。
+                    - listitem [ref=e5081]: 文件资料查看与下载。
+                    - listitem [ref=e5082]: 消息通知、风险提示、认证过期提醒。
+              - generic [ref=e5083]:
+                - heading "4.2 数据流概要" [level=3] [ref=e5085]
+                - list [ref=e5087]:
+                  - listitem [ref=e5088]: 发行方与中介机构提交项目资料。
+                  - listitem [ref=e5089]: 管理后台审核并批准上线投资者门户。
+                  - listitem [ref=e5090]: 投资者门户读取已上线产品数据。
+                  - listitem [ref=e5091]: 投资者点击认购时触发身份与认证校验。
+                  - listitem [ref=e5092]: 认证结果通过后写入投资者准入状态。
+                  - listitem [ref=e5093]: 申购时校验产品额度、投资者额度、钱包白名单和风险等级。
+                  - listitem [ref=e5094]: 申购结果写入投资者持仓、申购记录和审计日志。
+              - generic [ref=e5095]:
+                - heading "4.3 外部依赖" [level=3] [ref=e5097]
+                - list [ref=e5099]:
+                  - listitem [ref=e5100]: KYC/KYB/UBO 服务。
+                  - listitem [ref=e5101]: 资产认证与文件存储服务。
+                  - listitem [ref=e5102]: 邮件通知服务。
+                  - listitem [ref=e5103]: 钱包连接与链上地址校验服务。
+                  - listitem [ref=e5104]: 产品披露数据服务。
+                  - listitem [ref=e5105]: 审计日志与证据包服务。
+          - generic [ref=e5106]:
+            - generic [ref=e5108]:
+              - generic [ref=e5109]: 章节
+              - generic [ref=e5110]: 五、功能需求明细
+            - generic [ref=e5111]:
+              - generic [ref=e5112]:
+                - heading "5.1 用户中心模块" [level=3] [ref=e5114]
+                - generic [ref=e5115]:
+                  - paragraph [ref=e5116]:
+                    - code [ref=e5117]: 【一期】
+                    - text: 普通投资者快速注册：
+                  - list [ref=e5118]:
+                    - listitem [ref=e5119]: 注册页仅保留普通投资者注册入口。
+                    - listitem [ref=e5120]: 字段包括邮箱、密码、确认密码、姓名或展示名称。
+                    - listitem [ref=e5121]: 邮箱不可重复。
+                    - listitem [ref=e5122]: 密码需满足长度、大小写、数字或特殊字符规则。
+                    - listitem [ref=e5123]: 注册成功后默认为普通投资者，可浏览产品但不可直接申购。
+                  - paragraph [ref=e5124]:
+                    - code [ref=e5125]: 【一期】
+                    - text: 登录：
+                  - list [ref=e5126]:
+                    - listitem [ref=e5127]: 支持邮箱与密码登录。
+                    - listitem [ref=e5128]: 登录成功后按来源回跳。
+                    - listitem [ref=e5129]: 游客从产品详情页点击认购后登录，应回到原产品认购页。
+                    - listitem [ref=e5130]: 登录失败需展示明确错误原因。
+                  - paragraph [ref=e5131]:
+                    - code [ref=e5132]: 【一期】
+                    - text: 找回密码：
+                  - list [ref=e5133]:
+                    - listitem [ref=e5134]: 登录页提供忘记密码入口。
+                    - listitem [ref=e5135]: 支持输入邮箱、发送重置提示、验证码或模拟链接验证、设置新密码、重置成功返回登录页。
+                    - listitem [ref=e5136]: 演示环境不接真实邮件服务，但状态需完整，重置后的密码可用于再次登录。
+              - generic [ref=e5137]:
+                - heading "5.2 投资广场模块" [level=3] [ref=e5139]
+                - generic [ref=e5140]:
+                  - paragraph [ref=e5141]:
+                    - code [ref=e5142]: 【一期】
+                    - text: 产品列表：
+                  - list [ref=e5143]:
+                    - listitem [ref=e5144]: 展示已上线投资者门户的 RWA 产品。
+                    - listitem [ref=e5145]: 支持按资产类型、风险等级、公链筛选。
+                    - listitem [ref=e5146]: 支持按产品名称、代码、代币符号搜索。
+                    - listitem [ref=e5147]: 卡片展示产品名称、代币符号、资产类型、预估年化、当前 NAV、风险等级、最低认购金额、发行方。
+                    - listitem [ref=e5148]: 未上线、待审核、待代币化产品不得展示在投资广场。
+              - generic [ref=e5149]:
+                - heading "5.3 产品详情模块" [level=3] [ref=e5151]
+                - generic [ref=e5152]:
+                  - paragraph [ref=e5153]:
+                    - code [ref=e5154]: 【一期】
+                    - text: 信息披露：
+                  - list [ref=e5155]:
+                    - listitem [ref=e5156]: 产品基础信息：名称、代码、类型、发行方、风险等级、状态。
+                    - listitem [ref=e5157]: 底层资产信息：资产描述、法律属地、资产规模、资产配置。
+                    - listitem [ref=e5158]: 代币信息：发行总量、流通量、锁定量、已铸造量、剩余可申购量、部署链、分链发行量。
+                    - listitem [ref=e5159]: 收益信息：NAV、预估年化、分红规则、更新时间。
+                    - listitem [ref=e5160]: 持仓信息：前五大持仓钱包地址、持仓份额、持仓比例。
+                    - listitem [ref=e5161]: 文件资料：按发行方、律师事务所、会计事务所、技术审计机构、基金秘书、持牌券商分组。
+                    - listitem [ref=e5162]: 文件支持查看、下载、最新版本和历史版本展示。
+                  - paragraph [ref=e5163]: 数据一致性要求：
+                  - list [ref=e5164]:
+                    - listitem [ref=e5165]: 投资者门户产品详情展示的数据必须来自发行方和中介机构提交并审核通过的数据。
+                    - listitem [ref=e5166]: 不允许投资者详情页出现与发行方后台、持牌券商后台不一致的信息。
+                    - listitem [ref=e5167]: 缺失字段需展示“待披露”或“暂未更新”，不得空白。
+              - generic [ref=e5168]:
+                - heading "5.4 合格投资者升级认证模块" [level=3] [ref=e5170]
+                - generic [ref=e5171]:
+                  - paragraph [ref=e5172]:
+                    - code [ref=e5173]: 【一期】
+                    - text: 入口规则：
+                  - list [ref=e5174]:
+                    - listitem [ref=e5175]: 注册阶段不触发 KYC/KYB。
+                    - listitem [ref=e5176]: 点击认购时如不是合格投资者，进入升级认证页。
+                    - listitem [ref=e5177]: 用户需选择升级为合格个人投资者或合格机构投资者。
+                  - paragraph [ref=e5178]:
+                    - code [ref=e5179]: 【一期】
+                    - text: 合格个人投资者流程：
+                  - list [ref=e5180]:
+                    - listitem [ref=e5181]: KYC 身份信息。
+                    - listitem [ref=e5182]: 证件上传。
+                    - listitem [ref=e5183]: 地址证明。
+                    - listitem [ref=e5184]: 资产证明或收入证明。
+                    - listitem [ref=e5185]: 投资等级测评。
+                    - listitem [ref=e5186]: RWA 知识测评。
+                    - listitem [ref=e5187]: 风险认知书签署。
+                    - listitem [ref=e5188]: 提交管理后台审核。
+                  - paragraph [ref=e5189]:
+                    - code [ref=e5190]: 【一期】
+                    - text: 合格机构投资者流程：
+                  - list [ref=e5191]:
+                    - listitem [ref=e5192]: KYB 企业资料。
+                    - listitem [ref=e5193]: 企业证照。
+                    - listitem [ref=e5194]: 授权代表人信息。
+                    - listitem [ref=e5195]: UBO 受益人信息。
+                    - listitem [ref=e5196]: 机构资产证明。
+                    - listitem [ref=e5197]: 投资等级测评。
+                    - listitem [ref=e5198]: RWA 知识测评。
+                    - listitem [ref=e5199]: 风险认知书签署。
+                    - listitem [ref=e5200]: 提交管理后台审核。
+              - generic [ref=e5201]:
+                - heading "5.5 申购模块" [level=3] [ref=e5203]
+                - generic [ref=e5204]:
+                  - paragraph [ref=e5205]:
+                    - code [ref=e5206]: 【一期】
+                    - text: 申购前置校验：
+                  - list [ref=e5207]:
+                    - listitem [ref=e5208]: 是否登录。
+                    - listitem [ref=e5209]: 是否为合格个人或合格机构投资者。
+                    - listitem [ref=e5210]: 认证是否有效。
+                    - listitem [ref=e5211]: 风险等级是否匹配。
+                    - listitem [ref=e5212]: 申购金额是否满足最低认购与额度限制。
+                    - listitem [ref=e5213]: 钱包是否绑定且符合白名单规则。
+                  - paragraph [ref=e5214]:
+                    - code [ref=e5215]: 【一期】
+                    - text: 申购流程：
+                  - list [ref=e5216]:
+                    - listitem [ref=e5217]: 展示产品名称、NAV、最低认购金额、剩余可申购量。
+                    - listitem [ref=e5218]: 输入认购金额。
+                    - listitem [ref=e5219]: 选择链和支付币种。
+                    - listitem [ref=e5220]: 展示预计获得份额。
+                    - listitem [ref=e5221]: 签署或确认认购协议。
+                    - listitem [ref=e5222]: 风险确认。
+                    - listitem [ref=e5223]: 提交申购。
+                    - listitem [ref=e5224]: 展示认购成功结果、交易摘要、协议记录入口。
+              - generic [ref=e5225]:
+                - heading "5.6 持仓与分红模块" [level=3] [ref=e5227]
+                - generic [ref=e5228]:
+                  - paragraph [ref=e5229]: 二期增强：
+                  - list [ref=e5230]:
+                    - listitem [ref=e5231]: 我的持仓列表。
+                    - listitem [ref=e5232]: 持仓详情。
+                    - listitem [ref=e5233]: 分红记录。
+                    - listitem [ref=e5234]: 分红领取。
+                    - listitem [ref=e5235]: 赎回申请。
+                    - listitem [ref=e5236]: 历史交易记录。
+                    - listitem [ref=e5237]: 多链钱包持仓视图。
+          - generic [ref=e5238]:
+            - generic [ref=e5240]:
+              - generic [ref=e5241]: 章节
+              - generic [ref=e5242]: 六、非功能需求
+            - generic [ref=e5243]:
+              - generic [ref=e5244]:
+                - heading "6.1 性能需求" [level=3] [ref=e5246]
+                - list [ref=e5248]:
+                  - listitem [ref=e5249]: 产品列表首屏加载小于 3 秒。
+                  - listitem [ref=e5250]: 产品详情页加载小于 3 秒。
+                  - listitem [ref=e5251]: 申购提交接口平均响应小于 2 秒。
+                  - listitem [ref=e5252]: 文件预览打开小于 5 秒。
+              - generic [ref=e5253]:
+                - heading "6.2 安全需求" [level=3] [ref=e5255]
+                - list [ref=e5257]:
+                  - listitem [ref=e5258]: 密码不得明文存储。
+                  - listitem [ref=e5259]: 身份材料、资产证明、协议文件需加密存储。
+                  - listitem [ref=e5260]: 认证与申购关键操作必须记录日志。
+                  - listitem [ref=e5261]: 文件下载需校验用户权限。
+                  - listitem [ref=e5262]: 投资者敏感信息展示需脱敏。
+              - generic [ref=e5263]:
+                - heading "6.3 可用性需求" [level=3] [ref=e5265]
+                - list [ref=e5267]:
+                  - listitem [ref=e5268]: 支持 PC Web。
+                  - listitem [ref=e5269]: 关键页面需适配移动端 H5。
+                  - listitem [ref=e5270]: 表单需具备错误提示、保存草稿、提交状态反馈。
+                  - listitem [ref=e5271]: 空数据需展示演示友好的默认内容或明确状态。
+              - generic [ref=e5272]:
+                - heading "6.4 合规需求" [level=3] [ref=e5274]
+                - list [ref=e5276]:
+                  - listitem [ref=e5277]: 符合 KYC、KYB、AML、投资者适当性要求。
+                  - listitem [ref=e5278]: 投资者协议、测评、风险确认需可追溯。
+                  - listitem [ref=e5279]: 审计日志至少保留 7 年。
+                  - listitem [ref=e5280]: 支持用户数据删除或注销的合规处理。
+          - generic [ref=e5281]:
+            - generic [ref=e5283]:
+              - generic [ref=e5284]: 章节
+              - generic [ref=e5285]: 七、业务规则
+            - list [ref=e5287]:
+              - listitem [ref=e5288]: 普通投资者可浏览产品，不可直接申购。
+              - listitem [ref=e5289]: 合格投资者认证未通过，不允许提交申购。
+              - listitem [ref=e5290]: 认证过期后自动失去申购资格。
+              - listitem [ref=e5291]: 产品未上线投资者门户，不得出现在投资广场。
+              - listitem [ref=e5292]: 申购金额低于最低认购金额时不可提交。
+              - listitem [ref=e5293]: 超过剩余可申购量时不可提交。
+              - listitem [ref=e5294]: 风险等级不匹配时需提示并阻止或进入额外确认流程。
+              - listitem [ref=e5295]: 所有申购、认证、协议签署动作必须留痕。
+          - generic [ref=e5296]:
+            - generic [ref=e5298]:
+              - generic [ref=e5299]: 章节
+              - generic [ref=e5300]: 八、接口与第三方对接
+            - generic [ref=e5301]:
+              - generic [ref=e5302]:
+                - heading "8.1 对外接口" [level=3] [ref=e5304]
+                - list [ref=e5306]:
+                  - listitem [ref=e5307]: 投资者认证状态查询。
+                  - listitem [ref=e5308]: 产品列表查询。
+                  - listitem [ref=e5309]: 产品详情查询。
+                  - listitem [ref=e5310]: 文件资料查询与下载。
+                  - listitem [ref=e5311]: 申购资格校验。
+                  - listitem [ref=e5312]: 申购提交。
+                  - listitem [ref=e5313]: 钱包白名单状态查询。
+              - generic [ref=e5314]:
+                - heading "8.2 第三方对接" [level=3] [ref=e5316]
+                - list [ref=e5318]:
+                  - listitem [ref=e5319]: KYC/KYB 服务商。
+                  - listitem [ref=e5320]: 邮件服务。
+                  - listitem [ref=e5321]: 文件存储服务。
+                  - listitem [ref=e5322]: 钱包连接与链上查询服务。
+                  - listitem [ref=e5323]: 风控名单筛查服务。
+          - generic [ref=e5324]:
+            - generic [ref=e5326]:
+              - generic [ref=e5327]: 章节
+              - generic [ref=e5328]: 九、数据字典与错误码
+            - generic [ref=e5329]:
+              - generic [ref=e5330]:
+                - heading "9.1 核心字段" [level=3] [ref=e5332]
+                - list [ref=e5334]:
+                  - listitem [ref=e5335]: 用户 ID、邮箱、姓名、投资者类型。
+                  - listitem [ref=e5336]: KYC 状态、KYB 状态、合格投资者状态。
+                  - listitem [ref=e5337]: 风险等级、测评结果、协议签署状态。
+                  - listitem [ref=e5338]: 产品 ID、产品名称、资产类型、发行方。
+                  - listitem [ref=e5339]: NAV、预估年化、发行总量、剩余可申购量。
+                  - listitem [ref=e5340]: 钱包地址、链、白名单状态。
+                  - listitem [ref=e5341]: 申购金额、申购份额、申购状态。
+              - generic [ref=e5342]:
+                - heading "9.2 状态枚举" [level=3] [ref=e5344]
+                - list [ref=e5346]:
+                  - listitem [ref=e5347]: 投资者类型：普通投资者、合格个人投资者、合格机构投资者。
+                  - listitem [ref=e5348]: 认证状态：未提交、审核中、已通过、已驳回、已过期。
+                  - listitem [ref=e5349]: 申购状态：待提交、处理中、成功、失败、已撤销。
+                  - listitem [ref=e5350]: 钱包状态：未绑定、待审核、已白名单、已冻结、已拒绝。
+              - generic [ref=e5351]:
+                - heading "9.3 错误码规范" [level=3] [ref=e5353]
+                - list [ref=e5355]:
+                  - listitem [ref=e5356]: 1000 系列：用户输入异常。
+                  - listitem [ref=e5357]: 2000 系列：认证材料异常。
+                  - listitem [ref=e5358]: 3000 系列：申购资格异常。
+                  - listitem [ref=e5359]: 4000 系列：登录或权限异常。
+                  - listitem [ref=e5360]: 5000 系列：服务端异常。
+                  - listitem [ref=e5361]: 6000 系列：第三方接口异常。
+          - generic [ref=e5362]:
+            - generic [ref=e5364]:
+              - generic [ref=e5365]: 章节
+              - generic [ref=e5366]: 十、项目规划与验收标准
+            - generic [ref=e5367]:
+              - generic [ref=e5368]:
+                - heading "10.1 版本规划" [level=3] [ref=e5370]
+                - table [ref=e5374]:
+                  - rowgroup [ref=e5375]:
+                    - row "版本 范围" [ref=e5376]:
+                      - columnheader "版本" [ref=e5377]
+                      - columnheader "范围" [ref=e5378]
+                  - rowgroup [ref=e5379]:
+                    - row "V1.0 【一期】 产品浏览、认证升级、申购闭环、文件披露" [ref=e5380]:
+                      - cell "V1.0" [ref=e5381]
+                      - cell "【一期】 产品浏览、认证升级、申购闭环、文件披露" [ref=e5382]:
+                        - code [ref=e5383]: 【一期】
+                        - text: 产品浏览、认证升级、申购闭环、文件披露
+                    - row "V1.5 持仓、分红、赎回、历史记录、认证过期提醒" [ref=e5384]:
+                      - cell "V1.5" [ref=e5385]
+                      - cell "持仓、分红、赎回、历史记录、认证过期提醒" [ref=e5386]
+                    - row "V2.0 智能投顾、社区、组合分析、多语言与高级风控提示" [ref=e5387]:
+                      - cell "V2.0" [ref=e5388]
+                      - cell "智能投顾、社区、组合分析、多语言与高级风控提示" [ref=e5389]
+              - generic [ref=e5390]:
+                - heading "10.2 验收标准" [level=3] [ref=e5392]
+                - list [ref=e5394]:
+                  - listitem [ref=e5395]:
+                    - code [ref=e5396]: 【一期】
+                    - text: 游客可浏览产品列表和产品详情。
+                  - listitem [ref=e5397]:
+                    - code [ref=e5398]: 【一期】
+                    - text: 游客点击认购后跳转登录，登录后回到原产品。
+                  - listitem [ref=e5399]:
+                    - code [ref=e5400]: 【一期】
+                    - text: 普通投资者点击认购后进入合格认证。
+                  - listitem [ref=e5401]:
+                    - code [ref=e5402]: 【一期】
+                    - text: 合格投资者可完整提交申购。
+                  - listitem [ref=e5403]:
+                    - code [ref=e5404]: 【一期】
+                    - text: 产品详情页文件按参与方分组展示并可查看下载。
+                  - listitem [ref=e5405]:
+                    - code [ref=e5406]: 【一期】
+                    - text: 关键数据与发行方、中介机构、管理后台保持一致。
+          - generic [ref=e5407]:
+            - generic [ref=e5409]:
+              - generic [ref=e5410]: 章节
+              - generic [ref=e5411]: 十一、附录
+            - list [ref=e5413]:
+              - listitem [ref=e5414]: 产品原型：首页、投资广场、产品详情、认证升级、申购页。
+              - listitem [ref=e5415]: 业务流程图：游客浏览、普通投资者认证、合格投资者申购。
+              - listitem [ref=e5416]: 审核流转图：合格投资者认证审核。
+              - listitem [ref=e5417]: 合规清单：KYC、KYB、AML、适当性、风险认知书。
+          - generic [ref=e5418]:
+            - generic [ref=e5420]:
+              - generic [ref=e5421]: 章节
+              - generic [ref=e5422]: 十二、功能详细说明与流程图
+            - generic [ref=e5423]:
+              - generic [ref=e5424]:
+                - generic [ref=e5425]:
+                  - generic [ref=e5426]: 流程索引
+                  - paragraph [ref=e5427]: 第十二章快速跳转
+                - generic [ref=e5428]:
+                  - 'link "12.1 `【一期】` 普通投资者快速注册与登录" [ref=e5429] [cursor=pointer]':
+                    - /url: "#12-1-一期-普通投资者快速注册与登录"
+                  - 'link "12.2 `【一期】` 产品列表与产品详情披露" [ref=e5430] [cursor=pointer]':
+                    - /url: "#12-2-一期-产品列表与产品详情披露"
+                  - 'link "12.3 `【一期】` 合格投资者升级认证" [ref=e5431] [cursor=pointer]':
+                    - /url: "#12-3-一期-合格投资者升级认证"
+                  - 'link "12.4 `【一期】` RWA 产品申购" [ref=e5432] [cursor=pointer]':
+                    - /url: "#12-4-一期-rwa-产品申购"
+              - generic [ref=e5433]:
+                - 'heading "12.1 `【一期】` 普通投资者快速注册与登录" [level=3] [ref=e5435]'
+                - generic [ref=e5436]:
+                  - paragraph [ref=e5437]: 功能目标：降低投资者首次进入门槛，允许用户先成为普通投资者，后续在认购前再完成合格投资者认证。
+                  - paragraph [ref=e5438]: 入口：
+                  - list [ref=e5439]:
+                    - listitem [ref=e5440]: 官网投资者门户卡片“注册”。
+                    - listitem [ref=e5441]: 投资者登录页“立即注册”。
+                    - listitem [ref=e5442]: 游客点击认购后，如无账号可跳转注册。
+                  - paragraph [ref=e5443]: 前置条件：
+                  - list [ref=e5444]:
+                    - listitem [ref=e5445]: 邮箱未被注册。
+                    - listitem [ref=e5446]: 密码满足平台密码规则。
+                    - listitem [ref=e5447]: 用户同意基础服务协议和隐私政策。
+                  - paragraph [ref=e5448]: 主流程：
+                  - list [ref=e5449]:
+                    - listitem [ref=e5450]: 用户进入注册页。
+                    - listitem [ref=e5451]: 输入邮箱、密码、确认密码、姓名或展示名称。
+                    - listitem [ref=e5452]: 系统校验邮箱唯一性和密码规则。
+                    - listitem [ref=e5453]: 注册成功后生成普通投资者账户。
+                    - listitem [ref=e5454]: 用户登录后可浏览产品，但认购时仍需升级认证。
+                  - paragraph [ref=e5455]: 异常处理：
+                  - list [ref=e5456]:
+                    - listitem [ref=e5457]: 邮箱重复：提示“该邮箱已注册，请直接登录或找回密码”。
+                    - listitem [ref=e5458]: 两次密码不一致：提示用户重新输入。
+                    - listitem [ref=e5459]: 密码不符合规则：展示具体规则。
+                    - listitem [ref=e5460]: 注册成功但未登录：引导返回登录页。
+                  - paragraph [ref=e5461]: 验收点：
+                  - list [ref=e5462]:
+                    - listitem [ref=e5463]: 普通投资者注册成功后，不应自动进入 KYC/KYB。
+                    - listitem [ref=e5464]: 注册后点击认购，必须进入合格投资者升级分流。
+                    - listitem [ref=e5465]: 邮箱重复校验必须有效。
+                  - generic [ref=e5466]:
+                    - generic [ref=e5467]:
+                      - generic [ref=e5468]:
+                        - generic [ref=e5469]: 流程图
+                        - generic [ref=e5470]: 流程节点图
+                      - generic [ref=e5471]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e5472]:
+                      - generic [ref=e5473]:
+                        - generic [ref=e5474]:
+                          - generic [ref=e5475]:
+                            - img [ref=e5476]
+                            - text: 流程画布
+                          - generic [ref=e5480]: 主干流程 + 条件分支
+                        - generic [ref=e5481]:
+                          - generic [ref=e5482]:
+                            - generic [ref=e5483]:
+                              - generic [ref=e5485]: "01"
+                              - paragraph [ref=e5486]: 进入投资者注册页
+                            - generic [ref=e5487]:
+                              - img [ref=e5488]
+                              - generic [ref=e5490]: 下一步：填写邮箱、密码、确认密码
+                          - generic [ref=e5491]:
+                            - generic [ref=e5492]:
+                              - generic [ref=e5494]: "02"
+                              - paragraph [ref=e5495]: 填写邮箱、密码、确认密码
+                            - generic [ref=e5496]:
+                              - img [ref=e5497]
+                              - generic [ref=e5499]: 下一步：邮箱是否唯一
+                          - generic [ref=e5500]:
+                            - generic [ref=e5501]:
+                              - generic [ref=e5502]:
+                                - generic [ref=e5503]: "03"
+                                - generic [ref=e5504]: 判断节点
+                              - paragraph [ref=e5505]: 邮箱是否唯一
+                            - generic [ref=e5506]:
+                              - img [ref=e5507]
+                              - generic [ref=e5509]: 下一步：提示邮箱已注册
+                            - generic [ref=e5512]:
+                              - generic [ref=e5513]: 是
+                              - img [ref=e5514]
+                              - generic [ref=e5516]: 密码规则是否通过
+                          - generic [ref=e5517]:
+                            - generic [ref=e5518]:
+                              - generic [ref=e5520]: "04"
+                              - paragraph [ref=e5521]: 提示邮箱已注册
+                            - generic [ref=e5522]:
+                              - img [ref=e5523]
+                              - generic [ref=e5525]: 下一步：密码规则是否通过
+                          - generic [ref=e5526]:
+                            - generic [ref=e5527]:
+                              - generic [ref=e5528]:
+                                - generic [ref=e5529]: "05"
+                                - generic [ref=e5530]: 判断节点
+                              - paragraph [ref=e5531]: 密码规则是否通过
+                            - generic [ref=e5532]:
+                              - img [ref=e5533]
+                              - generic [ref=e5535]: 下一步：提示密码规则
+                            - generic [ref=e5538]:
+                              - generic [ref=e5539]: 是
+                              - img [ref=e5540]
+                              - generic [ref=e5542]: 创建普通投资者账户
+                          - generic [ref=e5543]:
+                            - generic [ref=e5544]:
+                              - generic [ref=e5546]: "06"
+                              - paragraph [ref=e5547]: 提示密码规则
+                            - generic [ref=e5548]:
+                              - img [ref=e5549]
+                              - generic [ref=e5551]: 下一步：创建普通投资者账户
+                          - generic [ref=e5552]:
+                            - generic [ref=e5553]:
+                              - generic [ref=e5555]: "07"
+                              - paragraph [ref=e5556]: 创建普通投资者账户
+                            - generic [ref=e5557]:
+                              - img [ref=e5558]
+                              - generic [ref=e5560]: 下一步：登录投资者门户
+                          - generic [ref=e5561]:
+                            - generic [ref=e5562]:
+                              - generic [ref=e5564]: "08"
+                              - paragraph [ref=e5565]: 登录投资者门户
+                            - generic [ref=e5566]:
+                              - img [ref=e5567]
+                              - generic [ref=e5569]: 下一步：可浏览产品
+                          - generic [ref=e5570]:
+                            - generic [ref=e5571]:
+                              - generic [ref=e5573]: "09"
+                              - paragraph [ref=e5574]: 可浏览产品
+                            - generic [ref=e5575]:
+                              - img [ref=e5576]
+                              - generic [ref=e5578]: 下一步：点击认购时触发合格认证
+                          - generic [ref=e5579]:
+                            - generic [ref=e5580]:
+                              - generic [ref=e5582]: "10"
+                              - paragraph [ref=e5583]: 点击认购时触发合格认证
+                            - generic [ref=e5584]: 流程完成
+                      - generic [ref=e5585]:
+                        - generic [ref=e5586]:
+                          - img [ref=e5587]
+                          - text: 关键分支
+                        - generic [ref=e5591]:
+                          - generic [ref=e5592]:
+                            - generic [ref=e5593]:
+                              - generic [ref=e5594]: 分支来源
+                              - paragraph [ref=e5595]: 邮箱是否唯一
+                            - generic [ref=e5598]:
+                              - generic [ref=e5599]: 是
+                              - img [ref=e5600]
+                              - generic [ref=e5602]: 密码规则是否通过
+                              - generic [ref=e5603]: 回到主线
+                          - generic [ref=e5604]:
+                            - generic [ref=e5605]:
+                              - generic [ref=e5606]: 分支来源
+                              - paragraph [ref=e5607]: 密码规则是否通过
+                            - generic [ref=e5610]:
+                              - generic [ref=e5611]: 是
+                              - img [ref=e5612]
+                              - generic [ref=e5614]: 创建普通投资者账户
+                              - generic [ref=e5615]: 回到主线
+                      - generic [ref=e5616]:
+                        - generic [ref=e5617]:
+                          - img [ref=e5618]
+                          - text: 分支与流转关系
+                        - generic [ref=e5622]:
+                          - generic [ref=e5623]:
+                            - generic [ref=e5624]: 进入投资者注册页
+                            - img [ref=e5625]
+                            - generic [ref=e5627]: 填写邮箱、密码、确认密码
+                          - generic [ref=e5628]:
+                            - generic [ref=e5629]: 填写邮箱、密码、确认密码
+                            - img [ref=e5630]
+                            - generic [ref=e5632]: 邮箱是否唯一
+                          - generic [ref=e5633]:
+                            - generic [ref=e5634]: 邮箱是否唯一
+                            - img [ref=e5635]
+                            - generic [ref=e5637]: 否
+                            - generic [ref=e5638]: 提示邮箱已注册
+                          - generic [ref=e5639]:
+                            - generic [ref=e5640]: 邮箱是否唯一
+                            - img [ref=e5641]
+                            - generic [ref=e5643]: 是
+                            - generic [ref=e5644]: 密码规则是否通过
+                          - generic [ref=e5645]:
+                            - generic [ref=e5646]: 密码规则是否通过
+                            - img [ref=e5647]
+                            - generic [ref=e5649]: 否
+                            - generic [ref=e5650]: 提示密码规则
+                          - generic [ref=e5651]:
+                            - generic [ref=e5652]: 密码规则是否通过
+                            - img [ref=e5653]
+                            - generic [ref=e5655]: 是
+                            - generic [ref=e5656]: 创建普通投资者账户
+                          - generic [ref=e5657]:
+                            - generic [ref=e5658]: 创建普通投资者账户
+                            - img [ref=e5659]
+                            - generic [ref=e5661]: 登录投资者门户
+                          - generic [ref=e5662]:
+                            - generic [ref=e5663]: 登录投资者门户
+                            - img [ref=e5664]
+                            - generic [ref=e5666]: 可浏览产品
+                          - generic [ref=e5667]:
+                            - generic [ref=e5668]: 可浏览产品
+                            - img [ref=e5669]
+                            - generic [ref=e5671]: 点击认购时触发合格认证
+              - generic [ref=e5672]:
+                - 'heading "12.2 `【一期】` 产品列表与产品详情披露" [level=3] [ref=e5674]'
+                - generic [ref=e5675]:
+                  - paragraph [ref=e5676]: 功能目标：让投资者在登录前即可查看已上线 RWA 产品，并在详情页看到完整披露信息，支撑投资决策。
+                  - paragraph [ref=e5677]: 入口：
+                  - list [ref=e5678]:
+                    - listitem [ref=e5679]: 官网“投资者浏览产品”。
+                    - listitem [ref=e5680]: 投资者门户“投资广场”。
+                    - listitem [ref=e5681]: 产品卡片“查看详情”。
+                  - paragraph [ref=e5682]: 前置条件：
+                  - list [ref=e5683]:
+                    - listitem [ref=e5684]: 产品已完成管理后台上线审核。
+                    - listitem [ref=e5685]: 产品状态为已上线投资者门户。
+                    - listitem [ref=e5686]: 产品披露资料已通过发行方、持牌券商和管理后台相关审核。
+                  - paragraph [ref=e5687]: 主流程：
+                  - list [ref=e5688]:
+                    - listitem [ref=e5689]: 用户进入投资广场。
+                    - listitem [ref=e5690]: 系统加载已上线产品。
+                    - listitem [ref=e5691]: 用户按资产类型、风险等级、公链筛选。
+                    - listitem [ref=e5692]: 用户点击产品卡片进入详情页。
+                    - listitem [ref=e5693]: 详情页展示产品基础信息、底层资产、代币参数、收益数据、持仓钱包、文件资料。
+                    - listitem [ref=e5694]: 用户可查看或下载分组文件资料。
+                  - paragraph [ref=e5695]: 异常处理：
+                  - list [ref=e5696]:
+                    - listitem [ref=e5697]: 无已上线产品：展示演示友好的空状态和说明。
+                    - listitem [ref=e5698]: 某项披露资料未更新：展示“待披露”，不得空白。
+                    - listitem [ref=e5699]: 文件无法预览：提供下载入口和错误提示。
+                    - listitem [ref=e5700]: 产品下线：详情页展示下线状态，不允许认购。
+                  - paragraph [ref=e5701]: 验收点：
+                  - list [ref=e5702]:
+                    - listitem [ref=e5703]: 只展示已上线产品。
+                    - listitem [ref=e5704]: 产品详情页所有关键字段不空白。
+                    - listitem [ref=e5705]: 文件按发行方、律所、会计所、技术审计、基金秘书、持牌券商分组。
+                    - listitem [ref=e5706]: 详情页数据与发行方、中介、管理后台一致。
+                  - generic [ref=e5707]:
+                    - generic [ref=e5708]:
+                      - generic [ref=e5709]:
+                        - generic [ref=e5710]: 流程图
+                        - generic [ref=e5711]: 流程节点图
+                      - generic [ref=e5712]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e5713]:
+                      - generic [ref=e5714]:
+                        - generic [ref=e5715]:
+                          - generic [ref=e5716]:
+                            - img [ref=e5717]
+                            - text: 流程画布
+                          - generic [ref=e5721]: 主干流程 + 条件分支
+                        - generic [ref=e5722]:
+                          - generic [ref=e5723]:
+                            - generic [ref=e5724]:
+                              - generic [ref=e5726]: "01"
+                              - paragraph [ref=e5727]: 进入投资广场
+                            - generic [ref=e5728]:
+                              - img [ref=e5729]
+                              - generic [ref=e5731]: 下一步：加载已上线 RWA 产品
+                          - generic [ref=e5732]:
+                            - generic [ref=e5733]:
+                              - generic [ref=e5735]: "02"
+                              - paragraph [ref=e5736]: 加载已上线 RWA 产品
+                            - generic [ref=e5737]:
+                              - img [ref=e5738]
+                              - generic [ref=e5740]: 下一步：筛选或搜索产品
+                          - generic [ref=e5741]:
+                            - generic [ref=e5742]:
+                              - generic [ref=e5744]: "03"
+                              - paragraph [ref=e5745]: 筛选或搜索产品
+                            - generic [ref=e5746]:
+                              - img [ref=e5747]
+                              - generic [ref=e5749]: 下一步：进入产品详情
+                          - generic [ref=e5750]:
+                            - generic [ref=e5751]:
+                              - generic [ref=e5753]: "04"
+                              - paragraph [ref=e5754]: 进入产品详情
+                            - generic [ref=e5755]:
+                              - img [ref=e5756]
+                              - generic [ref=e5758]: 下一步：展示基础信息与底层资产
+                          - generic [ref=e5759]:
+                            - generic [ref=e5760]:
+                              - generic [ref=e5762]: "05"
+                              - paragraph [ref=e5763]: 展示基础信息与底层资产
+                            - generic [ref=e5764]:
+                              - img [ref=e5765]
+                              - generic [ref=e5767]: 下一步：展示代币参数与收益数据
+                          - generic [ref=e5768]:
+                            - generic [ref=e5769]:
+                              - generic [ref=e5771]: "06"
+                              - paragraph [ref=e5772]: 展示代币参数与收益数据
+                            - generic [ref=e5773]:
+                              - img [ref=e5774]
+                              - generic [ref=e5776]: 下一步：展示文件资料分组
+                          - generic [ref=e5777]:
+                            - generic [ref=e5778]:
+                              - generic [ref=e5780]: "07"
+                              - paragraph [ref=e5781]: 展示文件资料分组
+                            - generic [ref=e5782]:
+                              - img [ref=e5783]
+                              - generic [ref=e5785]: 下一步：点击开始认购
+                          - generic [ref=e5786]:
+                            - generic [ref=e5787]:
+                              - generic [ref=e5788]:
+                                - generic [ref=e5789]: "08"
+                                - generic [ref=e5790]: 判断节点
+                              - paragraph [ref=e5791]: 点击开始认购
+                            - generic [ref=e5792]:
+                              - img [ref=e5793]
+                              - generic [ref=e5795]: 下一步：进入认购前校验
+                          - generic [ref=e5796]:
+                            - generic [ref=e5797]:
+                              - generic [ref=e5799]: "09"
+                              - paragraph [ref=e5800]: 进入认购前校验
+                            - generic [ref=e5801]: 流程完成
+                      - generic [ref=e5802]:
+                        - generic [ref=e5803]:
+                          - img [ref=e5804]
+                          - text: 分支与流转关系
+                        - generic [ref=e5808]:
+                          - generic [ref=e5809]:
+                            - generic [ref=e5810]: 进入投资广场
+                            - img [ref=e5811]
+                            - generic [ref=e5813]: 加载已上线 RWA 产品
+                          - generic [ref=e5814]:
+                            - generic [ref=e5815]: 加载已上线 RWA 产品
+                            - img [ref=e5816]
+                            - generic [ref=e5818]: 筛选或搜索产品
+                          - generic [ref=e5819]:
+                            - generic [ref=e5820]: 筛选或搜索产品
+                            - img [ref=e5821]
+                            - generic [ref=e5823]: 进入产品详情
+                          - generic [ref=e5824]:
+                            - generic [ref=e5825]: 进入产品详情
+                            - img [ref=e5826]
+                            - generic [ref=e5828]: 展示基础信息与底层资产
+                          - generic [ref=e5829]:
+                            - generic [ref=e5830]: 展示基础信息与底层资产
+                            - img [ref=e5831]
+                            - generic [ref=e5833]: 展示代币参数与收益数据
+                          - generic [ref=e5834]:
+                            - generic [ref=e5835]: 展示代币参数与收益数据
+                            - img [ref=e5836]
+                            - generic [ref=e5838]: 展示文件资料分组
+                          - generic [ref=e5839]:
+                            - generic [ref=e5840]: 展示文件资料分组
+                            - img [ref=e5841]
+                            - generic [ref=e5843]: 点击开始认购
+                          - generic [ref=e5844]:
+                            - generic [ref=e5845]: 点击开始认购
+                            - img [ref=e5846]
+                            - generic [ref=e5848]: 进入认购前校验
+              - generic [ref=e5849]:
+                - 'heading "12.3 `【一期】` 合格投资者升级认证" [level=3] [ref=e5851]'
+                - generic [ref=e5852]:
+                  - paragraph [ref=e5853]: 功能目标：将合格投资者认证从注册阶段后置到认购前，既降低注册门槛，也确保真实申购前完成适当性审核。
+                  - paragraph [ref=e5854]: 入口：
+                  - list [ref=e5855]:
+                    - listitem [ref=e5856]: 产品详情页“开始认购”。
+                    - listitem [ref=e5857]: 认购页认证状态提示。
+                    - listitem [ref=e5858]: 投资者个人中心认证入口。
+                  - paragraph [ref=e5859]: 前置条件：
+                  - list [ref=e5860]:
+                    - listitem [ref=e5861]: 用户已登录。
+                    - listitem [ref=e5862]: 用户当前不是有效合格投资者，或认证已过期。
+                  - paragraph [ref=e5863]: 主流程：
+                  - list [ref=e5864]:
+                    - listitem [ref=e5865]: 用户点击认购。
+                    - listitem [ref=e5866]: 系统判断当前身份。
+                    - listitem [ref=e5867]: 普通投资者进入升级认证页。
+                    - listitem [ref=e5868]: 用户选择合格个人或合格机构。
+                    - listitem [ref=e5869]: 个人路径提交 KYC、资产证明、测评和风险认知书。
+                    - listitem [ref=e5870]: 机构路径提交 KYB、UBO、机构资产证明、测评和风险认知书。
+                    - listitem [ref=e5871]: 系统提交管理后台审核。
+                    - listitem [ref=e5872]: 审核通过后回到原产品认购流程。
+                  - paragraph [ref=e5873]: 异常处理：
+                  - list [ref=e5874]:
+                    - listitem [ref=e5875]: 审核驳回：展示驳回原因和补充材料入口。
+                    - listitem [ref=e5876]: 材料缺失：提交前阻止并定位缺失项。
+                    - listitem [ref=e5877]: 认证过期：提示重新认证。
+                    - listitem [ref=e5878]: 高风险用户：进入人工复核或 EDD。
+                  - paragraph [ref=e5879]: 验收点：
+                  - list [ref=e5880]:
+                    - listitem [ref=e5881]: 游客必须先登录。
+                    - listitem [ref=e5882]: 普通投资者不能绕过认证直接申购。
+                    - listitem [ref=e5883]: 完成认证后能回到原产品。
+                    - listitem [ref=e5884]: 认证材料、测评、风险认知书状态可追溯。
+                  - generic [ref=e5885]:
+                    - generic [ref=e5886]:
+                      - generic [ref=e5887]:
+                        - generic [ref=e5888]: 流程图
+                        - generic [ref=e5889]: 流程节点图
+                      - generic [ref=e5890]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e5891]:
+                      - generic [ref=e5892]:
+                        - generic [ref=e5893]:
+                          - generic [ref=e5894]:
+                            - img [ref=e5895]
+                            - text: 流程画布
+                          - generic [ref=e5899]: 主干流程 + 条件分支
+                        - generic [ref=e5900]:
+                          - generic [ref=e5901]:
+                            - generic [ref=e5902]:
+                              - generic [ref=e5904]: "01"
+                              - paragraph [ref=e5905]: 点击开始认购
+                            - generic [ref=e5906]:
+                              - img [ref=e5907]
+                              - generic [ref=e5909]: 下一步：是否登录
+                          - generic [ref=e5910]:
+                            - generic [ref=e5911]:
+                              - generic [ref=e5912]:
+                                - generic [ref=e5913]: "02"
+                                - generic [ref=e5914]: 判断节点
+                              - paragraph [ref=e5915]: 是否登录
+                            - generic [ref=e5916]:
+                              - img [ref=e5917]
+                              - generic [ref=e5919]: 下一步：跳转登录
+                            - generic [ref=e5922]:
+                              - generic [ref=e5923]: 是
+                              - img [ref=e5924]
+                              - generic [ref=e5926]: 是否合格投资者
+                          - generic [ref=e5927]:
+                            - generic [ref=e5928]:
+                              - generic [ref=e5930]: "03"
+                              - paragraph [ref=e5931]: 跳转登录
+                            - generic [ref=e5932]:
+                              - img [ref=e5933]
+                              - generic [ref=e5935]: 下一步：登录后回到原产品
+                          - generic [ref=e5936]:
+                            - generic [ref=e5937]:
+                              - generic [ref=e5939]: "04"
+                              - paragraph [ref=e5940]: 登录后回到原产品
+                            - generic [ref=e5941]:
+                              - img [ref=e5942]
+                              - generic [ref=e5944]: 下一步：是否合格投资者
+                          - generic [ref=e5945]:
+                            - generic [ref=e5946]:
+                              - generic [ref=e5947]:
+                                - generic [ref=e5948]: "05"
+                                - generic [ref=e5949]: 判断节点
+                              - paragraph [ref=e5950]: 是否合格投资者
+                            - generic [ref=e5951]:
+                              - img [ref=e5952]
+                              - generic [ref=e5954]: 下一步：进入申购流程
+                            - generic [ref=e5957]:
+                              - generic [ref=e5958]: 否
+                              - img [ref=e5959]
+                              - generic [ref=e5961]: 选择合格个人或合格机构
+                          - generic [ref=e5962]:
+                            - generic [ref=e5963]:
+                              - generic [ref=e5965]: "06"
+                              - paragraph [ref=e5966]: 进入申购流程
+                            - generic [ref=e5967]:
+                              - img [ref=e5968]
+                              - generic [ref=e5970]: 下一步：选择合格个人或合格机构
+                          - generic [ref=e5971]:
+                            - generic [ref=e5972]:
+                              - generic [ref=e5974]: "07"
+                              - paragraph [ref=e5975]: 选择合格个人或合格机构
+                            - generic [ref=e5976]:
+                              - img [ref=e5977]
+                              - generic [ref=e5979]: 下一步：提交 KYC/KYB 与资产材料
+                          - generic [ref=e5980]:
+                            - generic [ref=e5981]:
+                              - generic [ref=e5983]: "08"
+                              - paragraph [ref=e5984]: 提交 KYC/KYB 与资产材料
+                            - generic [ref=e5985]:
+                              - img [ref=e5986]
+                              - generic [ref=e5988]: 下一步：完成风险测评与知识测评
+                          - generic [ref=e5989]:
+                            - generic [ref=e5990]:
+                              - generic [ref=e5992]: "09"
+                              - paragraph [ref=e5993]: 完成风险测评与知识测评
+                            - generic [ref=e5994]:
+                              - img [ref=e5995]
+                              - generic [ref=e5997]: 下一步：签署风险认知书
+                          - generic [ref=e5998]:
+                            - generic [ref=e5999]:
+                              - generic [ref=e6001]: "10"
+                              - paragraph [ref=e6002]: 签署风险认知书
+                            - generic [ref=e6003]:
+                              - img [ref=e6004]
+                              - generic [ref=e6006]: 下一步：提交管理后台审核
+                          - generic [ref=e6007]:
+                            - generic [ref=e6008]:
+                              - generic [ref=e6010]: "11"
+                              - paragraph [ref=e6011]: 提交管理后台审核
+                            - generic [ref=e6012]:
+                              - img [ref=e6013]
+                              - generic [ref=e6015]: 下一步：审核是否通过
+                          - generic [ref=e6016]:
+                            - generic [ref=e6017]:
+                              - generic [ref=e6018]:
+                                - generic [ref=e6019]: "12"
+                                - generic [ref=e6020]: 判断节点
+                              - paragraph [ref=e6021]: 审核是否通过
+                            - generic [ref=e6022]:
+                              - img [ref=e6023]
+                              - generic [ref=e6025]: 下一步：展示驳回原因并补正
+                            - generic [ref=e6028]:
+                              - generic [ref=e6029]: 是
+                              - img [ref=e6030]
+                              - generic [ref=e6032]: 进入申购流程
+                          - generic [ref=e6033]:
+                            - generic [ref=e6034]:
+                              - generic [ref=e6036]: "13"
+                              - paragraph [ref=e6037]: 展示驳回原因并补正
+                            - generic [ref=e6038]: 流程完成
+                      - generic [ref=e6039]:
+                        - generic [ref=e6040]:
+                          - img [ref=e6041]
+                          - text: 关键分支
+                        - generic [ref=e6045]:
+                          - generic [ref=e6046]:
+                            - generic [ref=e6047]:
+                              - generic [ref=e6048]: 分支来源
+                              - paragraph [ref=e6049]: 是否登录
+                            - generic [ref=e6052]:
+                              - generic [ref=e6053]: 是
+                              - img [ref=e6054]
+                              - generic [ref=e6056]: 是否合格投资者
+                              - generic [ref=e6057]: 回到主线
+                          - generic [ref=e6058]:
+                            - generic [ref=e6059]:
+                              - generic [ref=e6060]: 分支来源
+                              - paragraph [ref=e6061]: 是否合格投资者
+                            - generic [ref=e6064]:
+                              - generic [ref=e6065]: 否
+                              - img [ref=e6066]
+                              - generic [ref=e6068]: 选择合格个人或合格机构
+                              - generic [ref=e6069]: 回到主线
+                          - generic [ref=e6070]:
+                            - generic [ref=e6071]:
+                              - generic [ref=e6072]: 分支来源
+                              - paragraph [ref=e6073]: 审核是否通过
+                            - generic [ref=e6076]:
+                              - generic [ref=e6077]: 是
+                              - img [ref=e6078]
+                              - generic [ref=e6080]: 进入申购流程
+                              - generic [ref=e6081]: 回到主线
+                      - generic [ref=e6082]:
+                        - generic [ref=e6083]:
+                          - img [ref=e6084]
+                          - text: 分支与流转关系
+                        - generic [ref=e6088]:
+                          - generic [ref=e6089]:
+                            - generic [ref=e6090]: 点击开始认购
+                            - img [ref=e6091]
+                            - generic [ref=e6093]: 是否登录
+                          - generic [ref=e6094]:
+                            - generic [ref=e6095]: 是否登录
+                            - img [ref=e6096]
+                            - generic [ref=e6098]: 否
+                            - generic [ref=e6099]: 跳转登录
+                          - generic [ref=e6100]:
+                            - generic [ref=e6101]: 跳转登录
+                            - img [ref=e6102]
+                            - generic [ref=e6104]: 登录后回到原产品
+                          - generic [ref=e6105]:
+                            - generic [ref=e6106]: 是否登录
+                            - img [ref=e6107]
+                            - generic [ref=e6109]: 是
+                            - generic [ref=e6110]: 是否合格投资者
+                          - generic [ref=e6111]:
+                            - generic [ref=e6112]: 是否合格投资者
+                            - img [ref=e6113]
+                            - generic [ref=e6115]: 是
+                            - generic [ref=e6116]: 进入申购流程
+                          - generic [ref=e6117]:
+                            - generic [ref=e6118]: 是否合格投资者
+                            - img [ref=e6119]
+                            - generic [ref=e6121]: 否
+                            - generic [ref=e6122]: 选择合格个人或合格机构
+                          - generic [ref=e6123]:
+                            - generic [ref=e6124]: 选择合格个人或合格机构
+                            - img [ref=e6125]
+                            - generic [ref=e6127]: 提交 KYC/KYB 与资产材料
+                          - generic [ref=e6128]:
+                            - generic [ref=e6129]: 提交 KYC/KYB 与资产材料
+                            - img [ref=e6130]
+                            - generic [ref=e6132]: 完成风险测评与知识测评
+                          - generic [ref=e6133]:
+                            - generic [ref=e6134]: 完成风险测评与知识测评
+                            - img [ref=e6135]
+                            - generic [ref=e6137]: 签署风险认知书
+                          - generic [ref=e6138]:
+                            - generic [ref=e6139]: 签署风险认知书
+                            - img [ref=e6140]
+                            - generic [ref=e6142]: 提交管理后台审核
+                          - generic [ref=e6143]:
+                            - generic [ref=e6144]: 提交管理后台审核
+                            - img [ref=e6145]
+                            - generic [ref=e6147]: 审核是否通过
+                          - generic [ref=e6148]:
+                            - generic [ref=e6149]: 审核是否通过
+                            - img [ref=e6150]
+                            - generic [ref=e6152]: 否
+                            - generic [ref=e6153]: 展示驳回原因并补正
+                          - generic [ref=e6154]:
+                            - generic [ref=e6155]: 审核是否通过
+                            - img [ref=e6156]
+                            - generic [ref=e6158]: 是
+                            - generic [ref=e6159]: 进入申购流程
+              - generic [ref=e6160]:
+                - 'heading "12.4 `【一期】` RWA 产品申购" [level=3] [ref=e6162]'
+                - generic [ref=e6163]:
+                  - paragraph [ref=e6164]: 功能目标：完成投资者从认证通过到提交申购的闭环，确保申购前完成身份、风险、额度、钱包等校验。
+                  - paragraph [ref=e6165]: 入口：
+                  - list [ref=e6166]:
+                    - listitem [ref=e6167]: 产品详情页“开始认购”。
+                    - listitem [ref=e6168]: 认证完成后的自动回跳。
+                  - paragraph [ref=e6169]: 前置条件：
+                  - list [ref=e6170]:
+                    - listitem [ref=e6171]: 用户已登录。
+                    - listitem [ref=e6172]: 用户为有效合格个人或合格机构投资者。
+                    - listitem [ref=e6173]: 产品已上线且可申购。
+                    - listitem [ref=e6174]: 申购金额满足产品规则。
+                  - paragraph [ref=e6175]: 主流程：
+                  - list [ref=e6176]:
+                    - listitem [ref=e6177]: 展示当前身份、认证状态、产品名称、NAV、最低认购金额、剩余可申购量。
+                    - listitem [ref=e6178]: 用户输入申购金额。
+                    - listitem [ref=e6179]: 系统计算预计份额。
+                    - listitem [ref=e6180]: 用户选择链、支付币种和钱包。
+                    - listitem [ref=e6181]: 系统校验钱包白名单和额度。
+                    - listitem [ref=e6182]: 用户阅读并确认风险提示和认购协议。
+                    - listitem [ref=e6183]: 用户提交申购。
+                    - listitem [ref=e6184]: 系统展示认购结果和记录入口。
+                  - paragraph [ref=e6185]: 异常处理：
+                  - list [ref=e6186]:
+                    - listitem [ref=e6187]: 认证状态失效：回到认证升级。
+                    - listitem [ref=e6188]: 金额低于最低认购：阻止提交。
+                    - listitem [ref=e6189]: 超过剩余可申购量：提示调整金额。
+                    - listitem [ref=e6190]: 钱包未白名单：提示绑定或等待审核。
+                    - listitem [ref=e6191]: 产品暂停申购：按钮置灰并提示原因。
+                  - paragraph [ref=e6192]: 验收点：
+                  - list [ref=e6193]:
+                    - listitem [ref=e6194]: 认购按钮在不满足条件时不可提交。
+                    - listitem [ref=e6195]: 成功后生成申购记录。
+                    - listitem [ref=e6196]: 申购结果可回到投资者记录页查看。
+                  - generic [ref=e6197]:
+                    - generic [ref=e6198]:
+                      - generic [ref=e6199]:
+                        - generic [ref=e6200]: 流程图
+                        - generic [ref=e6201]: 流程节点图
+                      - generic [ref=e6202]: 当前章节已按真实流程图样式展示，下面同时保留主干链路、关键分支和完整流转关系。
+                    - generic [ref=e6203]:
+                      - generic [ref=e6204]:
+                        - generic [ref=e6205]:
+                          - generic [ref=e6206]:
+                            - img [ref=e6207]
+                            - text: 流程画布
+                          - generic [ref=e6211]: 主干流程 + 条件分支
+                        - generic [ref=e6212]:
+                          - generic [ref=e6213]:
+                            - generic [ref=e6214]:
+                              - generic [ref=e6216]: "01"
+                              - paragraph [ref=e6217]: 进入认购页
+                            - generic [ref=e6218]:
+                              - img [ref=e6219]
+                              - generic [ref=e6221]: 下一步：展示身份与认证状态
+                          - generic [ref=e6222]:
+                            - generic [ref=e6223]:
+                              - generic [ref=e6225]: "02"
+                              - paragraph [ref=e6226]: 展示身份与认证状态
+                            - generic [ref=e6227]:
+                              - img [ref=e6228]
+                              - generic [ref=e6230]: 下一步：输入申购金额
+                          - generic [ref=e6231]:
+                            - generic [ref=e6232]:
+                              - generic [ref=e6234]: "03"
+                              - paragraph [ref=e6235]: 输入申购金额
+                            - generic [ref=e6236]:
+                              - img [ref=e6237]
+                              - generic [ref=e6239]: 下一步：金额是否满足规则
+                          - generic [ref=e6240]:
+                            - generic [ref=e6241]:
+                              - generic [ref=e6242]:
+                                - generic [ref=e6243]: "04"
+                                - generic [ref=e6244]: 判断节点
+                              - paragraph [ref=e6245]: 金额是否满足规则
+                            - generic [ref=e6246]:
+                              - img [ref=e6247]
+                              - generic [ref=e6249]: 下一步：提示金额异常
+                            - generic [ref=e6252]:
+                              - generic [ref=e6253]: 是
+                              - img [ref=e6254]
+                              - generic [ref=e6256]: 选择链与钱包
+                          - generic [ref=e6257]:
+                            - generic [ref=e6258]:
+                              - generic [ref=e6260]: "05"
+                              - paragraph [ref=e6261]: 提示金额异常
+                            - generic [ref=e6262]:
+                              - img [ref=e6263]
+                              - generic [ref=e6265]: 下一步：选择链与钱包
+                          - generic [ref=e6266]:
+                            - generic [ref=e6267]:
+                              - generic [ref=e6269]: "06"
+                              - paragraph [ref=e6270]: 选择链与钱包
+                            - generic [ref=e6271]:
+                              - img [ref=e6272]
+                              - generic [ref=e6274]: 下一步：钱包是否符合白名单
+                          - generic [ref=e6275]:
+                            - generic [ref=e6276]:
+                              - generic [ref=e6277]:
+                                - generic [ref=e6278]: "07"
+                                - generic [ref=e6279]: 判断节点
+                              - paragraph [ref=e6280]: 钱包是否符合白名单
+                            - generic [ref=e6281]:
+                              - img [ref=e6282]
+                              - generic [ref=e6284]: 下一步：提示钱包未准入
+                            - generic [ref=e6287]:
+                              - generic [ref=e6288]: 是
+                              - img [ref=e6289]
+                              - generic [ref=e6291]: 确认风险与协议
+                          - generic [ref=e6292]:
+                            - generic [ref=e6293]:
+                              - generic [ref=e6295]: "08"
+                              - paragraph [ref=e6296]: 提示钱包未准入
+                            - generic [ref=e6297]:
+                              - img [ref=e6298]
+                              - generic [ref=e6300]: 下一步：确认风险与协议
+                          - generic [ref=e6301]:
+                            - generic [ref=e6302]:
+                              - generic [ref=e6304]: "09"
+                              - paragraph [ref=e6305]: 确认风险与协议
+                            - generic [ref=e6306]:
+                              - img [ref=e6307]
+                              - generic [ref=e6309]: 下一步：提交申购
+                          - generic [ref=e6310]:
+                            - generic [ref=e6311]:
+                              - generic [ref=e6313]: "10"
+                              - paragraph [ref=e6314]: 提交申购
+                            - generic [ref=e6315]:
+                              - img [ref=e6316]
+                              - generic [ref=e6318]: 下一步：展示申购成功结果
+                          - generic [ref=e6319]:
+                            - generic [ref=e6320]:
+                              - generic [ref=e6322]: "11"
+                              - paragraph [ref=e6323]: 展示申购成功结果
+                            - generic [ref=e6324]: 流程完成
+                      - generic [ref=e6325]:
+                        - generic [ref=e6326]:
+                          - img [ref=e6327]
+                          - text: 关键分支
+                        - generic [ref=e6331]:
+                          - generic [ref=e6332]:
+                            - generic [ref=e6333]:
+                              - generic [ref=e6334]: 分支来源
+                              - paragraph [ref=e6335]: 金额是否满足规则
+                            - generic [ref=e6338]:
+                              - generic [ref=e6339]: 是
+                              - img [ref=e6340]
+                              - generic [ref=e6342]: 选择链与钱包
+                              - generic [ref=e6343]: 回到主线
+                          - generic [ref=e6344]:
+                            - generic [ref=e6345]:
+                              - generic [ref=e6346]: 分支来源
+                              - paragraph [ref=e6347]: 钱包是否符合白名单
+                            - generic [ref=e6350]:
+                              - generic [ref=e6351]: 是
+                              - img [ref=e6352]
+                              - generic [ref=e6354]: 确认风险与协议
+                              - generic [ref=e6355]: 回到主线
+                      - generic [ref=e6356]:
+                        - generic [ref=e6357]:
+                          - img [ref=e6358]
+                          - text: 分支与流转关系
+                        - generic [ref=e6362]:
+                          - generic [ref=e6363]:
+                            - generic [ref=e6364]: 进入认购页
+                            - img [ref=e6365]
+                            - generic [ref=e6367]: 展示身份与认证状态
+                          - generic [ref=e6368]:
+                            - generic [ref=e6369]: 展示身份与认证状态
+                            - img [ref=e6370]
+                            - generic [ref=e6372]: 输入申购金额
+                          - generic [ref=e6373]:
+                            - generic [ref=e6374]: 输入申购金额
+                            - img [ref=e6375]
+                            - generic [ref=e6377]: 金额是否满足规则
+                          - generic [ref=e6378]:
+                            - generic [ref=e6379]: 金额是否满足规则
+                            - img [ref=e6380]
+                            - generic [ref=e6382]: 否
+                            - generic [ref=e6383]: 提示金额异常
+                          - generic [ref=e6384]:
+                            - generic [ref=e6385]: 金额是否满足规则
+                            - img [ref=e6386]
+                            - generic [ref=e6388]: 是
+                            - generic [ref=e6389]: 选择链与钱包
+                          - generic [ref=e6390]:
+                            - generic [ref=e6391]: 选择链与钱包
+                            - img [ref=e6392]
+                            - generic [ref=e6394]: 钱包是否符合白名单
+                          - generic [ref=e6395]:
+                            - generic [ref=e6396]: 钱包是否符合白名单
+                            - img [ref=e6397]
+                            - generic [ref=e6399]: 否
+                            - generic [ref=e6400]: 提示钱包未准入
+                          - generic [ref=e6401]:
+                            - generic [ref=e6402]: 钱包是否符合白名单
+                            - img [ref=e6403]
+                            - generic [ref=e6405]: 是
+                            - generic [ref=e6406]: 确认风险与协议
+                          - generic [ref=e6407]:
+                            - generic [ref=e6408]: 确认风险与协议
+                            - img [ref=e6409]
+                            - generic [ref=e6411]: 提交申购
+                          - generic [ref=e6412]:
+                            - generic [ref=e6413]: 提交申购
+                            - img [ref=e6414]
+                            - generic [ref=e6416]: 展示申购成功结果
+  - region "Notifications alt+T"
+  - generic [ref=e2]:
+    - button "🏭" [ref=e3]:
+      - generic [ref=e4]: 🏭
+    - generic [ref=e6]: RWA项目方

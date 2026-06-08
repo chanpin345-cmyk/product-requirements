@@ -1,0 +1,179 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "报告交付 报告交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/reports
+            - img [ref=e34]
+            - generic [ref=e37]: 报告交付
+            - generic "报告交付有待处理内容" [ref=e38]
+          - link "资料中心" [ref=e39] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e40]
+            - generic [ref=e42]: 资料中心
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e49]: 电子签章
+        - generic [ref=e50]:
+          - paragraph [ref=e51]: 支持能力
+          - link "尽调模板" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e53]
+            - generic [ref=e56]: 尽调模板
+          - link "知识库" [ref=e57] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e58]
+            - generic [ref=e60]: 知识库
+          - link "收入统计" [ref=e61] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e62]
+            - generic [ref=e64]: 收入统计
+          - link "我的资料" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e66]
+            - generic [ref=e69]: 我的资料
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - generic [ref=e72]: 🏭
+          - generic [ref=e73]: RWA项目方
+        - button "连接钱包" [ref=e75]:
+          - img
+          - text: 连接钱包
+        - button [ref=e76]:
+          - img
+    - generic [ref=e77]:
+      - banner [ref=e78]:
+        - heading "工作台" [level=1] [ref=e80]
+        - generic [ref=e81]:
+          - generic [ref=e83]:
+            - img [ref=e84]
+            - textbox "搜索..." [ref=e87]
+          - button "zh" [ref=e88]:
+            - img
+            - generic [ref=e89]: zh
+          - button "4" [ref=e90]:
+            - img
+            - generic [ref=e91]: "4"
+      - main [ref=e92]:
+        - generic [ref=e93]:
+          - generic [ref=e94]:
+            - generic [ref=e95]:
+              - generic [ref=e96]:
+                - heading "报告交付" [level=1] [ref=e97]
+                - generic [ref=e98]: ⚖️ 律师事务所
+              - paragraph [ref=e99]: 统一维护本机构参与项目中的报告终稿、补正稿与提交流转状态，聚焦“要交什么、交到哪一步”。
+            - button "上传新报告" [ref=e100]:
+              - img
+              - text: 上传新报告
+          - generic [ref=e103]:
+            - generic [ref=e104]:
+              - paragraph [ref=e105]: 当前项目上下文
+              - paragraph [ref=e106]: 切换项目后，“项目协作 / 报告交付 / 资料中心”会保持一致，避免反复找项目。
+            - generic [ref=e107]:
+              - combobox [ref=e108]:
+                - generic: 亚太科技股权基金
+                - img
+              - link "项目协作" [ref=e109] [cursor=pointer]:
+                - /url: /intermediary/projects?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 项目协作
+              - link "资料中心" [ref=e110] [cursor=pointer]:
+                - /url: /intermediary/files?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 资料中心
+              - button "清除项目上下文" [ref=e111]
+          - generic [ref=e112]:
+            - generic [ref=e114]:
+              - img [ref=e116]
+              - generic [ref=e119]:
+                - paragraph [ref=e120]: 报告总数
+                - paragraph [ref=e121]: "2"
+            - generic [ref=e123]:
+              - img [ref=e125]
+              - generic [ref=e128]:
+                - paragraph [ref=e129]: 已通过
+                - paragraph [ref=e130]: "1"
+            - generic [ref=e132]:
+              - img [ref=e134]
+              - generic [ref=e137]:
+                - paragraph [ref=e138]: 审核中
+                - paragraph [ref=e139]: "0"
+            - generic [ref=e141]:
+              - img [ref=e143]
+              - generic [ref=e146]:
+                - paragraph [ref=e147]: 草稿待提交
+                - paragraph [ref=e148]: "1"
+          - generic [ref=e150]:
+            - generic [ref=e151]:
+              - img [ref=e152]
+              - paragraph [ref=e154]: 我参与的 RWA 项目
+              - generic [ref=e155]: "3"
+            - generic [ref=e156]:
+              - 'button "亚太科技股权基金 发行方: 科创投资管理有限公司 报告 0 已通过 0" [ref=e157]':
+                - paragraph [ref=e158]: 亚太科技股权基金
+                - paragraph [ref=e159]: "发行方: 科创投资管理有限公司"
+                - generic [ref=e160]:
+                  - generic [ref=e161]: 报告 0
+                  - generic [ref=e162]: 已通过 0
+              - 'button "全球美元货币市场基金 发行方: 富通资管 报告 1 已通过 1" [ref=e163]':
+                - paragraph [ref=e164]: 全球美元货币市场基金
+                - paragraph [ref=e165]: "发行方: 富通资管"
+                - generic [ref=e166]:
+                  - generic [ref=e167]: 报告 1
+                  - generic [ref=e168]: 已通过 1
+              - 'button "标普500指数ETF 发行方: 富通资管 报告 1 已通过 0" [ref=e169]':
+                - paragraph [ref=e170]: 标普500指数ETF
+                - paragraph [ref=e171]: "发行方: 富通资管"
+                - generic [ref=e172]:
+                  - generic [ref=e173]: 报告 1
+                  - generic [ref=e174]: 已通过 0
+          - generic [ref=e175]:
+            - generic [ref=e176]:
+              - img [ref=e177]
+              - textbox "搜索项目 / 报告类型..." [ref=e180]
+            - combobox [ref=e181]:
+              - generic: 全部状态
+              - img
+            - button "清除项目筛选" [ref=e182]
+          - generic [ref=e185]:
+            - paragraph [ref=e186]: 当前筛选条件下没有匹配报告，已为你准备本角色的演示样例。
+            - generic [ref=e187]:
+              - generic [ref=e188]:
+                - paragraph [ref=e189]: 亚太科技股权基金
+                - paragraph [ref=e190]: 法律意见书 · v1.0
+                - paragraph [ref=e191]: 科创投资管理有限公司
+              - generic [ref=e192]:
+                - paragraph [ref=e193]: 全球美元货币市场基金
+                - paragraph [ref=e194]: 合规咨询备忘录 · v2.0
+                - paragraph [ref=e195]: 环球资产管理有限公司
+              - generic [ref=e196]:
+                - paragraph [ref=e197]: 亚洲美元债券优选基金
+                - paragraph [ref=e198]: 反洗钱法律意见 · v3.0
+                - paragraph [ref=e199]: 亚太资本控股有限公司
+            - button "重置筛选并查看全部" [ref=e200]
+  - region "Notifications alt+T"
+  - generic [ref=e201]:
+    - button "🏭" [ref=e202]:
+      - generic [ref=e203]: 🏭
+    - generic [ref=e205]: RWA项目方

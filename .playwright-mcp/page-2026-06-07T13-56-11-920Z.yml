@@ -1,0 +1,560 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 管理后台
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览与资产
+          - link "管理总览" [ref=e17] [cursor=pointer]:
+            - /url: /admin
+            - img [ref=e18]
+            - generic [ref=e24]: 管理总览
+          - link "数据分析台" [ref=e25] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e26]
+            - generic [ref=e29]: 数据分析台
+          - link "资产中心 一期 资产中心有待处理内容" [ref=e30] [cursor=pointer]:
+            - /url: /admin/assets
+            - img [ref=e31]
+            - generic [ref=e35]:
+              - generic [ref=e36]: 资产中心
+              - generic [ref=e37]: 一期
+            - generic "资产中心有待处理内容" [ref=e38]
+          - link "审核工作台 一期 审核工作台有待处理内容" [ref=e39] [cursor=pointer]:
+            - /url: /admin/reviews
+            - img [ref=e40]
+            - generic [ref=e44]:
+              - generic [ref=e45]: 审核工作台
+              - generic [ref=e46]: 一期
+            - generic "审核工作台有待处理内容" [ref=e47]
+        - generic [ref=e48]:
+          - paragraph [ref=e49]: 准入审核
+          - link "合格投资者审核 一期 合格投资者审核有待处理内容" [ref=e50] [cursor=pointer]:
+            - /url: /admin/kyc
+            - img [ref=e51]
+            - generic [ref=e53]:
+              - generic [ref=e54]: 合格投资者审核
+              - generic [ref=e55]: 一期
+            - generic "合格投资者审核有待处理内容" [ref=e56]
+          - link "发行方审核 一期 发行方审核有待处理内容" [ref=e57] [cursor=pointer]:
+            - /url: /admin/issuers
+            - img [ref=e58]
+            - generic [ref=e60]:
+              - generic [ref=e61]: 发行方审核
+              - generic [ref=e62]: 一期
+            - generic "发行方审核有待处理内容" [ref=e63]
+          - link "中介机构审核 一期 中介机构审核有待处理内容" [ref=e64] [cursor=pointer]:
+            - /url: /admin/intermediaries
+            - img [ref=e65]
+            - generic [ref=e69]:
+              - generic [ref=e70]: 中介机构审核
+              - generic [ref=e71]: 一期
+            - generic "中介机构审核有待处理内容" [ref=e72]
+          - link "审批流程" [ref=e73] [cursor=pointer]:
+            - /url: /admin/approval-flow
+            - img [ref=e74]
+            - generic [ref=e79]: 审批流程
+          - link "AI辅助审核 AI辅助审核有待处理内容" [ref=e80] [cursor=pointer]:
+            - /url: /admin/ai-review
+            - img [ref=e81]
+            - generic [ref=e84]: AI辅助审核
+            - generic "AI辅助审核有待处理内容" [ref=e85]
+        - generic [ref=e86]:
+          - paragraph [ref=e87]: 合规与风控
+          - link "合规数据中心" [ref=e88] [cursor=pointer]:
+            - /url: /admin/compliance
+            - img [ref=e89]
+            - generic [ref=e94]: 合规数据中心
+          - link "资产属性配置 一期" [ref=e95] [cursor=pointer]:
+            - /url: /admin/asset-attributes
+            - img [ref=e96]
+            - generic [ref=e100]:
+              - generic [ref=e101]: 资产属性配置
+              - generic [ref=e102]: 一期
+          - link "操作日志" [ref=e103] [cursor=pointer]:
+            - /url: /admin/audit-log
+            - img [ref=e104]
+            - generic [ref=e108]: 操作日志
+          - link "风险预警 风险预警有待处理内容" [ref=e109] [cursor=pointer]:
+            - /url: /admin/risk-alerts
+            - img [ref=e110]
+            - generic [ref=e113]: 风险预警
+            - generic "风险预警有待处理内容" [ref=e114]
+          - link "风控规则" [ref=e115] [cursor=pointer]:
+            - /url: /admin/risk-rules
+            - img [ref=e116]
+            - generic [ref=e119]: 风控规则
+          - link "监管报告" [ref=e120] [cursor=pointer]:
+            - /url: /admin/regulatory-reports
+            - img [ref=e121]
+            - generic [ref=e128]: 监管报告
+          - link "链上监控" [ref=e129] [cursor=pointer]:
+            - /url: /admin/on-chain-monitor
+            - img [ref=e130]
+            - generic [ref=e133]: 链上监控
+        - generic [ref=e134]:
+          - paragraph [ref=e135]: 平台运营
+          - link "用户管理 一期" [ref=e136] [cursor=pointer]:
+            - /url: /admin/users
+            - img [ref=e137]
+            - generic [ref=e142]:
+              - generic [ref=e143]: 用户管理
+              - generic [ref=e144]: 一期
+          - link "管理员账户" [ref=e145] [cursor=pointer]:
+            - /url: /admin/admin-accounts
+            - img [ref=e146]
+            - generic [ref=e149]: 管理员账户
+          - link "性能监控" [ref=e150] [cursor=pointer]:
+            - /url: /admin/performance
+            - img [ref=e151]
+            - generic [ref=e155]: 性能监控
+          - link "平台健康度" [ref=e156] [cursor=pointer]:
+            - /url: /admin/health
+            - img [ref=e157]
+            - generic [ref=e160]: 平台健康度
+          - link "API网关" [ref=e161] [cursor=pointer]:
+            - /url: /admin/api-gateway
+            - img [ref=e162]
+            - generic [ref=e167]: API网关
+      - generic [ref=e168]:
+        - generic [ref=e169]:
+          - generic [ref=e170]: ⚙️
+          - generic [ref=e171]: 平台管理员
+        - button "连接钱包" [ref=e173]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e174]:
+          - generic [ref=e176]: 林
+          - generic [ref=e177]:
+            - paragraph [ref=e178]: 林项目
+            - paragraph [ref=e179]: issuer-approved@rwa-platform.com
+        - button [ref=e180]:
+          - img
+    - generic [ref=e181]:
+      - banner [ref=e182]:
+        - heading "管理总览" [level=1] [ref=e184]
+        - generic [ref=e185]:
+          - generic [ref=e187]:
+            - img [ref=e188]
+            - textbox "搜索..." [ref=e191]
+          - button "zh" [ref=e192]:
+            - img
+            - generic [ref=e193]: zh
+          - button "4" [ref=e194]:
+            - img
+            - generic [ref=e195]: "4"
+      - main [ref=e196]:
+        - generic [ref=e197]:
+          - generic [ref=e199]:
+            - img [ref=e201]
+            - generic [ref=e205]:
+              - generic [ref=e206]:
+                - heading "一期开发目标" [level=3] [ref=e207]
+                - generic [ref=e208]:
+                  - img
+                  - text: 一期闭环
+              - paragraph [ref=e209]: 一期里用户管理主要用于支撑发行方、中介机构、投资者三类用户的准入查看与演示排查，帮助团队定位闭环参与方状态。
+              - generic [ref=e210]:
+                - generic [ref=e211]: 查看四类用户状态
+                - generic [ref=e212]: 核对投资者准入信息
+                - generic [ref=e213]: 核对发行方与中介机构状态
+                - generic [ref=e214]: 支撑一期联调排查
+          - generic [ref=e216]:
+            - heading "用户管理" [level=1] [ref=e217]
+            - paragraph [ref=e218]: 管理所有用户账户、认证状态、白名单钱包和权限
+          - generic [ref=e219]:
+            - generic [ref=e222]:
+              - img [ref=e224]
+              - generic [ref=e229]:
+                - paragraph [ref=e230]: 投资者
+                - paragraph [ref=e231]: "8"
+            - generic [ref=e234]:
+              - img [ref=e236]
+              - generic [ref=e238]:
+                - paragraph [ref=e239]: 已认证
+                - paragraph [ref=e240]: "4"
+            - generic [ref=e243]:
+              - img [ref=e245]
+              - generic [ref=e249]:
+                - paragraph [ref=e250]: 发行方
+                - paragraph [ref=e251]: "4"
+            - generic [ref=e254]:
+              - img [ref=e256]
+              - generic [ref=e259]:
+                - paragraph [ref=e260]: 已KYB
+                - paragraph [ref=e261]: "3"
+            - generic [ref=e264]:
+              - img [ref=e266]
+              - generic [ref=e269]:
+                - paragraph [ref=e270]: 中介机构
+                - paragraph [ref=e271]: "4"
+            - generic [ref=e274]:
+              - img [ref=e276]
+              - generic [ref=e279]:
+                - paragraph [ref=e280]: 已认证
+                - paragraph [ref=e281]: "3"
+            - generic [ref=e284]:
+              - img [ref=e286]
+              - generic [ref=e289]:
+                - paragraph [ref=e290]: 待审核
+                - paragraph [ref=e291]: "5"
+            - generic [ref=e294]:
+              - img [ref=e296]
+              - generic [ref=e300]:
+                - paragraph [ref=e301]: 已冻结
+                - paragraph [ref=e302]: "1"
+          - generic [ref=e303]:
+            - generic [ref=e305]:
+              - tablist [ref=e307]:
+                - tab "全部" [selected] [ref=e308]:
+                  - img
+                  - text: 全部
+                - tab "投资者" [ref=e309]:
+                  - img
+                  - text: 投资者
+                - tab "发行方" [ref=e310]:
+                  - img
+                  - text: 发行方
+                - tab "中介机构" [ref=e311]:
+                  - img
+                  - text: 中介机构
+                - tab "管理员" [ref=e312]:
+                  - img
+                  - text: 管理员
+              - generic [ref=e313]:
+                - generic [ref=e314]:
+                  - img [ref=e315]
+                  - textbox "搜索用户..." [ref=e318]
+                - combobox [ref=e319]:
+                  - option "全部状态" [selected]
+                  - option "正常"
+                  - option "待审核"
+                  - option "已冻结"
+            - generic [ref=e320]:
+              - table [ref=e322]:
+                - rowgroup [ref=e323]:
+                  - row "用户 角色 认证状态 白名单钱包 相关数据 状态 操作" [ref=e324]:
+                    - columnheader "用户" [ref=e325]
+                    - columnheader "角色" [ref=e326]
+                    - columnheader "认证状态" [ref=e327]
+                    - columnheader "白名单钱包" [ref=e328]
+                    - columnheader "相关数据" [ref=e329]
+                    - columnheader "状态" [ref=e330]
+                    - columnheader "操作" [ref=e331]
+                - rowgroup [ref=e332]:
+                  - row "张明 zhangming@example.com 普通 基础已认证 2 个 投资 $25,000 正常" [ref=e333]:
+                    - cell "张明 zhangming@example.com" [ref=e334]:
+                      - generic [ref=e335]:
+                        - paragraph [ref=e336]: 张明
+                        - paragraph [ref=e337]: zhangming@example.com
+                    - cell "普通" [ref=e338]:
+                      - generic [ref=e340]:
+                        - img [ref=e341]
+                        - text: 普通
+                    - cell "基础已认证" [ref=e344]:
+                      - generic [ref=e345]:
+                        - img [ref=e346]
+                        - text: 基础已认证
+                    - cell "2 个" [ref=e349]:
+                      - generic [ref=e350]:
+                        - img [ref=e351]
+                        - generic [ref=e354]: 2 个
+                    - cell "投资 $25,000" [ref=e355]:
+                      - generic [ref=e356]: 投资 $25,000
+                    - cell "正常" [ref=e357]:
+                      - generic [ref=e358]:
+                        - img [ref=e359]
+                        - text: 正常
+                    - cell [ref=e362]:
+                      - generic [ref=e363]:
+                        - button [ref=e364]:
+                          - img
+                        - button [ref=e365]:
+                          - img
+                  - row "李华 lihua@example.com 普通 基础认证中 1 个 投资 $5,000 待审核" [ref=e366]:
+                    - cell "李华 lihua@example.com" [ref=e367]:
+                      - generic [ref=e368]:
+                        - paragraph [ref=e369]: 李华
+                        - paragraph [ref=e370]: lihua@example.com
+                    - cell "普通" [ref=e371]:
+                      - generic [ref=e373]:
+                        - img [ref=e374]
+                        - text: 普通
+                    - cell "基础认证中" [ref=e377]:
+                      - generic [ref=e378]:
+                        - img [ref=e379]
+                        - text: 基础认证中
+                    - cell "1 个" [ref=e382]:
+                      - generic [ref=e383]:
+                        - img [ref=e384]
+                        - generic [ref=e387]: 1 个
+                    - cell "投资 $5,000" [ref=e388]:
+                      - generic [ref=e389]: 投资 $5,000
+                    - cell "待审核" [ref=e390]:
+                      - generic [ref=e391]:
+                        - img [ref=e392]
+                        - text: 待审核
+                    - cell [ref=e395]:
+                      - button [ref=e397]:
+                        - img
+                  - row "王强 wangqiang@example.com 合格 合格已认证 3 个 投资 $150,000 正常" [ref=e398]:
+                    - cell "王强 wangqiang@example.com" [ref=e399]:
+                      - generic [ref=e400]:
+                        - paragraph [ref=e401]: 王强
+                        - paragraph [ref=e402]: wangqiang@example.com
+                    - cell "合格" [ref=e403]:
+                      - generic [ref=e405]:
+                        - img [ref=e406]
+                        - text: 合格
+                    - cell "合格已认证" [ref=e409]:
+                      - generic [ref=e410]:
+                        - img [ref=e411]
+                        - text: 合格已认证
+                    - cell "3 个" [ref=e414]:
+                      - generic [ref=e415]:
+                        - img [ref=e416]
+                        - generic [ref=e419]: 3 个
+                    - cell "投资 $150,000" [ref=e420]:
+                      - generic [ref=e421]: 投资 $150,000
+                    - cell "正常" [ref=e422]:
+                      - generic [ref=e423]:
+                        - img [ref=e424]
+                        - text: 正常
+                    - cell [ref=e427]:
+                      - generic [ref=e428]:
+                        - button [ref=e429]:
+                          - img
+                        - button [ref=e430]:
+                          - img
+                  - row "陈静 chenjing@example.com 合格 合格认证中 1 个 投资 $20,000 待审核" [ref=e431]:
+                    - cell "陈静 chenjing@example.com" [ref=e432]:
+                      - generic [ref=e433]:
+                        - paragraph [ref=e434]: 陈静
+                        - paragraph [ref=e435]: chenjing@example.com
+                    - cell "合格" [ref=e436]:
+                      - generic [ref=e438]:
+                        - img [ref=e439]
+                        - text: 合格
+                    - cell "合格认证中" [ref=e442]:
+                      - generic [ref=e443]:
+                        - img [ref=e444]
+                        - text: 合格认证中
+                    - cell "1 个" [ref=e447]:
+                      - generic [ref=e448]:
+                        - img [ref=e449]
+                        - generic [ref=e452]: 1 个
+                    - cell "投资 $20,000" [ref=e453]:
+                      - generic [ref=e454]: 投资 $20,000
+                    - cell "待审核" [ref=e455]:
+                      - generic [ref=e456]:
+                        - img [ref=e457]
+                        - text: 待审核
+                    - cell [ref=e460]:
+                      - button [ref=e462]:
+                        - img
+                  - row "赵伟 zhaowei@example.com 合格 认证被拒 2 个 部分冻结 投资 $0 已冻结" [ref=e463]:
+                    - cell "赵伟 zhaowei@example.com" [ref=e464]:
+                      - generic [ref=e465]:
+                        - paragraph [ref=e466]: 赵伟
+                        - paragraph [ref=e467]: zhaowei@example.com
+                    - cell "合格" [ref=e468]:
+                      - generic [ref=e470]:
+                        - img [ref=e471]
+                        - text: 合格
+                    - cell "认证被拒" [ref=e474]:
+                      - generic [ref=e475]:
+                        - img [ref=e476]
+                        - text: 认证被拒
+                    - cell "2 个 部分冻结" [ref=e480]:
+                      - generic [ref=e481]:
+                        - img [ref=e482]
+                        - generic [ref=e485]: 2 个
+                        - generic [ref=e486]:
+                          - img
+                          - text: 部分冻结
+                    - cell "投资 $0" [ref=e487]:
+                      - generic [ref=e488]: 投资 $0
+                    - cell "已冻结" [ref=e489]:
+                      - generic [ref=e490]:
+                        - img [ref=e491]
+                        - text: 已冻结
+                    - cell [ref=e495]:
+                      - generic [ref=e496]:
+                        - button [ref=e497]:
+                          - img
+                        - button [ref=e498]:
+                          - img
+                  - row "北京创新资本 contact@bjcapital.com 北京创新资本管理有限公司 机构 企业已认证 5 个 投资 $5,000,000 正常" [ref=e499]:
+                    - cell "北京创新资本 contact@bjcapital.com 北京创新资本管理有限公司" [ref=e500]:
+                      - generic [ref=e501]:
+                        - paragraph [ref=e502]: 北京创新资本
+                        - paragraph [ref=e503]: contact@bjcapital.com
+                        - paragraph [ref=e504]: 北京创新资本管理有限公司
+                    - cell "机构" [ref=e505]:
+                      - generic [ref=e507]:
+                        - img [ref=e508]
+                        - text: 机构
+                    - cell "企业已认证" [ref=e511]:
+                      - generic [ref=e512]:
+                        - img [ref=e513]
+                        - text: 企业已认证
+                    - cell "5 个" [ref=e516]:
+                      - generic [ref=e517]:
+                        - img [ref=e518]
+                        - generic [ref=e521]: 5 个
+                    - cell "投资 $5,000,000" [ref=e522]:
+                      - generic [ref=e523]: 投资 $5,000,000
+                    - cell "正常" [ref=e524]:
+                      - generic [ref=e525]:
+                        - img [ref=e526]
+                        - text: 正常
+                    - cell [ref=e529]:
+                      - generic [ref=e530]:
+                        - button [ref=e531]:
+                          - img
+                        - button [ref=e532]:
+                          - img
+                  - row "上海元禾投资 info@yuanhefund.com 上海元禾股权投资基金 机构 企业认证中 2 个 投资 $500,000 待审核" [ref=e533]:
+                    - cell "上海元禾投资 info@yuanhefund.com 上海元禾股权投资基金" [ref=e534]:
+                      - generic [ref=e535]:
+                        - paragraph [ref=e536]: 上海元禾投资
+                        - paragraph [ref=e537]: info@yuanhefund.com
+                        - paragraph [ref=e538]: 上海元禾股权投资基金
+                    - cell "机构" [ref=e539]:
+                      - generic [ref=e541]:
+                        - img [ref=e542]
+                        - text: 机构
+                    - cell "企业认证中" [ref=e545]:
+                      - generic [ref=e546]:
+                        - img [ref=e547]
+                        - text: 企业认证中
+                    - cell "2 个" [ref=e550]:
+                      - generic [ref=e551]:
+                        - img [ref=e552]
+                        - generic [ref=e555]: 2 个
+                    - cell "投资 $500,000" [ref=e556]:
+                      - generic [ref=e557]: 投资 $500,000
+                    - cell "待审核" [ref=e558]:
+                      - generic [ref=e559]:
+                        - img [ref=e560]
+                        - text: 待审核
+                    - cell [ref=e563]:
+                      - button [ref=e565]:
+                        - img
+                  - row "深圳鹏华基金 phfund@phfund.com 深圳市鹏华基金管理有限公司 机构 企业已认证 8 个 部分冻结 投资 $12,000,000 正常" [ref=e566]:
+                    - cell "深圳鹏华基金 phfund@phfund.com 深圳市鹏华基金管理有限公司" [ref=e567]:
+                      - generic [ref=e568]:
+                        - paragraph [ref=e569]: 深圳鹏华基金
+                        - paragraph [ref=e570]: phfund@phfund.com
+                        - paragraph [ref=e571]: 深圳市鹏华基金管理有限公司
+                    - cell "机构" [ref=e572]:
+                      - generic [ref=e574]:
+                        - img [ref=e575]
+                        - text: 机构
+                    - cell "企业已认证" [ref=e578]:
+                      - generic [ref=e579]:
+                        - img [ref=e580]
+                        - text: 企业已认证
+                    - cell "8 个 部分冻结" [ref=e583]:
+                      - generic [ref=e584]:
+                        - img [ref=e585]
+                        - generic [ref=e588]: 8 个
+                        - generic [ref=e589]:
+                          - img
+                          - text: 部分冻结
+                    - cell "投资 $12,000,000" [ref=e590]:
+                      - generic [ref=e591]: 投资 $12,000,000
+                    - cell "正常" [ref=e592]:
+                      - generic [ref=e593]:
+                        - img [ref=e594]
+                        - text: 正常
+                    - cell [ref=e597]:
+                      - generic [ref=e598]:
+                        - button [ref=e599]:
+                          - img
+                        - button [ref=e600]:
+                          - img
+                  - row "亚洲资产管理 contact@asiablock.com 亚洲资产管理有限公司 发行方 企业已认证 - 2 个RWA 正常" [ref=e601]:
+                    - cell "亚洲资产管理 contact@asiablock.com 亚洲资产管理有限公司" [ref=e602]:
+                      - generic [ref=e603]:
+                        - paragraph [ref=e604]: 亚洲资产管理
+                        - paragraph [ref=e605]: contact@asiablock.com
+                        - paragraph [ref=e606]: 亚洲资产管理有限公司
+                    - cell "发行方" [ref=e607]:
+                      - generic [ref=e609]:
+                        - img [ref=e610]
+                        - text: 发行方
+                    - cell "企业已认证" [ref=e614]:
+                      - generic [ref=e615]:
+                        - img [ref=e616]
+                        - text: 企业已认证
+                    - cell "-" [ref=e619]
+                    - cell "2 个RWA" [ref=e620]:
+                      - generic [ref=e621]: 2 个RWA
+                    - cell "正常" [ref=e622]:
+                      - generic [ref=e623]:
+                        - img [ref=e624]
+                        - text: 正常
+                    - cell [ref=e627]:
+                      - generic [ref=e628]:
+                        - button [ref=e629]:
+                          - img
+                        - button [ref=e630]:
+                          - img
+                  - row "全球债券基金 info@globalbond.fund 全球债券基金有限公司 发行方 企业已认证 - 2 个RWA 正常" [ref=e631]:
+                    - cell "全球债券基金 info@globalbond.fund 全球债券基金有限公司" [ref=e632]:
+                      - generic [ref=e633]:
+                        - paragraph [ref=e634]: 全球债券基金
+                        - paragraph [ref=e635]: info@globalbond.fund
+                        - paragraph [ref=e636]: 全球债券基金有限公司
+                    - cell "发行方" [ref=e637]:
+                      - generic [ref=e639]:
+                        - img [ref=e640]
+                        - text: 发行方
+                    - cell "企业已认证" [ref=e644]:
+                      - generic [ref=e645]:
+                        - img [ref=e646]
+                        - text: 企业已认证
+                    - cell "-" [ref=e649]
+                    - cell "2 个RWA" [ref=e650]:
+                      - generic [ref=e651]: 2 个RWA
+                    - cell "正常" [ref=e652]:
+                      - generic [ref=e653]:
+                        - img [ref=e654]
+                        - text: 正常
+                    - cell [ref=e657]:
+                      - generic [ref=e658]:
+                        - button [ref=e659]:
+                          - img
+                        - button [ref=e660]:
+                          - img
+              - generic [ref=e661]:
+                - paragraph [ref=e662]: 显示 1-10 条，共 17 条
+                - navigation "pagination" [ref=e663]:
+                  - list [ref=e664]:
+                    - listitem [ref=e665]:
+                      - link "Go to previous page":
+                        - /url: "#"
+                        - img
+                        - generic: Previous
+                    - listitem [ref=e666]:
+                      - link "1" [ref=e667] [cursor=pointer]:
+                        - /url: "#"
+                    - listitem [ref=e668]:
+                      - link "2" [ref=e669] [cursor=pointer]:
+                        - /url: "#"
+                    - listitem [ref=e670]:
+                      - link "Go to next page" [ref=e671] [cursor=pointer]:
+                        - /url: "#"
+                        - generic [ref=e672]: Next
+                        - img
+  - region "Notifications alt+T"
+  - generic [ref=e673]:
+    - button "⚙️" [ref=e674]:
+      - generic [ref=e675]: ⚙️
+    - generic [ref=e677]: 平台管理员

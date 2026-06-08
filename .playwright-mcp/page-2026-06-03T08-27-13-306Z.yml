@@ -1,0 +1,212 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "报告交付 报告交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/reports
+            - img [ref=e34]
+            - generic [ref=e37]: 报告交付
+            - generic "报告交付有待处理内容" [ref=e38]
+          - link "资料中心" [ref=e39] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e40]
+            - generic [ref=e42]: 资料中心
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e49]: 电子签章
+        - generic [ref=e50]:
+          - paragraph [ref=e51]: 支持能力
+          - link "尽调模板" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e53]
+            - generic [ref=e56]: 尽调模板
+          - link "知识库" [ref=e57] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e58]
+            - generic [ref=e60]: 知识库
+          - link "收入统计" [ref=e61] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e62]
+            - generic [ref=e64]: 收入统计
+          - link "我的资料" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e66]
+            - generic [ref=e69]: 我的资料
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - generic [ref=e72]: ⚖️
+          - generic [ref=e73]: 律师事务所
+        - button "连接钱包" [ref=e75]:
+          - img
+          - text: 连接钱包
+        - button [ref=e76]:
+          - img
+    - generic [ref=e77]:
+      - banner [ref=e78]:
+        - heading "工作台" [level=1] [ref=e80]
+        - generic [ref=e81]:
+          - generic [ref=e83]:
+            - img [ref=e84]
+            - textbox "搜索..." [ref=e87]
+          - button "zh" [ref=e88]:
+            - img
+            - generic [ref=e89]: zh
+          - button "4" [ref=e90]:
+            - img
+            - generic [ref=e91]: "4"
+      - main [ref=e92]:
+        - generic [ref=e93]:
+          - generic [ref=e94]:
+            - generic [ref=e95]:
+              - heading "运营数据仪表" [level=1] [ref=e96]
+              - paragraph [ref=e97]: 跨项目查看持牌券商负责的市值、投资者、白名单、发行规模与认购进度，再跳转到项目管理页继续执行。
+            - generic [ref=e98]: Portfolio Overview
+          - generic [ref=e99]:
+            - generic [ref=e100]:
+              - generic [ref=e102]:
+                - paragraph [ref=e103]: 负责项目
+                - paragraph [ref=e104]: "3"
+              - generic [ref=e106]:
+                - paragraph [ref=e107]: 管理市值
+                - paragraph [ref=e108]: $222.3M
+              - generic [ref=e110]:
+                - paragraph [ref=e111]: 投资者数量
+                - paragraph [ref=e112]: 2,703
+              - generic [ref=e114]:
+                - paragraph [ref=e115]: 白名单数量
+                - paragraph [ref=e116]: 3,300
+              - generic [ref=e118]:
+                - paragraph [ref=e119]: 发行总量
+                - paragraph [ref=e120]: 250,000,000
+              - generic [ref=e122]:
+                - paragraph [ref=e123]: 已认购数量
+                - paragraph [ref=e124]: 222,250,000
+              - generic [ref=e126]:
+                - paragraph [ref=e127]: 待认购数
+                - paragraph [ref=e128]: 27,750,000
+              - generic [ref=e130]:
+                - paragraph [ref=e131]: 已报备钱包
+                - paragraph [ref=e132]: "12"
+            - generic [ref=e133]:
+              - generic [ref=e134]:
+                - generic [ref=e135]: 负责项目全局运营数据
+                - generic [ref=e136]: 点击任一项目，可在下方查看该项目的运营摘要；如需继续处理钱包与代币化，请前往「项目管理」页面。
+              - generic [ref=e137]:
+                - button "绿色能源基础设施基金 GEIF-2026 · 绿源资本 管理市值 $33.9M 投资者 268 白名单 392 发行总量 50,000,000 已认购 33,850,000 待认购 16,150,000" [ref=e138]:
+                  - generic [ref=e139]:
+                    - generic [ref=e140]:
+                      - paragraph [ref=e141]: 绿色能源基础设施基金
+                      - paragraph [ref=e142]: GEIF-2026 · 绿源资本
+                    - generic [ref=e143]:
+                      - generic [ref=e144]:
+                        - text: 管理市值
+                        - generic [ref=e145]: $33.9M
+                      - generic [ref=e146]: 投资者 268
+                      - generic [ref=e147]: 白名单 392
+                      - generic [ref=e148]: 发行总量 50,000,000
+                      - generic [ref=e149]: 已认购 33,850,000
+                      - generic [ref=e150]: 待认购 16,150,000
+                - button "全球美元货币市场基金 GMMF-USD · 富通资管 管理市值 $112.8M 投资者 1523 白名单 1860 发行总量 120,000,000 已认购 112,800,000 待认购 7,200,000" [ref=e151]:
+                  - generic [ref=e152]:
+                    - generic [ref=e153]:
+                      - paragraph [ref=e154]: 全球美元货币市场基金
+                      - paragraph [ref=e155]: GMMF-USD · 富通资管
+                    - generic [ref=e156]:
+                      - generic [ref=e157]:
+                        - text: 管理市值
+                        - generic [ref=e158]: $112.8M
+                      - generic [ref=e159]: 投资者 1523
+                      - generic [ref=e160]: 白名单 1860
+                      - generic [ref=e161]: 发行总量 120,000,000
+                      - generic [ref=e162]: 已认购 112,800,000
+                      - generic [ref=e163]: 待认购 7,200,000
+                - button "标普500指数ETF SP500-RWA · Index Fund Partners 管理市值 $75.6M 投资者 912 白名单 1048 发行总量 80,000,000 已认购 75,600,000 待认购 4,400,000" [ref=e164]:
+                  - generic [ref=e165]:
+                    - generic [ref=e166]:
+                      - paragraph [ref=e167]: 标普500指数ETF
+                      - paragraph [ref=e168]: SP500-RWA · Index Fund Partners
+                    - generic [ref=e169]:
+                      - generic [ref=e170]:
+                        - text: 管理市值
+                        - generic [ref=e171]: $75.6M
+                      - generic [ref=e172]: 投资者 912
+                      - generic [ref=e173]: 白名单 1048
+                      - generic [ref=e174]: 发行总量 80,000,000
+                      - generic [ref=e175]: 已认购 75,600,000
+                      - generic [ref=e176]: 待认购 4,400,000
+          - generic [ref=e177]:
+            - generic [ref=e178]:
+              - generic [ref=e179]:
+                - heading "当前项目摘要" [level=2] [ref=e180]
+                - paragraph [ref=e181]: 当前仅展示运营摘要，具体代币化与钱包维护动作已迁移到独立的项目管理页。
+              - generic [ref=e182]: 当前项目：GEIF-2026
+            - generic [ref=e184]:
+              - generic [ref=e185]:
+                - generic [ref=e186]:
+                  - generic [ref=e187]:
+                    - img [ref=e188]
+                    - heading "绿色能源基础设施基金" [level=2] [ref=e190]
+                    - generic [ref=e191]: 运营准备中
+                    - generic [ref=e192]: 待钱包准备
+                  - paragraph [ref=e193]: 绿源资本 · GEIF-2026 · 目标募集 USD 50,000,000
+                  - paragraph [ref=e194]: 管理后台已通过首发审核，待持牌券商补齐项目方/券商侧权限钱包后发起 RWA 代币化。
+                - generic [ref=e195]:
+                  - paragraph [ref=e196]: 预计上线
+                  - paragraph [ref=e197]: 2026-06-20
+              - generic [ref=e198]:
+                - generic [ref=e199]:
+                  - paragraph [ref=e200]: 管理市值
+                  - generic [ref=e202]:
+                    - img [ref=e203]
+                    - text: $33,850,000
+                - generic [ref=e205]:
+                  - paragraph [ref=e206]: 投资者数量
+                  - generic [ref=e208]:
+                    - img [ref=e209]
+                    - text: "268"
+                - generic [ref=e214]:
+                  - paragraph [ref=e215]: 白名单数量
+                  - generic [ref=e217]:
+                    - img [ref=e218]
+                    - text: "392"
+                - generic [ref=e221]:
+                  - paragraph [ref=e222]: 发行总量
+                  - generic [ref=e224]:
+                    - img [ref=e225]
+                    - text: 50,000,000
+                - generic [ref=e230]:
+                  - paragraph [ref=e231]: 已认购数量
+                  - generic [ref=e233]:
+                    - img [ref=e234]
+                    - text: 33,850,000
+                - generic [ref=e237]:
+                  - paragraph [ref=e238]: 待认购数
+                  - generic [ref=e240]:
+                    - img [ref=e241]
+                    - text: 16,150,000
+  - region "Notifications alt+T"
+  - generic [ref=e244]:
+    - button "⚖️" [ref=e245]:
+      - generic [ref=e246]: ⚖️
+    - generic [ref=e248]: 律师事务所

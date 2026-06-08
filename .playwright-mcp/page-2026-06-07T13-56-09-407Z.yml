@@ -1,0 +1,416 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e24]: 工作台
+            - generic "工作台有待处理内容" [ref=e25]
+          - link "项目协作 一期 项目协作有待处理内容" [ref=e26] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e27]
+            - generic [ref=e30]:
+              - generic [ref=e31]: 项目协作
+              - generic [ref=e32]: 一期
+            - generic "项目协作有待处理内容" [ref=e33]
+        - generic [ref=e34]:
+          - paragraph [ref=e35]: 资料归档
+          - link "资料交付 一期 资料交付有待处理内容" [ref=e36] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e37]
+            - generic [ref=e39]:
+              - generic [ref=e40]: 资料交付
+              - generic [ref=e41]: 一期
+            - generic "资料交付有待处理内容" [ref=e42]
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e50]: 电子签章
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: 支持能力
+          - link "尽调模板" [ref=e53] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e54]
+            - generic [ref=e58]: 尽调模板
+          - link "知识库" [ref=e59] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e60]
+            - generic [ref=e63]: 知识库
+          - link "收入统计" [ref=e64] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e65]
+            - generic [ref=e68]: 收入统计
+          - link "我的资料" [ref=e69] [cursor=pointer]:
+            - /url: /intermediary/profile
+            - img [ref=e70]
+            - generic [ref=e74]: 我的资料
+      - generic [ref=e75]:
+        - generic [ref=e76]:
+          - generic [ref=e77]: ⚙️
+          - generic [ref=e78]: 平台管理员
+        - button "连接钱包" [ref=e80]:
+          - img
+          - text: 连接钱包
+        - generic [ref=e81]:
+          - link "登录" [ref=e82] [cursor=pointer]:
+            - /url: /auth/intermediary/login
+            - button "登录" [ref=e83]:
+              - img
+              - text: 登录
+          - link "注册" [ref=e84] [cursor=pointer]:
+            - /url: /auth/intermediary/register
+            - button "注册" [ref=e85]:
+              - img
+              - text: 注册
+        - button [ref=e86]:
+          - img
+    - generic [ref=e87]:
+      - banner [ref=e88]:
+        - heading "工作台" [level=1] [ref=e90]
+        - generic [ref=e91]:
+          - generic [ref=e93]:
+            - img [ref=e94]
+            - textbox "搜索..." [ref=e97]
+          - button "zh" [ref=e98]:
+            - img
+            - generic [ref=e99]: zh
+          - button "4" [ref=e100]:
+            - img
+            - generic [ref=e101]: "4"
+      - main [ref=e102]:
+        - generic [ref=e103]:
+          - generic [ref=e105]:
+            - img [ref=e107]
+            - generic [ref=e111]:
+              - generic [ref=e112]:
+                - heading "一期开发目标" [level=3] [ref=e113]
+                - generic [ref=e114]:
+                  - img
+                  - text: 一期闭环
+              - paragraph [ref=e115]: 一期中投资者管理属于持牌券商侧申购闭环能力，用于查看投资者准入、钱包、认购记录和风险状态。
+              - generic [ref=e116]:
+                - generic [ref=e117]: 查看投资者基础信息
+                - generic [ref=e118]: 查看准入与认证状态
+                - generic [ref=e119]: 联动白名单钱包信息
+                - generic [ref=e120]: 支撑申购过程风控管理
+          - generic [ref=e121]:
+            - generic [ref=e122]:
+              - heading "投资者管理" [level=1] [ref=e123]
+              - paragraph [ref=e124]: 管理持牌券商负责运营项目下的投资者账户、认证状态与链上材料。
+            - button "导出报表" [ref=e126]:
+              - img
+              - text: 导出报表
+          - generic [ref=e127]:
+            - generic [ref=e130]:
+              - generic [ref=e131]:
+                - paragraph [ref=e132]: 全部投资者
+                - paragraph [ref=e133]: "8"
+              - img [ref=e134]
+            - generic [ref=e139]:
+              - generic [ref=e140]:
+                - paragraph [ref=e141]: 普通投资者
+                - paragraph [ref=e142]: "2"
+              - img [ref=e143]
+            - generic [ref=e148]:
+              - generic [ref=e149]:
+                - paragraph [ref=e150]: 合格投资者
+                - paragraph [ref=e151]: "3"
+              - img [ref=e152]
+            - generic [ref=e160]:
+              - generic [ref=e161]:
+                - paragraph [ref=e162]: 机构投资者
+                - paragraph [ref=e163]: "3"
+              - img [ref=e164]
+            - generic [ref=e170]:
+              - generic [ref=e171]:
+                - paragraph [ref=e172]: 待审核
+                - paragraph [ref=e173]: "3"
+              - img [ref=e174]
+          - generic [ref=e179]:
+            - generic [ref=e180]:
+              - paragraph [ref=e181]: 平台总投资额
+              - paragraph [ref=e182]: $17,700,000
+            - generic [ref=e183]:
+              - img [ref=e184]
+              - generic [ref=e187]: +12.5% 本月
+          - generic [ref=e188]:
+            - generic [ref=e189]:
+              - img [ref=e190]
+              - textbox "搜索投资者名称或邮箱..." [ref=e193]
+            - button "筛选" [ref=e194]:
+              - img
+              - text: 筛选
+          - generic [ref=e195]:
+            - tablist [ref=e196]:
+              - tab "全部" [selected] [ref=e197]
+              - tab "普通" [ref=e198]:
+                - img
+                - text: 普通
+              - tab "合格" [ref=e199]:
+                - img
+                - text: 合格
+              - tab "机构" [ref=e200]:
+                - img
+                - text: 机构
+              - tab "画像分析" [ref=e201]:
+                - img
+                - text: 画像分析
+            - tabpanel "全部" [ref=e202]:
+              - generic [ref=e205]:
+                - generic [ref=e207]:
+                  - generic [ref=e208]:
+                    - img [ref=e210]
+                    - generic [ref=e213]:
+                      - generic [ref=e214]:
+                        - paragraph [ref=e215]: 张明
+                        - generic [ref=e216]: 普通投资者
+                        - generic [ref=e217]:
+                          - img
+                          - text: 已认证
+                      - paragraph [ref=e218]: zhangming@example.com
+                      - paragraph [ref=e219]: "白名单钱包: 2 个"
+                  - generic [ref=e220]:
+                    - generic [ref=e221]:
+                      - paragraph [ref=e222]: 总投资额
+                      - paragraph [ref=e223]: $25,000
+                    - generic [ref=e224]:
+                      - paragraph [ref=e225]: 交易次数
+                      - paragraph [ref=e226]: "12"
+                    - generic [ref=e227]:
+                      - paragraph [ref=e228]: 最后活动
+                      - paragraph [ref=e229]: 2024-03-15
+                  - generic [ref=e230]:
+                    - button "详情" [ref=e231]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e232]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e234]:
+                  - generic [ref=e235]:
+                    - img [ref=e237]
+                    - generic [ref=e240]:
+                      - generic [ref=e241]:
+                        - paragraph [ref=e242]: 李华
+                        - generic [ref=e243]: 普通投资者
+                        - generic [ref=e244]:
+                          - img
+                          - text: 待审核
+                      - paragraph [ref=e245]: lihua@example.com
+                      - paragraph [ref=e246]: "白名单钱包: 1 个"
+                  - generic [ref=e247]:
+                    - generic [ref=e248]:
+                      - paragraph [ref=e249]: 总投资额
+                      - paragraph [ref=e250]: $5,000
+                    - generic [ref=e251]:
+                      - paragraph [ref=e252]: 交易次数
+                      - paragraph [ref=e253]: "3"
+                    - generic [ref=e254]:
+                      - paragraph [ref=e255]: 最后活动
+                      - paragraph [ref=e256]: 2024-03-14
+                  - generic [ref=e257]:
+                    - button "详情" [ref=e258]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e259]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e261]:
+                  - generic [ref=e262]:
+                    - img [ref=e264]
+                    - generic [ref=e270]:
+                      - generic [ref=e271]:
+                        - paragraph [ref=e272]: 王强
+                        - generic [ref=e273]: 合格投资者
+                        - generic [ref=e274]:
+                          - img
+                          - text: 已认证
+                      - paragraph [ref=e275]: wangqiang@example.com
+                      - paragraph [ref=e276]: "白名单钱包: 3 个"
+                  - generic [ref=e277]:
+                    - generic [ref=e278]:
+                      - paragraph [ref=e279]: 总投资额
+                      - paragraph [ref=e280]: $150,000
+                    - generic [ref=e281]:
+                      - paragraph [ref=e282]: 交易次数
+                      - paragraph [ref=e283]: "45"
+                    - generic [ref=e284]:
+                      - paragraph [ref=e285]: 最后活动
+                      - paragraph [ref=e286]: 2024-03-15
+                  - generic [ref=e287]:
+                    - button "详情" [ref=e288]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e289]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e291]:
+                  - generic [ref=e292]:
+                    - img [ref=e294]
+                    - generic [ref=e300]:
+                      - generic [ref=e301]:
+                        - paragraph [ref=e302]: 陈静
+                        - generic [ref=e303]: 合格投资者
+                        - generic [ref=e304]:
+                          - img
+                          - text: 待审核
+                      - paragraph [ref=e305]: chenjing@example.com
+                      - paragraph [ref=e306]: "白名单钱包: 1 个"
+                  - generic [ref=e307]:
+                    - generic [ref=e308]:
+                      - paragraph [ref=e309]: 总投资额
+                      - paragraph [ref=e310]: $20,000
+                    - generic [ref=e311]:
+                      - paragraph [ref=e312]: 交易次数
+                      - paragraph [ref=e313]: "5"
+                    - generic [ref=e314]:
+                      - paragraph [ref=e315]: 最后活动
+                      - paragraph [ref=e316]: 2024-03-13
+                  - generic [ref=e317]:
+                    - button "详情" [ref=e318]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e319]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e321]:
+                  - generic [ref=e322]:
+                    - img [ref=e324]
+                    - generic [ref=e330]:
+                      - generic [ref=e331]:
+                        - paragraph [ref=e332]: 赵伟
+                        - generic [ref=e333]: 合格投资者
+                        - generic [ref=e334]:
+                          - img
+                          - text: 已拒绝
+                        - generic [ref=e335]:
+                          - img
+                          - text: 已冻结
+                      - paragraph [ref=e336]: zhaowei@example.com
+                      - paragraph [ref=e337]: "白名单钱包: 2 个 (全部已冻结)"
+                  - generic [ref=e338]:
+                    - generic [ref=e339]:
+                      - paragraph [ref=e340]: 总投资额
+                      - paragraph [ref=e341]: $0
+                    - generic [ref=e342]:
+                      - paragraph [ref=e343]: 交易次数
+                      - paragraph [ref=e344]: "0"
+                    - generic [ref=e345]:
+                      - paragraph [ref=e346]: 最后活动
+                      - paragraph [ref=e347]: 2024-03-10
+                  - generic [ref=e348]:
+                    - button "详情" [ref=e349]:
+                      - img
+                      - text: 详情
+                    - button "解冻" [ref=e350]:
+                      - img
+                      - text: 解冻
+                - generic [ref=e352]:
+                  - generic [ref=e353]:
+                    - img [ref=e355]
+                    - generic [ref=e359]:
+                      - generic [ref=e360]:
+                        - paragraph [ref=e361]: 北京创新资本
+                        - generic [ref=e362]: 机构投资者
+                        - generic [ref=e363]:
+                          - img
+                          - text: 已认证
+                      - paragraph [ref=e364]: contact@bjcapital.com
+                      - paragraph [ref=e365]: 北京创新资本管理有限公司
+                      - paragraph [ref=e366]: "白名单钱包: 5 个"
+                  - generic [ref=e367]:
+                    - generic [ref=e368]:
+                      - paragraph [ref=e369]: 总投资额
+                      - paragraph [ref=e370]: $5,000,000
+                    - generic [ref=e371]:
+                      - paragraph [ref=e372]: 交易次数
+                      - paragraph [ref=e373]: "120"
+                    - generic [ref=e374]:
+                      - paragraph [ref=e375]: 最后活动
+                      - paragraph [ref=e376]: 2024-03-15
+                  - generic [ref=e377]:
+                    - button "详情" [ref=e378]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e379]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e381]:
+                  - generic [ref=e382]:
+                    - img [ref=e384]
+                    - generic [ref=e388]:
+                      - generic [ref=e389]:
+                        - paragraph [ref=e390]: 上海元禾投资
+                        - generic [ref=e391]: 机构投资者
+                        - generic [ref=e392]:
+                          - img
+                          - text: 待审核
+                      - paragraph [ref=e393]: info@yuanhefund.com
+                      - paragraph [ref=e394]: 上海元禾股权投资基金
+                      - paragraph [ref=e395]: "白名单钱包: 2 个"
+                  - generic [ref=e396]:
+                    - generic [ref=e397]:
+                      - paragraph [ref=e398]: 总投资额
+                      - paragraph [ref=e399]: $500,000
+                    - generic [ref=e400]:
+                      - paragraph [ref=e401]: 交易次数
+                      - paragraph [ref=e402]: "8"
+                    - generic [ref=e403]:
+                      - paragraph [ref=e404]: 最后活动
+                      - paragraph [ref=e405]: 2024-03-12
+                  - generic [ref=e406]:
+                    - button "详情" [ref=e407]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e408]:
+                      - img
+                      - text: 冻结
+                - generic [ref=e410]:
+                  - generic [ref=e411]:
+                    - img [ref=e413]
+                    - generic [ref=e417]:
+                      - generic [ref=e418]:
+                        - paragraph [ref=e419]: 深圳鹏华基金
+                        - generic [ref=e420]: 机构投资者
+                        - generic [ref=e421]:
+                          - img
+                          - text: 已认证
+                      - paragraph [ref=e422]: phfund@phfund.com
+                      - paragraph [ref=e423]: 深圳市鹏华基金管理有限公司
+                      - paragraph [ref=e424]: "白名单钱包: 8 个"
+                  - generic [ref=e425]:
+                    - generic [ref=e426]:
+                      - paragraph [ref=e427]: 总投资额
+                      - paragraph [ref=e428]: $12,000,000
+                    - generic [ref=e429]:
+                      - paragraph [ref=e430]: 交易次数
+                      - paragraph [ref=e431]: "356"
+                    - generic [ref=e432]:
+                      - paragraph [ref=e433]: 最后活动
+                      - paragraph [ref=e434]: 2024-03-15
+                  - generic [ref=e435]:
+                    - button "详情" [ref=e436]:
+                      - img
+                      - text: 详情
+                    - button "冻结" [ref=e437]:
+                      - img
+                      - text: 冻结
+          - generic [ref=e438]:
+            - img [ref=e439]
+            - generic [ref=e441]:
+              - paragraph [ref=e442]: 有 3 个投资者待审核
+              - paragraph [ref=e443]: 请及时审核投资者的认证申请，以确保他们能够正常进行投资操作。
+  - region "Notifications alt+T"
+  - generic [ref=e444]:
+    - button "⚙️" [ref=e445]:
+      - generic [ref=e446]: ⚙️
+    - generic [ref=e448]: 平台管理员

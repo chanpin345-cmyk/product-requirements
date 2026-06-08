@@ -1,0 +1,736 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link "Starrysea Demo RWA 资产发行平台" [ref=e6] [cursor=pointer]:
+          - /url: /
+          - img [ref=e8]
+          - generic [ref=e12]:
+            - generic [ref=e13]:
+              - paragraph [ref=e14]: Starrysea
+              - generic [ref=e15]: Demo
+            - paragraph [ref=e16]: RWA 资产发行平台
+        - navigation [ref=e17]:
+          - link "门户入口" [ref=e18] [cursor=pointer]:
+            - /url: "#portals"
+          - link "精选产品" [ref=e19] [cursor=pointer]:
+            - /url: "#products"
+          - link "中介生态" [ref=e20] [cursor=pointer]:
+            - /url: "#partners"
+          - link "联系我们" [ref=e21] [cursor=pointer]:
+            - /url: "#contact"
+        - generic [ref=e22]:
+          - button "zh" [ref=e23]:
+            - img
+            - generic [ref=e24]: zh
+          - link "联系我们" [ref=e25] [cursor=pointer]:
+            - /url: "#contact"
+            - button "联系我们" [ref=e26]
+    - generic [ref=e30]:
+      - generic [ref=e31]: Starrysea 平台入口
+      - generic [ref=e33]: Phase 1 Demo Scope
+      - heading "Starrysea RWA 资产发行与投资门户" [level=1] [ref=e34]
+      - paragraph [ref=e35]: 面向投资者、发行方、持牌券商、基金秘书及平台管理员，统一承接 RWA 资产发行、跨机构协作、RWA 代币化、投资者门户上线与申购闭环。
+      - generic [ref=e36]:
+        - link "投资者浏览产品" [ref=e37] [cursor=pointer]:
+          - /url: /investor/assets
+          - button "投资者浏览产品" [ref=e38]
+        - link "进入投资者门户" [ref=e39] [cursor=pointer]:
+          - /url: /investor
+          - button "进入投资者门户" [ref=e40]
+      - generic [ref=e41]:
+        - generic [ref=e42]:
+          - generic [ref=e44]:
+            - generic [ref=e45]:
+              - paragraph [ref=e46]: 一期闭环目标
+              - paragraph [ref=e47]: 核心演示主线
+            - generic [ref=e48]: "01"
+          - paragraph [ref=e49]: 发行 → 审核 → 代币化 → 上线 → 申购
+        - generic [ref=e50]:
+          - generic [ref=e52]:
+            - generic [ref=e53]:
+              - paragraph [ref=e54]: 覆盖门户
+              - paragraph [ref=e55]: 四端统一协作
+            - generic [ref=e56]: "02"
+          - paragraph [ref=e57]: 投资者 / 发行方 / 中介机构 / 管理后台
+        - generic [ref=e58]:
+          - generic [ref=e60]:
+            - generic [ref=e61]:
+              - paragraph [ref=e62]: 准入机制
+              - paragraph [ref=e63]: 申购前置校验
+            - generic [ref=e64]: "03"
+          - paragraph [ref=e65]: 登录校验 + 合格投资者认证 + 申购流转
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - generic [ref=e70]:
+            - img [ref=e72]
+            - generic [ref=e74]: 演示数据
+          - paragraph [ref=e75]: $287.5M
+          - paragraph [ref=e76]: 管理资产总额
+          - generic [ref=e77]:
+            - generic [ref=e78]: +18.4%
+            - generic [ref=e79]: Live Signal
+          - generic [ref=e86]: 本月新增 6 个项目
+        - generic [ref=e87]:
+          - generic [ref=e90]:
+            - img [ref=e92]
+            - generic [ref=e97]: 演示数据
+          - paragraph [ref=e98]: 12,847
+          - paragraph [ref=e99]: 注册投资者
+          - generic [ref=e100]:
+            - generic [ref=e101]: +9.2%
+            - generic [ref=e102]: Live Signal
+          - generic [ref=e109]: 合格投资者占比 38%
+        - generic [ref=e110]:
+          - generic [ref=e113]:
+            - img [ref=e115]
+            - generic [ref=e119]: 演示数据
+          - paragraph [ref=e120]: "23"
+          - paragraph [ref=e121]: 活跃发行方
+          - generic [ref=e122]:
+            - generic [ref=e123]: "+3"
+            - generic [ref=e124]: Live Signal
+          - generic [ref=e131]: 本周新增 2 个发行申请
+        - generic [ref=e132]:
+          - generic [ref=e135]:
+            - img [ref=e137]
+            - generic [ref=e139]: 演示数据
+          - paragraph [ref=e140]: "45"
+          - paragraph [ref=e141]: RWA 资产
+          - generic [ref=e142]:
+            - generic [ref=e143]: 7 条链上同步
+            - generic [ref=e144]: Live Signal
+          - generic [ref=e151]: 待上线资产 5 个
+    - generic [ref=e157]:
+      - generic [ref=e158]:
+        - generic [ref=e159]:
+          - generic [ref=e160]: 四端门户
+          - heading "选择您的入口" [level=2] [ref=e161]
+          - paragraph [ref=e162]: 选择与您的角色匹配的界面
+        - link "平台汇总 PRD 一期" [ref=e163] [cursor=pointer]:
+          - /url: /prd/platform-summary-prd
+          - img [ref=e164]
+          - text: 平台汇总 PRD
+          - generic [ref=e167]: 一期
+      - generic [ref=e168]:
+        - generic [ref=e171]:
+          - generic [ref=e174]:
+            - generic [ref=e175]:
+              - generic [ref=e176]: 投资与申购
+              - generic [ref=e177]: Demo Flow
+            - img [ref=e179]
+            - generic [ref=e184]:
+              - generic [ref=e185]: 投资者门户
+              - generic [ref=e186]: 一期
+            - generic [ref=e187]: 浏览和投资 RWA 资产，管理您的投资组合，追踪分红
+            - generic [ref=e188]:
+              - generic [ref=e189]: "目标角色: 投资者"
+              - generic [ref=e190]: "重点: 准入与申购"
+          - generic [ref=e191]:
+            - list [ref=e192]:
+              - listitem [ref=e193]:
+                - img [ref=e194]
+                - text: 资产发现与分析
+              - listitem [ref=e197]:
+                - img [ref=e198]
+                - text: 认购与赎回
+              - listitem [ref=e201]:
+                - img [ref=e202]
+                - text: 分红追踪
+            - generic [ref=e205]:
+              - generic [ref=e206]:
+                - paragraph [ref=e207]: 当前演示焦点
+                - paragraph [ref=e208]: 登录校验 / 合格投资者认证 / 申购闭环
+                - generic [ref=e209]:
+                  - generic [ref=e210]:
+                    - paragraph [ref=e211]: 可浏览资产
+                    - paragraph [ref=e212]: "45"
+                  - generic [ref=e213]:
+                    - paragraph [ref=e214]: 待认证步骤
+                    - paragraph [ref=e215]: "3"
+                  - generic [ref=e216]:
+                    - paragraph [ref=e217]: 最快路径
+                    - paragraph [ref=e218]: 2 min
+              - generic [ref=e219]:
+                - generic [ref=e220]:
+                  - paragraph [ref=e221]: 关键路径
+                  - paragraph [ref=e222]: 浏览产品 → 登录/注册 → 合格认证 → 申购
+                - generic [ref=e223]: 最快入口
+              - generic [ref=e224]:
+                - generic [ref=e225]: 一期入口
+                - generic [ref=e226]: 浏览 + 认证 + 申购
+              - generic [ref=e227]:
+                - link "登录" [ref=e228] [cursor=pointer]:
+                  - /url: /auth/investor/login
+                  - button "登录" [ref=e229]:
+                    - img
+                    - text: 登录
+                - link "注册" [ref=e230] [cursor=pointer]:
+                  - /url: /auth/investor/register
+                  - button "注册" [ref=e231]:
+                    - img
+                    - text: 注册
+              - link "进入门户" [ref=e232] [cursor=pointer]:
+                - /url: /investor
+                - text: 进入门户
+                - img [ref=e233]
+              - link "投资者门户 PRD 需求文档" [ref=e236] [cursor=pointer]:
+                - /url: /prd/investor-prd
+                - img [ref=e237]
+                - text: 投资者门户 PRD 需求文档
+        - generic [ref=e242]:
+          - generic [ref=e245]:
+            - generic [ref=e246]:
+              - generic [ref=e247]: 发行与协作
+              - generic [ref=e248]: Demo Flow
+            - img [ref=e250]
+            - generic [ref=e254]:
+              - generic [ref=e255]: 发行方门户
+              - generic [ref=e256]: 一期
+            - generic [ref=e257]: 发行和管理 RWA 资产，监控投资者活动，发放分红
+            - generic [ref=e258]:
+              - generic [ref=e259]: "目标角色: 发行方"
+              - generic [ref=e260]: "重点: 发行与协作"
+          - generic [ref=e261]:
+            - list [ref=e262]:
+              - listitem [ref=e263]:
+                - img [ref=e264]
+                - text: 资产发行与管理
+              - listitem [ref=e267]:
+                - img [ref=e268]
+                - text: 投资者关系
+              - listitem [ref=e271]:
+                - img [ref=e272]
+                - text: 净值管理
+              - listitem [ref=e275]:
+                - img [ref=e276]
+                - text: 分红发放
+            - generic [ref=e279]:
+              - generic [ref=e280]:
+                - paragraph [ref=e281]: 当前演示焦点
+                - paragraph [ref=e282]: 资产建档 / 中介协作 / 首发提审
+                - generic [ref=e283]:
+                  - generic [ref=e284]:
+                    - paragraph [ref=e285]: 待协作任务
+                    - paragraph [ref=e286]: "12"
+                  - generic [ref=e287]:
+                    - paragraph [ref=e288]: 在途项目
+                    - paragraph [ref=e289]: "8"
+                  - generic [ref=e290]:
+                    - paragraph [ref=e291]: 待复核资料
+                    - paragraph [ref=e292]: "27"
+              - generic [ref=e293]:
+                - generic [ref=e294]:
+                  - paragraph [ref=e295]: 关键路径
+                  - paragraph [ref=e296]: 提交资产资料 → 指派中介 → 汇总审核 → 提交首发审核
+                - generic [ref=e297]: 协作中心
+              - generic [ref=e298]:
+                - generic [ref=e299]: 一期入口
+                - generic [ref=e300]: 资产发行主线
+              - generic [ref=e301]:
+                - link "登录" [ref=e302] [cursor=pointer]:
+                  - /url: /auth/issuer/login
+                  - button "登录" [ref=e303]:
+                    - img
+                    - text: 登录
+                - link "注册" [ref=e304] [cursor=pointer]:
+                  - /url: /auth/issuer/register
+                  - button "注册" [ref=e305]:
+                    - img
+                    - text: 注册
+              - link "进入门户" [ref=e306] [cursor=pointer]:
+                - /url: /issuer
+                - text: 进入门户
+                - img [ref=e307]
+              - link "发行方门户 PRD 需求文档" [ref=e310] [cursor=pointer]:
+                - /url: /prd/issuer-prd
+                - img [ref=e311]
+                - text: 发行方门户 PRD 需求文档
+        - generic [ref=e316]:
+          - generic [ref=e319]:
+            - generic [ref=e320]:
+              - generic [ref=e321]: 中介任务中心
+              - generic [ref=e322]: Demo Flow
+            - img [ref=e324]
+            - generic [ref=e328]:
+              - generic [ref=e329]: 中介机构
+              - generic [ref=e330]: 一期
+            - generic [ref=e331]: 持牌券商、基金秘书及其他专业中介机构为 RWA 资产提供代币化、治理、审计与合规服务
+            - generic [ref=e332]:
+              - generic [ref=e333]: "目标角色: 中介机构"
+              - generic [ref=e334]: "重点: 任务与交付"
+          - generic [ref=e335]:
+            - list [ref=e336]:
+              - listitem [ref=e337]:
+                - img [ref=e338]
+                - text: 法律意见书出具
+              - listitem [ref=e341]:
+                - img [ref=e342]
+                - text: 审计报告编制
+              - listitem [ref=e345]:
+                - img [ref=e346]
+                - text: 智能合约安全审计
+            - generic [ref=e349]:
+              - generic [ref=e350]:
+                - paragraph [ref=e351]: 当前演示焦点
+                - paragraph [ref=e352]: 任务接收 / 钱包录入 / 项目审核台
+                - generic [ref=e353]:
+                  - generic [ref=e354]:
+                    - paragraph [ref=e355]: 待办任务
+                    - paragraph [ref=e356]: "16"
+                  - generic [ref=e357]:
+                    - paragraph [ref=e358]: 代币化项目
+                    - paragraph [ref=e359]: "5"
+                  - generic [ref=e360]:
+                    - paragraph [ref=e361]: 待上传资料
+                    - paragraph [ref=e362]: "21"
+              - generic [ref=e363]:
+                - generic [ref=e364]:
+                  - paragraph [ref=e365]: 关键路径
+                  - paragraph [ref=e366]: 接收任务 → 上传交付 → 待发行方复核 → 进入后续审核
+                - generic [ref=e367]: 任务台
+              - generic [ref=e368]:
+                - generic [ref=e369]: 一期入口
+                - generic [ref=e370]: 任务上传 + 审核协作
+              - generic [ref=e371]:
+                - link "登录" [ref=e372] [cursor=pointer]:
+                  - /url: /auth/intermediary/login
+                  - button "登录" [ref=e373]:
+                    - img
+                    - text: 登录
+                - link "注册" [ref=e374] [cursor=pointer]:
+                  - /url: /auth/intermediary/register
+                  - button "注册" [ref=e375]:
+                    - img
+                    - text: 注册
+              - link "进入中介机构门户" [ref=e376] [cursor=pointer]:
+                - /url: /intermediary
+                - text: 进入中介机构门户
+                - img [ref=e377]
+              - link "中介机构 PRD 需求文档" [ref=e380] [cursor=pointer]:
+                - /url: /prd/intermediary-prd
+                - img [ref=e381]
+                - text: 中介机构 PRD 需求文档
+        - generic [ref=e386]:
+          - generic [ref=e389]:
+            - generic [ref=e390]:
+              - generic [ref=e391]: 平台审核中枢
+              - generic [ref=e392]: Demo Flow
+            - img [ref=e394]
+            - generic [ref=e396]:
+              - generic [ref=e397]: 管理后台
+              - generic [ref=e398]: 一期
+            - generic [ref=e399]: 平台监管、用户管理、合规监控、审计追踪
+            - generic [ref=e400]:
+              - generic [ref=e401]: "目标角色: 管理后台"
+              - generic [ref=e402]: "重点: 首发与上线审核"
+          - generic [ref=e403]:
+            - list [ref=e404]:
+              - listitem [ref=e405]:
+                - img [ref=e406]
+                - text: 用户管理
+              - listitem [ref=e409]:
+                - img [ref=e410]
+                - text: 资产审批
+              - listitem [ref=e413]:
+                - img [ref=e414]
+                - text: KYC/AML 中心
+              - listitem [ref=e417]:
+                - img [ref=e418]
+                - text: 平台分析
+            - generic [ref=e421]:
+              - generic [ref=e422]:
+                - paragraph [ref=e423]: 当前演示焦点
+                - paragraph [ref=e424]: 首发审核 / 代币化申请 / 上线审批
+                - generic [ref=e425]:
+                  - generic [ref=e426]:
+                    - paragraph [ref=e427]: 待首发审核
+                    - paragraph [ref=e428]: "6"
+                  - generic [ref=e429]:
+                    - paragraph [ref=e430]: 待上线审核
+                    - paragraph [ref=e431]: "4"
+                  - generic [ref=e432]:
+                    - paragraph [ref=e433]: 今日处理
+                    - paragraph [ref=e434]: "19"
+              - generic [ref=e435]:
+                - generic [ref=e436]:
+                  - paragraph [ref=e437]: 关键路径
+                  - paragraph [ref=e438]: 首发审核 → 代币化申请审核 → 上线审核
+                - generic [ref=e439]: 审核台
+              - generic [ref=e440]:
+                - generic [ref=e441]: 一期入口
+                - generic [ref=e442]: 首发审核 + 上线审核
+              - generic [ref=e443]:
+                - link "登录" [ref=e444] [cursor=pointer]:
+                  - /url: /auth/admin/login
+                  - button "登录" [ref=e445]:
+                    - img
+                    - text: 登录
+                - link "注册" [ref=e446] [cursor=pointer]:
+                  - /url: /auth/admin/register
+                  - button "注册" [ref=e447]:
+                    - img
+                    - text: 注册
+              - link "进入门户" [ref=e448] [cursor=pointer]:
+                - /url: /admin
+                - text: 进入门户
+                - img [ref=e449]
+              - link "管理后台 PRD 需求文档" [ref=e452] [cursor=pointer]:
+                - /url: /prd/admin-prd
+                - img [ref=e453]
+                - text: 管理后台 PRD 需求文档
+    - generic [ref=e460]:
+      - generic [ref=e461]:
+        - generic [ref=e462]:
+          - generic [ref=e463]: 平台概览
+          - heading "平台概览" [level=2] [ref=e464]
+          - paragraph [ref=e465]: 全门户实时统计数据
+        - generic [ref=e466]: 当前首页重点展示一期协作闭环所需的关键经营信号与规模数据。
+      - generic [ref=e467]:
+        - generic [ref=e468]:
+          - generic [ref=e469]:
+            - img [ref=e471]
+            - generic [ref=e473]: 演示数据
+          - paragraph [ref=e474]: $287.5M
+          - paragraph [ref=e475]: 管理资产总额
+          - generic [ref=e476]:
+            - generic [ref=e477]: +18.4%
+            - generic [ref=e478]: 本月新增 6 个项目
+        - generic [ref=e479]:
+          - generic [ref=e480]:
+            - img [ref=e482]
+            - generic [ref=e487]: 演示数据
+          - paragraph [ref=e488]: 12,847
+          - paragraph [ref=e489]: 注册投资者
+          - generic [ref=e490]:
+            - generic [ref=e491]: +9.2%
+            - generic [ref=e492]: 合格投资者占比 38%
+        - generic [ref=e493]:
+          - generic [ref=e494]:
+            - img [ref=e496]
+            - generic [ref=e500]: 演示数据
+          - paragraph [ref=e501]: "23"
+          - paragraph [ref=e502]: 活跃发行方
+          - generic [ref=e503]:
+            - generic [ref=e504]: "+3"
+            - generic [ref=e505]: 本周新增 2 个发行申请
+        - generic [ref=e506]:
+          - generic [ref=e507]:
+            - img [ref=e509]
+            - generic [ref=e511]: 演示数据
+          - paragraph [ref=e512]: "45"
+          - paragraph [ref=e513]: RWA 资产
+          - generic [ref=e514]:
+            - generic [ref=e515]: 7 条链上同步
+            - generic [ref=e516]: 待上线资产 5 个
+      - generic [ref=e517]:
+        - generic [ref=e520]:
+          - paragraph [ref=e521]: 发行协作主线
+          - paragraph [ref=e522]: 发行方提交资产资料、指派中介并汇总协作结果
+        - generic [ref=e525]:
+          - paragraph [ref=e526]: RWA 代币化主线
+          - paragraph [ref=e527]: 持牌券商完成钱包维护、审核项目资料并发起代币化申请
+        - generic [ref=e530]:
+          - paragraph [ref=e531]: 投资者申购主线
+          - paragraph [ref=e532]: 投资者登录、升级认证、查看产品并完成申购闭环
+    - generic [ref=e537]:
+      - generic [ref=e538]:
+        - generic [ref=e539]: 为什么选择我们
+        - heading "专业、合规、透明的 RWA 投资平台" [level=2] [ref=e540]
+        - paragraph [ref=e541]: 我们致力于为投资者提供安全、高效的合规化 RWA 资产投资渠道
+      - generic [ref=e542]:
+        - generic [ref=e543]:
+          - img [ref=e545]
+          - heading "ERC-3643 合规" [level=3] [ref=e547]
+          - paragraph [ref=e548]: 完全符合代币化证券标准。内置身份和合规模块。
+          - paragraph [ref=e550]: 合规代币化证券标准
+        - generic [ref=e551]:
+          - img [ref=e553]
+          - heading "多链支持" [level=3] [ref=e556]
+          - paragraph [ref=e557]: 部署在以太坊、Arbitrum、Optimism 和 Base 上。跨链资产管理统一完成。
+          - paragraph [ref=e559]: 多链部署、跨链互通
+        - generic [ref=e560]:
+          - img [ref=e562]
+          - heading "KYC/AML 集成" [level=3] [ref=e565]
+          - paragraph [ref=e566]: 自动化投资者验证、持续监控和监管报告。
+          - paragraph [ref=e568]: 严格的投资者认证体系
+        - generic [ref=e569]:
+          - img [ref=e571]
+          - heading "净值预言机" [level=3] [ref=e574]
+          - paragraph [ref=e575]: 带熔断机制的多源价格馈送。准确、可靠的资产估值。
+          - paragraph [ref=e577]: 实时净值、权威数据
+        - generic [ref=e578]:
+          - img [ref=e580]
+          - heading "实时结算" [level=3] [ref=e582]
+          - paragraph [ref=e583]: 使用 EIP-712 签名进行原子交易。即时认购和赎回。
+          - paragraph [ref=e585]: T+0 结算、高效流转
+        - generic [ref=e586]:
+          - img [ref=e588]
+          - heading "5年审计追踪" [level=3] [ref=e591]
+          - paragraph [ref=e592]: 完整的交易历史和合规日志。不可变的区块链记录。
+          - paragraph [ref=e594]: 完整审计、全程可追溯
+    - generic [ref=e596]:
+      - generic [ref=e597]:
+        - generic [ref=e598]:
+          - generic [ref=e599]: 精选产品
+          - heading "探索优质 RWA 资产" [level=2] [ref=e600]
+          - paragraph [ref=e601]: 由专业机构发行，严格审核把关
+        - link "查看全部产品" [ref=e602] [cursor=pointer]:
+          - /url: /investor/assets
+          - button "查看全部产品" [ref=e603]:
+            - text: 查看全部产品
+            - img
+      - generic [ref=e604]:
+        - generic [ref=e605]:
+          - generic [ref=e606]:
+            - generic [ref=e607]:
+              - generic [ref=e608]:
+                - generic [ref=e609]: ybUSDC
+                - generic [ref=e610]:
+                  - img [ref=e611]
+                  - generic [ref=e614]: Ethereum
+              - generic [ref=e615]: 低风险
+            - heading "全球美元货币市场基金" [level=3] [ref=e616]
+            - paragraph [ref=e617]: 投资于高质量短期美元资产，安全稳定
+            - generic [ref=e618]:
+              - generic [ref=e619]:
+                - generic [ref=e620]: 预期年化收益
+                - generic [ref=e621]: 5.2%
+              - generic [ref=e622]:
+                - generic [ref=e623]: 最低投资
+                - generic [ref=e624]: $100
+              - generic [ref=e625]:
+                - generic [ref=e626]: 已发行规模
+                - generic [ref=e627]: $125.5M
+          - link "查看详情" [ref=e629] [cursor=pointer]:
+            - /url: /investor/assets/1
+            - button "查看详情" [ref=e630]:
+              - text: 查看详情
+              - img
+        - generic [ref=e631]:
+          - generic [ref=e632]:
+            - generic [ref=e633]:
+              - generic [ref=e634]:
+                - generic [ref=e635]: ybASF
+                - generic [ref=e636]:
+                  - img [ref=e637]
+                  - generic [ref=e640]: Polygon
+              - generic [ref=e641]: 中风险
+            - heading "亚洲科技股权基金" [level=3] [ref=e642]
+            - paragraph [ref=e643]: 配置亚洲优质科技公司股权，分享成长红利
+            - generic [ref=e644]:
+              - generic [ref=e645]:
+                - generic [ref=e646]: 历史年化收益
+                - generic [ref=e647]: 12.8%
+              - generic [ref=e648]:
+                - generic [ref=e649]: 最低投资
+                - generic [ref=e650]: $10,000
+              - generic [ref=e651]:
+                - generic [ref=e652]: 已发行规模
+                - generic [ref=e653]: $87.3M
+          - link "查看详情" [ref=e655] [cursor=pointer]:
+            - /url: /investor/assets/2
+            - button "查看详情" [ref=e656]:
+              - text: 查看详情
+              - img
+        - generic [ref=e657]:
+          - generic [ref=e658]:
+            - generic [ref=e659]:
+              - generic [ref=e660]:
+                - generic [ref=e661]: ybEML
+                - generic [ref=e662]:
+                  - img [ref=e663]
+                  - generic [ref=e666]: Optimism
+              - generic [ref=e667]: 中高风险
+            - heading "新兴市场本币债基金" [level=3] [ref=e668]
+            - paragraph [ref=e669]: 配置新兴市场本币计价主权债券，分享新兴市场增长红利
+            - generic [ref=e670]:
+              - generic [ref=e671]:
+                - generic [ref=e672]: 预期年化收益
+                - generic [ref=e673]: 9.8%
+              - generic [ref=e674]:
+                - generic [ref=e675]: 最低投资
+                - generic [ref=e676]: $5,000
+              - generic [ref=e677]:
+                - generic [ref=e678]: 已发行规模
+                - generic [ref=e679]: $45.2M
+          - link "查看详情" [ref=e681] [cursor=pointer]:
+            - /url: /investor/assets/2d
+            - button "查看详情" [ref=e682]:
+              - text: 查看详情
+              - img
+    - generic [ref=e688]:
+      - generic [ref=e689]:
+        - generic [ref=e690]:
+          - generic [ref=e691]: 合作伙伴
+          - heading "中介机构生态" [level=2] [ref=e692]
+          - paragraph [ref=e693]: 持牌券商、基金秘书、律师事务所、会计审计机构、安全审计机构
+        - link "查看全部机构" [ref=e694] [cursor=pointer]:
+          - /url: /issuer/intermediaries
+          - button "查看全部机构" [ref=e695]:
+            - text: 查看全部机构
+            - img
+      - generic [ref=e696]:
+        - generic [ref=e697]:
+          - generic [ref=e698]:
+            - generic [ref=e699]: 🏛️
+            - generic [ref=e700]:
+              - heading "持牌券商" [level=3] [ref=e701]
+              - paragraph [ref=e702]: 2 家已认证
+          - paragraph [ref=e703]: 负责代币化、募资钱包、白名单、投资者沟通与运营管理的持牌券商
+          - generic [ref=e704]:
+            - paragraph [ref=e705]: 代表机构
+            - generic [ref=e706]:
+              - img [ref=e707]
+              - generic [ref=e710]: 香港虚拟资产服务有限公司
+            - generic [ref=e711]:
+              - img [ref=e712]
+              - generic [ref=e715]: 新加坡虚拟资产管理有限公司
+        - generic [ref=e716]:
+          - generic [ref=e717]:
+            - generic [ref=e718]: ⚖️
+            - generic [ref=e719]:
+              - heading "律所" [level=3] [ref=e720]
+              - paragraph [ref=e721]: 1 家已认证
+          - paragraph [ref=e722]: 提供法律意见书和合规咨询的专业律所
+          - generic [ref=e723]:
+            - paragraph [ref=e724]: 代表机构
+            - generic [ref=e725]:
+              - img [ref=e726]
+              - generic [ref=e729]: 环球律师事务所
+        - generic [ref=e730]:
+          - generic [ref=e731]:
+            - generic [ref=e732]: 📊
+            - generic [ref=e733]:
+              - heading "会计师事务所" [level=3] [ref=e734]
+              - paragraph [ref=e735]: 1 家已认证
+          - paragraph [ref=e736]: 提供审计报告和财务鉴证的专业机构
+          - generic [ref=e737]:
+            - paragraph [ref=e738]: 代表机构
+            - generic [ref=e739]:
+              - img [ref=e740]
+              - generic [ref=e743]: 毕马威会计事务所
+        - generic [ref=e744]:
+          - generic [ref=e745]:
+            - generic [ref=e746]: 🔒
+            - generic [ref=e747]:
+              - heading "技术审计机构" [level=3] [ref=e748]
+              - paragraph [ref=e749]: 1 家已认证
+          - paragraph [ref=e750]: 提供智能合约和系统安全审计的技术机构
+          - generic [ref=e751]:
+            - paragraph [ref=e752]: 代表机构
+            - generic [ref=e753]:
+              - img [ref=e754]
+              - generic [ref=e757]: 安全链审计公司
+        - generic [ref=e758]:
+          - generic [ref=e759]:
+            - generic [ref=e760]: 🗂️
+            - generic [ref=e761]:
+              - heading "基金秘书" [level=3] [ref=e762]
+              - paragraph [ref=e763]: 1 家已认证
+          - paragraph [ref=e764]: 负责法定申报、基金治理、档案管理和 NAV / 年化收益维护的基金秘书机构
+          - generic [ref=e765]:
+            - paragraph [ref=e766]: 代表机构
+            - generic [ref=e767]:
+              - img [ref=e768]
+              - generic [ref=e771]: 维港基金秘书服务有限公司
+        - generic [ref=e772]:
+          - generic [ref=e773]:
+            - generic [ref=e774]: ⭐
+            - generic [ref=e775]:
+              - heading "评级机构" [level=3] [ref=e776]
+              - paragraph [ref=e777]: 1 家已认证
+          - paragraph [ref=e778]: 负责资产信用评级、风险等级评估与持续评级跟踪
+          - generic [ref=e779]:
+            - paragraph [ref=e780]: 代表机构
+            - generic [ref=e781]:
+              - img [ref=e782]
+              - generic [ref=e785]: 中诚信国际评级有限公司
+        - generic [ref=e786]:
+          - generic [ref=e787]:
+            - generic [ref=e788]: 📈
+            - generic [ref=e789]:
+              - heading "评估机构" [level=3] [ref=e790]
+              - paragraph [ref=e791]: 1 家已认证
+          - paragraph [ref=e792]: 负责底层资产估值、估值方法说明和估值更新报告
+          - generic [ref=e793]:
+            - paragraph [ref=e794]: 代表机构
+            - generic [ref=e795]:
+              - img [ref=e796]
+              - generic [ref=e799]: 中联资产评估集团
+      - generic [ref=e800]:
+        - heading "成为合作伙伴" [level=3] [ref=e801]
+        - paragraph [ref=e802]: 持牌券商、基金秘书、律师事务所、会计审计机构、安全审计机构均可申请入驻
+        - generic [ref=e803]:
+          - link "注册中介机构" [ref=e804] [cursor=pointer]:
+            - /url: /auth/intermediary/register
+            - button "注册中介机构" [ref=e805]:
+              - img
+              - text: 注册中介机构
+          - link "了解更多" [ref=e806] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - button "了解更多" [ref=e807]:
+              - text: 了解更多
+              - img
+    - generic [ref=e809]:
+      - generic [ref=e810]:
+        - generic [ref=e811]:
+          - generic [ref=e812]: 联系我们
+          - heading "对接 Starrysea 团队" [level=2] [ref=e813]
+          - paragraph [ref=e814]: 无论您是发行方、持牌券商、基金秘书，还是计划参与申购的投资者，都可以通过以下方式联系平台团队。
+        - generic [ref=e815]: 演示环境建议从首页直接进入对应门户，如需串讲流程可联系平台支持协助安排演示账号。
+      - generic [ref=e816]:
+        - generic [ref=e817]:
+          - paragraph [ref=e818]: 对接主题
+          - paragraph [ref=e819]: 发行项目接入
+          - paragraph [ref=e820]: 面向发行方与项目团队，适合演示资产建档、机构指派与首发提审主线。
+        - generic [ref=e821]:
+          - paragraph [ref=e822]: 对接主题
+          - paragraph [ref=e823]: 中介协作入驻
+          - paragraph [ref=e824]: 面向持牌券商、基金秘书与专业中介，适合演示任务协作、钱包维护与审核流程。
+        - generic [ref=e825]:
+          - paragraph [ref=e826]: 对接主题
+          - paragraph [ref=e827]: 投资者演示体验
+          - paragraph [ref=e828]: 面向投资者与业务团队，适合演示准入认证、产品浏览、申购与状态回跳链路。
+      - generic [ref=e829]:
+        - generic [ref=e830]:
+          - generic [ref=e831]:
+            - img [ref=e833]
+            - generic [ref=e836]: 商务合作
+            - generic [ref=e837]: 发行方入驻、资产发行、中介机构合作对接
+          - generic [ref=e838]:
+            - paragraph [ref=e839]: business@starrysea.io
+            - paragraph [ref=e840]: 工作日 09:00 - 18:00（GMT+8）
+        - generic [ref=e841]:
+          - generic [ref=e842]:
+            - img [ref=e844]
+            - generic [ref=e846]: 平台支持
+            - generic [ref=e847]: 登录注册、投资者准入、演示账号与流程支持
+          - generic [ref=e848]:
+            - paragraph [ref=e849]: +852 3008 1188
+            - paragraph [ref=e850]: support@starrysea.io
+        - generic [ref=e851]:
+          - generic [ref=e852]:
+            - img [ref=e854]
+            - generic [ref=e857]: 办公室
+            - generic [ref=e858]: 平台演示接待、合作沟通与项目启动会议
+          - generic [ref=e859]:
+            - paragraph [ref=e860]: 香港中环金融街 8 号
+            - paragraph [ref=e861]: Starrysea RWA Innovation Suite
+    - contentinfo [ref=e862]:
+      - generic [ref=e864]:
+        - generic [ref=e865]:
+          - img [ref=e867]
+          - generic [ref=e871]: RWA 资产代币化平台
+        - generic [ref=e872]:
+          - generic [ref=e873]: ERC-3643 标准
+          - generic [ref=e874]: "|"
+          - generic [ref=e875]: 多链部署
+          - generic [ref=e876]: "|"
+          - generic [ref=e877]: KYC/AML 合规
+  - region "Notifications alt+T"
+  - generic [ref=e878]:
+    - button "🏭" [ref=e879]:
+      - generic [ref=e880]: 🏭
+    - generic [ref=e882]: RWA项目方

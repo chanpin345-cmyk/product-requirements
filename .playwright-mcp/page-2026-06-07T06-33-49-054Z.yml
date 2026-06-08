@@ -1,0 +1,467 @@
+- generic [active] [ref=e2]:
+  - alert [ref=e3]
+  - generic [ref=e86]:
+    - complementary [ref=e87]:
+      - generic [ref=e88]:
+        - img [ref=e90]
+        - generic [ref=e94]:
+          - paragraph [ref=e95]: RWA 平台
+          - paragraph [ref=e96]: 中介机构
+      - navigation [ref=e97]:
+        - generic [ref=e98]:
+          - paragraph [ref=e99]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e100] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e101]
+            - generic [ref=e106]: 工作台
+            - generic "工作台有待处理内容" [ref=e107]
+          - link "项目协作 项目协作有待处理内容" [ref=e108] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e109]
+            - generic [ref=e112]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e113]
+        - generic [ref=e114]:
+          - paragraph [ref=e115]: 运营执行
+          - link "运营数据仪表 运营数据仪表有待处理内容" [ref=e116] [cursor=pointer]:
+            - /url: /intermediary/operations/operations-dashboard
+            - img [ref=e117]
+            - generic [ref=e119]: 运营数据仪表
+            - generic "运营数据仪表有待处理内容" [ref=e120]
+          - link "项目管理 项目管理有待处理内容" [ref=e121] [cursor=pointer]:
+            - /url: /intermediary/operations/fundraising-wallets
+            - img [ref=e122]
+            - generic [ref=e125]: 项目管理
+            - generic "项目管理有待处理内容" [ref=e126]
+          - link "白名单管理" [ref=e127] [cursor=pointer]:
+            - /url: /intermediary/operations/whitelist
+            - img [ref=e128]
+            - generic [ref=e133]: 白名单管理
+          - link "投资者管理 投资者管理有待处理内容" [ref=e134] [cursor=pointer]:
+            - /url: /intermediary/operations/investors
+            - img [ref=e135]
+            - generic [ref=e140]: 投资者管理
+            - generic "投资者管理有待处理内容" [ref=e141]
+          - link "投资者沟通" [ref=e142] [cursor=pointer]:
+            - /url: /intermediary/operations/communications
+            - img [ref=e143]
+            - generic [ref=e146]: 投资者沟通
+          - link "合规提醒 合规提醒有待处理内容" [ref=e147] [cursor=pointer]:
+            - /url: /intermediary/operations/compliance-reminders
+            - img [ref=e148]
+            - generic [ref=e152]: 合规提醒
+            - generic "合规提醒有待处理内容" [ref=e153]
+          - link "批量操作" [ref=e154] [cursor=pointer]:
+            - /url: /intermediary/operations/batch
+            - img [ref=e155]
+            - generic [ref=e158]: 批量操作
+          - link "风险预警 风险预警有待处理内容" [ref=e159] [cursor=pointer]:
+            - /url: /intermediary/operations/risk-alerts
+            - img [ref=e160]
+            - generic [ref=e162]: 风险预警
+            - generic "风险预警有待处理内容" [ref=e163]
+          - link "代币经济学" [ref=e164] [cursor=pointer]:
+            - /url: /intermediary/operations/token-economics
+            - img [ref=e165]
+            - generic [ref=e170]: 代币经济学
+          - link "DAO治理" [ref=e171] [cursor=pointer]:
+            - /url: /intermediary/operations/dao-governance
+            - img [ref=e172]
+            - generic [ref=e175]: DAO治理
+          - link "跨链部署" [ref=e176] [cursor=pointer]:
+            - /url: /intermediary/operations/cross-chain
+            - img [ref=e177]
+            - generic [ref=e180]: 跨链部署
+        - generic [ref=e181]:
+          - paragraph [ref=e182]: 资料归档
+          - link "资料交付 资料交付有待处理内容" [ref=e183] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e184]
+            - generic [ref=e186]: 资料交付
+            - generic "资料交付有待处理内容" [ref=e187]
+          - link "电子签章" [ref=e188] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e189]
+            - generic [ref=e194]: 电子签章
+          - link "收入统计" [ref=e195] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e196]
+            - generic [ref=e198]: 收入统计
+          - link "我的资料" [ref=e199] [cursor=pointer]:
+            - /url: /intermediary/profile
+            - img [ref=e200]
+            - generic [ref=e203]: 我的资料
+      - generic [ref=e204]:
+        - generic [ref=e205]:
+          - generic [ref=e206]: 🏛️
+          - generic [ref=e207]: 持牌券商
+        - button "连接钱包" [ref=e209]:
+          - img
+          - text: 连接钱包
+        - generic [ref=e210]:
+          - link "登录" [ref=e211] [cursor=pointer]:
+            - /url: /auth/intermediary/login
+            - button "登录" [ref=e212]:
+              - img
+              - text: 登录
+          - link "注册" [ref=e213] [cursor=pointer]:
+            - /url: /auth/intermediary/register
+            - button "注册" [ref=e214]:
+              - img
+              - text: 注册
+        - button [ref=e215]:
+          - img
+    - generic [ref=e216]:
+      - banner [ref=e217]:
+        - heading "工作台" [level=1] [ref=e219]
+        - generic [ref=e220]:
+          - generic [ref=e222]:
+            - img [ref=e223]
+            - textbox "搜索..." [ref=e226]
+          - button "zh" [ref=e227]:
+            - img
+            - generic [ref=e228]: zh
+          - button "4" [ref=e229]:
+            - img
+            - generic [ref=e230]: "4"
+      - main [ref=e231]:
+        - generic [ref=e232]:
+          - generic [ref=e233]:
+            - heading "中介机构工作台" [level=1] [ref=e234]
+            - paragraph [ref=e235]: 持牌券商后台 · 围绕同一条 RWA 发行协作主线查看任务、交付物、审核反馈与项目进度
+          - generic [ref=e238]:
+            - generic [ref=e239]:
+              - paragraph [ref=e240]: 当前工作流焦点
+              - paragraph [ref=e241]: 当前角色重点承接持牌券商复核、RWA代币化申请、运营配置与投资者门户上线申请。
+              - paragraph [ref=e242]: 当前主动作：处理发行方新指派任务
+              - paragraph [ref=e243]: 发行方已同步新的协作任务，请优先开始处理并在完成后提交结果，状态会同步给发行方与管理后台。
+            - generic [ref=e244]:
+              - generic [ref=e245]: 待处理 3
+              - generic [ref=e246]: 进行中 2
+              - generic [ref=e247]: 审核中 0
+              - generic [ref=e248]: 已完成 0
+          - generic [ref=e249]:
+            - generic [ref=e251]:
+              - generic [ref=e252]: 发行方指派任务
+              - generic [ref=e253]: 2 项待处理
+            - generic [ref=e255]:
+              - generic [ref=e257]:
+                - generic [ref=e258]:
+                  - paragraph [ref=e259]: 全球不动产收益基金 · 维护募资钱包与白名单方案
+                  - paragraph [ref=e260]: 来源：RWA项目方运营经理 · 截止：2026-06-08
+                - generic [ref=e261]:
+                  - button "开始处理" [ref=e262]
+                  - button "完成并提交" [ref=e263]
+                  - button "去处理任务" [ref=e264]
+              - generic [ref=e266]:
+                - generic [ref=e267]:
+                  - paragraph [ref=e268]: 绿色能源基础设施基金 · 清算期投资者沟通与分配
+                  - paragraph [ref=e269]: 来源：RWA项目方清算专员 · 截止：2026-06-25
+                - generic [ref=e270]:
+                  - button "完成并提交" [ref=e271]
+                  - button "去处理任务" [ref=e272]
+          - generic [ref=e276]:
+            - generic [ref=e277]:
+              - generic [ref=e278]:
+                - img [ref=e280]
+                - generic [ref=e282]:
+                  - generic [ref=e283]:
+                    - generic [ref=e284]: 平台机构码
+                    - generic [ref=e285]:
+                      - img
+                      - text: 已认证
+                  - generic [ref=e286]: RWA-VASP-H9L2C8
+                  - generic [ref=e287]: 香港虚拟资产服务有限公司 · 持牌券商 · 审核通过于 2026-02-26 09:45
+              - generic [ref=e288]:
+                - button "运营数据" [ref=e289]:
+                  - img
+                  - text: 运营数据
+                - button "项目管理" [ref=e290]:
+                  - img
+                  - text: 项目管理
+                - button "白名单管理" [ref=e291]:
+                  - img
+                  - text: 白名单管理
+                - button "投资者管理" [ref=e292]:
+                  - img
+                  - text: 投资者管理
+                - button "复制机构码" [ref=e293]:
+                  - img
+                  - text: 复制机构码
+            - generic [ref=e294]:
+              - img [ref=e295]
+              - generic [ref=e297]: 该机构码是您在 RWA 平台的唯一身份标识,用于资产发行项目对接、合同签署、对外协作等场景。请妥善保管并向您的客户提供此机构码以便建立合作关系。
+          - generic [ref=e298]:
+            - generic [ref=e299]:
+              - generic [ref=e301]:
+                - generic [ref=e302]:
+                  - generic [ref=e303]: 持牌券商服务流程
+                  - paragraph [ref=e304]: 按当前中介身份展示该机构在项目协作中的关键节点
+                - generic [ref=e305]: 可追踪
+              - generic [ref=e307]:
+                - generic [ref=e310]:
+                  - img [ref=e312]
+                  - generic [ref=e314]:
+                    - generic [ref=e315]:
+                      - paragraph [ref=e316]: 项目接管
+                      - generic [ref=e317]: 已完成
+                    - paragraph [ref=e318]: 接收发行方委托，确认资产运营边界与机构码
+                - generic [ref=e321]:
+                  - img [ref=e323]
+                  - generic [ref=e326]:
+                    - generic [ref=e327]:
+                      - paragraph [ref=e328]: 运营配置
+                      - generic [ref=e329]: 当前
+                    - paragraph [ref=e330]: 查看运营仪表，并在项目管理中维护钱包、白名单、额度、投资者沟通和风险预警
+                - generic [ref=e333]:
+                  - img [ref=e335]
+                  - generic [ref=e337]:
+                    - generic [ref=e338]:
+                      - paragraph [ref=e339]: 链上协同
+                      - generic [ref=e340]: 当前
+                    - paragraph [ref=e341]: 配合合约铸造、跨链部署、DAO 与代币经济模型
+                - generic [ref=e343]:
+                  - img [ref=e345]
+                  - generic [ref=e348]:
+                    - generic [ref=e349]:
+                      - paragraph [ref=e350]: 月度报告
+                      - generic [ref=e351]: 待处理
+                    - paragraph [ref=e352]: 沉淀运营报告、投资者结构和 AML 合规材料
+            - generic [ref=e353]:
+              - generic [ref=e355]:
+                - generic [ref=e356]:
+                  - generic [ref=e357]: 机构下一步
+                  - paragraph [ref=e358]: 仅显示当前中介身份相关任务，避免跨角色干扰
+                - generic [ref=e359]: 3 项
+              - generic [ref=e360]:
+                - link "全球不动产收益基金 · 维护募资钱包与白名单方案 待处理 完成主副募资钱包报备、白名单同步方案和投资者沟通模板准备。 客户：RWA项目方运营经理 · 截止：2026-06-08" [ref=e361] [cursor=pointer]:
+                  - /url: /intermediary/operations/fundraising-wallets
+                  - generic [ref=e362]:
+                    - img [ref=e365]
+                    - generic [ref=e368]:
+                      - generic [ref=e369]:
+                        - paragraph [ref=e370]: 全球不动产收益基金 · 维护募资钱包与白名单方案
+                        - generic [ref=e371]: 待处理
+                      - paragraph [ref=e372]: 完成主副募资钱包报备、白名单同步方案和投资者沟通模板准备。
+                      - paragraph [ref=e373]: 客户：RWA项目方运营经理 · 截止：2026-06-08
+                    - button [ref=e374]:
+                      - img
+                - link "绿色能源基础设施基金 · 清算期投资者沟通与分配 进行中 准备清算期公告、资产处置说明和分配节奏安排。 客户：RWA项目方清算专员 · 截止：2026-06-25" [ref=e375] [cursor=pointer]:
+                  - /url: /intermediary/reports
+                  - generic [ref=e376]:
+                    - img [ref=e379]
+                    - generic [ref=e382]:
+                      - generic [ref=e383]:
+                        - paragraph [ref=e384]: 绿色能源基础设施基金 · 清算期投资者沟通与分配
+                        - generic [ref=e385]: 进行中
+                      - paragraph [ref=e386]: 准备清算期公告、资产处置说明和分配节奏安排。
+                      - paragraph [ref=e387]: 客户：RWA项目方清算专员 · 截止：2026-06-25
+                    - button [ref=e388]:
+                      - img
+                - link "绿色能源基础设施基金 待处理 上线前维护主副募资钱包并上传报备审批文件 客户：绿源资本 · 截止：2026-06-05" [ref=e389] [cursor=pointer]:
+                  - /url: /intermediary/operations/fundraising-wallets
+                  - generic [ref=e390]:
+                    - img [ref=e393]
+                    - generic [ref=e396]:
+                      - generic [ref=e397]:
+                        - paragraph [ref=e398]: 绿色能源基础设施基金
+                        - generic [ref=e399]: 待处理
+                      - paragraph [ref=e400]: 上线前维护主副募资钱包并上传报备审批文件
+                      - paragraph [ref=e401]: 客户：绿源资本 · 截止：2026-06-05
+                    - button [ref=e402]:
+                      - img
+          - generic [ref=e403]:
+            - generic [ref=e404]:
+              - generic [ref=e405]:
+                - generic [ref=e406]: 中介机构待办任务中心
+                - generic [ref=e407]: 把待审核、待补正、待签署、待查看的事项聚合到当前角色首页。
+              - generic [ref=e409]:
+                - generic [ref=e410]:
+                  - generic [ref=e411]:
+                    - generic [ref=e412]:
+                      - img [ref=e414]
+                      - generic [ref=e417]:
+                        - generic [ref=e418]:
+                          - paragraph [ref=e419]: 复核副募资钱包报备
+                          - generic [ref=e420]: "1"
+                        - paragraph [ref=e421]: 副钱包报备仍待审核，可在通过后指定为主募资钱包。
+                        - paragraph [ref=e422]: 关联资产：投资级公司债券基金
+                    - generic [ref=e423]: 高优先级
+                  - generic [ref=e424]:
+                    - generic [ref=e425]: 中介机构 · 待处理
+                    - link "处理" [ref=e426] [cursor=pointer]:
+                      - /url: /intermediary/operations/fundraising-wallets
+                      - text: 处理
+                      - img
+                - generic [ref=e427]:
+                  - generic [ref=e428]:
+                    - generic [ref=e429]:
+                      - img [ref=e431]
+                      - generic [ref=e434]:
+                        - paragraph [ref=e436]: 处理资料补正任务
+                        - paragraph [ref=e437]: 如文件被驳回，可查看原因并重新提交。
+                    - generic [ref=e438]: 中优先级
+                  - generic [ref=e439]:
+                    - generic [ref=e440]: 中介机构 · 处理中
+                    - link "处理" [ref=e441] [cursor=pointer]:
+                      - /url: /intermediary/files
+                      - text: 处理
+                      - img
+            - generic [ref=e442]:
+              - generic [ref=e443]:
+                - generic [ref=e444]: 协议与文件中心
+                - generic [ref=e445]: 统一追溯 KYC/KYB、测评、认购协议、份额协议书和参与方资料。
+              - generic [ref=e447]:
+                - generic [ref=e448]:
+                  - generic [ref=e449]:
+                    - img [ref=e451]
+                    - generic [ref=e454]:
+                      - generic [ref=e455]:
+                        - paragraph [ref=e456]: 王强-合格投资者KYC与资产认证档案
+                        - generic [ref=e457]: 已通过
+                      - paragraph [ref=e458]: 投资者认证 · 王强 · 投资级公司债券基金 · 2026-01-08 09:27
+                  - generic [ref=e459]:
+                    - button "查看" [ref=e460]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e461]:
+                      - img
+                      - text: 下载
+                - generic [ref=e462]:
+                  - generic [ref=e463]:
+                    - img [ref=e465]
+                    - generic [ref=e468]:
+                      - generic [ref=e469]:
+                        - paragraph [ref=e470]: 王强-风险测评与RWA知识测评回执
+                        - generic [ref=e471]: 已通过
+                      - paragraph [ref=e472]: 投资者测评 · 王强 · 投资级公司债券基金 · 2026-01-08 09:45
+                  - generic [ref=e473]:
+                    - button "查看" [ref=e474]:
+                      - img
+                      - text: 查看
+                    - button "下载" [ref=e475]:
+                      - img
+                      - text: 下载
+          - generic [ref=e476]:
+            - generic [ref=e478]:
+              - img [ref=e480]
+              - generic [ref=e483]:
+                - paragraph [ref=e484]: 待处理
+                - paragraph [ref=e485]: "3"
+            - generic [ref=e487]:
+              - img [ref=e489]
+              - generic [ref=e492]:
+                - paragraph [ref=e493]: 进行中
+                - paragraph [ref=e494]: "2"
+            - generic [ref=e496]:
+              - img [ref=e498]
+              - generic [ref=e500]:
+                - paragraph [ref=e501]: 审核中
+                - paragraph [ref=e502]: "0"
+            - generic [ref=e504]:
+              - img [ref=e506]
+              - generic [ref=e509]:
+                - paragraph [ref=e510]: 已完成
+                - paragraph [ref=e511]: "0"
+          - generic [ref=e512]:
+            - generic [ref=e515]: 协作通知
+            - generic [ref=e518]: 当前没有新的协作通知。
+          - generic [ref=e519]:
+            - generic [ref=e521]:
+              - generic [ref=e522]: 任务动态
+              - generic [ref=e523]: 0 条
+            - generic [ref=e526]: 当前没有新的任务操作动态。
+          - generic [ref=e527]:
+            - generic [ref=e529]:
+              - generic [ref=e530]: 待处理任务
+              - combobox [ref=e531]:
+                - generic: 全部状态
+                - img
+            - generic [ref=e533]:
+              - generic [ref=e534] [cursor=pointer]:
+                - generic [ref=e537]:
+                  - generic [ref=e538]:
+                    - paragraph [ref=e539]: 全球不动产收益基金 · 维护募资钱包与白名单方案
+                    - generic [ref=e540]: 募资钱包
+                  - paragraph [ref=e541]: "完成主副募资钱包报备、白名单同步方案和投资者沟通模板准备。 | 客户: RWA项目方运营经理"
+                - generic [ref=e542]:
+                  - generic [ref=e543]: 待处理
+                  - generic [ref=e544]:
+                    - img [ref=e545]
+                    - text: 2026-06-08
+                  - img [ref=e547]
+              - generic [ref=e549] [cursor=pointer]:
+                - generic [ref=e552]:
+                  - generic [ref=e553]:
+                    - paragraph [ref=e554]: 绿色能源基础设施基金 · 清算期投资者沟通与分配
+                    - generic [ref=e555]: 运营
+                  - paragraph [ref=e556]: "准备清算期公告、资产处置说明和分配节奏安排。 | 客户: RWA项目方清算专员"
+                - generic [ref=e557]:
+                  - generic [ref=e558]: 进行中
+                  - generic [ref=e559]:
+                    - img [ref=e560]
+                    - text: 2026-06-25
+                  - img [ref=e562]
+              - generic [ref=e564] [cursor=pointer]:
+                - generic [ref=e567]:
+                  - generic [ref=e568]:
+                    - paragraph [ref=e569]: 绿色能源基础设施基金
+                    - generic [ref=e570]: 募资钱包
+                  - paragraph [ref=e571]: "上线前维护主副募资钱包并上传报备审批文件 | 客户: 绿源资本"
+                - generic [ref=e572]:
+                  - generic [ref=e573]: 待处理
+                  - generic [ref=e574]:
+                    - img [ref=e575]
+                    - text: 2026-06-05
+                  - img [ref=e577]
+              - generic [ref=e579] [cursor=pointer]:
+                - generic [ref=e582]:
+                  - generic [ref=e583]:
+                    - paragraph [ref=e584]: 全球美元货币市场基金
+                    - generic [ref=e585]: 投资者管理
+                  - paragraph [ref=e586]: "机构投资者额度调整与异常交易复核 | 客户: 富通资管"
+                - generic [ref=e587]:
+                  - generic [ref=e588]: 进行中
+                  - generic [ref=e589]:
+                    - img [ref=e590]
+                    - text: 2026-06-18
+                  - img [ref=e592]
+              - generic [ref=e594] [cursor=pointer]:
+                - generic [ref=e597]:
+                  - generic [ref=e598]:
+                    - paragraph [ref=e599]: 标普500指数ETF
+                    - generic [ref=e600]: 运营
+                  - paragraph [ref=e601]: "月度运营报告和投资者沟通公告 | 客户: Index Fund Partners"
+                - generic [ref=e602]:
+                  - generic [ref=e603]: 待处理
+                  - generic [ref=e604]:
+                    - img [ref=e605]
+                    - text: 2026-06-22
+                  - img [ref=e607]
+          - generic [ref=e609]:
+            - generic [ref=e611]: 项目进度
+            - generic [ref=e613]:
+              - generic [ref=e614]:
+                - generic [ref=e615]:
+                  - generic [ref=e617]:
+                    - paragraph [ref=e618]: 绿色能源基础设施基金运营托管
+                    - generic [ref=e619]: 绿源资本
+                  - generic [ref=e620]: 进行中
+                - generic [ref=e625]: 72%
+                - generic [ref=e626]:
+                  - generic [ref=e627]: "开始: 2026-04-10"
+                  - generic [ref=e628]: "任务: 8/12"
+              - generic [ref=e629]:
+                - generic [ref=e630]:
+                  - generic [ref=e632]:
+                    - paragraph [ref=e633]: 全球美元货币市场基金投资者运营
+                    - generic [ref=e634]: 富通资管
+                  - generic [ref=e635]: 进行中
+                - generic [ref=e640]: 46%
+                - generic [ref=e641]:
+                  - generic [ref=e642]: "开始: 2026-05-01"
+                  - generic [ref=e643]: "任务: 4/10"
+  - region "Notifications alt+T"
+  - generic [ref=e80]:
+    - button "🏛️" [ref=e81]:
+      - generic [ref=e82]: 🏛️
+    - generic [ref=e84]: 持牌券商

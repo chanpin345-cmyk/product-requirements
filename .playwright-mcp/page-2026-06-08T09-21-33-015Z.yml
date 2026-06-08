@@ -1,0 +1,236 @@
+- generic [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e24]: 工作台
+        - generic [ref=e25]:
+          - paragraph [ref=e26]: 发行主线
+          - link "资产管理 一期" [ref=e27] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e28]
+            - generic [ref=e32]:
+              - generic [ref=e33]: 资产管理
+              - generic [ref=e34]: 一期
+          - link "中介协作 一期" [ref=e35] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e36]
+            - generic [ref=e40]:
+              - generic [ref=e41]: 中介协作
+              - generic [ref=e42]: 一期
+        - generic [ref=e43]:
+          - paragraph [ref=e44]: 发行运营
+          - link "投资者沟通" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e46]
+            - generic [ref=e50]: 投资者沟通
+          - link "合规提醒" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e52]
+            - generic [ref=e57]: 合规提醒
+          - link "批量操作" [ref=e58] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e59]
+            - generic [ref=e63]: 批量操作
+          - link "风险预警" [ref=e64] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e65]
+            - generic [ref=e68]: 风险预警
+          - link "代币经济学" [ref=e69] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e70]
+            - generic [ref=e76]: 代币经济学
+          - link "DAO治理" [ref=e77] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e78]
+            - generic [ref=e82]: DAO治理
+          - link "跨链部署" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e84]
+            - generic [ref=e88]: 跨链部署
+        - generic [ref=e89]:
+          - paragraph [ref=e90]: 资料归档
+          - link "资料交付" [ref=e91] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e92]
+            - generic [ref=e95]: 资料交付
+          - link "电子签章" [ref=e96] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e97]
+            - generic [ref=e103]: 电子签章
+      - generic [ref=e104]:
+        - generic [ref=e105]:
+          - generic [ref=e106]: 🏭
+          - generic [ref=e107]: RWA项目方
+        - button "连接钱包" [ref=e109]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e110]:
+          - generic [ref=e112]: 林
+          - generic [ref=e113]:
+            - paragraph [ref=e114]: 林项目
+            - paragraph [ref=e115]: issuer-approved@rwa-platform.com
+        - button [ref=e116]:
+          - img
+    - generic [ref=e117]:
+      - banner [ref=e118]:
+        - heading "工作台" [level=1] [ref=e120]
+        - generic [ref=e121]:
+          - generic [ref=e123]:
+            - img [ref=e124]
+            - textbox "搜索..." [ref=e127]
+          - button "zh" [ref=e128]:
+            - img
+            - generic [ref=e129]: zh
+          - button "4" [ref=e130]:
+            - img
+            - generic [ref=e131]: "4"
+      - main [ref=e132]:
+        - generic [ref=e134]:
+          - generic [ref=e135]:
+            - link [ref=e136] [cursor=pointer]:
+              - /url: /issuer/assets
+              - button [ref=e137]:
+                - img
+            - generic [ref=e138]:
+              - generic [ref=e139]:
+                - heading "发行新资产" [level=1] [ref=e140]
+                - generic [ref=e141]: 一期
+              - paragraph [ref=e142]: 创建并配置您的 RWA 资产
+          - generic [ref=e144]:
+            - generic [ref=e146]:
+              - img [ref=e301]
+              - generic [ref=e152]: 资产概况
+            - generic [ref=e155]:
+              - img [ref=e157]
+              - generic [ref=e162]: 底层资产
+            - generic [ref=e165]:
+              - img [ref=e167]
+              - generic [ref=e169]: 代币参数
+            - generic [ref=e172]:
+              - img [ref=e174]
+              - generic [ref=e177]: 合规配置
+            - generic [ref=e180]:
+              - img [ref=e182]
+              - generic [ref=e185]: 服务机构协作
+            - generic [ref=e188]:
+              - img [ref=e190]
+              - generic [ref=e193]: 参与方交付
+          - generic [ref=e194]:
+            - generic [ref=e195]:
+              - generic [ref=e196]:
+                - generic [ref=e197]: 底层资产
+                - generic [ref=e198]: 一期
+              - generic [ref=e199]: 把底层资产、属地、资产规模和资产配置集中放在一起
+            - generic [ref=e200]:
+              - generic [ref=e304]:
+                - generic [ref=e305]:
+                  - paragraph [ref=e306]: 底层资产基础信息
+                  - generic [ref=e307]: 一期
+                - paragraph [ref=e308]: 这里填写的是资产本体，不包含代币发行参数。
+              - generic [ref=e309]:
+                - generic [ref=e311]:
+                  - generic [ref=e312]:
+                    - text: 底层资产
+                    - generic [ref=e313]: "*"
+                  - textbox "例如：亚太地区投资级短期商业票据、国债与银行存单组合" [ref=e314]: 亚太地区投资级短期商业票据、国债与银行存单组合
+                - generic [ref=e316]:
+                  - generic [ref=e317]:
+                    - text: 底层资产法律属地
+                    - generic [ref=e318]: "*"
+                  - textbox "例如：香港" [ref=e320]: 香港
+                - generic [ref=e322]:
+                  - generic [ref=e323]:
+                    - text: 底层资产总规模
+                    - generic [ref=e324]: "*"
+                  - generic [ref=e325]:
+                    - spinbutton [ref=e326]: "50000000"
+                    - generic: USD
+                - generic [ref=e328]:
+                  - generic [ref=e329]: 基金管理人
+                  - textbox "基金管理人名称" [ref=e331]: 环球资产管理有限公司
+                - generic [ref=e333]:
+                  - generic [ref=e334]: 资产托管方
+                  - textbox "资产托管机构名称" [ref=e336]
+                - generic [ref=e338]:
+                  - generic [ref=e339]: 审计机构
+                  - textbox "审计机构名称" [ref=e341]: 普华永道会计师事务所
+                - generic [ref=e343]:
+                  - generic [ref=e344]:
+                    - generic [ref=e345]: 资产配置明细
+                    - paragraph [ref=e346]: 这份配置会同步展示到投资者门户产品详情和管理后台审核详情。
+                  - generic [ref=e347]:
+                    - generic [ref=e348]:
+                      - generic [ref=e349]:
+                        - generic [ref=e350]: 资产配置明细
+                        - paragraph [ref=e351]: 按底层资产拆分配置，前后端会展示同一组数据。
+                      - button "新增配置" [ref=e352]:
+                        - img
+                        - text: 新增配置
+                    - generic [ref=e353]:
+                      - generic [ref=e354]:
+                        - textbox "配置名称，例如：亚太主权短债" [ref=e355]: 亚太主权短债
+                        - spinbutton [ref=e356]: "40"
+                        - button [ref=e357]:
+                          - img
+                      - generic [ref=e358]:
+                        - textbox "配置名称，例如：亚太主权短债" [ref=e359]: 银行大额存单
+                        - spinbutton [ref=e360]: "25"
+                        - button [ref=e361]:
+                          - img
+                      - generic [ref=e362]:
+                        - textbox "配置名称，例如：亚太主权短债" [ref=e363]: 高评级商业票据
+                        - spinbutton [ref=e364]: "20"
+                        - button [ref=e365]:
+                          - img
+                      - generic [ref=e366]:
+                        - textbox "配置名称，例如：亚太主权短债" [ref=e367]: 现金及回购
+                        - spinbutton [ref=e368]: "15"
+                        - button [ref=e369]:
+                          - img
+                - generic [ref=e371]:
+                  - generic [ref=e372]: 封闭期/到期期限
+                  - textbox [ref=e374]:
+                    - /placeholder: 选择到期日
+                    - text: 2027-12-31
+              - generic [ref=e375]:
+                - heading "货币基金A 特有信息" [level=3] [ref=e376]
+                - generic [ref=e377]:
+                  - generic [ref=e378]:
+                    - generic [ref=e379]:
+                      - text: 平均到期期限(天)
+                      - generic [ref=e380]: "*"
+                    - spinbutton "平均到期期限(天) *" [ref=e381]
+                  - generic [ref=e382]:
+                    - generic [ref=e383]:
+                      - text: 信用评级
+                      - generic [ref=e384]: "*"
+                    - textbox "信用评级 *" [ref=e385]:
+                      - /placeholder: 如：AAA
+                  - generic [ref=e386]:
+                    - generic [ref=e387]: 业绩基准
+                    - textbox "业绩基准" [ref=e388]:
+                      - /placeholder: 如：3个月美元LIBOR
+              - generic [ref=e291]:
+                - button "上一步" [ref=e389]:
+                  - img
+                  - text: 上一步
+                - button "下一步" [active] [ref=e293]:
+                  - text: 下一步
+                  - img
+          - paragraph [ref=e295]: 提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日
+  - region "Notifications alt+T"
+  - generic [ref=e296]:
+    - button "🏭" [ref=e297]:
+      - generic [ref=e298]: 🏭
+    - generic [ref=e300]: RWA项目方

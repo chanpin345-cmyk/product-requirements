@@ -1,0 +1,926 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "资料交付 资料交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e34]
+            - generic [ref=e36]: 资料交付
+            - generic "资料交付有待处理内容" [ref=e37]
+          - link "电子签章" [ref=e38] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e39]
+            - generic [ref=e44]: 电子签章
+        - generic [ref=e45]:
+          - paragraph [ref=e46]: 支持能力
+          - link "尽调模板" [ref=e47] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e48]
+            - generic [ref=e51]: 尽调模板
+          - link "知识库" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e53]
+            - generic [ref=e55]: 知识库
+          - link "收入统计" [ref=e56] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e57]
+            - generic [ref=e59]: 收入统计
+          - link "我的资料" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e61]
+            - generic [ref=e64]: 我的资料
+      - generic [ref=e65]:
+        - button "连接钱包" [ref=e67]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e68]:
+          - generic [ref=e70]: 平
+          - generic [ref=e71]:
+            - paragraph [ref=e72]: 平台管理员
+            - paragraph [ref=e73]: admin@rwa-platform.com
+        - button [ref=e74]:
+          - img
+    - generic [ref=e75]:
+      - banner [ref=e76]:
+        - heading "工作台" [level=1] [ref=e78]
+        - generic [ref=e79]:
+          - generic [ref=e81]:
+            - img [ref=e82]
+            - textbox "搜索..." [ref=e85]
+          - button "zh" [ref=e86]:
+            - img
+            - generic [ref=e87]: zh
+          - button "4" [ref=e88]:
+            - img
+            - generic [ref=e89]: "4"
+      - main [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]:
+            - generic [ref=e93]:
+              - heading "项目管理与代币化执行" [level=1] [ref=e94]
+              - paragraph [ref=e95]: 先完成项目审核与首发流程推进，再维护钱包报备、权限切换与持续运营信息。运营数据总览已独立到「运营数据仪表」页面。
+            - button "保存维护草稿" [ref=e97]:
+              - img
+              - text: 保存维护草稿
+          - generic [ref=e98]:
+            - generic [ref=e99]:
+              - generic [ref=e100]:
+                - heading "当前项目执行面板" [level=2] [ref=e101]
+                - paragraph [ref=e102]: 先选项目，再逐项完成代币化前准备、钱包提交、状态切换与运营维护。
+              - generic [ref=e103]: 当前项目：GMMF-USD
+            - generic [ref=e104]:
+              - generic [ref=e105]:
+                - generic [ref=e106]:
+                  - generic [ref=e107]: 持牌运营项目
+                  - generic [ref=e108]: 选择待铸造或待运营的 RWA 资产
+                - generic [ref=e109]:
+                  - button "绿色能源基础设施基金 GEIF-2026 · 绿源资本 已上线投资者门户 已完成上线 代币计划上线 2026-06-20" [ref=e110]:
+                    - generic [ref=e111]:
+                      - generic [ref=e112]:
+                        - paragraph [ref=e113]: 绿色能源基础设施基金
+                        - paragraph [ref=e114]: GEIF-2026 · 绿源资本
+                      - img [ref=e115]
+                    - generic [ref=e117]:
+                      - generic [ref=e118]: 已上线投资者门户
+                      - generic [ref=e119]: 已完成上线
+                    - paragraph [ref=e120]: 代币计划上线 2026-06-20
+                  - button "全球美元货币市场基金 GMMF-USD · 富通资管 待RWA代币化 待提交代币化申请 代币计划上线 2026-06-08" [ref=e121]:
+                    - generic [ref=e123]:
+                      - paragraph [ref=e124]: 全球美元货币市场基金
+                      - paragraph [ref=e125]: GMMF-USD · 富通资管
+                    - generic [ref=e126]:
+                      - generic [ref=e127]: 待RWA代币化
+                      - generic [ref=e128]: 待提交代币化申请
+                    - paragraph [ref=e129]: 代币计划上线 2026-06-08
+                  - button "标普500指数ETF SP500-RWA · Index Fund Partners 已上线投资者门户 已完成上线 代币计划上线 2026-07-10" [ref=e130]:
+                    - generic [ref=e132]:
+                      - paragraph [ref=e133]: 标普500指数ETF
+                      - paragraph [ref=e134]: SP500-RWA · Index Fund Partners
+                    - generic [ref=e135]:
+                      - generic [ref=e136]: 已上线投资者门户
+                      - generic [ref=e137]: 已完成上线
+                    - paragraph [ref=e138]: 代币计划上线 2026-07-10
+              - generic [ref=e139]:
+                - generic [ref=e141]:
+                  - generic [ref=e143]:
+                    - generic [ref=e144]:
+                      - img [ref=e145]
+                      - heading "全球美元货币市场基金" [level=2] [ref=e147]
+                      - generic [ref=e148]: 待RWA代币化
+                      - generic [ref=e149]: 待提交代币化申请
+                    - paragraph [ref=e150]: 富通资管 · GMMF-USD · 目标募集 USD 120,000,000
+                    - paragraph [ref=e151]: 全部钱包、权限钱包与审批材料已齐备，可由持牌券商发起 RWA 代币化。
+                    - paragraph [ref=e152]: 当前工作流：待持牌券商提交RWA代币化申请
+                  - generic [ref=e153]:
+                    - generic [ref=e154]:
+                      - paragraph [ref=e155]: 发行总量
+                      - generic [ref=e157]:
+                        - img [ref=e158]
+                        - text: 120,000,000
+                    - generic [ref=e163]:
+                      - paragraph [ref=e164]: 流通量
+                      - generic [ref=e166]:
+                        - img [ref=e167]
+                        - text: "0"
+                    - generic [ref=e170]:
+                      - paragraph [ref=e171]: 锁定量
+                      - generic [ref=e173]:
+                        - img [ref=e174]
+                        - text: "0"
+                    - generic [ref=e177]:
+                      - paragraph [ref=e178]: 已铸造量
+                      - generic [ref=e180]:
+                        - img [ref=e181]
+                        - text: "0"
+                  - generic [ref=e184]:
+                    - generic [ref=e185]:
+                      - paragraph [ref=e186]: 首发推进主线
+                      - paragraph [ref=e187]: 当前应优先完成项目审核、提交管理后台首发审核、提交RWA代币化申请，以及申请上线投资者门户并等待管理后台审核；下方钱包区用于支撑上述流程，不是独立主线。
+                    - generic [ref=e188]: 待持牌券商提交RWA代币化申请
+                - generic [ref=e189]:
+                  - generic [ref=e190]:
+                    - generic [ref=e191]:
+                      - img [ref=e192]
+                      - text: 项目详情总览
+                    - generic [ref=e196]: 持牌券商可在这里查看自己负责项目的完整详情，包含发行方提交内容，以及律师事务所、会计师事务所、基金秘书、持牌券商等所有参与方提交的资料。
+                  - generic [ref=e197]:
+                    - generic [ref=e199]:
+                      - generic [ref=e200]:
+                        - paragraph [ref=e201]: 项目全量资料视图
+                        - paragraph [ref=e202]: 这里用于先完整查看项目基础信息、发行方资料和各参与方交付内容。需要逐项给出通过/驳回结论时，再进入下方的“项目审核台”。
+                      - generic [ref=e203]:
+                        - generic [ref=e204]:
+                          - paragraph [ref=e205]: 资料提供方
+                          - generic [ref=e206]: 6 组
+                        - generic [ref=e207]:
+                          - paragraph [ref=e208]: 当前工作流
+                          - generic [ref=e209]: 待持牌券商提交RWA代币化申请
+                        - generic [ref=e210]:
+                          - paragraph [ref=e211]: 部署公链
+                          - generic [ref=e212]: ethereum
+                        - generic [ref=e213]:
+                          - paragraph [ref=e214]: 主服务机构
+                          - generic [ref=e215]: 未指定
+                    - generic [ref=e216]:
+                      - paragraph [ref=e217]: 发行方提交信息
+                      - paragraph [ref=e219]: 发行方：Global Asset Management；产品：全球美元货币市场基金； 代码：MMF-Global-USD；资产类型：money_market_fund； 底层资产：美国国库券、银行定期存款、商业票据；法律属地：美国 (United States) - 特拉华州； 代币发行总量：120,000,000； 计价货币：USD；管理人：未维护； 托管机构：未维护；审计机构：未维护； 最小认购额：100；产品说明：投资于高信用评级的短期美元资产，主要包括美国国库券、银行定期存款和高质量商业票据。； 当前状态：待持牌券商提交RWA代币化申请。
+                      - generic [ref=e220]:
+                        - generic [ref=e222]:
+                          - generic [ref=e223]:
+                            - generic [ref=e224]:
+                              - paragraph [ref=e225]: 发行方基础资料
+                              - generic [ref=e226]: 发行方
+                              - generic [ref=e227]: 待审核
+                            - paragraph [ref=e228]: 项目基础资料 · 2026/6/5 19:26:33
+                            - paragraph [ref=e229]: 发行方：Global Asset Management；产品：全球美元货币市场基金；代码：MMF-Global-USD。
+                            - paragraph [ref=e230]: 文件：发行方基础资料.txt
+                          - generic [ref=e231]:
+                            - button "查看" [ref=e232]:
+                              - img
+                              - text: 查看
+                            - button "下载" [ref=e233]:
+                              - img
+                              - text: 下载
+                            - button "通过" [ref=e234]
+                            - button "驳回" [ref=e235]
+                        - generic [ref=e237]:
+                          - generic [ref=e238]:
+                            - generic [ref=e239]:
+                              - paragraph [ref=e240]: 底层资产与结构说明
+                              - generic [ref=e241]: 发行方
+                              - generic [ref=e242]: 待审核
+                            - paragraph [ref=e243]: 资产结构 · 2026/6/5 19:26:33
+                            - paragraph [ref=e244]: 资产类型：money_market_fund；底层资产：美国国库券、银行定期存款、商业票据；司法辖区：美国 (United States) - 特拉华州
+                            - paragraph [ref=e245]: 文件：底层资产与结构说明.txt
+                          - generic [ref=e246]:
+                            - button "查看" [ref=e247]:
+                              - img
+                              - text: 查看
+                            - button "下载" [ref=e248]:
+                              - img
+                              - text: 下载
+                            - button "通过" [ref=e249]
+                            - button "驳回" [ref=e250]
+                        - generic [ref=e252]:
+                          - generic [ref=e253]:
+                            - generic [ref=e254]:
+                              - paragraph [ref=e255]: 代币参数
+                              - generic [ref=e256]: 发行方
+                              - generic [ref=e257]: 待审核
+                            - paragraph [ref=e258]: 代币化参数 · 2026/6/5 19:26:33
+                            - paragraph [ref=e259]: 发行总量：120,000,000；币种：USD；最低认购：100
+                            - paragraph [ref=e260]: 文件：代币参数.txt
+                          - generic [ref=e261]:
+                            - button "查看" [ref=e262]:
+                              - img
+                              - text: 查看
+                            - button "下载" [ref=e263]:
+                              - img
+                              - text: 下载
+                            - button "通过" [ref=e264]
+                            - button "驳回" [ref=e265]
+                        - generic [ref=e267]:
+                          - generic [ref=e268]:
+                            - generic [ref=e269]:
+                              - paragraph [ref=e270]: 合规与披露信息
+                              - generic [ref=e271]: 发行方
+                              - generic [ref=e272]: 待审核
+                            - paragraph [ref=e273]: 合规资料 · 2026/6/5 19:26:33
+                            - paragraph [ref=e274]: 管理人：-；托管：-；审计：-
+                            - paragraph [ref=e275]: 文件：合规与披露信息.txt
+                          - generic [ref=e276]:
+                            - button "查看" [ref=e277]:
+                              - img
+                              - text: 查看
+                            - button "下载" [ref=e278]:
+                              - img
+                              - text: 下载
+                            - button "通过" [ref=e279]
+                            - button "驳回" [ref=e280]
+                        - generic [ref=e282]:
+                          - generic [ref=e283]:
+                            - generic [ref=e284]:
+                              - paragraph [ref=e285]: 发行说明书
+                              - generic [ref=e286]: 发行方
+                              - generic [ref=e287]: 待审核
+                            - paragraph [ref=e288]: 项目基础资料 · 2026-06-03 10:20
+                            - paragraph [ref=e289]: 产品基础信息、投资范围、认购安排、风险揭示和募集说明。
+                            - paragraph [ref=e290]: 文件：GMMF_发行说明书.pdf
+                          - generic [ref=e291]:
+                            - button "查看" [ref=e292]:
+                              - img
+                              - text: 查看
+                            - button "下载" [ref=e293]:
+                              - img
+                              - text: 下载
+                            - button "通过" [ref=e294]
+                            - button "驳回" [ref=e295]
+                    - generic [ref=e296]:
+                      - generic [ref=e297]:
+                        - generic [ref=e298]:
+                          - paragraph [ref=e299]: 各参与方提交信息
+                          - paragraph [ref=e300]: 按资料提供机构分组查看。持牌券商自己的运营资料、钱包资料，律师事务所、会计师事务所、基金秘书等提交内容都在这里集中展示。
+                        - generic [ref=e301]: 5 家机构
+                      - generic [ref=e302]:
+                        - generic [ref=e303]:
+                          - generic [ref=e304]:
+                            - generic [ref=e305]:
+                              - paragraph [ref=e306]: 环球合规律师事务所
+                              - generic [ref=e307]: 律师事务所
+                            - generic [ref=e308]: 2 项
+                          - generic [ref=e309]:
+                            - generic [ref=e311]:
+                              - generic [ref=e312]:
+                                - generic [ref=e313]:
+                                  - paragraph [ref=e314]: 环球合规律师事务所 机构信息与职责说明
+                                  - generic [ref=e315]: 环球合规律师事务所
+                                  - generic [ref=e316]: 待审核
+                                - paragraph [ref=e317]: 中介机构资料 · 2026/6/5 19:26:33
+                                - paragraph [ref=e318]: 角色：law_firm；联系人：陈律师；邮箱：legal@rwa-law.example。
+                                - paragraph [ref=e319]: 文件：环球合规律师事务所_机构信息.txt
+                              - generic [ref=e320]:
+                                - button "查看" [ref=e321]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e322]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e323]
+                                - button "驳回" [ref=e324]
+                            - generic [ref=e326]:
+                              - generic [ref=e327]:
+                                - generic [ref=e328]:
+                                  - paragraph [ref=e329]: 环球合规律师事务所 合作协议
+                                  - generic [ref=e330]: 环球合规律师事务所
+                                  - generic [ref=e331]: 待审核
+                                - paragraph [ref=e332]: 合作协议 · 2026/6/5 19:26:33
+                                - paragraph [ref=e333]: 已上传合作协议：MMF-Global-USD_法律顾问合作协议.pdf
+                                - paragraph [ref=e334]: 文件：MMF-Global-USD_法律顾问合作协议.pdf
+                              - generic [ref=e335]:
+                                - button "查看" [ref=e336]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e337]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e338]
+                                - button "驳回" [ref=e339]
+                        - generic [ref=e340]:
+                          - generic [ref=e341]:
+                            - generic [ref=e342]:
+                              - paragraph [ref=e343]: 华信会计师事务所
+                              - generic [ref=e344]: 会计师事务所
+                            - generic [ref=e345]: 2 项
+                          - generic [ref=e346]:
+                            - generic [ref=e348]:
+                              - generic [ref=e349]:
+                                - generic [ref=e350]:
+                                  - paragraph [ref=e351]: 华信会计师事务所 机构信息与职责说明
+                                  - generic [ref=e352]: 华信会计师事务所
+                                  - generic [ref=e353]: 待审核
+                                - paragraph [ref=e354]: 中介机构资料 · 2026/6/5 19:26:33
+                                - paragraph [ref=e355]: 角色：accounting_firm；联系人：李审计；邮箱：audit@rwa-audit.example。
+                                - paragraph [ref=e356]: 文件：华信会计师事务所_机构信息.txt
+                              - generic [ref=e357]:
+                                - button "查看" [ref=e358]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e359]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e360]
+                                - button "驳回" [ref=e361]
+                            - generic [ref=e363]:
+                              - generic [ref=e364]:
+                                - generic [ref=e365]:
+                                  - paragraph [ref=e366]: 华信会计师事务所 合作协议
+                                  - generic [ref=e367]: 华信会计师事务所
+                                  - generic [ref=e368]: 待审核
+                                - paragraph [ref=e369]: 合作协议 · 2026/6/5 19:26:33
+                                - paragraph [ref=e370]: 已上传合作协议：MMF-Global-USD_审计服务协议.pdf
+                                - paragraph [ref=e371]: 文件：MMF-Global-USD_审计服务协议.pdf
+                              - generic [ref=e372]:
+                                - button "查看" [ref=e373]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e374]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e375]
+                                - button "驳回" [ref=e376]
+                        - generic [ref=e377]:
+                          - generic [ref=e378]:
+                            - generic [ref=e379]:
+                              - paragraph [ref=e380]: 链安技术审计有限公司
+                              - generic [ref=e381]: security_audit_firm
+                            - generic [ref=e382]: 2 项
+                          - generic [ref=e383]:
+                            - generic [ref=e385]:
+                              - generic [ref=e386]:
+                                - generic [ref=e387]:
+                                  - paragraph [ref=e388]: 链安技术审计有限公司 机构信息与职责说明
+                                  - generic [ref=e389]: 链安技术审计有限公司
+                                  - generic [ref=e390]: 待审核
+                                - paragraph [ref=e391]: 中介机构资料 · 2026/6/5 19:26:33
+                                - paragraph [ref=e392]: 角色：security_audit_firm；联系人：周工；邮箱：security@rwa-sec.example。
+                                - paragraph [ref=e393]: 文件：链安技术审计有限公司_机构信息.txt
+                              - generic [ref=e394]:
+                                - button "查看" [ref=e395]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e396]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e397]
+                                - button "驳回" [ref=e398]
+                            - generic [ref=e400]:
+                              - generic [ref=e401]:
+                                - generic [ref=e402]:
+                                  - paragraph [ref=e403]: 链安技术审计有限公司 合作协议
+                                  - generic [ref=e404]: 链安技术审计有限公司
+                                  - generic [ref=e405]: 待审核
+                                - paragraph [ref=e406]: 合作协议 · 2026/6/5 19:26:33
+                                - paragraph [ref=e407]: 已上传合作协议：MMF-Global-USD_技术审计服务协议.pdf
+                                - paragraph [ref=e408]: 文件：MMF-Global-USD_技术审计服务协议.pdf
+                              - generic [ref=e409]:
+                                - button "查看" [ref=e410]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e411]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e412]
+                                - button "驳回" [ref=e413]
+                        - generic [ref=e414]:
+                          - generic [ref=e415]:
+                            - generic [ref=e416]:
+                              - paragraph [ref=e417]: 香港虚拟资产服务有限公司
+                              - generic [ref=e418]: 持牌券商
+                            - generic [ref=e419]: 2 项
+                          - generic [ref=e420]:
+                            - generic [ref=e422]:
+                              - generic [ref=e423]:
+                                - generic [ref=e424]:
+                                  - paragraph [ref=e425]: 香港虚拟资产服务有限公司 机构信息与职责说明
+                                  - generic [ref=e426]: 香港虚拟资产服务有限公司
+                                  - generic [ref=e427]: 待审核
+                                - paragraph [ref=e428]: 中介机构资料 · 2026/6/5 19:26:33
+                                - paragraph [ref=e429]: 角色：licensed_entity；联系人：张明；邮箱：ops@rwa-vasp.example。
+                                - paragraph [ref=e430]: 文件：香港虚拟资产服务有限公司_机构信息.txt
+                              - generic [ref=e431]:
+                                - button "查看" [ref=e432]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e433]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e434]
+                                - button "驳回" [ref=e435]
+                            - generic [ref=e437]:
+                              - generic [ref=e438]:
+                                - generic [ref=e439]:
+                                  - paragraph [ref=e440]: 香港虚拟资产服务有限公司 合作协议
+                                  - generic [ref=e441]: 香港虚拟资产服务有限公司
+                                  - generic [ref=e442]: 待审核
+                                - paragraph [ref=e443]: 合作协议 · 2026/6/5 19:26:33
+                                - paragraph [ref=e444]: 已上传合作协议：MMF-Global-USD_代币托管与运营协议.pdf
+                                - paragraph [ref=e445]: 文件：MMF-Global-USD_代币托管与运营协议.pdf
+                              - generic [ref=e446]:
+                                - button "查看" [ref=e447]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e448]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e449]
+                                - button "驳回" [ref=e450]
+                        - generic [ref=e451]:
+                          - generic [ref=e452]:
+                            - generic [ref=e453]:
+                              - paragraph [ref=e454]: 维港基金秘书服务有限公司
+                              - generic [ref=e455]: 基金秘书
+                            - generic [ref=e456]: 2 项
+                          - generic [ref=e457]:
+                            - generic [ref=e459]:
+                              - generic [ref=e460]:
+                                - generic [ref=e461]:
+                                  - paragraph [ref=e462]: 维港基金秘书服务有限公司 机构信息与职责说明
+                                  - generic [ref=e463]: 维港基金秘书服务有限公司
+                                  - generic [ref=e464]: 待审核
+                                - paragraph [ref=e465]: 中介机构资料 · 2026/6/5 19:26:33
+                                - paragraph [ref=e466]: 角色：fund_secretary；联系人：何秘书；邮箱：secretary@rwa-fundsec.example。
+                                - paragraph [ref=e467]: 文件：维港基金秘书服务有限公司_机构信息.txt
+                              - generic [ref=e468]:
+                                - button "查看" [ref=e469]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e470]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e471]
+                                - button "驳回" [ref=e472]
+                            - generic [ref=e474]:
+                              - generic [ref=e475]:
+                                - generic [ref=e476]:
+                                  - paragraph [ref=e477]: 维港基金秘书服务有限公司 合作协议
+                                  - generic [ref=e478]: 维港基金秘书服务有限公司
+                                  - generic [ref=e479]: 待审核
+                                - paragraph [ref=e480]: 合作协议 · 2026/6/5 19:26:33
+                                - paragraph [ref=e481]: 已上传合作协议：MMF-Global-USD_基金秘书服务协议.pdf
+                                - paragraph [ref=e482]: 文件：MMF-Global-USD_基金秘书服务协议.pdf
+                              - generic [ref=e483]:
+                                - button "查看" [ref=e484]:
+                                  - img
+                                  - text: 查看
+                                - button "下载" [ref=e485]:
+                                  - img
+                                  - text: 下载
+                                - button "通过" [ref=e486]
+                                - button "驳回" [ref=e487]
+                - generic [ref=e488]:
+                  - generic [ref=e489]:
+                    - generic [ref=e490]:
+                      - img [ref=e491]
+                      - text: 持牌券商执行流程
+                    - generic [ref=e493]: 围绕单个项目按固定顺序推进：项目审核、提交管理后台首发审核、提交RWA代币化申请、申请上线投资者门户并等待管理后台审核。
+                  - generic [ref=e494]:
+                    - generic [ref=e495]:
+                      - generic [ref=e497]:
+                        - generic [ref=e498]:
+                          - paragraph [ref=e499]: 1. 项目审核
+                          - paragraph [ref=e500]: 先逐项审核发行方与各中介机构提交的全部资料。
+                        - generic [ref=e501]: 进行中
+                      - generic [ref=e503]:
+                        - generic [ref=e504]:
+                          - paragraph [ref=e505]: 2. 提交管理后台首发审核
+                          - paragraph [ref=e506]: 审核资料无误后，提交管理后台进行首发审核。
+                        - generic [ref=e507]: 已通过
+                      - generic [ref=e509]:
+                        - generic [ref=e510]:
+                          - paragraph [ref=e511]: 3. 提交代币化申请
+                          - paragraph [ref=e512]: 管理后台首发审核通过后，由持牌券商发起RWA代币化申请。
+                        - generic [ref=e513]: 可提交
+                      - generic [ref=e515]:
+                        - generic [ref=e516]:
+                          - paragraph [ref=e517]: 4. 申请上线投资者门户
+                          - paragraph [ref=e518]: 合约部署完成后，由持牌券商申请上线投资者门户，随后等待管理后台审核。
+                        - generic [ref=e519]: 未开始
+                    - generic [ref=e520]:
+                      - generic [ref=e521]:
+                        - paragraph [ref=e522]: 审核资料总数
+                        - generic [ref=e523]: "15"
+                      - generic [ref=e524]:
+                        - paragraph [ref=e525]: 已通过
+                        - generic [ref=e526]: "0"
+                      - generic [ref=e527]:
+                        - paragraph [ref=e528]: 待审核
+                        - generic [ref=e529]: "15"
+                      - generic [ref=e530]:
+                        - paragraph [ref=e531]: 已驳回
+                        - generic [ref=e532]: "0"
+                      - generic [ref=e533]:
+                        - paragraph [ref=e534]: 当前工作流
+                        - generic [ref=e535]: 待持牌券商提交RWA代币化申请
+                      - generic [ref=e536]:
+                        - paragraph [ref=e537]: 代币化状态
+                        - generic [ref=e538]: 待发起铸造
+                    - generic [ref=e539]:
+                      - generic [ref=e540]:
+                        - paragraph [ref=e541]: 主募资钱包
+                        - generic [ref=e542]: 主募资钱包（项目方）
+                      - generic [ref=e543]:
+                        - paragraph [ref=e544]: 备用金钱包
+                        - generic [ref=e545]: 备用金钱包（项目方）
+                      - generic [ref=e546]:
+                        - paragraph [ref=e547]: 铸币接收钱包
+                        - generic [ref=e548]: RWA代币铸币接收钱包（持牌券商）
+                      - generic [ref=e549]:
+                        - paragraph [ref=e550]: 运营钱包
+                        - generic [ref=e551]: RWA代币运营钱包（持牌券商）
+                      - generic [ref=e552]:
+                        - paragraph [ref=e553]: Owner权限钱包
+                        - generic [ref=e554]: Owner权限钱包（项目方）
+                      - generic [ref=e555]:
+                        - paragraph [ref=e556]: Agent权限钱包
+                        - generic [ref=e557]: Agent权限钱包（持牌券商）
+                    - generic [ref=e558]:
+                      - generic [ref=e559]:
+                        - generic [ref=e560]:
+                          - paragraph [ref=e561]: 当前建议动作
+                          - paragraph [ref=e562]: 当前主动作：提交RWA代币化申请
+                          - paragraph [ref=e563]: 管理后台首发审核已通过，当前应提交RWA代币化申请，由管理后台执行合约部署。 项目资料的查看、下载、逐项通过或驳回，统一在“项目审核台”内完成。
+                        - generic [ref=e564]:
+                          - button "进入项目审核台" [ref=e565]:
+                            - img
+                            - text: 进入项目审核台
+                          - button "提交管理后台首发审核" [disabled]:
+                            - img
+                            - text: 提交管理后台首发审核
+                          - button "提交RWA代币化申请" [ref=e566]:
+                            - img
+                            - text: 提交RWA代币化申请
+                          - button "申请上线投资者门户" [disabled]:
+                            - img
+                            - text: 申请上线投资者门户
+                      - generic [ref=e567]:
+                        - generic [ref=e568]:
+                          - paragraph [ref=e569]: 下一责任方
+                          - paragraph [ref=e570]: 持牌券商
+                        - generic [ref=e571]:
+                          - paragraph [ref=e572]: 当前卡点 / 说明
+                          - paragraph [ref=e573]: 管理后台首发审核已通过，当前可由持牌券商提交RWA代币化申请。
+                      - paragraph [ref=e574]: 管理后台首发审核已通过，可提交RWA代币化申请。
+                      - generic [ref=e576]: 管理后台首发审核已通过，当前需由持牌券商提交RWA代币化申请。
+                - generic [ref=e577]:
+                  - generic [ref=e579]:
+                    - heading "主募资钱包（项目方）" [level=3] [ref=e580]
+                    - paragraph [ref=e581]: 项目方主募资入口，接收投资者认购资金并用于主收款对账。
+                  - generic [ref=e582]:
+                    - generic [ref=e585]:
+                      - generic [ref=e586]:
+                        - img [ref=e587]
+                        - text: 主募资钱包（项目方）
+                        - generic [ref=e590]: Ethereum
+                        - generic [ref=e591]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e592]: 当前使用
+                      - generic [ref=e593]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e594]:
+                      - generic [ref=e595]:
+                        - generic [ref=e596]:
+                          - generic [ref=e597]:
+                            - paragraph [ref=e598]: 部署链
+                            - generic [ref=e599]: Ethereum
+                          - generic [ref=e600]:
+                            - paragraph [ref=e601]: 钱包类型
+                            - generic [ref=e602]: 主募资钱包（项目方）
+                          - generic [ref=e603]:
+                            - paragraph [ref=e604]: 校验状态
+                            - generic [ref=e606]:
+                              - img [ref=e607]
+                              - text: 地址格式有效
+                        - generic [ref=e610]:
+                          - paragraph [ref=e611]: 钱包地址
+                          - generic [ref=e612]:
+                            - generic [ref=e613]:
+                              - code [ref=e614]: "0x91aBcD45eF67012aC3dE456789fABcD123456789"
+                              - button [ref=e615]:
+                                - img
+                              - button [ref=e616]:
+                                - img
+                            - paragraph [ref=e617]: 简称：0x91aBcD...456789
+                        - generic [ref=e618]:
+                          - paragraph [ref=e619]: 钱包用途说明
+                          - paragraph [ref=e621]: 项目方主募资钱包，接收合格投资者认购款并供券商运营对账。
+                      - generic [ref=e623]:
+                        - generic [ref=e624]:
+                          - img [ref=e625]
+                          - generic [ref=e629]:
+                            - paragraph [ref=e630]: 审批/报备文件
+                            - paragraph [ref=e631]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e632]: GMMF_主钱包监管报备回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e633]:
+                        - paragraph [ref=e634]: 最后维护：2026-05-24 11:45
+                        - generic [ref=e636]: 审批信息已锁定
+                - generic [ref=e637]:
+                  - generic [ref=e639]:
+                    - heading "备用金钱包（项目方）" [level=3] [ref=e640]
+                    - paragraph [ref=e641]: 项目方备用金与应急资金钱包，用于手续费、垫资与日常运营周转。
+                  - generic [ref=e642]:
+                    - generic [ref=e645]:
+                      - generic [ref=e646]:
+                        - img [ref=e647]
+                        - text: 备用金钱包（项目方）
+                        - generic [ref=e650]: Ethereum
+                        - generic [ref=e651]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e652]: 当前使用
+                      - generic [ref=e653]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e654]:
+                      - generic [ref=e655]:
+                        - generic [ref=e656]:
+                          - generic [ref=e657]:
+                            - paragraph [ref=e658]: 部署链
+                            - generic [ref=e659]: Ethereum
+                          - generic [ref=e660]:
+                            - paragraph [ref=e661]: 钱包类型
+                            - generic [ref=e662]: 备用金钱包（项目方）
+                          - generic [ref=e663]:
+                            - paragraph [ref=e664]: 校验状态
+                            - generic [ref=e666]:
+                              - img [ref=e667]
+                              - text: 地址格式有效
+                        - generic [ref=e670]:
+                          - paragraph [ref=e671]: 钱包地址
+                          - generic [ref=e672]:
+                            - generic [ref=e673]:
+                              - code [ref=e674]: "0xA772b4F6e8910CcD23456789ABcDef0123456789"
+                              - button [ref=e675]:
+                                - img
+                              - button [ref=e676]:
+                                - img
+                            - paragraph [ref=e677]: 简称：0xA772b4...456789
+                        - generic [ref=e678]:
+                          - paragraph [ref=e679]: 钱包用途说明
+                          - paragraph [ref=e681]: 项目方备用金钱包，用于运营手续费、垫资与应急流动性安排。
+                      - generic [ref=e683]:
+                        - generic [ref=e684]:
+                          - img [ref=e685]
+                          - generic [ref=e689]:
+                            - paragraph [ref=e690]: 审批/报备文件
+                            - paragraph [ref=e691]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e692]: GMMF_备用金钱包审批回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e693]:
+                        - paragraph [ref=e694]: 最后维护：2026-05-24 12:00
+                        - generic [ref=e696]: 审批信息已锁定
+                - generic [ref=e697]:
+                  - generic [ref=e699]:
+                    - heading "RWA代币铸币接收钱包（持牌券商）" [level=3] [ref=e700]
+                    - paragraph [ref=e701]: 由持牌券商维护，RWA 代币化完成后首先接收份额代币。
+                  - generic [ref=e702]:
+                    - generic [ref=e705]:
+                      - generic [ref=e706]:
+                        - img [ref=e707]
+                        - text: RWA代币铸币接收钱包（持牌券商）
+                        - generic [ref=e710]: Ethereum
+                        - generic [ref=e711]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e712]: 当前使用
+                      - generic [ref=e713]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e714]:
+                      - generic [ref=e715]:
+                        - generic [ref=e716]:
+                          - generic [ref=e717]:
+                            - paragraph [ref=e718]: 部署链
+                            - generic [ref=e719]: Ethereum
+                          - generic [ref=e720]:
+                            - paragraph [ref=e721]: 钱包类型
+                            - generic [ref=e722]: RWA代币铸币接收钱包（持牌券商）
+                          - generic [ref=e723]:
+                            - paragraph [ref=e724]: 校验状态
+                            - generic [ref=e726]:
+                              - img [ref=e727]
+                              - text: 地址格式有效
+                        - generic [ref=e730]:
+                          - paragraph [ref=e731]: 钱包地址
+                          - generic [ref=e732]:
+                            - generic [ref=e733]:
+                              - code [ref=e734]: "0x1222333444555666777888999000AaBbCcDdEeFf"
+                              - button [ref=e735]:
+                                - img
+                              - button [ref=e736]:
+                                - img
+                            - paragraph [ref=e737]: 简称：0x122233...DdEeFf
+                        - generic [ref=e738]:
+                          - paragraph [ref=e739]: 钱包用途说明
+                          - paragraph [ref=e741]: 持牌券商接收首次代币化份额，用于后续运营转入。
+                      - generic [ref=e743]:
+                        - generic [ref=e744]:
+                          - img [ref=e745]
+                          - generic [ref=e749]:
+                            - paragraph [ref=e750]: 审批/报备文件
+                            - paragraph [ref=e751]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e752]: GMMF_铸币接收钱包审批回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e753]:
+                        - paragraph [ref=e754]: 最后维护：2026-05-24 12:10
+                        - generic [ref=e756]: 审批信息已锁定
+                - generic [ref=e757]:
+                  - generic [ref=e759]:
+                    - heading "RWA代币运营钱包（持牌券商）" [level=3] [ref=e760]
+                    - paragraph [ref=e761]: 由持牌券商维护，负责白名单、公告通知、分红发放与后续运营调度。
+                  - generic [ref=e762]:
+                    - generic [ref=e765]:
+                      - generic [ref=e766]:
+                        - img [ref=e767]
+                        - text: RWA代币运营钱包（持牌券商）
+                        - generic [ref=e770]: Ethereum
+                        - generic [ref=e771]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e772]: 当前使用
+                      - generic [ref=e773]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e774]:
+                      - generic [ref=e775]:
+                        - generic [ref=e776]:
+                          - generic [ref=e777]:
+                            - paragraph [ref=e778]: 部署链
+                            - generic [ref=e779]: Ethereum
+                          - generic [ref=e780]:
+                            - paragraph [ref=e781]: 钱包类型
+                            - generic [ref=e782]: RWA代币运营钱包（持牌券商）
+                          - generic [ref=e783]:
+                            - paragraph [ref=e784]: 校验状态
+                            - generic [ref=e786]:
+                              - img [ref=e787]
+                              - text: 地址格式有效
+                        - generic [ref=e790]:
+                          - paragraph [ref=e791]: 钱包地址
+                          - generic [ref=e792]:
+                            - generic [ref=e793]:
+                              - code [ref=e794]: "0x8a8B9c9D0e0F11223344556677889900AaBbCcDd"
+                              - button [ref=e795]:
+                                - img
+                              - button [ref=e796]:
+                                - img
+                            - paragraph [ref=e797]: 简称：0x8a8B9c...BbCcDd
+                        - generic [ref=e798]:
+                          - paragraph [ref=e799]: 钱包用途说明
+                          - paragraph [ref=e801]: 由持牌券商用于白名单同步、投资者公告、分红与后续份额运营。
+                      - generic [ref=e803]:
+                        - generic [ref=e804]:
+                          - img [ref=e805]
+                          - generic [ref=e809]:
+                            - paragraph [ref=e810]: 审批/报备文件
+                            - paragraph [ref=e811]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e812]: GMMF_运营钱包审批回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e813]:
+                        - paragraph [ref=e814]: 最后维护：2026-05-24 12:20
+                        - generic [ref=e816]: 审批信息已锁定
+                - generic [ref=e817]:
+                  - generic [ref=e819]:
+                    - heading "Owner权限钱包（项目方）" [level=3] [ref=e820]
+                    - paragraph [ref=e821]: 项目方 Owner 权限钱包，用于保留核心治理权限与关键参数确认。
+                  - generic [ref=e822]:
+                    - generic [ref=e825]:
+                      - generic [ref=e826]:
+                        - img [ref=e827]
+                        - text: Owner权限钱包（项目方）
+                        - generic [ref=e830]: Ethereum
+                        - generic [ref=e831]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e832]: 当前使用
+                      - generic [ref=e833]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e834]:
+                      - generic [ref=e835]:
+                        - generic [ref=e836]:
+                          - generic [ref=e837]:
+                            - paragraph [ref=e838]: 部署链
+                            - generic [ref=e839]: Ethereum
+                          - generic [ref=e840]:
+                            - paragraph [ref=e841]: 钱包类型
+                            - generic [ref=e842]: Owner权限钱包（项目方）
+                          - generic [ref=e843]:
+                            - paragraph [ref=e844]: 校验状态
+                            - generic [ref=e846]:
+                              - img [ref=e847]
+                              - text: 地址格式有效
+                        - generic [ref=e850]:
+                          - paragraph [ref=e851]: 钱包地址
+                          - generic [ref=e852]:
+                            - generic [ref=e853]:
+                              - code [ref=e854]: "0x6b6C7d7E8f8A9900112233445566778899AaBbCc"
+                              - button [ref=e855]:
+                                - img
+                              - button [ref=e856]:
+                                - img
+                            - paragraph [ref=e857]: 简称：0x6b6C7d...AaBbCc
+                        - generic [ref=e858]:
+                          - paragraph [ref=e859]: 钱包用途说明
+                          - paragraph [ref=e861]: 项目方 Owner 权限钱包，保留关键参数确认、治理授权与升级确认权。
+                      - generic [ref=e863]:
+                        - generic [ref=e864]:
+                          - img [ref=e865]
+                          - generic [ref=e869]:
+                            - paragraph [ref=e870]: 审批/报备文件
+                            - paragraph [ref=e871]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e872]: GMMF_Owner权限钱包审批回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e873]:
+                        - paragraph [ref=e874]: 最后维护：2026-05-24 12:40
+                        - generic [ref=e876]: 审批信息已锁定
+                - generic [ref=e877]:
+                  - generic [ref=e879]:
+                    - heading "Agent权限钱包（持牌券商）" [level=3] [ref=e880]
+                    - paragraph [ref=e881]: 持牌券商 Agent 权限钱包，用于执行白名单、投资者运营与链上运营动作。
+                  - generic [ref=e882]:
+                    - generic [ref=e885]:
+                      - generic [ref=e886]:
+                        - img [ref=e887]
+                        - text: Agent权限钱包（持牌券商）
+                        - generic [ref=e890]: Ethereum
+                        - generic [ref=e891]:
+                          - img
+                          - text: 已报备
+                        - generic [ref=e892]: 当前使用
+                      - generic [ref=e893]: 该钱包已完成报备，不再以表单方式编辑。如需变更，请发起新的钱包报备流程。
+                    - generic [ref=e894]:
+                      - generic [ref=e895]:
+                        - generic [ref=e896]:
+                          - generic [ref=e897]:
+                            - paragraph [ref=e898]: 部署链
+                            - generic [ref=e899]: Ethereum
+                          - generic [ref=e900]:
+                            - paragraph [ref=e901]: 钱包类型
+                            - generic [ref=e902]: Agent权限钱包（持牌券商）
+                          - generic [ref=e903]:
+                            - paragraph [ref=e904]: 校验状态
+                            - generic [ref=e906]:
+                              - img [ref=e907]
+                              - text: 地址格式有效
+                        - generic [ref=e910]:
+                          - paragraph [ref=e911]: 钱包地址
+                          - generic [ref=e912]:
+                            - generic [ref=e913]:
+                              - code [ref=e914]: "0x7c7D8e8F9a9B0011223344556677889900AaBbCc"
+                              - button [ref=e915]:
+                                - img
+                              - button [ref=e916]:
+                                - img
+                            - paragraph [ref=e917]: 简称：0x7c7D8e...AaBbCc
+                        - generic [ref=e918]:
+                          - paragraph [ref=e919]: 钱包用途说明
+                          - paragraph [ref=e921]: 持牌券商 Agent 权限钱包，用于执行白名单、冻结、运营公告等动作。
+                      - generic [ref=e923]:
+                        - generic [ref=e924]:
+                          - img [ref=e925]
+                          - generic [ref=e929]:
+                            - paragraph [ref=e930]: 审批/报备文件
+                            - paragraph [ref=e931]: 支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
+                            - paragraph [ref=e932]: GMMF_Agent权限钱包审批回执.pdf
+                        - button "文件已锁定" [disabled]:
+                          - img
+                          - text: 文件已锁定
+                      - generic [ref=e933]:
+                        - paragraph [ref=e934]: 最后维护：2026-05-24 12:50
+                        - generic [ref=e936]: 审批信息已锁定
+  - region "Notifications alt+T"
+  - button [ref=e938]:
+    - img [ref=e939]

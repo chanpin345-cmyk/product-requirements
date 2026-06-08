@@ -1,0 +1,8 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - paragraph [ref=e6]: 加载中...
+  - region "Notifications alt+T"
+  - generic [ref=e7]:
+    - button "⚖️" [ref=e8]:
+      - generic [ref=e9]: ⚖️
+    - generic [ref=e11]: 律师事务所

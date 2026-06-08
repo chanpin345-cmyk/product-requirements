@@ -1,0 +1,579 @@
+- generic:
+  - alert
+  - generic:
+    - complementary:
+      - generic:
+        - generic:
+          - img
+        - generic:
+          - paragraph: RWA 平台
+          - paragraph: 管理后台
+      - navigation:
+        - generic:
+          - paragraph: 总览与资产
+          - link:
+            - /url: /admin
+            - img
+            - generic: 管理总览
+          - link:
+            - /url: /admin/dashboard
+            - img
+            - generic: 数据分析台
+          - link:
+            - /url: /admin/assets
+            - img
+            - generic: 资产中心
+          - link:
+            - /url: /admin/reviews
+            - img
+            - generic: 审核工作台
+        - generic:
+          - paragraph: 准入审核
+          - link:
+            - /url: /admin/kyc
+            - img
+            - generic: 合格投资者审核
+          - link:
+            - /url: /admin/issuers
+            - img
+            - generic: 发行方审核
+          - link:
+            - /url: /admin/intermediaries
+            - img
+            - generic: 中介机构审核
+          - link:
+            - /url: /admin/approval-flow
+            - img
+            - generic: 审批流程
+          - link:
+            - /url: /admin/ai-review
+            - img
+            - generic: AI辅助审核
+        - generic:
+          - paragraph: 合规与风控
+          - link:
+            - /url: /admin/compliance
+            - img
+            - generic: 合规数据中心
+          - link:
+            - /url: /admin/asset-attributes
+            - img
+            - generic: 资产属性配置
+          - link:
+            - /url: /admin/audit-log
+            - img
+            - generic: 操作日志
+          - link:
+            - /url: /admin/risk-alerts
+            - img
+            - generic: 风险预警
+          - link:
+            - /url: /admin/risk-rules
+            - img
+            - generic: 风控规则
+          - link:
+            - /url: /admin/regulatory-reports
+            - img
+            - generic: 监管报告
+          - link:
+            - /url: /admin/on-chain-monitor
+            - img
+            - generic: 链上监控
+        - generic:
+          - paragraph: 平台运营
+          - link:
+            - /url: /admin/users
+            - img
+            - generic: 用户管理
+          - link:
+            - /url: /admin/admin-accounts
+            - img
+            - generic: 管理员账户
+          - link:
+            - /url: /admin/performance
+            - img
+            - generic: 性能监控
+          - link:
+            - /url: /admin/health
+            - img
+            - generic: 平台健康度
+          - link:
+            - /url: /admin/api-gateway
+            - img
+            - generic: API网关
+      - generic:
+        - generic:
+          - generic: ⚙️
+          - generic: 平台管理员
+        - generic:
+          - button:
+            - img
+            - text: 连接钱包
+        - button:
+          - generic:
+            - generic: 林
+          - generic:
+            - paragraph: 林项目
+            - paragraph: issuer-approved@rwa-platform.com
+        - button:
+          - img
+    - generic:
+      - banner:
+        - generic:
+          - heading [level=1]: 管理总览
+        - generic:
+          - generic:
+            - generic:
+              - img
+              - textbox:
+                - /placeholder: 搜索...
+          - button:
+            - img
+            - generic: zh
+          - button:
+            - img
+            - generic: "4"
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - heading [level=1]: 资产属性配置
+              - paragraph: 在这里统一维护发行方新资产流程中的资产类型、步骤名称，以及每一步需要填写的字段。
+            - generic:
+              - generic:
+                - button:
+                  - img
+                  - text: 新增资产类型
+                - button:
+                  - img
+                  - text: 保存配置
+              - paragraph: 推荐演示路径：新增资产类型 -> 补齐专属字段和字段覆盖规则 -> 保存配置 -> 到发行方“发行新资产”页查看新类型与表单联动。
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 已启用资产类型
+                  - paragraph: "12"
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 流程步骤
+                  - paragraph: "6"
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 已启用字段
+                  - paragraph: "31"
+          - generic:
+            - generic:
+              - generic:
+                - generic: 资产类型清单
+                - generic: 支持新增、删除资产类型；新增后可继续配置该类型在发行流程中的专属参数。
+              - generic:
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 货币基金A
+                      - paragraph: 投资短期国债、央票等低风险资产
+                    - generic: 启用中
+                  - paragraph: 专属字段 3 / 3
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 固定收益/债券基金
+                      - paragraph: 投资企业债、城投债等固定收益产品
+                    - generic: 启用中
+                  - paragraph: 专属字段 5 / 5
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 股票基金及ETF
+                      - paragraph: 投资上市公司股票或ETF
+                    - generic: 启用中
+                  - paragraph: 专属字段 5 / 5
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 公司股权
+                      - paragraph: 公司股权代币化发行
+                    - generic: 启用中
+                  - paragraph: 专属字段 5 / 5
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 融资租赁资产
+                      - paragraph: 设备融资租赁资产包
+                    - generic: 启用中
+                  - paragraph: 专属字段 6 / 6
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 其他非标准化资产
+                      - paragraph: 其他非标准化另类投资资产
+                    - generic: 启用中
+                  - paragraph: 专属字段 4 / 4
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 私募信贷
+                      - paragraph: 私人贷款、应收账款融资等
+                    - generic: 启用中
+                  - paragraph: 专属字段 7 / 7
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 不动产基金
+                      - paragraph: 投资商业地产、REITs等
+                    - generic: 启用中
+                  - paragraph: 专属字段 6 / 6
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 非上市公司股权
+                      - paragraph: 非上市公司股权代币化，如Pre-IPO股权
+                    - generic: 启用中
+                  - paragraph: 专属字段 6 / 6
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 私募基金股权
+                      - paragraph: 私募基金份额代币化，如PE/VC基金份额
+                    - generic: 启用中
+                  - paragraph: 专属字段 7 / 7
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 收益凭证类
+                      - paragraph: 适用于收益凭证、收益权拆分等场景
+                    - generic: 启用中
+                  - paragraph: 专属字段 2 / 2
+                - button:
+                  - generic:
+                    - generic:
+                      - paragraph: 应收账款收益权
+                      - paragraph: 适用于应收账款收益权拆分、分层发行与收益凭证场景
+                    - generic: 启用中
+                  - paragraph: 专属字段 1 / 1
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                      - text: 货币基金A 配置
+                    - button:
+                      - img
+                      - text: 删除该类型
+                  - generic: 维护这个资产类型在发行方新建流程中的展示名称、说明和专属字段。
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic: 资产类型名称
+                      - textbox: 货币基金A
+                    - generic:
+                      - generic: 英文名称
+                      - textbox: Money Market Fund
+                  - generic:
+                    - generic: 类型标识
+                    - textbox: money_market_fund
+                    - paragraph: 用于系统识别该资产类型，建议使用稳定、可读的英文或拼音标识。
+                  - generic:
+                    - generic: 类型说明
+                    - textbox: 投资短期国债、央票等低风险资产
+                  - generic:
+                    - generic:
+                      - paragraph: 是否在发行方流程中显示
+                      - paragraph: 关闭后，该资产类型将从发行方“发行新资产”的类型卡片中隐藏。
+                    - switch [checked]
+                  - generic:
+                    - generic:
+                      - generic:
+                        - paragraph: 专属字段配置
+                        - paragraph: 用于控制“底层资产”步骤里按资产类型动态展示的字段。
+                      - button:
+                        - img
+                        - text: 新增专属参数
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic: 字段名称
+                            - textbox: 平均到期期限(天)
+                          - generic:
+                            - generic: 占位提示
+                            - textbox: 如：90
+                        - generic:
+                          - generic:
+                            - generic: 字段标识
+                            - textbox: avgMaturity
+                          - generic:
+                            - generic: 字段类型
+                            - combobox
+                          - generic:
+                            - generic: 字段操作
+                            - button:
+                              - img
+                              - text: 删除字段
+                        - generic:
+                          - generic:
+                            - switch [checked]
+                            - generic: 显示字段
+                          - generic:
+                            - switch [checked]
+                            - generic: 必填字段
+                          - generic: number
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic: 字段名称
+                            - textbox: 信用评级
+                          - generic:
+                            - generic: 占位提示
+                            - textbox: 如：AAA
+                        - generic:
+                          - generic:
+                            - generic: 字段标识
+                            - textbox: creditRating
+                          - generic:
+                            - generic: 字段类型
+                            - combobox
+                          - generic:
+                            - generic: 字段操作
+                            - button:
+                              - img
+                              - text: 删除字段
+                        - generic:
+                          - generic:
+                            - switch [checked]
+                            - generic: 显示字段
+                          - generic:
+                            - switch [checked]
+                            - generic: 必填字段
+                          - generic: text
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic: 字段名称
+                            - textbox: 业绩基准
+                          - generic:
+                            - generic: 占位提示
+                            - textbox: 如：3个月美元LIBOR
+                        - generic:
+                          - generic:
+                            - generic: 字段标识
+                            - textbox: fundBenchmark
+                          - generic:
+                            - generic: 字段类型
+                            - combobox
+                          - generic:
+                            - generic: 字段操作
+                            - button:
+                              - img
+                              - text: 删除字段
+                        - generic:
+                          - generic:
+                            - switch [checked]
+                            - generic: 显示字段
+                          - generic:
+                            - switch
+                            - generic: 必填字段
+                          - generic: text
+                  - generic:
+                    - generic:
+                      - paragraph: 按资产类型覆盖发行字段
+                      - paragraph: 给当前资产类型单独控制每一步字段是否显示、是否必填。未单独覆盖时，默认继承下方“发行流程字段配置”的通用规则。
+                    - generic:
+                      - tablist:
+                        - tab [selected]: 资产概况
+                        - tab: 底层资产
+                        - tab: 代币参数
+                        - tab: 合规配置
+                        - tab: 部署设置
+                        - tab: 参与方交付
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - paragraph: 资产类型
+                            - paragraph: 控制发行方可选择的RWA产品类型
+                          - generic: assetType
+                        - generic:
+                          - generic:
+                            - switch [checked]
+                            - generic: 当前类型显示字段
+                          - generic:
+                            - switch
+                            - generic: 当前类型在投资者门户展示
+                          - generic:
+                            - switch [checked]
+                            - generic: 当前类型设为必填
+                        - paragraph: 通用规则：显示 / 必填； 投资者门户：隐藏； 当前类型：显示 / 必填 / 投资者门户隐藏
+                      - generic:
+                        - generic:
+                          - generic:
+                            - paragraph: 资产名称
+                            - paragraph: 未设置字段说明
+                          - generic: name
+                        - generic:
+                          - generic:
+                            - switch [checked]
+                            - generic: 当前类型显示字段
+                          - generic:
+                            - switch
+                            - generic: 当前类型在投资者门户展示
+                          - generic:
+                            - switch [checked]
+                            - generic: 当前类型设为必填
+                        - paragraph: 通用规则：显示 / 必填； 投资者门户：隐藏； 当前类型：显示 / 必填 / 投资者门户隐藏
+              - generic:
+                - generic:
+                  - generic: 发行流程字段配置
+                  - generic: 控制发行方新资产流程每一步的标题、说明、字段类型、单位、显隐状态，以及是否在投资者门户披露。
+                - generic:
+                  - generic:
+                    - tablist:
+                      - tab [selected]: 资产概况
+                      - tab: 底层资产
+                      - tab: 代币参数
+                      - tab: 合规配置
+                      - tab: 部署设置
+                      - tab: 参与方交付
+                  - generic:
+                    - generic:
+                      - generic: 步骤标题
+                      - textbox: 资产概况
+                    - generic:
+                      - generic: 步骤说明
+                      - textbox: 选择您要发行的资产类型，并填写对外展示的基础概况
+                  - generic:
+                    - button:
+                      - img
+                      - text: 新增流程字段
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic: 字段名称
+                          - textbox: 资产类型
+                        - generic:
+                          - generic: 字段说明
+                          - textbox:
+                            - /placeholder: 选填，用于后台说明这项字段的用途
+                            - text: 控制发行方可选择的RWA产品类型
+                        - generic:
+                          - generic: 字段标识
+                          - textbox: assetType
+                        - generic:
+                          - generic: 数据类型
+                          - combobox
+                        - generic:
+                          - generic: 单位
+                          - textbox:
+                            - /placeholder: 例如：USD、份、%、天
+                      - generic:
+                        - generic:
+                          - switch [checked]
+                          - generic: 显示字段
+                        - generic:
+                          - switch
+                          - generic: 在投资者门户展示
+                        - generic:
+                          - switch [checked]
+                          - generic: 必填字段
+                        - generic: 发行流程显示
+                        - generic: 投资者门户隐藏
+                        - button:
+                          - img
+                          - text: 删除字段
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic: 字段名称
+                          - textbox: 资产名称
+                        - generic:
+                          - generic: 字段说明
+                          - textbox:
+                            - /placeholder: 选填，用于后台说明这项字段的用途
+                        - generic:
+                          - generic: 字段标识
+                          - textbox: name
+                        - generic:
+                          - generic: 数据类型
+                          - combobox
+                        - generic:
+                          - generic: 单位
+                          - textbox:
+                            - /placeholder: 例如：USD、份、%、天
+                      - generic:
+                        - generic:
+                          - switch [checked]
+                          - generic: 显示字段
+                        - generic:
+                          - switch
+                          - generic: 在投资者门户展示
+                        - generic:
+                          - switch [checked]
+                          - generic: 必填字段
+                        - generic: 发行流程显示
+                        - generic: 投资者门户隐藏
+                        - button:
+                          - img
+                          - text: 删除字段
+  - region "Notifications alt+T"
+  - generic:
+    - button:
+      - generic: ⚙️
+    - generic:
+      - generic: 平台管理员
+  - dialog "新增流程字段" [ref=e549]:
+    - generic [ref=e550]:
+      - heading "新增流程字段" [level=2] [ref=e551]
+      - paragraph [ref=e552]: 为当前步骤新增一项发行字段。新增后，上方“按资产类型覆盖发行字段”模块会自动出现该字段的覆盖配置。
+    - generic [ref=e553]:
+      - generic [ref=e554]:
+        - generic [ref=e555]: 字段名称
+        - textbox "字段名称" [active] [ref=e556]
+      - generic [ref=e557]:
+        - generic [ref=e558]: 字段标识
+        - textbox "字段标识" [ref=e559]:
+          - /placeholder: 留空则按字段名称自动生成
+      - generic [ref=e560]:
+        - generic [ref=e561]: 字段说明
+        - textbox "字段说明" [ref=e562]:
+          - /placeholder: 说明这项字段的用途
+      - generic [ref=e563]:
+        - generic [ref=e564]:
+          - generic [ref=e565]: 数据类型
+          - combobox "数据类型" [ref=e566]:
+            - option "text" [selected]
+            - option "number"
+            - option "currency"
+            - option "percentage"
+            - option "date"
+            - option "textarea"
+        - generic [ref=e567]:
+          - generic [ref=e568]: 单位
+          - textbox "单位" [ref=e569]:
+            - /placeholder: 例如：USD、份、%、天
+      - generic [ref=e570]:
+        - generic [ref=e571]:
+          - switch [checked] [ref=e572]
+          - generic [ref=e573]: 默认在发行流程显示
+        - generic [ref=e574]:
+          - switch [ref=e575]
+          - generic [ref=e576]: 默认在投资者门户展示
+        - generic [ref=e577]:
+          - switch [ref=e578]
+          - generic [ref=e579]: 默认设为必填
+    - generic [ref=e580]:
+      - button "取消" [ref=e581]
+      - button "确认新增" [ref=e582]
+    - button "Close" [ref=e583]:
+      - img
+      - generic [ref=e584]: Close

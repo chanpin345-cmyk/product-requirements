@@ -1,0 +1,194 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+        - generic [ref=e38]:
+          - paragraph [ref=e39]: 发行运营
+          - link "投资者沟通" [ref=e40] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e41]
+            - generic [ref=e44]: 投资者沟通
+          - link "合规提醒" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e46]
+            - generic [ref=e50]: 合规提醒
+          - link "批量操作" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e52]
+            - generic [ref=e55]: 批量操作
+          - link "风险预警" [ref=e56] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e57]
+            - generic [ref=e59]: 风险预警
+          - link "代币经济学" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e61]
+            - generic [ref=e66]: 代币经济学
+          - link "DAO治理" [ref=e67] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e68]
+            - generic [ref=e71]: DAO治理
+          - link "跨链部署" [ref=e72] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e73]
+            - generic [ref=e76]: 跨链部署
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 资料归档
+          - link "资料交付" [ref=e79] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e80]
+            - generic [ref=e82]: 资料交付
+          - link "电子签章" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e84]
+            - generic [ref=e89]: 电子签章
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]: ⚙️
+          - generic [ref=e93]: 平台管理员
+        - button "连接钱包" [ref=e95]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e96]:
+          - generic [ref=e98]: 林
+          - generic [ref=e99]:
+            - paragraph [ref=e100]: 林项目
+            - paragraph [ref=e101]: issuer-approved@rwa-platform.com
+        - button [ref=e102]:
+          - img
+    - generic [ref=e103]:
+      - banner [ref=e104]:
+        - heading "工作台" [level=1] [ref=e106]
+        - generic [ref=e107]:
+          - generic [ref=e109]:
+            - img [ref=e110]
+            - textbox "搜索..." [ref=e113]
+          - button "zh" [ref=e114]:
+            - img
+            - generic [ref=e115]: zh
+          - button "4" [ref=e116]:
+            - img
+            - generic [ref=e117]: "4"
+      - main [ref=e118]:
+        - generic [ref=e120]:
+          - generic [ref=e121]:
+            - link [ref=e122] [cursor=pointer]:
+              - /url: /issuer/assets
+              - button [ref=e123]:
+                - img
+            - generic [ref=e124]:
+              - heading "发行新资产" [level=1] [ref=e125]
+              - paragraph [ref=e126]: 创建并配置您的 RWA 资产
+          - generic [ref=e128]:
+            - generic [ref=e130]:
+              - img [ref=e132]
+              - generic [ref=e136]: 资产概况
+            - generic [ref=e139]:
+              - img [ref=e141]
+              - generic [ref=e146]: 底层资产
+            - generic [ref=e149]:
+              - img [ref=e151]
+              - generic [ref=e153]: 代币参数
+            - generic [ref=e156]:
+              - img [ref=e158]
+              - generic [ref=e161]: 合规配置
+            - generic [ref=e164]:
+              - img [ref=e166]
+              - generic [ref=e169]: 部署设置
+            - generic [ref=e172]:
+              - img [ref=e174]
+              - generic [ref=e177]: 参与方交付
+          - generic [ref=e178]:
+            - generic [ref=e179]:
+              - generic [ref=e180]: 资产概况
+              - generic [ref=e181]: 选择您要发行的资产类型，并填写对外展示的基础概况
+            - generic [ref=e182]:
+              - generic [ref=e183]:
+                - button "货币基金A 投资短期国债、央票等低风险资产" [ref=e184]:
+                  - img [ref=e186]
+                  - paragraph [ref=e188]: 货币基金A
+                  - paragraph [ref=e189]: 投资短期国债、央票等低风险资产
+                - button "固定收益/债券基金 投资企业债、城投债等固定收益产品" [ref=e190]:
+                  - img [ref=e192]
+                  - paragraph [ref=e195]: 固定收益/债券基金
+                  - paragraph [ref=e196]: 投资企业债、城投债等固定收益产品
+                - button "股票基金及ETF 投资上市公司股票或ETF" [ref=e197]:
+                  - img [ref=e199]
+                  - paragraph [ref=e202]: 股票基金及ETF
+                  - paragraph [ref=e203]: 投资上市公司股票或ETF
+                - button "公司股权 公司股权代币化发行" [ref=e204]:
+                  - img [ref=e206]
+                  - paragraph [ref=e210]: 公司股权
+                  - paragraph [ref=e211]: 公司股权代币化发行
+                - button "融资租赁资产 设备融资租赁资产包" [ref=e212]:
+                  - img [ref=e214]
+                  - paragraph [ref=e217]: 融资租赁资产
+                  - paragraph [ref=e218]: 设备融资租赁资产包
+                - button "其他非标准化资产 其他非标准化另类投资资产" [ref=e219]:
+                  - img [ref=e221]
+                  - paragraph [ref=e223]: 其他非标准化资产
+                  - paragraph [ref=e224]: 其他非标准化另类投资资产
+                - button "私募信贷 私人贷款、应收账款融资等" [ref=e225]:
+                  - img [ref=e227]
+                  - paragraph [ref=e230]: 私募信贷
+                  - paragraph [ref=e231]: 私人贷款、应收账款融资等
+                - button "不动产基金 投资商业地产、REITs等" [ref=e232]:
+                  - img [ref=e234]
+                  - paragraph [ref=e237]: 不动产基金
+                  - paragraph [ref=e238]: 投资商业地产、REITs等
+                - button "非上市公司股权 非上市公司股权代币化，如Pre-IPO股权" [ref=e239]:
+                  - img [ref=e241]
+                  - paragraph [ref=e245]: 非上市公司股权
+                  - paragraph [ref=e246]: 非上市公司股权代币化，如Pre-IPO股权
+                - button "私募基金股权 私募基金份额代币化，如PE/VC基金份额" [ref=e247]:
+                  - img [ref=e249]
+                  - paragraph [ref=e252]: 私募基金股权
+                  - paragraph [ref=e253]: 私募基金份额代币化，如PE/VC基金份额
+                - button "收益凭证类 适用于收益凭证、收益权拆分等场景" [ref=e254]:
+                  - img [ref=e256]
+                  - paragraph [ref=e259]: 收益凭证类
+                  - paragraph [ref=e260]: 适用于收益凭证、收益权拆分等场景
+                - button "应收账款收益权 适用于应收账款收益权拆分、分层发行与收益凭证场景" [ref=e261]:
+                  - img [ref=e263]
+                  - paragraph [ref=e266]: 应收账款收益权
+                  - paragraph [ref=e267]: 适用于应收账款收益权拆分、分层发行与收益凭证场景
+              - generic [ref=e268]:
+                - generic [ref=e269]:
+                  - text: 资产名称
+                  - generic [ref=e270]: "*"
+                - textbox [ref=e272]: 亚太美元货币市场基金 2026
+              - generic [ref=e273]:
+                - button "取消" [ref=e274]:
+                  - img
+                  - text: 取消
+                - button "下一步" [ref=e275]:
+                  - text: 下一步
+                  - img
+          - paragraph [ref=e277]: 提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日
+  - region "Notifications alt+T"
+  - generic [ref=e278]:
+    - button "⚙️" [ref=e279]:
+      - generic [ref=e280]: ⚙️
+    - generic [ref=e282]: 平台管理员

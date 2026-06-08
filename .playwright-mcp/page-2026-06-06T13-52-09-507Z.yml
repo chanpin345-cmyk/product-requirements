@@ -1,0 +1,232 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+        - generic [ref=e38]:
+          - paragraph [ref=e39]: 发行运营
+          - link "投资者沟通" [ref=e40] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e41]
+            - generic [ref=e44]: 投资者沟通
+          - link "合规提醒" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e46]
+            - generic [ref=e50]: 合规提醒
+          - link "批量操作" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e52]
+            - generic [ref=e55]: 批量操作
+          - link "风险预警" [ref=e56] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e57]
+            - generic [ref=e59]: 风险预警
+          - link "代币经济学" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e61]
+            - generic [ref=e66]: 代币经济学
+          - link "DAO治理" [ref=e67] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e68]
+            - generic [ref=e71]: DAO治理
+          - link "跨链部署" [ref=e72] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e73]
+            - generic [ref=e76]: 跨链部署
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 资料归档
+          - link "资料交付" [ref=e79] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e80]
+            - generic [ref=e82]: 资料交付
+          - link "电子签章" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e84]
+            - generic [ref=e89]: 电子签章
+      - generic [ref=e90]:
+        - button "连接钱包" [ref=e92]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e93]:
+          - generic [ref=e95]: 平
+          - generic [ref=e96]:
+            - paragraph [ref=e97]: 平台管理员
+            - paragraph [ref=e98]: admin@rwa-platform.com
+        - button [ref=e99]:
+          - img
+    - generic [ref=e100]:
+      - banner [ref=e101]:
+        - heading "工作台" [level=1] [ref=e103]
+        - generic [ref=e104]:
+          - generic [ref=e106]:
+            - img [ref=e107]
+            - textbox "搜索..." [ref=e110]
+          - button "zh" [ref=e111]:
+            - img
+            - generic [ref=e112]: zh
+          - button "4" [ref=e113]:
+            - img
+            - generic [ref=e114]: "4"
+      - main [ref=e115]:
+        - generic [ref=e116]:
+          - generic [ref=e117]:
+            - generic [ref=e118]:
+              - button [ref=e119]:
+                - img
+              - generic [ref=e120]:
+                - heading "项目流程进度" [level=1] [ref=e121]
+                - paragraph [ref=e122]: 亚太美元货币基金 (MMF-APAC-USD)
+            - generic [ref=e123]:
+              - generic [ref=e124]: 已上线投资者门户
+              - link "查看资产详情" [ref=e125] [cursor=pointer]:
+                - /url: /issuer/assets/1b
+          - generic [ref=e126]:
+            - generic [ref=e128]:
+              - img [ref=e129]
+              - text: 当前发行流程
+            - generic [ref=e133]:
+              - generic [ref=e134]:
+                - generic [ref=e136]:
+                  - generic [ref=e137]:
+                    - paragraph [ref=e138]: 中介协作
+                    - paragraph [ref=e139]: 资料齐备
+                  - generic [ref=e140]: 资料齐备
+                - generic [ref=e142]:
+                  - generic [ref=e143]:
+                    - paragraph [ref=e144]: 持牌券商复核
+                    - paragraph [ref=e145]: 已完成
+                  - generic [ref=e146]: 已完成
+                - generic [ref=e148]:
+                  - generic [ref=e149]:
+                    - paragraph [ref=e150]: 管理后台首发审核
+                    - paragraph [ref=e151]: 已通过
+                  - generic [ref=e152]: 已通过
+                - generic [ref=e154]:
+                  - generic [ref=e155]:
+                    - paragraph [ref=e156]: RWA代币化
+                    - paragraph [ref=e157]: 已完成
+                  - generic [ref=e158]: 已完成
+                - generic [ref=e160]:
+                  - generic [ref=e161]:
+                    - paragraph [ref=e162]: 投资者门户上线
+                    - paragraph [ref=e163]: 已上线
+                  - generic [ref=e164]: 已上线
+              - generic [ref=e165]:
+                - paragraph [ref=e166]: 统一流程状态
+                - paragraph [ref=e167]: 已上线投资者门户
+                - paragraph [ref=e168]: 历史已上线项目，默认按已完成协作、代币化与投资者门户上线处理。
+          - generic [ref=e171]:
+            - img [ref=e173]
+            - generic [ref=e176]:
+              - heading "主流程已进入后续阶段" [level=3] [ref=e177]
+              - paragraph [ref=e178]: 当前页面展示的是统一后的跨平台发行链路。代币化申请、合约部署、上线投资者门户申请等动作已改由持牌券商与管理后台继续推进，发行方可回到资产详情页查看最新联动状态。
+              - link "查看统一资产详情" [ref=e179] [cursor=pointer]:
+                - /url: /issuer/assets/1b
+          - generic [ref=e180]:
+            - generic [ref=e182]:
+              - img [ref=e183]
+              - text: 审核记录
+            - generic [ref=e188]:
+              - generic [ref=e189]:
+                - img [ref=e192]
+                - generic [ref=e196]:
+                  - generic [ref=e197]:
+                    - generic [ref=e198]: 发行方提报/复核
+                    - generic [ref=e199]: 提交
+                  - generic [ref=e200]:
+                    - img [ref=e201]
+                    - paragraph [ref=e204]:
+                      - text: Asia Pacific Treasury
+                      - generic [ref=e205]: (发行方)
+                  - paragraph [ref=e207]: 发行方提交 RWA 资产发行申请、基础资料、初始参数和服务机构信息。
+                  - paragraph [ref=e208]: 2026/2/10 16:00:00
+              - generic [ref=e209]:
+                - img [ref=e212]
+                - generic [ref=e216]:
+                  - generic [ref=e217]:
+                    - generic [ref=e218]: 发行方提报/复核
+                    - generic [ref=e219]: 通过
+                  - generic [ref=e220]:
+                    - img [ref=e221]
+                    - paragraph [ref=e224]:
+                      - text: 平台管理员
+                      - generic [ref=e225]: (管理后台运营)
+                  - paragraph [ref=e227]: 发行方已完成资料整理与内部复核，项目进入持牌券商复核阶段。
+                  - paragraph [ref=e228]: 2026/2/11 17:00:00
+              - generic [ref=e229]:
+                - img [ref=e232]
+                - generic [ref=e236]:
+                  - generic [ref=e237]:
+                    - generic [ref=e238]: 持牌券商复核
+                    - generic [ref=e239]: 复核结果
+                  - generic [ref=e240]:
+                    - img [ref=e241]
+                    - paragraph [ref=e244]:
+                      - text: 持牌券商后台
+                      - generic [ref=e245]: (持牌券商后台)
+                  - paragraph [ref=e247]: 持牌券商复核通过，已提交管理后台进行首发审核。
+                  - paragraph [ref=e248]: 2026/2/11 17:00:00
+              - generic [ref=e249]:
+                - img [ref=e252]
+                - generic [ref=e255]:
+                  - generic [ref=e256]:
+                    - generic [ref=e257]: 管理后台首发审核
+                    - generic [ref=e258]: 通过
+                  - generic [ref=e259]:
+                    - img [ref=e260]
+                    - paragraph [ref=e263]:
+                      - text: 平台合规管理员
+                      - generic [ref=e264]: (管理后台合规)
+                  - paragraph [ref=e266]: 管理后台首发审核通过，项目可进入 RWA 代币化及上线申请阶段。
+                  - paragraph [ref=e267]: 2026/2/11 17:00:00
+          - generic [ref=e269]:
+            - heading "统一发行流程说明" [level=4] [ref=e270]
+            - list [ref=e271]:
+              - listitem [ref=e272]:
+                - text: "1."
+                - strong [ref=e273]: 发行方提交项目资料
+                - text: ：发行方录入基础信息并指派参与的中介机构。
+              - listitem [ref=e274]:
+                - text: "2."
+                - strong [ref=e275]: 中介机构协作交付
+                - text: ：律师、会计、基金秘书、持牌券商分别在各自后台完成文件与任务提交。
+              - listitem [ref=e276]:
+                - text: "3."
+                - strong [ref=e277]: 发行方复核并流转
+                - text: ：发行方确认所有参与方交付内容无误后，提交给持牌券商后台复核。
+              - listitem [ref=e278]:
+                - text: "4."
+                - strong [ref=e279]: 持牌券商复核
+                - text: ：持牌券商统一复核发行方及各中介机构的资料，并向管理后台提交首发审核。
+              - listitem [ref=e280]:
+                - text: "5."
+                - strong [ref=e281]: 管理后台首发审核与部署
+                - text: ：管理后台通过首发审核后，持牌券商发起 RWA 代币化申请，由管理后台执行部署。
+              - listitem [ref=e282]:
+                - text: "6."
+                - strong [ref=e283]: 申请上线投资者门户
+                - text: ：代币化完成后，持牌券商申请上线，管理后台审核通过后完成全流程。
+  - region "Notifications alt+T"
+  - button [ref=e285]:
+    - img [ref=e286]

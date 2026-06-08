@@ -1,0 +1,105 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+        - generic [ref=e38]:
+          - paragraph [ref=e39]: 发行运营
+          - link "投资者沟通" [ref=e40] [cursor=pointer]:
+            - /url: /intermediary/operations/communications
+            - img [ref=e41]
+            - generic [ref=e44]: 投资者沟通
+          - link "合规提醒" [ref=e45] [cursor=pointer]:
+            - /url: /intermediary/operations/compliance-reminders
+            - img [ref=e46]
+            - generic [ref=e50]: 合规提醒
+          - link "批量操作" [ref=e51] [cursor=pointer]:
+            - /url: /intermediary/operations/batch
+            - img [ref=e52]
+            - generic [ref=e55]: 批量操作
+          - link "风险预警" [ref=e56] [cursor=pointer]:
+            - /url: /intermediary/operations/risk-alerts
+            - img [ref=e57]
+            - generic [ref=e59]: 风险预警
+          - link "代币经济学" [ref=e60] [cursor=pointer]:
+            - /url: /intermediary/operations/token-economics
+            - img [ref=e61]
+            - generic [ref=e66]: 代币经济学
+          - link "DAO治理" [ref=e67] [cursor=pointer]:
+            - /url: /intermediary/operations/dao-governance
+            - img [ref=e68]
+            - generic [ref=e71]: DAO治理
+          - link "跨链部署" [ref=e72] [cursor=pointer]:
+            - /url: /intermediary/operations/cross-chain
+            - img [ref=e73]
+            - generic [ref=e76]: 跨链部署
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 资料归档
+          - link "资料交付" [ref=e79] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e80]
+            - generic [ref=e82]: 资料交付
+          - link "电子签章" [ref=e83] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e84]
+            - generic [ref=e89]: 电子签章
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]: 🏛️
+          - generic [ref=e93]: 持牌券商
+        - button "连接钱包" [ref=e95]:
+          - img
+          - text: 连接钱包
+        - button "李 李伟明 demo-issuer@rwa-platform.com" [ref=e96]:
+          - generic [ref=e98]: 李
+          - generic [ref=e99]:
+            - paragraph [ref=e100]: 李伟明
+            - paragraph [ref=e101]: demo-issuer@rwa-platform.com
+        - button [ref=e102]:
+          - img
+    - generic [ref=e103]:
+      - banner [ref=e104]:
+        - heading "工作台" [level=1] [ref=e106]
+        - generic [ref=e107]:
+          - generic [ref=e109]:
+            - img [ref=e110]
+            - textbox "搜索..." [ref=e113]
+          - button "zh" [ref=e114]:
+            - img
+            - generic [ref=e115]: zh
+          - button "4" [ref=e116]:
+            - img
+            - generic [ref=e117]: "4"
+      - main [ref=e118]:
+        - generic [ref=e119]:
+          - generic [ref=e120]:
+            - img [ref=e121]
+            - generic [ref=e123]: 当前发行方账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证并等待管理员审核通过。
+          - button "上传证照" [ref=e124]
+        - paragraph [ref=e128]: 加载中...
+  - region "Notifications alt+T"
+  - generic [ref=e129]:
+    - button "🏛️" [ref=e130]:
+      - generic [ref=e131]: 🏛️
+    - generic [ref=e133]: 持牌券商

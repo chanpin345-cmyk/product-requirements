@@ -1,0 +1,7 @@
+- generic [active] [ref=e1]:
+  - paragraph [ref=e5]: 加载中...
+  - region "Notifications alt+T"
+  - button "演示模式" [ref=e6]:
+    - img
+    - text: 演示模式
+  - alert [ref=e7]

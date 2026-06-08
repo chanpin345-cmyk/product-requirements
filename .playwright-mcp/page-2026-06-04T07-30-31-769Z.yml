@@ -1,0 +1,644 @@
+- generic [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: 🏭
+          - generic [ref=e41]: RWA项目方
+        - button "连接钱包" [ref=e43]:
+          - img
+          - text: 连接钱包
+        - button [ref=e44]:
+          - img
+    - generic [ref=e45]:
+      - banner [ref=e46]:
+        - heading "工作台" [level=1] [ref=e48]
+        - generic [ref=e49]:
+          - generic [ref=e51]:
+            - img [ref=e52]
+            - textbox "搜索..." [ref=e55]
+          - button "zh" [ref=e56]:
+            - img
+            - generic [ref=e57]: zh
+          - button "4" [ref=e58]:
+            - img
+            - generic [ref=e59]: "4"
+      - main [ref=e60]:
+        - generic [ref=e61]:
+          - generic [ref=e62]:
+            - generic [ref=e63]:
+              - button [ref=e70]:
+                - img
+              - generic [ref=e71]:
+                - generic [ref=e72]:
+                  - heading "CARB-Credit-01" [level=1] [ref=e73]
+                  - generic [ref=e74]: 待平台初审
+                - paragraph [ref=e75]: 碳信用资产基金
+            - generic [ref=e76]:
+              - button "变更服务机构" [ref=e77]:
+                - img
+                - text: 变更服务机构
+              - button "发布执行任务" [ref=e78]:
+                - img
+                - text: 发布执行任务
+              - link "审核进度" [ref=e79] [cursor=pointer]:
+                - /url: /issuer/assets/pending_1/audit-progress
+                - button "审核进度" [ref=e80]:
+                  - img
+                  - text: 审核进度
+              - button "删除" [ref=e81]:
+                - img
+                - text: 删除
+          - generic [ref=e82]:
+            - generic [ref=e83]:
+              - generic [ref=e85]: 总资产管理规模
+              - paragraph [ref=e87]: $10,500,000
+            - generic [ref=e88]:
+              - generic [ref=e90]: 当前净值 (NAV)
+              - generic [ref=e92]:
+                - paragraph [ref=e93]: $1.0000
+                - generic [ref=e94]:
+                  - img [ref=e95]
+                  - text: +0.00%
+            - generic [ref=e98]:
+              - generic [ref=e100]: 总份额
+              - paragraph [ref=e102]: 10,500,000
+            - generic [ref=e103]:
+              - generic [ref=e105]: 投资者数量
+              - paragraph [ref=e107]: "75"
+          - generic [ref=e108]:
+            - generic [ref=e110]:
+              - generic [ref=e111]:
+                - generic [ref=e112]: 当前资产项目状态
+                - generic [ref=e113]: 发行方可查看本资产从发行申请、中介机构交付、募资钱包、管理后台审核到资料更新的全链路状态。
+              - generic [ref=e114]: 机构交付进行中
+            - generic [ref=e115]:
+              - generic [ref=e116]:
+                - generic [ref=e117]:
+                  - paragraph [ref=e118]: 整体资料进度
+                  - paragraph [ref=e119]: 58%
+                  - paragraph [ref=e120]: 按参与方交付进度汇总
+                - generic [ref=e121]:
+                  - paragraph [ref=e122]: 当前主状态
+                  - paragraph [ref=e123]: 中介机构协作中
+                  - paragraph [ref=e124]: 发行方已发起项目协作，中介机构正在上传与补充资料。
+                - generic [ref=e125]:
+                  - paragraph [ref=e126]: 已完成参与方
+                  - paragraph [ref=e127]: "0"
+                  - paragraph [ref=e128]: 文件已上传并通过审核
+                - generic [ref=e129]:
+                  - paragraph [ref=e130]: 进行中/待上传
+                  - paragraph [ref=e131]: "4"
+                  - paragraph [ref=e132]: 需继续跟进中介机构
+                - generic [ref=e133]:
+                  - paragraph [ref=e134]: 需补正事项
+                  - paragraph [ref=e135]: "0"
+                  - paragraph [ref=e136]: 管理后台已给出补正意见
+              - generic [ref=e137]:
+                - generic [ref=e138]:
+                  - paragraph [ref=e139]: 中介协作
+                  - paragraph [ref=e140]: 上传中
+                - generic [ref=e141]:
+                  - paragraph [ref=e142]: 持牌券商复核
+                  - paragraph [ref=e143]: 未提交
+                - generic [ref=e144]:
+                  - paragraph [ref=e145]: 管理后台首发审核
+                  - paragraph [ref=e146]: 未提交
+                - generic [ref=e147]:
+                  - paragraph [ref=e148]: RWA代币化
+                  - paragraph [ref=e149]: 未就绪
+                - generic [ref=e150]:
+                  - paragraph [ref=e151]: 投资者门户上线
+                  - paragraph [ref=e152]: 未开始
+              - button "提交给持牌券商后台审核" [ref=e154]
+              - generic [ref=e155]:
+                - generic [ref=e156]:
+                  - generic [ref=e157]:
+                    - generic [ref=e158]:
+                      - paragraph [ref=e159]: 律师事务所
+                      - paragraph [ref=e160]: 环球合规律师事务所
+                      - paragraph [ref=e161]: LAW-PENDIN
+                    - generic [ref=e162]: 进行中
+                  - generic [ref=e164]:
+                    - generic [ref=e165]: 交付进度
+                    - generic [ref=e166]: 66%
+                  - paragraph [ref=e169]: 文件：2/3 已上传 · 1 已通过
+                  - paragraph [ref=e170]: 最近更新：2026-06-01 09:30
+                  - paragraph [ref=e171]: 待补充销售辖区限制说明并等待平台初审复核。
+                - generic [ref=e172]:
+                  - generic [ref=e173]:
+                    - generic [ref=e174]:
+                      - paragraph [ref=e175]: 会计事务所
+                      - paragraph [ref=e176]: 华信会计师事务所
+                      - paragraph [ref=e177]: AUD-PENDIN
+                    - generic [ref=e178]: 进行中
+                  - generic [ref=e180]:
+                    - generic [ref=e181]: 交付进度
+                    - generic [ref=e182]: 67%
+                  - paragraph [ref=e185]: 文件：2/3 已上传 · 2 已通过
+                  - paragraph [ref=e186]: 最近更新：2026-05-31 18:10
+                  - paragraph [ref=e187]: 底层碳信用估值报告待平台审核，初始审计报告已通过。
+                - generic [ref=e188]:
+                  - generic [ref=e189]:
+                    - generic [ref=e190]:
+                      - paragraph [ref=e191]: 基金秘书
+                      - paragraph [ref=e192]: 维港基金秘书服务有限公司
+                      - paragraph [ref=e193]: SEC-PENDIN
+                    - generic [ref=e194]: 进行中
+                  - generic [ref=e196]:
+                    - generic [ref=e197]: 交付进度
+                    - generic [ref=e198]: 50%
+                  - paragraph [ref=e201]: 文件：2/4 已上传 · 1 已通过
+                  - paragraph [ref=e202]: 最近更新：2026-06-01 10:20
+                  - paragraph [ref=e203]: 董事会纪要与 NAV 维护台账待补传，法定申报计划待管理后台复核。
+                - generic [ref=e204]:
+                  - generic [ref=e205]:
+                    - generic [ref=e206]:
+                      - paragraph [ref=e207]: 持牌券商
+                      - paragraph [ref=e208]: 香港虚拟资产服务有限公司
+                      - paragraph [ref=e209]: VASP-PENDIN
+                    - generic [ref=e210]: 进行中
+                  - generic [ref=e212]:
+                    - generic [ref=e213]: 交付进度
+                    - generic [ref=e214]: 50%
+                  - paragraph [ref=e217]: 文件：2/4 已上传 · 1 已通过
+                  - paragraph [ref=e218]: 最近更新：2026-06-01 11:20
+                  - paragraph [ref=e219]: 主募资钱包已维护，副钱包报备文件与白名单方案待上传。
+              - generic [ref=e220]:
+                - generic [ref=e221]:
+                  - paragraph [ref=e222]: 已指派任务
+                  - paragraph [ref=e223]: "0"
+                - generic [ref=e224]:
+                  - paragraph [ref=e225]: 进行中任务
+                  - paragraph [ref=e226]: "0"
+                - generic [ref=e227]:
+                  - paragraph [ref=e228]: 已完成任务
+                  - paragraph [ref=e229]: "0"
+                - generic [ref=e230]:
+                  - paragraph [ref=e231]: 阻塞/补正
+                  - paragraph [ref=e232]: "0"
+              - generic [ref=e233]:
+                - generic [ref=e234]:
+                  - generic [ref=e235]:
+                    - paragraph [ref=e236]: 各机构任务执行总览
+                    - generic [ref=e237]: 0 项
+                  - generic [ref=e239]: 当前资产还没有新增的服务机构执行任务。
+                - generic [ref=e240]:
+                  - generic [ref=e241]:
+                    - paragraph [ref=e242]: 最近任务动态
+                    - generic [ref=e243]: 0 条
+                  - generic [ref=e245]: 当前资产暂无新的任务动态。
+          - generic [ref=e246]:
+            - tablist [ref=e247]:
+              - tab "概览" [ref=e248]
+              - tab "项目状态" [ref=e249]
+              - tab "投资者" [ref=e250]
+              - tab "交易记录" [ref=e251]
+              - tab "文件资料" [active] [selected] [ref=e252]
+              - tab "NAV历史" [ref=e253]
+              - tab "清算记录" [ref=e254]
+              - tab "生命周期" [ref=e255]
+            - tabpanel "文件资料" [ref=e387]:
+              - generic [ref=e388]:
+                - generic [ref=e390]:
+                  - generic [ref=e391]: 项目文件
+                  - generic [ref=e392]: 按发行方 / 律所 / 会计所 / 持牌机构分组管理产品相关文档
+                - generic [ref=e394]:
+                  - generic [ref=e395]:
+                    - generic [ref=e397]:
+                      - generic [ref=e398]:
+                        - paragraph [ref=e399]: 发行方
+                        - generic [ref=e400]: 3 份
+                      - paragraph [ref=e401]: 发行申请、发行方 KYB、产品说明书、初始 NAV 报告等资料。
+                    - generic [ref=e402]:
+                      - generic [ref=e403]:
+                        - generic [ref=e404]:
+                          - generic [ref=e405]:
+                            - img [ref=e406]
+                            - paragraph [ref=e409]: 发行申请 - CARB-Credit-01_资产发行申请表.pdf
+                            - generic [ref=e410]: 发行申请
+                            - generic [ref=e411]: 审核中
+                          - paragraph [ref=e412]: 提交方：Carbon Asset Management · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e413]: 该资料主要展示发行方提交的资产发行申请信息，包括产品基础信息、发行条款、投资者范围与链上部署配置。
+                          - generic [ref=e414]:
+                            - generic [ref=e415]: v1.0 · 2026-03-27
+                            - generic [ref=e416]: v1.1 · 2026-04-10
+                            - generic [ref=e417]: v2.0 · 2026-04-18
+                        - generic [ref=e418]:
+                          - button "查看" [ref=e419]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e420]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e421]
+                          - button "驳回" [ref=e422]
+                      - generic [ref=e423]:
+                        - generic [ref=e424]:
+                          - generic [ref=e425]:
+                            - img [ref=e426]
+                            - paragraph [ref=e429]: 发行方资料 - CARB-Credit-01_发行方KYB资料包.pdf
+                            - generic [ref=e430]: 发行方资料
+                            - generic [ref=e431]: 审核中
+                          - paragraph [ref=e432]: 提交方：Carbon Asset Management · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e433]: 该资料主要展示发行方提交的资产发行申请信息，包括产品基础信息、发行条款、投资者范围与链上部署配置。
+                          - generic [ref=e434]:
+                            - generic [ref=e435]: v1.0 · 2026-03-27
+                            - generic [ref=e436]: v1.1 · 2026-04-10
+                            - generic [ref=e437]: v2.0 · 2026-04-18
+                        - generic [ref=e438]:
+                          - button "查看" [ref=e439]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e440]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e441]
+                          - button "驳回" [ref=e442]
+                      - generic [ref=e443]:
+                        - generic [ref=e444]:
+                          - generic [ref=e445]:
+                            - img [ref=e446]
+                            - paragraph [ref=e449]: NAV维护 - CARB-Credit-01_NAV维护与收益披露记录.pdf
+                            - generic [ref=e450]: NAV维护
+                            - generic [ref=e451]: 审核中
+                          - paragraph [ref=e452]: 提交方：维港基金秘书服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e453]: 该资料主要展示初始 NAV 的确定依据、估值口径与发行前的净值审计结论。
+                          - generic [ref=e454]:
+                            - generic [ref=e455]: v1.0 · 2026-03-27
+                            - generic [ref=e456]: v1.1 · 2026-04-10
+                            - generic [ref=e457]: v2.0 · 2026-04-18
+                        - generic [ref=e458]:
+                          - button "查看" [ref=e459]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e460]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e461]
+                          - button "驳回" [ref=e462]
+                  - generic [ref=e463]:
+                    - generic [ref=e465]:
+                      - generic [ref=e466]:
+                        - paragraph [ref=e467]: 律所
+                        - generic [ref=e468]: 3 份
+                      - paragraph [ref=e469]: 法律意见书、销售辖区限制与风险披露审阅资料。
+                    - generic [ref=e470]:
+                      - generic [ref=e471]:
+                        - generic [ref=e472]:
+                          - generic [ref=e473]:
+                            - img [ref=e474]
+                            - paragraph [ref=e477]: 产品文件 - CARB-Credit-01_产品说明书与风险披露.pdf
+                            - generic [ref=e478]: 产品文件
+                            - generic [ref=e479]: 审核中
+                          - paragraph [ref=e480]: 提交方：Carbon Asset Management · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e481]: 该资料主要展示法律意见、销售辖区限制、风险披露审阅与发行合规性说明。
+                          - generic [ref=e482]:
+                            - generic [ref=e483]: v1.0 · 2026-03-27
+                            - generic [ref=e484]: v1.1 · 2026-04-10
+                            - generic [ref=e485]: v2.0 · 2026-04-18
+                        - generic [ref=e486]:
+                          - button "查看" [ref=e487]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e488]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e489]
+                          - button "驳回" [ref=e490]
+                      - generic [ref=e491]:
+                        - generic [ref=e492]:
+                          - generic [ref=e493]:
+                            - img [ref=e494]
+                            - paragraph [ref=e497]: 律师事务所合作协议 - CARB-Credit-01_法律顾问合作协议.pdf
+                            - generic [ref=e498]: 律师事务所合作协议
+                            - generic [ref=e499]: 审核中
+                          - paragraph [ref=e500]: 提交方：环球合规律师事务所 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e501]: 该资料主要展示法律意见、销售辖区限制、风险披露审阅与发行合规性说明。
+                          - generic [ref=e502]:
+                            - generic [ref=e503]: v1.0 · 2026-03-27
+                            - generic [ref=e504]: v1.1 · 2026-04-10
+                            - generic [ref=e505]: v2.0 · 2026-04-18
+                        - generic [ref=e506]:
+                          - button "查看" [ref=e507]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e508]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e509]
+                          - button "驳回" [ref=e510]
+                      - generic [ref=e511]:
+                        - generic [ref=e512]:
+                          - generic [ref=e513]:
+                            - img [ref=e514]
+                            - paragraph [ref=e517]: 法律意见 - CARB-Credit-01_法律意见书.pdf
+                            - generic [ref=e518]: 法律意见
+                            - generic [ref=e519]: 审核中
+                          - paragraph [ref=e520]: 提交方：环球合规律师事务所 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e521]: 该资料主要展示法律意见、销售辖区限制、风险披露审阅与发行合规性说明。
+                          - generic [ref=e522]:
+                            - generic [ref=e523]: v1.0 · 2026-03-27
+                            - generic [ref=e524]: v1.1 · 2026-04-10
+                            - generic [ref=e525]: v2.0 · 2026-04-18
+                        - generic [ref=e526]:
+                          - button "查看" [ref=e527]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e528]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e529]
+                          - button "驳回" [ref=e530]
+                  - generic [ref=e531]:
+                    - generic [ref=e533]:
+                      - generic [ref=e534]:
+                        - paragraph [ref=e535]: 会计所
+                        - generic [ref=e536]: 5 份
+                      - paragraph [ref=e537]: 审计报告、估值复核说明与财务鉴证资料。
+                    - generic [ref=e538]:
+                      - generic [ref=e539]:
+                        - generic [ref=e540]:
+                          - generic [ref=e541]:
+                            - img [ref=e542]
+                            - paragraph [ref=e545]: 会计事务所合作协议 - CARB-Credit-01_审计服务协议.pdf
+                            - generic [ref=e546]: 会计事务所合作协议
+                            - generic [ref=e547]: 审核中
+                          - paragraph [ref=e548]: 提交方：华信会计师事务所 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e549]: 该资料主要展示会计事务所出具的底层资产审计、财务鉴证与持续披露意见。
+                          - generic [ref=e550]:
+                            - generic [ref=e551]: v1.0 · 2026-03-27
+                            - generic [ref=e552]: v1.1 · 2026-04-10
+                            - generic [ref=e553]: v2.0 · 2026-04-18
+                        - generic [ref=e554]:
+                          - button "查看" [ref=e555]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e556]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e557]
+                          - button "驳回" [ref=e558]
+                      - generic [ref=e559]:
+                        - generic [ref=e560]:
+                          - generic [ref=e561]:
+                            - img [ref=e562]
+                            - paragraph [ref=e565]: 技术审计机构合作协议 - CARB-Credit-01_技术审计服务协议.pdf
+                            - generic [ref=e566]: 技术审计机构合作协议
+                            - generic [ref=e567]: 审核中
+                          - paragraph [ref=e568]: 提交方：链安技术审计有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e569]: 该资料主要展示会计事务所出具的底层资产审计、财务鉴证与持续披露意见。
+                          - generic [ref=e570]:
+                            - generic [ref=e571]: v1.0 · 2026-03-27
+                            - generic [ref=e572]: v1.1 · 2026-04-10
+                            - generic [ref=e573]: v2.0 · 2026-04-18
+                        - generic [ref=e574]:
+                          - button "查看" [ref=e575]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e576]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e577]
+                          - button "驳回" [ref=e578]
+                      - generic [ref=e579]:
+                        - generic [ref=e580]:
+                          - generic [ref=e581]:
+                            - img [ref=e582]
+                            - paragraph [ref=e585]: 审计报告 - CARB-Credit-01_审计报告.pdf
+                            - generic [ref=e586]: 审计报告
+                            - generic [ref=e587]: 审核中
+                          - paragraph [ref=e588]: 提交方：华信会计师事务所 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e589]: 该资料主要展示会计事务所出具的底层资产审计、财务鉴证与持续披露意见。
+                          - generic [ref=e590]:
+                            - generic [ref=e591]: v1.0 · 2026-03-27
+                            - generic [ref=e592]: v1.1 · 2026-04-10
+                            - generic [ref=e593]: v2.0 · 2026-04-18
+                        - generic [ref=e594]:
+                          - button "查看" [ref=e595]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e596]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e597]
+                          - button "驳回" [ref=e598]
+                      - generic [ref=e599]:
+                        - generic [ref=e600]:
+                          - generic [ref=e601]:
+                            - img [ref=e602]
+                            - paragraph [ref=e605]: 估值报告 - CARB-Credit-01_估值复核说明.pdf
+                            - generic [ref=e606]: 估值报告
+                            - generic [ref=e607]: 审核中
+                          - paragraph [ref=e608]: 提交方：华信会计师事务所 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e609]: 该资料主要展示会计事务所出具的底层资产审计、财务鉴证与持续披露意见。
+                          - generic [ref=e610]:
+                            - generic [ref=e611]: v1.0 · 2026-03-27
+                            - generic [ref=e612]: v1.1 · 2026-04-10
+                            - generic [ref=e613]: v2.0 · 2026-04-18
+                        - generic [ref=e614]:
+                          - button "查看" [ref=e615]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e616]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e617]
+                          - button "驳回" [ref=e618]
+                      - generic [ref=e619]:
+                        - generic [ref=e620]:
+                          - generic [ref=e621]:
+                            - img [ref=e622]
+                            - paragraph [ref=e625]: 技术审计 - CARB-Credit-01_智能合约安全审计.pdf
+                            - generic [ref=e626]: 技术审计
+                            - generic [ref=e627]: 审核中
+                          - paragraph [ref=e628]: 提交方：链安技术审计有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e629]: 该资料主要展示会计事务所出具的底层资产审计、财务鉴证与持续披露意见。
+                          - generic [ref=e630]:
+                            - generic [ref=e631]: v1.0 · 2026-03-27
+                            - generic [ref=e632]: v1.1 · 2026-04-10
+                            - generic [ref=e633]: v2.0 · 2026-04-18
+                        - generic [ref=e634]:
+                          - button "查看" [ref=e635]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e636]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e637]
+                          - button "驳回" [ref=e638]
+                  - generic [ref=e639]:
+                    - generic [ref=e641]:
+                      - generic [ref=e642]:
+                        - paragraph [ref=e643]: 持牌机构
+                        - generic [ref=e644]: 3 份
+                      - paragraph [ref=e645]: 募资钱包报备、白名单与投资者运营方案等资料。
+                    - generic [ref=e646]:
+                      - generic [ref=e647]:
+                        - generic [ref=e648]:
+                          - generic [ref=e649]:
+                            - img [ref=e650]
+                            - paragraph [ref=e653]: 持牌券商合作协议 - CARB-Credit-01_代币托管与运营协议.pdf
+                            - generic [ref=e654]: 持牌券商合作协议
+                            - generic [ref=e655]: 审核中
+                          - paragraph [ref=e656]: 提交方：香港虚拟资产服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e657]: 该资料主要展示白名单、投资者运营、公告通知与持牌机构运营流程。
+                          - generic [ref=e658]:
+                            - generic [ref=e659]: v1.0 · 2026-03-27
+                            - generic [ref=e660]: v1.1 · 2026-04-10
+                            - generic [ref=e661]: v2.0 · 2026-04-18
+                        - generic [ref=e662]:
+                          - button "查看" [ref=e663]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e664]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e665]
+                          - button "驳回" [ref=e666]
+                      - generic [ref=e667]:
+                        - generic [ref=e668]:
+                          - generic [ref=e669]:
+                            - img [ref=e670]
+                            - paragraph [ref=e673]: 募资钱包 - CARB-Credit-01_募资钱包报备审批文件.pdf
+                            - generic [ref=e674]: 募资钱包
+                            - generic [ref=e675]: 审核中
+                          - paragraph [ref=e676]: 提交方：香港虚拟资产服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e677]: 该资料主要展示白名单、投资者运营、公告通知与持牌机构运营流程。
+                          - generic [ref=e678]:
+                            - generic [ref=e679]: v1.0 · 2026-03-27
+                            - generic [ref=e680]: v1.1 · 2026-04-10
+                            - generic [ref=e681]: v2.0 · 2026-04-18
+                        - generic [ref=e682]:
+                          - button "查看" [ref=e683]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e684]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e685]
+                          - button "驳回" [ref=e686]
+                      - generic [ref=e687]:
+                        - generic [ref=e688]:
+                          - generic [ref=e689]:
+                            - img [ref=e690]
+                            - paragraph [ref=e693]: 运营方案 - CARB-Credit-01_白名单与投资者运营方案.pdf
+                            - generic [ref=e694]: 运营方案
+                            - generic [ref=e695]: 审核中
+                          - paragraph [ref=e696]: 提交方：香港虚拟资产服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e697]: 该资料主要展示白名单、投资者运营、公告通知与持牌机构运营流程。
+                          - generic [ref=e698]:
+                            - generic [ref=e699]: v1.0 · 2026-03-27
+                            - generic [ref=e700]: v1.1 · 2026-04-10
+                            - generic [ref=e701]: v2.0 · 2026-04-18
+                        - generic [ref=e702]:
+                          - button "查看" [ref=e703]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e704]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e705]
+                          - button "驳回" [ref=e706]
+                  - generic [ref=e707]:
+                    - generic [ref=e709]:
+                      - generic [ref=e710]:
+                        - paragraph [ref=e711]: 其他资料
+                        - generic [ref=e712]: 3 份
+                      - paragraph [ref=e713]: 暂未归类的补充资料。
+                    - generic [ref=e714]:
+                      - generic [ref=e715]:
+                        - generic [ref=e716]:
+                          - generic [ref=e717]:
+                            - img [ref=e718]
+                            - paragraph [ref=e721]: 基金秘书合作协议 - CARB-Credit-01_基金秘书服务协议.pdf
+                            - generic [ref=e722]: 基金秘书合作协议
+                            - generic [ref=e723]: 审核中
+                          - paragraph [ref=e724]: 提交方：维港基金秘书服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e725]: 该资料主要展示产品说明书、风险披露、收益分配机制与底层资产范围。
+                          - generic [ref=e726]:
+                            - generic [ref=e727]: v1.0 · 2026-03-27
+                            - generic [ref=e728]: v1.1 · 2026-04-10
+                            - generic [ref=e729]: v2.0 · 2026-04-18
+                        - generic [ref=e730]:
+                          - button "查看" [ref=e731]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e732]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e733]
+                          - button "驳回" [ref=e734]
+                      - generic [ref=e735]:
+                        - generic [ref=e736]:
+                          - generic [ref=e737]:
+                            - img [ref=e738]
+                            - paragraph [ref=e741]: 会议纪要 - CARB-Credit-01_董事会与投决会纪要.pdf
+                            - generic [ref=e742]: 会议纪要
+                            - generic [ref=e743]: 审核中
+                          - paragraph [ref=e744]: 提交方：维港基金秘书服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e745]: 该资料主要展示产品说明书、风险披露、收益分配机制与底层资产范围。
+                          - generic [ref=e746]:
+                            - generic [ref=e747]: v1.0 · 2026-03-27
+                            - generic [ref=e748]: v1.1 · 2026-04-10
+                            - generic [ref=e749]: v2.0 · 2026-04-18
+                        - generic [ref=e750]:
+                          - button "查看" [ref=e751]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e752]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e753]
+                          - button "驳回" [ref=e754]
+                      - generic [ref=e755]:
+                        - generic [ref=e756]:
+                          - generic [ref=e757]:
+                            - img [ref=e758]
+                            - paragraph [ref=e761]: 法定申报 - CARB-Credit-01_法定申报台账.pdf
+                            - generic [ref=e762]: 法定申报
+                            - generic [ref=e763]: 审核中
+                          - paragraph [ref=e764]: 提交方：维港基金秘书服务有限公司 · 更新时间：2026-04-18 · 当前最新版本
+                          - paragraph [ref=e765]: 该资料主要展示产品说明书、风险披露、收益分配机制与底层资产范围。
+                          - generic [ref=e766]:
+                            - generic [ref=e767]: v1.0 · 2026-03-27
+                            - generic [ref=e768]: v1.1 · 2026-04-10
+                            - generic [ref=e769]: v2.0 · 2026-04-18
+                        - generic [ref=e770]:
+                          - button "查看" [ref=e771]:
+                            - img
+                            - text: 查看
+                          - button "下载" [ref=e772]:
+                            - img
+                            - text: 下载
+                          - button "通过" [ref=e773]
+                          - button "驳回" [ref=e774]
+                  - generic [ref=e775]: 当前页面文件资料已联动展示发行方提交的初始 NAV 报告、与服务机构合作协议，以及各参与方后续交付状态。管理后台与中介机构后台会看到同一资产下对应的资料轨迹。
+  - region "Notifications alt+T"
+  - generic [ref=e65]:
+    - button "🏭" [ref=e66]:
+      - generic [ref=e67]: 🏭
+    - generic [ref=e69]: RWA项目方

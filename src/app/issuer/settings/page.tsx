@@ -1,0 +1,132 @@
+'use client';
+
+import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2 } from 'lucide-react';
+import { useAuth, type IssuerUser } from '@/contexts/auth-context';
+import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
+
+export default function IssuerSettingsPage() {
+  const { user } = useAuth();
+  const issuerUser = user?.role === 'issuer' ? (user as IssuerUser) : null;
+
+  if (!issuerUser) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">企业资料</h1>
+        <Card>
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            暂未识别到当前发行方账号，请先登录后再查看资料。
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const onboardingRecord = getEnterpriseOnboardingRecord('issuer', issuerUser.email);
+  const onboardingStatus = getEnterpriseOnboardingCleanupStatus(onboardingRecord, issuerUser.createdAt);
+  const issuerStatusLabel =
+    issuerUser.approvalStatus === 'kyb_approved'
+      ? '已生效'
+      : issuerUser.approvalStatus === 'kyb_pending_review'
+        ? '待后台审核'
+        : '待生效';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">企业资料</h1>
+          <p className="mt-1 text-gray-500">展示当前注册时填写的发行方信息，以及企业材料提交状态。</p>
+        </div>
+        <Badge className={issuerUser.approvalStatus === 'kyb_approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
+          {issuerStatusLabel}
+        </Badge>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">基础信息</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Building2 className="h-4 w-4" />
+              企业名称
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.companyName}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <ShieldCheck className="h-4 w-4" />
+              企业注册号
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.registrationNumber}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <User2 className="h-4 w-4" />
+              联系人
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactName}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Mail className="h-4 w-4" />
+              登录邮箱
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactEmail}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <MapPin className="h-4 w-4" />
+              注册地址
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{`${issuerUser.country} ${issuerUser.city} ${issuerUser.address}`}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Phone className="h-4 w-4" />
+              联系电话
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactPhone}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">企业材料状态</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="text-sm font-medium text-amber-900">{onboardingStatus.label}</p>
+              <p className="mt-1 text-sm text-amber-800">{onboardingStatus.description}</p>
+            </div>
+            {issuerUser.approvalStatus !== 'kyb_approved' && (
+              <Button asChild size="sm" className="bg-amber-600 text-white hover:bg-amber-700">
+                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">去补齐企业材料</Link>
+              </Button>
+            )}
+          </div>
+
+          {onboardingRecord ? (
+            <div className="space-y-3">
+              {onboardingRecord.materials.map((material) => (
+                <div key={`${material.type}-${material.fileName}`} className="rounded-lg border p-4">
+                  <p className="text-sm text-gray-500">{material.label}</p>
+                  <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">当前尚未提交企业材料。登录后点击后台功能时，系统会再次引导补齐材料。</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,215 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "报告交付 报告交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/reports
+            - img [ref=e34]
+            - generic [ref=e37]: 报告交付
+            - generic "报告交付有待处理内容" [ref=e38]
+          - link "资料中心" [ref=e39] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e40]
+            - generic [ref=e42]: 资料中心
+          - link "电子签章" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e44]
+            - generic [ref=e49]: 电子签章
+        - generic [ref=e50]:
+          - paragraph [ref=e51]: 支持能力
+          - link "尽调模板" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e53]
+            - generic [ref=e56]: 尽调模板
+          - link "知识库" [ref=e57] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e58]
+            - generic [ref=e60]: 知识库
+          - link "收入统计" [ref=e61] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e62]
+            - generic [ref=e64]: 收入统计
+          - link "我的资料" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e66]
+            - generic [ref=e69]: 我的资料
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - generic [ref=e72]: 🏭
+          - generic [ref=e73]: RWA项目方
+        - button "连接钱包" [ref=e75]:
+          - img
+          - text: 连接钱包
+        - button [ref=e76]:
+          - img
+    - generic [ref=e77]:
+      - banner [ref=e78]:
+        - heading "工作台" [level=1] [ref=e80]
+        - generic [ref=e81]:
+          - generic [ref=e83]:
+            - img [ref=e84]
+            - textbox "搜索..." [ref=e87]
+          - button "zh" [ref=e88]:
+            - img
+            - generic [ref=e89]: zh
+          - button "4" [ref=e90]:
+            - img
+            - generic [ref=e91]: "4"
+      - main [ref=e92]:
+        - generic [ref=e93]:
+          - generic [ref=e94]:
+            - heading "项目协作" [level=1] [ref=e95]
+            - paragraph [ref=e96]: 围绕当前中介身份参与的 RWA 项目统一查看任务、交付物、资料中心与协作进度
+          - generic [ref=e99]:
+            - generic [ref=e100]:
+              - paragraph [ref=e101]: 当前项目上下文
+              - paragraph [ref=e102]: 在“项目协作 / 报告交付 / 资料中心”之间切换时，将保持同一个项目。
+            - generic [ref=e103]:
+              - combobox [ref=e105]:
+                - option "全部项目"
+                - option "亚太科技股权基金" [selected]
+                - option "全球AI算力ETF"
+                - option "亚太投资级债券基金"
+                - option "标普500指数ETF"
+              - link "报告交付" [ref=e106] [cursor=pointer]:
+                - /url: /intermediary/reports?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 报告交付
+              - link "资料中心" [ref=e107] [cursor=pointer]:
+                - /url: /intermediary/files?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 资料中心
+              - button "清除项目上下文" [ref=e108]
+          - generic [ref=e110]:
+            - generic [ref=e111]:
+              - generic [ref=e112]:
+                - generic [ref=e113]:
+                  - img [ref=e114]
+                  - heading "会计师事务所任务分配机制" [level=2] [ref=e118]
+                - paragraph [ref=e119]: 发行方发起委托，平台管理员按资产审核要求补充分配
+                - paragraph [ref=e120]: 发行申请中配置审计服务，系统按审计清单拆分任务
+              - generic [ref=e121]:
+                - generic [ref=e122]:
+                  - paragraph [ref=e123]: 发行方委托
+                  - paragraph [ref=e124]: "6"
+                - generic [ref=e125]:
+                  - paragraph [ref=e126]: 平台审核分配
+                  - paragraph [ref=e127]: "2"
+                - generic [ref=e128]:
+                  - paragraph [ref=e129]: 系统规则/周期
+                  - paragraph [ref=e130]: "4"
+            - generic [ref=e131]:
+              - generic [ref=e132]:
+                - paragraph [ref=e133]: 来源流程
+                - paragraph [ref=e134]: 资产发行申请 / 审计与估值复核节点
+              - generic [ref=e135]:
+                - paragraph [ref=e136]: 接收方式
+                - paragraph [ref=e137]: 会计师事务所确认底稿、审计报告和管理建议书
+              - generic [ref=e138]:
+                - paragraph [ref=e139]: 审核闭环
+                - paragraph [ref=e140]: 发行方确认后进入管理后台资料逐项审核
+          - generic [ref=e142]:
+            - generic [ref=e143]:
+              - generic [ref=e144]:
+                - heading "发行方指派任务" [level=3] [ref=e145]
+                - paragraph [ref=e146]: 当前中介身份收到的发行方任务，可直接开始处理、完成提交，并跳转资料中心/报告交付。
+              - generic [ref=e147]: 1 项待处理
+            - generic [ref=e149]:
+              - generic [ref=e150]:
+                - paragraph [ref=e151]: 全球AI算力ETF · 出具暂停期间估值复核
+                - paragraph [ref=e152]: 来源：RWA项目方风控负责人 · 截止：2026-06-18
+              - generic [ref=e153]:
+                - button "开始处理" [ref=e154]
+                - button "完成并提交" [ref=e155]
+                - button "去处理资料" [ref=e156]
+          - generic [ref=e157]:
+            - generic [ref=e159]:
+              - generic [ref=e160]: "3"
+              - generic [ref=e161]: 总项目数
+            - generic [ref=e163]:
+              - generic [ref=e164]: "1"
+              - generic [ref=e165]: 进行中
+            - generic [ref=e167]:
+              - generic [ref=e168]: "2"
+              - generic [ref=e169]: 待确认
+            - generic [ref=e171]:
+              - generic [ref=e172]: "0"
+              - generic [ref=e173]: 已完成
+            - generic [ref=e175]:
+              - generic [ref=e176]: "0"
+              - generic [ref=e177]: 暂缓
+          - tablist [ref=e179]:
+            - tab "全部 (3)" [selected] [ref=e180]
+            - tab "进行中 (1)" [ref=e181]
+            - tab "待确认 (2)" [ref=e182]
+            - tab "已完成 (0)" [ref=e183]
+            - tab "暂缓 (0)" [ref=e184]
+          - generic [ref=e188] [cursor=pointer]:
+            - generic [ref=e189]:
+              - generic [ref=e190]:
+                - img [ref=e191]
+                - heading "亚太科技股权基金 · 会计师事务所协作任务" [level=3] [ref=e194]
+                - generic [ref=e195]: 待确认
+              - generic [ref=e196]:
+                - generic [ref=e197]:
+                  - img [ref=e198]
+                  - text: 亚太资本控股有限公司
+                - generic [ref=e201]:
+                  - img [ref=e202]
+                  - text: 亚太科技股权基金
+                - generic [ref=e205]:
+                  - img [ref=e206]
+                  - text: "截止: 2026-03-15"
+                - generic [ref=e208]:
+                  - img [ref=e209]
+                  - text: "费用: ¥280,000"
+              - generic [ref=e211]:
+                - generic [ref=e212]: 发行方委托
+                - generic [ref=e213]: 系统规则触发
+                - generic [ref=e214]: 平台审核分配
+                - generic [ref=e215]: 来源：发行方提交审计委托
+              - generic [ref=e219]: 85%
+              - generic [ref=e220]:
+                - generic [ref=e221]:
+                  - img [ref=e222]
+                  - generic [ref=e225]: 获取财务数据
+                  - img [ref=e226]
+                - generic [ref=e228]:
+                  - img [ref=e229]
+                  - generic [ref=e232]: 执行审计程序
+                  - img [ref=e233]
+                - generic [ref=e235]:
+                  - img [ref=e236]
+                  - generic [ref=e239]: 编制审计工作底稿
+                  - img [ref=e240]
+                - generic [ref=e242]:
+                  - img [ref=e243]
+                  - generic [ref=e246]: 复核审计发现
+                - generic [ref=e247]: +2 更多
+            - button [ref=e248]:
+              - img
+  - region "Notifications alt+T"
+  - generic [ref=e249]:
+    - button "🏭" [ref=e250]:
+      - generic [ref=e251]: 🏭
+    - generic [ref=e253]: RWA项目方

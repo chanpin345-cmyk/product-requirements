@@ -1,0 +1,54 @@
+- generic [active] [ref=e2]:
+  - alert [ref=e3]
+  - generic [ref=e4]:
+    - banner [ref=e5]:
+      - link "Starrysea" [ref=e6] [cursor=pointer]:
+        - /url: /
+        - img [ref=e8]
+        - generic [ref=e12]: Starrysea
+    - main [ref=e13]:
+      - generic [ref=e14]:
+        - generic [ref=e15]:
+          - generic [ref=e16]:
+            - img [ref=e19]
+            - generic [ref=e23]: 发行方登录
+            - generic [ref=e24]: 登录您的资管后台账户
+          - generic [ref=e25]:
+            - generic [ref=e26]:
+              - img [ref=e27]
+              - text: 账户不存在，请先注册
+            - generic [ref=e29]:
+              - generic [ref=e30]:
+                - generic [ref=e31]: 邮箱
+                - generic [ref=e32]:
+                  - img [ref=e33]
+                  - textbox "邮箱" [ref=e36]:
+                    - /placeholder: contact@company.com
+                    - text: issuer-approved@rwa-platform.com
+              - generic [ref=e37]:
+                - generic [ref=e38]:
+                  - generic [ref=e39]: 密码
+                  - link "忘记密码？" [ref=e40] [cursor=pointer]:
+                    - /url: /auth/issuer/forgot-password
+                - generic [ref=e41]:
+                  - img [ref=e42]
+                  - textbox "密码" [ref=e45]: Demo@2026
+                  - button [ref=e46]:
+                    - img [ref=e47]
+              - button "登录" [ref=e50]
+            - generic [ref=e51]:
+              - paragraph [ref=e52]: 登录遇到问题？
+              - generic [ref=e53]:
+                - paragraph [ref=e54]: • 首次注册仅需邮箱、密码和企业基本信息
+                - paragraph [ref=e55]: • 首次登录请先上传企业证照后即可参与 RWA 业务流程
+            - paragraph [ref=e56]:
+              - text: 还没有企业账户？
+              - link "立即注册" [ref=e57] [cursor=pointer]:
+                - /url: /auth/issuer/register
+        - link "返回首页" [ref=e59] [cursor=pointer]:
+          - /url: /
+  - region "Notifications alt+T"
+  - generic [ref=e60]:
+    - button "🏛️" [ref=e61]:
+      - generic [ref=e62]: 🏛️
+    - generic [ref=e64]: 持牌券商

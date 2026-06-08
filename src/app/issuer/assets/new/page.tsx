@@ -1,0 +1,2073 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Check,
+  Building2,
+  FileText,
+  Coins,
+  Shield,
+  Loader2,
+  Plus,
+  CheckCircle,
+  Upload,
+  Trash2,
+  File,
+  DollarSign,
+  TrendingUp,
+  Home,
+  Wallet,
+  PieChart,
+  Bitcoin,
+  Users,
+  Calculator,
+  ShieldCheck,
+  Globe,
+  AlertTriangle,
+} from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { createProduct } from '@/lib/product-utils';
+import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
+import { 
+  getAllApprovedIntermediaries, 
+} from '@/lib/intermediary-utils';
+import {
+  type AssetAttributeConfigState,
+  type IssuanceStepFieldConfig,
+  useAssetAttributeConfig,
+} from '@/lib/asset-attribute-config';
+import { toast } from 'sonner';
+import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
+
+const SERVICE_PROVIDER_DELIVERABLES = [
+  {
+    type: 'law_firm',
+    label: '律师事务所',
+    icon: '⚖️',
+    color: 'bg-blue-50 border-blue-200',
+    items: ['法律意见书', '销售辖区限制清单', '风险披露条款审阅意见'],
+  },
+  {
+    type: 'accounting_firm',
+    label: '会计事务所',
+    icon: '📊',
+    color: 'bg-green-50 border-green-200',
+    items: ['估值复核报告', '底层资产核验材料', '估值复核说明'],
+  },
+  {
+    type: 'fund_secretary',
+    label: '基金秘书',
+    icon: '🗂️',
+    color: 'bg-cyan-50 border-cyan-200',
+    items: ['董事会/投决会纪要', '法定申报台账', 'NAV净值维护记录', '预估年化收益/分红披露'],
+  },
+  {
+    type: 'security_audit_firm',
+    label: '技术审计机构',
+    icon: '🔐',
+    color: 'bg-purple-50 border-purple-200',
+    items: ['智能合约审计报告', '漏洞复测报告', '权限配置检查清单'],
+  },
+  {
+    type: 'licensed_entity',
+    label: '持牌券商',
+    icon: '🏦',
+    color: 'bg-amber-50 border-amber-200',
+    items: ['RWA代币化申请', '6类钱包录入与报备', '白名单与投资者运营方案', '上线投资者门户申请'],
+  },
+] as const;
+
+interface UploadedFile {
+  id: string;
+  type: string;
+  name: string;
+  size: number | string;
+  file?: File;
+}
+
+interface SelectedIntermediary {
+  id: string;
+  name: string;
+  licenseNumber?: string;
+  type: string;
+}
+
+interface ServiceProviderSelection extends SelectedIntermediary {
+  contactPerson?: string;
+  contactEmail?: string;
+  isPrimary?: boolean;
+  agreement: UploadedFile | null;
+}
+
+interface ChainAllocation {
+  chain: string;
+  supply: string;
+}
+
+interface AssetFormData {
+  // 基础信息
+  assetType: string;
+  name: string;
+  ticker: string;
+  description: string;
+  // 底层资产信息
+  totalValue: string;
+  tokenSupply: string;
+  currency: string;
+  minSubscription: string;
+  maxSubscription: string;
+  maturity: string;
+  // 风险合规
+  riskLevel: string;
+  underlyingAsset: string;
+  underlyingAssetJurisdiction: string;
+  manager: string;
+  custodian: string;
+  auditor: string;
+  assetAllocation: Array<{
+    category: string;
+    percentage: string;
+  }>;
+  // 服务机构多选（合并律所/会计/技术审计/代币发行等）
+  selectedServiceProviders: ServiceProviderSelection[];
+  primaryServiceProviderId: string | null;
+  chains: string[];
+  chainAllocations: ChainAllocation[];
+  // 合规配置 A：投资者准入
+  kycLevel: 'L1' | 'L2' | 'L3';
+  nationalityMode: 'whitelist' | 'blacklist';
+  nationalityList: string[];
+  investorTypes: string[]; // retail/accredited/institutional
+  minInvestorRiskTolerance: '1' | '2' | '3' | '4' | '5';
+  // 合规配置 B：持仓/申购数量限制
+  maxHoldingPerInvestor: string;
+  maxInvestorCount: string;
+  // 合规配置 C：黑名单
+  enableAmlBlacklist: boolean;
+  enableSanctionsBlacklist: boolean;
+  customBlacklists: string[];
+  // 合规配置 D：可插拔扩展模块
+  pluggableModules: { id: string; name: string; description: string; enabled: boolean }[];
+  // 特有字段
+  specificFields: Record<string, string>;
+}
+
+type ServiceRoleSelection = NonNullable<NonNullable<AssetAttributeConfigState['steps'][number]['meta']>['roleSelections']>[number];
+type ServiceRoleType = ServiceRoleSelection['role'];
+
+const RISK_LEVELS = [
+  { value: 'low', label: '低风险', color: 'bg-emerald-100 text-emerald-700', desc: '本金损失概率极低' },
+  { value: 'medium', label: '中风险', color: 'bg-amber-100 text-amber-700', desc: '有一定波动但可控' },
+  { value: 'high', label: '高风险', color: 'bg-red-100 text-red-700', desc: '本金可能发生较大损失' },
+];
+
+const CHAINS = [
+  { value: 'ethereum', label: 'Ethereum', icon: 'ETH' },
+  { value: 'polygon', label: 'Polygon', icon: 'MATIC' },
+  { value: 'arbitrum', label: 'Arbitrum', icon: 'ARB' },
+  { value: 'optimism', label: 'Optimism', icon: 'OP' },
+  { value: 'base', label: 'Base', icon: 'BASE' },
+];
+
+const CURRENCIES = [
+  { value: 'HKDR', label: 'HKDR', desc: '港元稳定币' },
+  { value: 'USDC', label: 'USDC', desc: '美元稳定币' },
+  { value: 'USDT', label: 'USDT', desc: '美元稳定币' },
+];
+
+function buildChainAllocations(chains: string[], current: ChainAllocation[], tokenSupply: string) {
+  const next = chains.map((chain, index) => {
+    const existing = current.find((item) => item.chain === chain);
+    if (chains.length === 1) {
+      return {
+        chain,
+        supply: tokenSupply || existing?.supply || '',
+      };
+    }
+    return {
+      chain,
+      supply: existing?.supply || (index === 0 && tokenSupply && current.length === 0 ? tokenSupply : ''),
+    };
+  });
+
+  return next;
+}
+
+const SERVICE_PROVIDER_TASK_CONFIG: Record<string, { taskType: string; sourceNode: string; deliverables: string[] }> = {
+  law_firm: {
+    taskType: '提交法律合规文件',
+    sourceNode: '首发申请 · 法律合规交付',
+    deliverables: ['法律意见书', '销售辖区限制清单', '风险披露条款审阅意见'],
+  },
+  accounting_firm: {
+    taskType: '提交审计与估值材料',
+    sourceNode: '首发申请 · 审计估值交付',
+    deliverables: ['初始审计报告', '估值复核报告', '资产负债核验清单'],
+  },
+  security_audit_firm: {
+    taskType: '提交技术审计材料',
+    sourceNode: '首发申请 · 技术安全交付',
+    deliverables: ['智能合约审计报告', '漏洞复测报告', '权限配置检查清单'],
+  },
+  fund_secretary: {
+    taskType: '提交基金治理与披露材料',
+    sourceNode: '首发申请 · 基金治理交付',
+    deliverables: ['董事会/投决会纪要', '法定申报计划', 'NAV 维护机制说明', '年化收益披露口径'],
+  },
+  licensed_entity: {
+    taskType: '接管代币运营准备',
+    sourceNode: '首发申请 · 持牌运营交付',
+    deliverables: ['运营托管协议', '募资钱包报备文件', '白名单同步方案', '投资者公告模板'],
+  },
+};
+
+export default function NewAssetPage() {
+  const router = useRouter();
+  const { config: assetAttributeConfig } = useAssetAttributeConfig();
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState<AssetFormData>({
+    assetType: 'money_market_fund',
+    name: '',
+    ticker: '',
+    description: '',
+    totalValue: '',
+    tokenSupply: '',
+    currency: '',
+    minSubscription: '',
+    maxSubscription: '',
+    maturity: '',
+    riskLevel: 'low',
+    underlyingAsset: '',
+    underlyingAssetJurisdiction: '',
+    manager: '',
+    custodian: '',
+    auditor: '',
+    assetAllocation: [
+      { category: '亚太主权短债', percentage: '40' },
+      { category: '银行大额存单', percentage: '25' },
+      { category: '高评级商业票据', percentage: '20' },
+      { category: '现金及回购', percentage: '15' },
+    ],
+    primaryServiceProviderId: 'intermediary_1',
+    selectedServiceProviders: [
+      { id: 'intermediary_3', name: '环球律师事务所', type: 'law_firm', licenseNumber: undefined, contactPerson: '王律师', contactEmail: 'partner@globallaw.com', isPrimary: false, agreement: { name: '法律服务委托书_GlobalLaw.pdf', size: '1.8 MB' } as never },
+      { id: 'intermediary_4', name: '毕马威会计事务所', type: 'accounting_firm', licenseNumber: undefined, contactPerson: '陈总监', contactEmail: 'audit@kpmg.com', isPrimary: false, agreement: { name: '审计服务委托书_KPMG.pdf', size: '2.1 MB' } as never },
+      { id: 'intermediary_5', name: '安全链审计公司', type: 'security_audit_firm', licenseNumber: undefined, contactPerson: '刘工程师', contactEmail: 'security@securechain.io', isPrimary: false, agreement: { name: '技术审计协议_SecureChain.pdf', size: '1.5 MB' } as never },
+      { id: 'intermediary_6', name: '维港基金秘书服务有限公司', type: 'fund_secretary', licenseNumber: 'FS-HK-2024-021', contactPerson: '周秘书', contactEmail: 'secretary@victoriafund.hk', isPrimary: false, agreement: { name: '基金秘书合作协议_VictoriaFund.pdf', size: '1.6 MB' } as never },
+      { id: 'intermediary_1', name: '香港虚拟资产服务有限公司', type: 'licensed_entity', licenseNumber: 'VASP-2024-001', contactPerson: '张明', contactEmail: 'contact@hkvasp.com', isPrimary: true, agreement: { name: '发行运营合作协议_HKVASP.pdf', size: '2.3 MB' } as never },
+    ],
+    chains: ['ethereum'],
+    chainAllocations: [{ chain: 'ethereum', supply: '50000000' }],
+    // 合规配置 A：投资者准入
+    kycLevel: 'L2',
+    nationalityMode: 'whitelist',
+    nationalityList: ['HK', 'SG', 'CH', 'AE', 'GB', 'JP'],
+    investorTypes: ['accredited', 'institutional'],
+    minInvestorRiskTolerance: '3',
+    maxHoldingPerInvestor: '5000000',
+    maxInvestorCount: '500',
+    // 合规配置 C：黑名单
+    enableAmlBlacklist: true,
+    enableSanctionsBlacklist: true,
+    customBlacklists: ['平台风险投资者黑名单'],
+    // 合规配置 D：可插拔扩展模块
+    pluggableModules: [
+      { id: 'travel_rule', name: 'Travel Rule（跨境转账信息共享）', description: 'FATF Travel Rule 合规模块，转账金额超过阈值时附带KYC信息', enabled: true },
+      { id: 'lockup_period', name: '锁仓期约束', description: '认购完成后强制锁定一定周期才能转让/赎回', enabled: false },
+      { id: 'transfer_restriction', name: '链上转账白名单', description: '仅允许在白名单地址之间进行转账（ERC-3643 强约束）', enabled: true },
+    ],
+    specificFields: {},
+  });
+
+  const iconMap = useMemo(() => ({
+    DollarSign,
+    PieChart,
+    TrendingUp,
+    Building2,
+    FileText,
+    Bitcoin,
+    Wallet,
+    Home,
+    Coins,
+    Shield,
+    ShieldCheck,
+    File,
+  }), []);
+
+  const assetTypes = useMemo(
+    () =>
+      assetAttributeConfig.assetTypes
+        .filter((item) => item.enabled)
+        .map((item) => ({
+          value: item.id,
+          label: item.label,
+          desc: item.desc,
+          color: item.color,
+          icon: iconMap[item.iconKey as keyof typeof iconMap] || Building2,
+        })),
+    [assetAttributeConfig.assetTypes, iconMap],
+  );
+
+  const currentAssetConfig = useMemo(
+    () => assetAttributeConfig.assetTypes.find((item) => item.id === formData.assetType) ?? assetAttributeConfig.assetTypes[0] ?? null,
+    [assetAttributeConfig.assetTypes, formData.assetType],
+  );
+
+  const steps = useMemo(
+    () =>
+      assetAttributeConfig.steps.map((item) => ({
+        num: item.id,
+        title: item.title,
+        description: item.description,
+        icon: iconMap[item.iconKey as keyof typeof iconMap] || Building2,
+        fields: item.fields,
+      })),
+    [assetAttributeConfig.steps, iconMap],
+  );
+
+  const activeStepConfig = steps.find((item) => item.num === step);
+  const activeStepOverrideMap = useMemo(() => {
+    const overrides = currentAssetConfig?.stepFieldOverrides?.[String(step)] ?? [];
+    return new Map(overrides.map((item) => [item.fieldId, item] as const));
+  }, [currentAssetConfig, step]);
+  const isFieldEnabled = (fieldId: string) => {
+    const baseField = activeStepConfig?.fields.find((field) => field.id === fieldId);
+    const override = activeStepOverrideMap.get(fieldId);
+    return override?.enabled ?? (baseField?.enabled !== false);
+  };
+  const isFieldRequired = (fieldId: string) => {
+    const baseField = activeStepConfig?.fields.find((field) => field.id === fieldId);
+    const override = activeStepOverrideMap.get(fieldId);
+    return override?.required ?? (baseField?.required === true);
+  };
+  const resolvedFieldMap = useMemo(() => {
+    const next = new Map<string, IssuanceStepFieldConfig>();
+    assetAttributeConfig.steps.forEach((stepItem) => {
+      const overrides = currentAssetConfig?.stepFieldOverrides?.[String(stepItem.id)] ?? [];
+      const overrideMap = new Map(overrides.map((item) => [item.fieldId, item] as const));
+      stepItem.fields.forEach((field) => {
+        const override = overrideMap.get(field.id);
+        next.set(`${stepItem.id}:${field.id}`, {
+          ...field,
+          enabled: override?.enabled ?? field.enabled,
+          required: override?.required ?? field.required,
+          investorVisible: override?.investorVisible ?? field.investorVisible,
+        });
+      });
+    });
+    return next;
+  }, [assetAttributeConfig.steps, currentAssetConfig]);
+  const getResolvedFieldConfig = (stepId: number, fieldId: string) => resolvedFieldMap.get(`${stepId}:${fieldId}`) ?? null;
+
+  useEffect(() => {
+    if (!assetTypes.length) return;
+    const hasCurrentType = assetTypes.some((item) => item.value === formData.assetType);
+    if (!hasCurrentType) {
+      updateFormData('assetType', assetTypes[0].value);
+    }
+  }, [assetTypes, formData.assetType]);
+
+  useEffect(() => {
+    const fieldToFormKeyMap: Array<{
+      stepId: number;
+      fieldId: string;
+      key:
+        | 'name'
+        | 'underlyingAsset'
+        | 'underlyingAssetJurisdiction'
+        | 'totalValue'
+        | 'manager'
+        | 'custodian'
+        | 'auditor'
+        | 'maturity'
+        | 'ticker'
+        | 'tokenSupply'
+        | 'currency'
+        | 'minSubscription'
+        | 'maxSubscription'
+        | 'description';
+    }> = [
+      { stepId: 1, fieldId: 'name', key: 'name' },
+      { stepId: 2, fieldId: 'underlyingAsset', key: 'underlyingAsset' },
+      { stepId: 2, fieldId: 'underlyingAssetJurisdiction', key: 'underlyingAssetJurisdiction' },
+      { stepId: 2, fieldId: 'totalValue', key: 'totalValue' },
+      { stepId: 2, fieldId: 'manager', key: 'manager' },
+      { stepId: 2, fieldId: 'custodian', key: 'custodian' },
+      { stepId: 2, fieldId: 'auditor', key: 'auditor' },
+      { stepId: 2, fieldId: 'maturity', key: 'maturity' },
+      { stepId: 3, fieldId: 'ticker', key: 'ticker' },
+      { stepId: 3, fieldId: 'tokenSupply', key: 'tokenSupply' },
+      { stepId: 3, fieldId: 'currency', key: 'currency' },
+      { stepId: 3, fieldId: 'minSubscription', key: 'minSubscription' },
+      { stepId: 3, fieldId: 'maxSubscription', key: 'maxSubscription' },
+      { stepId: 3, fieldId: 'description', key: 'description' },
+    ];
+
+    setFormData((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      fieldToFormKeyMap.forEach(({ stepId, fieldId, key }) => {
+        const configField = getResolvedFieldConfig(stepId, fieldId);
+        if (!configField?.defaultValue) return;
+        const currentValue = next[key];
+        if (typeof currentValue === 'string' && !currentValue.trim()) {
+          next[key] = configField.defaultValue;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [getResolvedFieldConfig]);
+
+  const updateFormData = (key: keyof AssetFormData, value: AssetFormData[keyof AssetFormData]) => {
+    setFormData(prev => ({ ...prev, [key]: value }));
+  };
+
+  useEffect(() => {
+    setFormData((prev) => {
+      const nextAllocations = buildChainAllocations(prev.chains, prev.chainAllocations, prev.tokenSupply);
+      const unchanged =
+        nextAllocations.length === prev.chainAllocations.length &&
+        nextAllocations.every((item, index) => (
+          prev.chainAllocations[index]?.chain === item.chain &&
+          prev.chainAllocations[index]?.supply === item.supply
+        ));
+
+      if (unchanged) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        chainAllocations: nextAllocations,
+      };
+    });
+  }, [formData.chains, formData.tokenSupply]);
+
+  const updateSpecificField = (name: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      specificFields: { ...prev.specificFields, [name]: value }
+    }));
+  };
+
+  const updateAssetAllocationItem = (index: number, key: 'category' | 'percentage', value: string) => {
+    const next = [...formData.assetAllocation];
+    next[index] = { ...next[index], [key]: value };
+    updateFormData('assetAllocation', next);
+  };
+
+  const addAssetAllocationItem = () => {
+    updateFormData('assetAllocation', [...formData.assetAllocation, { category: '', percentage: '' }]);
+  };
+
+  const removeAssetAllocationItem = (index: number) => {
+    const next = formData.assetAllocation.filter((_, itemIndex) => itemIndex !== index);
+    updateFormData('assetAllocation', next.length > 0 ? next : [{ category: '', percentage: '' }]);
+  };
+
+  const setPrimaryServiceProvider = (providerId: string) => {
+    updateFormData(
+      'selectedServiceProviders',
+      formData.selectedServiceProviders.map((provider) => ({
+        ...provider,
+        isPrimary: provider.id === providerId,
+      })),
+    );
+    updateFormData('primaryServiceProviderId', providerId);
+  };
+
+  const syncPrimaryServiceProvider = (providers: ServiceProviderSelection[]) => {
+    const explicitPrimary = providers.find((provider) => provider.isPrimary);
+    const fallbackPrimary = explicitPrimary?.id || providers[0]?.id || null;
+    return {
+      providers: providers.map((provider) => ({
+        ...provider,
+        isPrimary: fallbackPrimary ? provider.id === fallbackPrimary : false,
+      })),
+      primaryServiceProviderId: fallbackPrimary,
+    };
+  };
+
+  const toggleChain = (chainValue: string) => {
+    const currentChains = formData.chains;
+    if (currentChains.includes(chainValue)) {
+      if (currentChains.length > 1) {
+        setFormData(prev => ({ ...prev, chains: currentChains.filter(c => c !== chainValue) }));
+      }
+    } else {
+      setFormData(prev => ({ ...prev, chains: [...currentChains, chainValue] }));
+    }
+  };
+
+  const updateChainAllocation = (chainValue: string, supply: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      chainAllocations: prev.chainAllocations.map((item) =>
+        item.chain === chainValue ? { ...item, supply } : item,
+      ),
+    }));
+  };
+
+  const chainAllocationTotal = useMemo(
+    () => formData.chainAllocations.reduce((sum, item) => sum + (parseFloat(item.supply) || 0), 0),
+    [formData.chainAllocations],
+  );
+
+  const tokenSupplyValue = parseFloat(formData.tokenSupply) || 0;
+  const hasMultiChainAllocation = formData.chains.length > 1;
+  const chainAllocationMismatch = hasMultiChainAllocation && tokenSupplyValue > 0 && chainAllocationTotal !== tokenSupplyValue;
+
+  const updateServiceProviderAgreement = (providerId: string, agreement: UploadedFile | null) => {
+    updateFormData(
+      'selectedServiceProviders',
+      formData.selectedServiceProviders.map((provider) =>
+        provider.id === providerId ? { ...provider, agreement } : provider,
+      ),
+    );
+  };
+
+  const handleAgreementUpload = (providerId: string, files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('仅支持上传 PDF 或 Word 协议文件');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('文件超过 50MB 限制');
+      return;
+    }
+    updateServiceProviderAgreement(providerId, {
+      id: `sp_agr_${Date.now()}_${providerId}`,
+      type: 'service_agreement',
+      name: file.name,
+      size: file.size,
+      file,
+    });
+  };
+
+  const formatFileSize = (bytes: number | string) => {
+    if (typeof bytes === 'string') return bytes;
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const renderConfiguredScalarField = ({
+    stepId,
+    fieldId,
+    value,
+    onChange,
+    className,
+    transform,
+  }: {
+    stepId: number;
+    fieldId: string;
+    value: string;
+    onChange: (value: string) => void;
+    className?: string;
+    transform?: (value: string) => string;
+  }) => {
+    const field = getResolvedFieldConfig(stepId, fieldId);
+    if (!field || !isFieldEnabled(fieldId)) return null;
+    const displayValue = value || '';
+    const placeholder = field.placeholder || '';
+    const label = field.label;
+    const required = isFieldRequired(fieldId);
+    const options = field.options || [];
+    const enumDisplay = field.enumDisplay || 'select';
+
+    const control =
+      options.length > 0 && enumDisplay === 'select' ? (
+        <select
+          value={displayValue}
+          className="h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+          onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+        >
+          <option value="">请选择</option>
+          {options.map((option) => (
+            <option key={`${field.id}-${option.value}`} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : field.dataType === 'textarea' ? (
+        <textarea
+          placeholder={placeholder}
+          className="w-full h-24 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+          value={displayValue}
+          onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+        />
+      ) : field.dataType === 'file' ? (
+        <div className="rounded-xl border border-dashed border-gray-300 bg-slate-50 px-4 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-gray-900">{displayValue || placeholder || '请选择并上传文件'}</p>
+              <p className="mt-1 text-xs text-gray-500">演示环境下以文件名称形式录入，后续可接入真实上传组件。</p>
+            </div>
+            <Input
+              type="text"
+              placeholder={placeholder || '例如：基金说明书.pdf'}
+              className="h-10 max-w-xs bg-white"
+              value={displayValue}
+              onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="relative">
+          <Input
+            type={field.dataType === 'date' ? 'date' : field.dataType === 'number' || field.dataType === 'currency' || field.dataType === 'percentage' ? 'number' : 'text'}
+            placeholder={placeholder}
+            className={cn(
+              'h-12',
+              field.dataType === 'currency' || field.dataType === 'percentage' ? 'pr-16' : '',
+            )}
+            value={displayValue}
+            onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+          />
+          {(field.dataType === 'currency' || field.dataType === 'percentage') && (
+            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-medium text-gray-500">
+              {field.dataType === 'percentage' ? '%' : field.unit || 'USD'}
+            </span>
+          )}
+        </div>
+      );
+
+    return (
+      <div className={cn('space-y-2', className)}>
+        <Label>
+          {label} {required && <span className="text-red-500">*</span>}
+        </Label>
+        {control}
+      </div>
+    );
+  };
+
+  const configuredCurrencyOptions = useMemo(() => {
+    const field = getResolvedFieldConfig(3, 'currency');
+    if (field?.options?.length) {
+      return field.options.map((item) => ({
+        value: item.value,
+        label: item.label,
+        desc: item.label.includes('稳定币') ? item.label : `${item.label} 计价`,
+      }));
+    }
+    return CURRENCIES;
+  }, [getResolvedFieldConfig]);
+
+  const configuredRiskLevelOptions = useMemo(() => {
+    const field = getResolvedFieldConfig(4, 'riskLevel');
+    if (field?.options?.length) {
+      return field.options.map((item, index) => ({
+        value: item.value,
+        label: item.label,
+        color:
+          index === 0
+            ? 'bg-emerald-100 text-emerald-700'
+            : index === 1
+              ? 'bg-amber-100 text-amber-700'
+              : 'bg-red-100 text-red-700',
+        desc:
+          item.value === 'low'
+            ? '本金损失概率极低'
+            : item.value === 'medium'
+              ? '有一定波动但可控'
+              : '本金可能发生较大损失',
+      }));
+    }
+    return RISK_LEVELS;
+  }, [getResolvedFieldConfig]);
+
+  const getStepFieldOrder = (stepId: number) =>
+    (assetAttributeConfig.steps.find((item) => item.id === stepId)?.fields || [])
+      .map((field) => field.id)
+      .filter((fieldId) => getResolvedFieldConfig(stepId, fieldId)?.enabled !== false);
+
+  const renderAssetAllocationSection = () => {
+    if (!isFieldEnabled('assetAllocation')) return null;
+    return (
+      <div className="space-y-3 lg:col-span-2">
+        <div className="space-y-2">
+          <Label className="text-sm font-medium text-gray-900">{getResolvedFieldConfig(2, 'assetAllocation')?.label || '资产配置明细'}</Label>
+          <p className="text-xs text-gray-500">这份配置会同步展示到投资者门户产品详情和管理后台审核详情。</p>
+        </div>
+        <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <Label className="text-sm font-medium text-gray-900">{getResolvedFieldConfig(2, 'assetAllocation')?.label || '资产配置明细'}</Label>
+              <p className="mt-1 text-xs text-gray-500">按底层资产拆分配置，前后端会展示同一组数据。</p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addAssetAllocationItem}>
+              <Plus className="mr-1 h-4 w-4" />
+              新增配置
+            </Button>
+          </div>
+          <div className="space-y-3">
+            {formData.assetAllocation.map((item, index) => (
+              <div key={`${index}-${item.category}`} className="grid grid-cols-[minmax(0,1fr)_140px_40px] gap-3">
+                <Input
+                  placeholder="配置名称，例如：亚太主权短债"
+                  value={item.category}
+                  onChange={(e) => updateAssetAllocationItem(index, 'category', e.target.value)}
+                  className="h-12"
+                />
+                <Input
+                  placeholder="%"
+                  type="number"
+                  value={item.percentage}
+                  onChange={(e) => updateAssetAllocationItem(index, 'percentage', e.target.value)}
+                  className="h-12"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeAssetAllocationItem(index)}
+                  className="h-12 w-12 text-red-500 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderSpecificFieldsSection = () => {
+    if (!isFieldEnabled('assetSpecificFields') || !currentAssetConfig || currentAssetConfig.specificFields.filter((field) => field.enabled).length === 0) {
+      return null;
+    }
+    return (
+      <div className="border-t pt-6 mt-6">
+        <h3 className="font-medium text-gray-900 mb-4">{currentAssetConfig.label} 特有信息</h3>
+        <div className="space-y-4">
+          {currentAssetConfig.specificFields.filter((field) => field.enabled).map((field) => (
+            <div key={field.name} className="space-y-2">
+              <Label htmlFor={field.name}>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+              {field.type === 'textarea' ? (
+                <textarea
+                  id={field.name}
+                  placeholder={field.placeholder}
+                  className="w-full h-24 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+                  value={formData.specificFields[field.name] || ''}
+                  onChange={(e) => updateSpecificField(field.name, e.target.value)}
+                />
+              ) : (
+                <Input
+                  id={field.name}
+                  type={field.type}
+                  placeholder={field.placeholder}
+                  className="h-12"
+                  value={formData.specificFields[field.name] || ''}
+                  onChange={(e) => updateSpecificField(field.name, e.target.value)}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderCurrencySelectionField = () => {
+    if (!isFieldEnabled('currency')) return null;
+    if (getResolvedFieldConfig(3, 'currency')?.enumDisplay !== 'cards') {
+      return renderConfiguredScalarField({
+        stepId: 3,
+        fieldId: 'currency',
+        value: formData.currency,
+        onChange: (value) => updateFormData('currency', value),
+      });
+    }
+    return (
+      <div className="space-y-2">
+        <Label>{getResolvedFieldConfig(3, 'currency')?.label || '计价货币'} {isFieldRequired('currency') && <span className="text-red-500">*</span>}</Label>
+        <div className="grid grid-cols-3 gap-3">
+          {configuredCurrencyOptions.map((currency) => (
+            <button
+              type="button"
+              key={currency.value}
+              onClick={() => updateFormData('currency', currency.value)}
+              className={cn(
+                'p-3 rounded-xl border-2 text-center transition-all hover:border-emerald-300',
+                formData.currency === currency.value ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white',
+              )}
+            >
+              <p className="font-bold text-gray-900">{currency.label}</p>
+              <p className="text-xs text-gray-500 mt-1">{currency.desc}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderChainSelectionField = () => {
+    if (!getResolvedFieldConfig(3, 'chains')?.enabled) return null;
+
+    return (
+      <div className="space-y-3 lg:col-span-2">
+        <div className="flex items-center gap-2">
+          <Label>{getResolvedFieldConfig(3, 'chains')?.label || '部署链'} {isFieldRequired('chains') && <span className="text-red-500">*</span>}</Label>
+          <span className="text-xs text-gray-500">（可多选）</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {CHAINS.map((chain) => (
+            <button
+              type="button"
+              key={chain.value}
+              onClick={() => toggleChain(chain.value)}
+              className={cn(
+                'relative rounded-xl border-2 p-4 text-center transition-all hover:border-emerald-300',
+                formData.chains.includes(chain.value) ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white',
+              )}
+            >
+              {formData.chains.includes(chain.value) && (
+                <div className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
+                  <CheckCircle className="h-3 w-3 text-white" />
+                </div>
+              )}
+              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 font-bold text-gray-700">
+                {chain.icon.substring(0, 3)}
+              </div>
+              <p className="text-sm font-medium text-gray-900">{chain.label}</p>
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-gray-500">
+          已选择：{formData.chains.map((chain) => CHAINS.find((item) => item.value === chain)?.label).join('、')}
+        </p>
+      </div>
+    );
+  };
+
+  const renderChainAllocationSection = () => {
+    if (!getResolvedFieldConfig(3, 'chainAllocationSummary')?.enabled) return null;
+
+    return (
+      <div className="space-y-3 lg:col-span-2">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">{getResolvedFieldConfig(3, 'chainAllocationSummary')?.label || '分链发行量配置'}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {hasMultiChainAllocation
+                  ? '多链部署时，需要为每条链分别配置发行量，且合计必须等于代币发行总量。'
+                  : '当前为单链部署，系统将自动以代币发行总量作为该链发行量。'}
+              </p>
+            </div>
+            <Badge className={chainAllocationMismatch ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}>
+              {hasMultiChainAllocation ? `已分配 ${chainAllocationTotal} / ${tokenSupplyValue || 0}` : `单链自动分配 ${formData.tokenSupply || '0'}`}
+            </Badge>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {formData.chainAllocations.map((item) => {
+              const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+              return (
+                <div key={item.chain} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 md:grid-cols-[220px_minmax(0,1fr)]">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+                      {chainLabel.slice(0, 3).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{chainLabel}</p>
+                      <p className="text-xs text-gray-500">该链计划发行数量</p>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      value={hasMultiChainAllocation ? item.supply : formData.tokenSupply}
+                      onChange={(event) => updateChainAllocation(item.chain, event.target.value)}
+                      disabled={!hasMultiChainAllocation}
+                      placeholder="请输入该链发行量"
+                      className="h-11 pr-12 disabled:cursor-not-allowed disabled:bg-slate-50"
+                    />
+                    <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-medium text-gray-500">份</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {chainAllocationMismatch ? (
+            <p className="mt-3 text-sm text-rose-600">
+              分链发行量合计需等于代币发行总量，请调整后再提交。
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  const renderServiceProviderSelectionSection = () => {
+    if (!isFieldEnabled('selectedServiceProviders')) return null;
+    const roleSelections = assetAttributeConfig.steps.find((item) => item.id === 5)?.meta?.roleSelections || [];
+    return (
+      <div className="space-y-4 border-t pt-6">
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5 text-muted-foreground" />
+          <Label className="text-base font-medium">{getResolvedFieldConfig(5, 'selectedServiceProviders')?.label || '可参与中介机构角色'}</Label>
+          <Badge className="ml-1 bg-blue-100 text-blue-700">可多选</Badge>
+          {formData.primaryServiceProviderId && (
+            <Badge className="bg-amber-100 text-amber-700">
+              主服务机构：{formData.selectedServiceProviders.find((provider) => provider.id === formData.primaryServiceProviderId)?.name || '未设置'}
+            </Badge>
+          )}
+        </div>
+        <p className="text-xs text-gray-500">这里展示的是管理后台已启用的中介机构角色。符合角色的机构将在其「中介门户」中看到本项目并收到发行方指派任务；其中基金秘书负责法定申报、会议归档、NAV / 年化收益维护，持牌券商额外负责 RWA 代币化、募资钱包、白名单与投资者沟通等运营事项。</p>
+        {roleSelections.length > 0 && (
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {roleSelections.map((role: ServiceRoleSelection) => (
+              <button
+                key={role.role}
+                type="button"
+                className={cn(
+                  'rounded-xl border p-3 text-left transition-all',
+                  role.enabled ? 'border-emerald-200 bg-emerald-50/60 hover:border-emerald-300' : 'border-slate-200 bg-slate-50 opacity-60',
+                )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-slate-900">{role.label}</p>
+                  <Badge className={role.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}>
+                    {role.enabled ? '可参与' : '不可参与'}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">{role.description}</p>
+                {!!role.taskItems?.length && (
+                  <div className="mt-3 rounded-lg border border-white/60 bg-white/70 p-2">
+                    <p className="text-[11px] font-medium text-slate-600">首发协作内容</p>
+                    <ul className="mt-1 space-y-1">
+                      {role.taskItems.map((task) => (
+                        <li key={task} className="flex items-start gap-2 text-[11px] text-slate-500">
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          <span>{task}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {(() => {
+          const allTypes: { key: string; label: string; desc: string; emoji: string; accent: string }[] = [
+            { key: 'law_firm', label: '律师事务所', desc: '出具法律意见书 / 合规咨询', emoji: '⚖️', accent: 'blue' },
+            { key: 'accounting_firm', label: '会计师事务所', desc: '出具审计报告 / 财务鉴证', emoji: '📊', accent: 'amber' },
+            { key: 'security_audit_firm', label: '技术审计机构', desc: '智能合约 / 系统安全审计', emoji: '🔒', accent: 'violet' },
+            { key: 'fund_secretary', label: '基金秘书', desc: '法定申报 / 会议归档 / NAV与收益维护', emoji: '🗂️', accent: 'cyan' },
+            { key: 'licensed_entity', label: '持牌券商', desc: '募资钱包 · 白名单 · 投资者沟通', emoji: '🏛️', accent: 'emerald' },
+          ];
+          const accentMap: Record<string, { ring: string; bg: string; text: string; chip: string }> = {
+            blue: { ring: 'ring-blue-500 border-blue-400', bg: 'from-blue-50 to-white', text: 'text-blue-700', chip: 'bg-blue-100 text-blue-700' },
+            amber: { ring: 'ring-amber-500 border-amber-400', bg: 'from-amber-50 to-white', text: 'text-amber-700', chip: 'bg-amber-100 text-amber-700' },
+            violet: { ring: 'ring-violet-500 border-violet-400', bg: 'from-violet-50 to-white', text: 'text-violet-700', chip: 'bg-violet-100 text-violet-700' },
+            cyan: { ring: 'ring-cyan-500 border-cyan-400', bg: 'from-cyan-50 to-white', text: 'text-cyan-700', chip: 'bg-cyan-100 text-cyan-700' },
+            emerald: { ring: 'ring-emerald-500 border-emerald-400', bg: 'from-emerald-50 to-white', text: 'text-emerald-700', chip: 'bg-emerald-100 text-emerald-700' },
+          };
+          return (
+            <div className="space-y-4">
+              {allTypes.map(t => {
+                const candidates = getAllApprovedIntermediaries().filter(i => i.type === t.key);
+                const ac = accentMap[t.accent];
+                const selectedInType = formData.selectedServiceProviders.filter(p => p.type === t.key).length;
+                return (
+                  <div key={t.key} className="rounded-2xl border-2 border-gray-100 bg-white p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-xl leading-none">{t.emoji}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-gray-900">{t.label}</p>
+                          <p className="text-[11px] text-gray-500">{t.desc}</p>
+                        </div>
+                        {t.key === 'licensed_entity' && (
+                          <Badge className="bg-emerald-100 text-emerald-700 text-[10px] ml-1">特殊 · 券商运营</Badge>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[11px] text-gray-400">{candidates.length} 家已审核</p>
+                        {selectedInType > 0 && <p className="text-[11px] text-emerald-600 font-medium">已选 {selectedInType}</p>}
+                      </div>
+                    </div>
+                    {candidates.length === 0 ? (
+                      <div className="rounded-lg bg-gray-50 border border-dashed border-gray-200 p-4 text-center">
+                        <p className="text-xs text-gray-400">暂无已审核的{t.label}，请先到「中介管理」注册</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        {candidates.map(org => {
+                          const active = formData.selectedServiceProviders.some(p => p.id === org.id);
+                          const selectedProvider = formData.selectedServiceProviders.find(p => p.id === org.id);
+                          return (
+                            <div
+                              key={org.id}
+                              className={cn(
+                                'rounded-xl border-2 p-3 transition-all bg-gradient-to-br',
+                                active ? `${ac.ring} ${ac.bg} shadow-sm ring-1` : 'border-gray-200 from-white to-white hover:border-gray-300 hover:shadow-sm',
+                              )}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (active) {
+                                    const nextProviders = formData.selectedServiceProviders.filter(p => p.id !== org.id);
+                                    const synced = syncPrimaryServiceProvider(nextProviders);
+                                    updateFormData('selectedServiceProviders', synced.providers);
+                                    updateFormData('primaryServiceProviderId', synced.primaryServiceProviderId);
+                                  } else {
+                                    const nextProviders = [
+                                      ...formData.selectedServiceProviders,
+                                      {
+                                        id: org.id,
+                                        name: org.name,
+                                        type: org.type,
+                                        licenseNumber: org.licenseNumber,
+                                        contactPerson: org.contactPerson,
+                                        contactEmail: org.contactEmail,
+                                        agreement: null,
+                                        isPrimary: formData.selectedServiceProviders.length === 0,
+                                      },
+                                    ];
+                                    const synced = syncPrimaryServiceProvider(nextProviders);
+                                    updateFormData('selectedServiceProviders', synced.providers);
+                                    updateFormData('primaryServiceProviderId', synced.primaryServiceProviderId);
+                                  }
+                                }}
+                                className="group relative w-full text-left"
+                              >
+                                {active && (
+                                  <span className={cn('absolute top-0 right-0 h-5 w-5 rounded-full flex items-center justify-center', ac.chip)}>
+                                    <Check className="h-3 w-3" />
+                                  </span>
+                                )}
+                                <div className="flex items-start gap-2.5">
+                                  <div className={cn('h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-base', active ? ac.chip : 'bg-gray-100 text-gray-500')}>
+                                    {t.emoji}
+                                  </div>
+                                  <div className="min-w-0 flex-1 pr-6">
+                                    <div className="flex items-center gap-2">
+                                      <p className={cn('text-sm font-medium truncate', active ? ac.text : 'text-gray-900')}>{org.name}</p>
+                                      {selectedProvider?.isPrimary && (
+                                        <Badge className="bg-amber-100 text-amber-700 text-[10px]">主服务机构</Badge>
+                                      )}
+                                    </div>
+                                    {org.licenseNumber && (
+                                      <p className="text-[10px] text-gray-500 mt-0.5 truncate">牌照 {org.licenseNumber}</p>
+                                    )}
+                                    <div className="flex items-center gap-1.5 mt-1 text-[10px] text-gray-400">
+                                      <span className="truncate">{org.contactPerson}</span>
+                                      <span>·</span>
+                                      <span className="truncate">{org.contactEmail}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+                              {active && (
+                                <div className="mt-3 rounded-lg border border-white/80 bg-white/85 p-3">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex-1">
+                                      <p className="text-sm font-medium text-gray-900">立即上传委托书 / 合作协议</p>
+                                      <p className="mt-1 text-[11px] text-gray-500">选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。</p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                      <Badge className={cn('text-[10px]', ac.chip)}>
+                                        {selectedProvider?.agreement ? '已上传' : '待上传'}
+                                      </Badge>
+                                      <Button
+                                        type="button"
+                                        variant={selectedProvider?.isPrimary ? 'default' : 'outline'}
+                                        size="sm"
+                                        className={cn(
+                                          'h-7 rounded-full px-3 text-xs',
+                                          selectedProvider?.isPrimary ? 'bg-amber-500 text-white hover:bg-amber-600' : 'border-amber-300 text-amber-700 hover:bg-amber-50',
+                                        )}
+                                        onClick={() => setPrimaryServiceProvider(org.id)}
+                                      >
+                                        {selectedProvider?.isPrimary ? '当前主机构' : '设为主机构'}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                  {selectedProvider?.agreement ? (
+                                    <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium text-emerald-800">{selectedProvider.agreement.name}</p>
+                                        <p className="text-xs text-emerald-700">{formatFileSize(selectedProvider.agreement.size)}</p>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <label className="cursor-pointer">
+                                          <Button variant="ghost" size="sm" className="text-emerald-700">替换</Button>
+                                          <input
+                                            type="file"
+                                            className="hidden"
+                                            accept=".pdf,.doc,.docx"
+                                            onChange={(e) => handleAgreementUpload(org.id, e.target.files)}
+                                          />
+                                        </label>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-8 w-8 text-red-500 hover:bg-red-50"
+                                          onClick={() => updateServiceProviderAgreement(org.id, null)}
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <label className="mt-3 flex h-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-50/40 text-sm text-emerald-700 transition-colors hover:bg-emerald-50">
+                                      <Upload className="mr-2 h-4 w-4" />
+                                      上传委托书 / 合作协议
+                                      <input
+                                        type="file"
+                                        className="hidden"
+                                        accept=".pdf,.doc,.docx"
+                                        onChange={(e) => handleAgreementUpload(org.id, e.target.files)}
+                                      />
+                                    </label>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </div>
+    );
+  };
+
+  const renderStep2Field = (fieldId: string) => {
+    switch (fieldId) {
+      case 'underlyingAsset':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'underlyingAsset',
+          value: formData.underlyingAsset,
+          onChange: (value) => updateFormData('underlyingAsset', value),
+          className: 'lg:col-span-2',
+        });
+      case 'underlyingAssetJurisdiction':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'underlyingAssetJurisdiction',
+          value: formData.underlyingAssetJurisdiction,
+          onChange: (value) => updateFormData('underlyingAssetJurisdiction', value),
+        });
+      case 'totalValue':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'totalValue',
+          value: formData.totalValue,
+          onChange: (value) => updateFormData('totalValue', value),
+        });
+      case 'manager':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'manager',
+          value: formData.manager,
+          onChange: (value) => updateFormData('manager', value),
+        });
+      case 'custodian':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'custodian',
+          value: formData.custodian,
+          onChange: (value) => updateFormData('custodian', value),
+        });
+      case 'auditor':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'auditor',
+          value: formData.auditor,
+          onChange: (value) => updateFormData('auditor', value),
+        });
+      case 'assetAllocation':
+        return renderAssetAllocationSection();
+      case 'maturity':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'maturity',
+          value: formData.maturity,
+          onChange: (value) => updateFormData('maturity', value),
+          className: 'lg:col-span-2',
+        });
+      default:
+        return null;
+    }
+  };
+
+  const renderStep3Field = (fieldId: string) => {
+    switch (fieldId) {
+      case 'ticker':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'ticker',
+          value: formData.ticker,
+          onChange: (value) => updateFormData('ticker', value.toUpperCase()),
+        });
+      case 'tokenSupply':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'tokenSupply',
+          value: formData.tokenSupply,
+          onChange: (value) => updateFormData('tokenSupply', value),
+        });
+      case 'tokenUnitDescription':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'tokenUnitDescription',
+          value: formData.specificFields.tokenUnitDescription || '',
+          onChange: (value) => updateSpecificField('tokenUnitDescription', value),
+        });
+      case 'currency':
+        return renderCurrencySelectionField();
+      case 'chains':
+        return renderChainSelectionField();
+      case 'chainAllocationSummary':
+        return renderChainAllocationSection();
+      case 'minSubscription':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'minSubscription',
+          value: formData.minSubscription,
+          onChange: (value) => updateFormData('minSubscription', value),
+        });
+      case 'maxSubscription':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'maxSubscription',
+          value: formData.maxSubscription,
+          onChange: (value) => updateFormData('maxSubscription', value),
+        });
+      case 'description':
+        return renderConfiguredScalarField({
+          stepId: 3,
+          fieldId: 'description',
+          value: formData.description,
+          onChange: (value) => updateFormData('description', value),
+          className: 'lg:col-span-2',
+        });
+      case 'selectedServiceProviders':
+        return renderServiceProviderSelectionSection();
+      default:
+        return null;
+    }
+  };
+
+  const complianceDisplay = useMemo(() => {
+    const riskLabel =
+      configuredRiskLevelOptions.find((level) => level.value === formData.riskLevel)?.label ||
+      formData.riskLevel ||
+      '未配置';
+
+    const kycLabelMap: Record<string, string> = {
+      L1: 'L1 · 基础（邮箱 + 手机）',
+      L2: 'L2 · 标准（含身份证件）',
+      L3: 'L3 · 增强（含资产证明）',
+    };
+
+    const investorTypeLabelMap: Record<string, string> = {
+      accredited: '合格个人投资者',
+      institutional: '合格机构投资者',
+      retail: '普通投资者',
+    };
+
+    const riskToleranceLabelMap: Record<string, string> = {
+      '1': 'R1 · 保守',
+      '2': 'R2 · 稳健',
+      '3': 'R3 · 平衡',
+      '4': 'R4 · 成长',
+      '5': 'R5 · 激进',
+    };
+
+    return {
+      riskLabel,
+      kycLabel: kycLabelMap[formData.kycLevel] || formData.kycLevel || '未配置',
+      nationalityLabel:
+        formData.nationalityList.length > 0
+          ? `${formData.nationalityList.length} 个国家/地区：${formData.nationalityList.join('、')}`
+          : '未配置',
+      investorTypesLabel:
+        formData.investorTypes.length > 0
+          ? formData.investorTypes.map((type) => investorTypeLabelMap[type] || type).join('、')
+          : '未配置',
+      minRiskToleranceLabel:
+        riskToleranceLabelMap[formData.minInvestorRiskTolerance] ||
+        formData.minInvestorRiskTolerance ||
+        '未配置',
+    };
+  }, [
+    configuredRiskLevelOptions,
+    formData.investorTypes,
+    formData.kycLevel,
+    formData.minInvestorRiskTolerance,
+    formData.nationalityList,
+    formData.riskLevel,
+  ]);
+
+  const handleSubmit = async () => {
+    if (!currentAssetConfig) return;
+    if (!formData.name.trim()) {
+      toast.error('请填写资产名称');
+      return;
+    }
+    if (!formData.ticker.trim()) {
+      toast.error('请填写资产代码');
+      return;
+    }
+    if (!formData.chains.length) {
+      toast.error('请至少选择一条部署链');
+      return;
+    }
+    if (hasMultiChainAllocation && chainAllocationMismatch) {
+      toast.error('请先校准分链发行量', {
+        description: '所有链的发行量合计必须等于代币发行总量。',
+      });
+      return;
+    }
+    if (!formData.selectedServiceProviders.length) {
+      toast.error('请至少选择一家服务机构');
+      return;
+    }
+    const missingAgreements = formData.selectedServiceProviders.filter((provider) => !provider.agreement);
+    if (missingAgreements.length > 0) {
+      toast.error('仍有服务机构未上传合作协议', {
+        description: `请先补齐：${missingAgreements.map((provider) => provider.name).join('、')}`,
+      });
+      return;
+    }
+    
+    setLoading(true);
+    
+    try {
+      // 收集特有字段
+      const specificData: Record<string, string> = {};
+      currentAssetConfig.specificFields.filter((field) => field.enabled).forEach(field => {
+        if (formData.specificFields[field.name]) {
+          specificData[field.name] = formData.specificFields[field.name];
+        }
+      });
+      if (formData.specificFields.tokenUnitDescription) {
+        specificData.tokenUnitDescription = formData.specificFields.tokenUnitDescription;
+      }
+      specificData.chainAllocationSummary = formData.chainAllocations
+        .map((item) => {
+          const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+          const supply = formData.chains.length > 1 ? item.supply || '0' : formData.tokenSupply || '0';
+          return `${chainLabel}：${supply} 份`;
+        })
+        .join('；');
+
+      // 调用 createProduct 创建产品
+      const accountingProvider = formData.selectedServiceProviders.find((provider) => provider.type === 'accounting_firm');
+      const product = createProduct({
+        name: formData.name,
+        code: formData.ticker,
+        ticker: formData.ticker,
+        issuerName: '当前发行方', // 实际应从登录状态获取
+        issuerEmail: 'issuer@example.com', // 实际应从登录状态获取
+        type: formData.assetType,
+        totalValue: parseFloat(formData.totalValue) || 0,
+        expectedReturn: 0,
+        riskLevel: formData.riskLevel as 'low' | 'medium' | 'high',
+        description: formData.description,
+        underlyingAsset: formData.underlyingAsset,
+        underlyingAssetJurisdiction: formData.underlyingAssetJurisdiction,
+        chains: formData.chains,
+        minSubscription: parseFloat(formData.minSubscription) || 100,
+        maxSubscription: parseFloat(formData.maxSubscription) || 10000000,
+        currency: formData.currency,
+        primaryServiceProviderId: formData.primaryServiceProviderId || undefined,
+        maturity: formData.maturity,
+        manager: formData.manager,
+        auditor: accountingProvider?.name || formData.auditor,
+        assetAllocation: formData.assetAllocation
+          .filter((item) => item.category.trim() && Number(item.percentage) > 0)
+          .map((item) => ({
+            category: item.category.trim(),
+            percentage: Number(item.percentage),
+        })),
+        specificFields: specificData,
+        tokenSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
+        availableSubscriptionSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
+        serviceProviders: formData.selectedServiceProviders.map((provider) => ({
+          id: provider.id,
+          name: provider.name,
+          type: provider.type,
+          licenseNumber: provider.licenseNumber,
+          contactPerson: provider.contactPerson,
+          contactEmail: provider.contactEmail,
+          isPrimary: provider.id === formData.primaryServiceProviderId,
+          agreement: provider.agreement
+            ? { name: provider.agreement.name, size: provider.agreement.size }
+            : null,
+        })),
+        compliance: {
+          kycLevel: formData.kycLevel,
+          nationalityMode: formData.nationalityMode,
+          nationalityList: formData.nationalityList,
+          investorTypes: formData.investorTypes,
+          minInvestorRiskTolerance: formData.minInvestorRiskTolerance,
+          maxHoldingPerInvestor: parseFloat(formData.maxHoldingPerInvestor) || 0,
+          maxInvestorCount: parseInt(formData.maxInvestorCount) || 0,
+          blacklists: {
+            aml: formData.enableAmlBlacklist,
+            sanctions: formData.enableSanctionsBlacklist,
+            custom: formData.customBlacklists.filter(Boolean),
+          },
+          extensions: formData.pluggableModules.filter(m => m.enabled).map(m => ({ id: m.id, name: m.name })),
+        },
+        licensedEntityWalletConfig: {
+          managedByLicensedEntity: true,
+          mintStatus: 'pending_wallet_setup',
+          note: '管理后台审核通过后，由持牌券商在中介后台发起代币铸造并维护募资、备用金、铸造接收及运营钱包。',
+          wallets: [],
+        },
+      });
+
+      const roleSelectionMap = new Map<ServiceRoleType, ServiceRoleSelection>(
+        (assetAttributeConfig.steps.find((item) => item.id === 5)?.meta?.roleSelections || []).map((item) => [item.role, item] as const),
+      );
+
+      formData.selectedServiceProviders.forEach((provider) => {
+        const roleConfig = roleSelectionMap.get(provider.type as ServiceRoleType);
+        const taskConfig = SERVICE_PROVIDER_TASK_CONFIG[provider.type] || {
+          taskType: '提交服务机构资料',
+          sourceNode: '首发申请 · 机构交付',
+          deliverables: ['任务回执', '角色资料', '处理结果说明'],
+        };
+        const deliverables = roleConfig?.taskItems?.length ? roleConfig.taskItems : taskConfig.deliverables;
+        createIssuerTaskAssignment({
+          assetId: product.id,
+          intermediaryId: provider.id,
+          intermediaryName: provider.name,
+          intermediaryType: provider.type as 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'licensed_entity' | 'fund_secretary',
+          taskType: provider.isPrimary ? `${taskConfig.taskType}（主服务机构）` : taskConfig.taskType,
+          sourceNode: taskConfig.sourceNode,
+          description: provider.type === 'licensed_entity'
+            ? `发行方已指定${provider.name}承担该 RWA 项目的持牌券商运营职责。待管理后台审核通过后，请在中介后台发起代币铸造，并维护募资钱包、备用金钱包、铸造接收钱包和运营钱包。`
+            : `发行方已将 ${product.name} 指派给 ${provider.name}，请在中介后台自行上传本角色负责的专业资料并同步管理后台审核。`,
+          dueDate: new Date().toISOString().slice(0, 10),
+          assignedBy: '当前发行方管理员',
+          status: 'assigned',
+          deliverables,
+        });
+      });
+
+      console.log('Product created:', product);
+      
+      // 模拟提交
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      toast.success('RWA 资产发行申请已提交', {
+        description: '系统已自动通知各中介服务机构进入各自后台处理被指派任务。',
+      });
+      router.push('/issuer/assets');
+    } catch (error) {
+      console.error('Failed to create product:', error);
+      toast.error('创建产品失败，请重试');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-8">
+          <Link href="/issuer/assets">
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold text-gray-900">发行新资产</h1>
+              <PhaseGoalBadge>一期</PhaseGoalBadge>
+            </div>
+            <p className="text-gray-500">创建并配置您的 RWA 资产</p>
+          </div>
+        </div>
+
+        {/* Progress Steps */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            {steps.map((s, index) => (
+              <div key={s.num} className="flex items-center">
+                <div className="flex flex-col items-center">
+                  <div className={cn(
+                    'w-12 h-12 rounded-full flex items-center justify-center text-lg font-medium transition-all',
+                    step >= s.num 
+                      ? 'bg-emerald-600 text-white' 
+                      : 'bg-gray-200 text-gray-500'
+                  )}>
+                    {step > s.num ? <CheckCircle2 className="h-6 w-6" /> : <s.icon className="h-5 w-5" />}
+                  </div>
+                  <span className={cn(
+                    'mt-2 text-sm font-medium',
+                    step >= s.num ? 'text-emerald-600' : 'text-gray-400'
+                  )}>
+                    {s.title}
+                  </span>
+                </div>
+                {index < steps.length - 1 && (
+                  <div className={cn(
+                    'w-16 lg:w-24 h-1 mx-2 rounded',
+                    step > s.num ? 'bg-emerald-600' : 'bg-gray-200'
+                  )} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Form Content */}
+        <Card className="border border-gray-200 shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <span>{activeStepConfig?.title || '发行新资产'}</span>
+              {[1, 2, 3, 6].includes(step) ? <PhaseGoalBadge>一期</PhaseGoalBadge> : null}
+            </CardTitle>
+            <CardDescription>
+              {step === 4
+                ? '查看平台预设的投资者准入与黑名单规则，并补充本项目的持仓/申购限制。'
+                : activeStepConfig?.description || '请按流程完成本次RWA资产发行申请'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Step 1: Asset Type Selection */}
+            {step === 1 && (
+              <>
+                {/* Asset Type Grid */}
+                {isFieldEnabled('assetType') && (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {assetTypes.map((type) => {
+                    const Icon = type.icon;
+                    return (
+                      <button
+                        key={type.value}
+                        onClick={() => updateFormData('assetType', type.value)}
+                        className={cn(
+                          'p-4 rounded-xl border-2 text-left transition-all hover:border-emerald-300',
+                          formData.assetType === type.value
+                            ? 'border-emerald-500 bg-emerald-50'
+                            : 'border-gray-200 bg-white'
+                        )}
+                      >
+                        <div className={cn('h-10 w-10 rounded-lg flex items-center justify-center mb-3', type.color)}>
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <p className="font-medium text-gray-900 text-sm">{type.label}</p>
+                        <p className="text-xs text-gray-500 mt-1 line-clamp-2">{type.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                )}
+
+                {/* Asset Name */}
+                {isFieldEnabled('name') && (
+                  renderConfiguredScalarField({
+                    stepId: 1,
+                    fieldId: 'name',
+                    value: formData.name,
+                    onChange: (value) => updateFormData('name', value),
+                  })
+                )}
+
+              </>
+            )}
+
+            {/* Step 2: Underlying Asset */}
+            {step === 2 && (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-slate-900">底层资产基础信息</p>
+                    <PhaseGoalBadge>一期</PhaseGoalBadge>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">这里填写的是资产本体，不包含代币发行参数。</p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {getStepFieldOrder(2).map((fieldId) => (
+                    <div key={fieldId}>{renderStep2Field(fieldId)}</div>
+                  ))}
+                </div>
+
+                {renderSpecificFieldsSection()}
+              </>
+            )}
+
+            {/* Step 3: Token Terms */}
+            {step === 3 && (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-slate-900">代币与发行参数</p>
+                    <PhaseGoalBadge>一期</PhaseGoalBadge>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">这里填写的是投资者在门户中会直接看到的发行参数。</p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {getStepFieldOrder(3).map((fieldId) => (
+                      <div key={fieldId}>{renderStep3Field(fieldId)}</div>
+                    ))}
+                </div>
+              </>
+            )}
+
+
+            {/* Step 4: Compliance Configuration */}
+            {step === 4 && (
+              <>
+                {/* ----- 模块 A：投资者准入 ----- */}
+                <div className="rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white p-5 space-y-5">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-gray-900">模块 A · 投资者准入</p>
+                      <p className="text-xs text-gray-500">平台预设准入规则，仅展示，不在发行方流程中修改。</p>
+                    </div>
+                    <Badge className="ml-auto bg-slate-100 text-slate-700">只读展示</Badge>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {isFieldEnabled('riskLevel') && (
+                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'riskLevel')?.label || '风险等级'}</p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <Badge className={cn('text-xs', configuredRiskLevelOptions.find((level) => level.value === formData.riskLevel)?.color || 'bg-slate-100 text-slate-700')}>
+                            {complianceDisplay.riskLabel}
+                          </Badge>
+                        </div>
+                      </div>
+                    )}
+                    {isFieldEnabled('kycLevel') && (
+                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'kycLevel')?.label || 'KYC等级要求'}</p>
+                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.kycLabel}</p>
+                      </div>
+                    )}
+                    {isFieldEnabled('nationalityList') && (
+                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                        <p className="flex items-center gap-2 text-xs font-medium text-gray-500">
+                          <Globe className="h-4 w-4 text-gray-400" />
+                          {getResolvedFieldConfig(4, 'nationalityList')?.label || '国籍准入策略'}
+                        </p>
+                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.nationalityLabel}</p>
+                      </div>
+                    )}
+                    {isFieldEnabled('investorTypes') && (
+                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'investorTypes')?.label || '允许的投资者类型'}</p>
+                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.investorTypesLabel}</p>
+                      </div>
+                    )}
+                    {isFieldEnabled('minInvestorRiskTolerance') && (
+                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4 md:col-span-2">
+                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'minInvestorRiskTolerance')?.label || '投资者最低风险承受等级'}</p>
+                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.minRiskToleranceLabel}</p>
+                        <p className="mt-1 text-xs text-gray-500">该阈值由平台合规配置预设，发行方在此页仅查看结果。</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ----- 模块 B：持仓 / 申购数量限制 ----- */}
+                {isFieldEnabled('holdingLimits') && (
+                <div className="rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50/60 to-white p-5 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
+                      <Calculator className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-gray-900">模块 B · 持仓 / 申购数量限制</p>
+                      <p className="text-xs text-gray-500">单笔最小/最大购买、单投资者最大持仓、最大投资者数</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {isFieldEnabled('complianceMinSubscription') && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-gray-600">
+                        {getResolvedFieldConfig(4, 'complianceMinSubscription')?.label || '单次最小购买量'} ({getResolvedFieldConfig(4, 'complianceMinSubscription')?.unit || formData.currency})
+                      </Label>
+                      <Input
+                        value={formData.minSubscription}
+                        onChange={e => updateFormData('minSubscription', e.target.value)}
+                        placeholder={getResolvedFieldConfig(4, 'complianceMinSubscription')?.placeholder || '1000'}
+                      />
+                    </div>
+                    )}
+                    {isFieldEnabled('complianceMaxSubscription') && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-gray-600">
+                        {getResolvedFieldConfig(4, 'complianceMaxSubscription')?.label || '单次最大购买量'} ({getResolvedFieldConfig(4, 'complianceMaxSubscription')?.unit || formData.currency})
+                      </Label>
+                      <Input
+                        value={formData.maxSubscription}
+                        onChange={e => updateFormData('maxSubscription', e.target.value)}
+                        placeholder={getResolvedFieldConfig(4, 'complianceMaxSubscription')?.placeholder || '5000000'}
+                      />
+                    </div>
+                    )}
+                    {isFieldEnabled('complianceMaxHoldingPerInvestor') && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-gray-600">
+                        {getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.label || '单投资者最大持仓'} ({getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.unit || formData.currency})
+                      </Label>
+                      <Input
+                        value={formData.maxHoldingPerInvestor}
+                        onChange={e => updateFormData('maxHoldingPerInvestor', e.target.value)}
+                        placeholder={getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.placeholder || '5000000'}
+                      />
+                    </div>
+                    )}
+                    {isFieldEnabled('complianceMaxInvestorCount') && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-gray-600">
+                        {getResolvedFieldConfig(4, 'complianceMaxInvestorCount')?.label || '最大投资者数量'}
+                      </Label>
+                      <Input
+                        value={formData.maxInvestorCount}
+                        onChange={e => updateFormData('maxInvestorCount', e.target.value)}
+                        placeholder={getResolvedFieldConfig(4, 'complianceMaxInvestorCount')?.placeholder || '500'}
+                      />
+                    </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white/70 rounded-lg border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
+                    <p className="font-medium mb-1">合约自动执行</p>
+                    上述阈值将编码至 ERC-3643 合规模块，违规交易将在链上被自动拒绝；变更需通过治理流程，会触发链上事件供监管追溯。
+                  </div>
+                </div>
+                )}
+
+                {/* ----- 模块 C：黑名单 ----- */}
+                {isFieldEnabled('blacklists') && (
+                <div className="rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50/60 to-white p-5 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-sm">
+                      <AlertTriangle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold text-gray-900">模块 C · 黑名单列表</p>
+                      <p className="text-xs text-gray-500">系统强制接入 AML / 制裁名单，仅展示，不在发行方流程中修改。</p>
+                    </div>
+                    <Badge className="ml-auto bg-slate-100 text-slate-700">只读展示</Badge>
+                  </div>
+
+                  <div className="flex items-start gap-3 p-3 rounded-xl border-2 border-rose-200 bg-white opacity-95">
+                    <input
+                      type="checkbox"
+                      checked
+                      disabled
+                      className="mt-1 h-4 w-4 accent-rose-500 cursor-not-allowed"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm">反洗钱（AML）黑名单</p>
+                        <Badge className="bg-rose-100 text-rose-700 text-[10px]">系统强制</Badge>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5">来源：FATF、各司法管辖区监管机构同步更新</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3 p-3 rounded-xl border-2 border-rose-200 bg-white opacity-95">
+                    <input
+                      type="checkbox"
+                      checked
+                      disabled
+                      className="mt-1 h-4 w-4 accent-rose-500 cursor-not-allowed"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm">制裁名单（Sanctions）</p>
+                        <Badge className="bg-rose-100 text-rose-700 text-[10px]">系统强制</Badge>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5">来源：OFAC SDN、UN、EU、HMT 等制裁名单实时同步</p>
+                    </div>
+                  </div>
+                </div>
+                )}
+              </>
+            )}
+
+            {/* Step 5: Service Providers */}
+            {step === 5 && (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-semibold text-slate-900">参与角色配置与提交准备</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    在这里选择参与项目的服务机构并上传合作协议。提交后，系统会自动通知各中介机构进入协作任务。
+                  </p>
+                </div>
+
+                {renderServiceProviderSelectionSection()}
+
+                {isFieldEnabled('issuanceSummary') && (
+                <div className="bg-slate-50 rounded-xl p-4 space-y-3">
+                  <p className="font-medium text-gray-900">资产发行摘要</p>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">资产类型</span>
+                      <span className="font-medium">{currentAssetConfig?.label || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">代币符号</span>
+                      <span className="font-medium font-mono">{formData.ticker || '-'}</span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">底层资产总规模</span>
+                      <span className="font-medium">${formData.totalValue || '0'}</span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">代币发行总量</span>
+                      <span className="font-medium">{formData.tokenSupply || '0'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">计价货币</span>
+                      <span className="font-medium">{formData.currency || '-'}</span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">代币展示单位</span>
+                      <span className="max-w-[200px] text-right font-medium text-xs break-words">
+                        {formData.specificFields.tokenUnitDescription || '按份额展示'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">风险等级</span>
+                      <span className={cn(
+                        'inline-block px-2 py-0.5 rounded text-xs font-medium',
+                        configuredRiskLevelOptions.find(r => r.value === formData.riskLevel)?.color
+                      )}>
+                        {configuredRiskLevelOptions.find(r => r.value === formData.riskLevel)?.label}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">部署链</span>
+                      <span className="font-medium">{formData.chains.map(c => CHAINS.find(ch => ch.value === c)?.label).join('、')}</span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">分链发行量</span>
+                      <span className="max-w-[220px] text-right font-medium text-xs break-words">
+                        {formData.chainAllocations.map((item) => {
+                          const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+                          const supply = formData.chains.length > 1 ? item.supply || '0' : formData.tokenSupply || '0';
+                          return `${chainLabel} ${supply}`;
+                        }).join(' / ')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">服务机构协议</span>
+                      <span className="text-right font-medium">
+                        {formData.selectedServiceProviders.filter((provider) => provider.agreement).length} / {formData.selectedServiceProviders.length} 已上传
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-start">
+                      <span className="text-gray-500">主服务机构</span>
+                      <span className="max-w-[200px] text-right font-medium text-xs break-words">
+                        {formData.selectedServiceProviders.find((provider) => provider.id === formData.primaryServiceProviderId)?.name || '-'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-dashed border-slate-300 bg-white/70 px-3 py-3 text-xs leading-relaxed text-slate-600">
+                    钱包录入、RWA 代币化申请、链上部署执行与上线申请，后续都由持牌券商在中介机构后台继续处理。
+                  </div>
+                </div>
+                )}
+              </>
+            )}
+
+            {/* Step 6: Service Provider Deliverables */}
+            {step === 6 && (
+              <>
+                {isFieldEnabled('deliverableOverview') && (
+                <div className="bg-gradient-to-r from-slate-50 to-gray-50 rounded-xl p-6 border border-gray-200 mb-6">
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold text-gray-900">参与方交付说明</h3>
+                    <PhaseGoalBadge>一期</PhaseGoalBadge>
+                  </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {SERVICE_PROVIDER_DELIVERABLES.map((cat) => (
+                      <div key={cat.type} className={`p-3 rounded-lg border ${cat.color}`}>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-lg">{cat.icon}</span>
+                          <span className="font-medium text-sm">{cat.label}</span>
+                        </div>
+                        <p className="text-xs opacity-80">
+                          {cat.items.slice(0, 2).join('、')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                )}
+
+                {isFieldEnabled('deliverableMatrix') && (
+                <div className="space-y-6">
+                  {SERVICE_PROVIDER_DELIVERABLES.map((category) => {
+                    const selectedProvider = formData.selectedServiceProviders.find((provider) => provider.type === category.type);
+                    return (
+                      <div key={category.type} className="rounded-xl border border-gray-200 bg-white">
+                        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 rounded-t-xl">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg">{category.icon}</span>
+                            <span className="font-semibold">{category.label}</span>
+                            <span className="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">
+                              {selectedProvider ? '已选服务机构' : '待选择服务机构'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-4 space-y-3">
+                          {selectedProvider ? (
+                            <>
+                              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+                                <p className="text-sm font-medium text-emerald-900">
+                                  已指派：{selectedProvider.name}
+                                  {selectedProvider.isPrimary ? '（主服务机构）' : ''}
+                                </p>
+                                <p className="mt-1 text-xs text-emerald-700">
+                                  该机构将在中介后台收到任务，并由其自行上传以下资料。发行方在本页不再代传专业报告。
+                                </p>
+                              </div>
+                              <div className="space-y-3">
+                                {category.items.map((item) => (
+                                  <div key={item} className="flex items-start justify-between gap-4 rounded-lg border border-gray-100 p-3">
+                                    <div>
+                                      <p className="font-medium text-gray-900">{item}</p>
+                                      <p className="mt-0.5 text-sm text-gray-500">
+                                        {category.type === 'licensed_entity'
+                                          ? '由持牌券商在机构后台维护并提交，管理后台可逐项审核。'
+                                          : '由对应服务机构在中介后台上传后进入管理后台审核。'}
+                                      </p>
+                                    </div>
+                                    <Badge className="bg-slate-100 text-slate-700">待机构提交</Badge>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="rounded-lg border border-dashed border-gray-300 bg-slate-50 px-4 py-6 text-sm text-muted-foreground">
+                              当前尚未选择该角色对应的中介机构。请返回上一页先完成参与角色配置与合作协议上传。
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                )}
+
+                {isFieldEnabled('workflowNotice') && (
+                <div className="bg-emerald-50 rounded-xl p-4 mt-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-emerald-600" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-emerald-900">发行方提交后将进入“中介协作 + 发行方复核 + 持牌券商复核 + 管理后台首发审核”流程</p>
+                      <p className="text-sm text-emerald-700">
+                        管理后台审核通过后，代币铸造与运营钱包维护将由持牌券商在中介后台发起，发行方门户不提供代币铸造能力。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                )}
+              </>
+            )}
+
+
+            {/* Navigation */}
+            <div className="flex items-center justify-between pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => step > 1 ? setStep(step - 1) : router.push('/issuer/assets')}
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                {step > 1 ? '上一步' : '取消'}
+              </Button>
+
+              {step < 6 ? (
+                <Button
+                  onClick={() => {
+                    if (step === 3) {
+                      const missingAgreements = formData.selectedServiceProviders.filter((provider) => !provider.agreement);
+                      if (missingAgreements.length > 0) {
+                        toast.error('请先上传服务机构合作协议', {
+                          description: missingAgreements.map((provider) => provider.name).join('、'),
+                        });
+                        return;
+                      }
+                    }
+                    setStep(step + 1);
+                  }}
+                  disabled={false}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  下一步
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleSubmit}
+                  disabled={loading}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Plus className="h-4 w-4 mr-2" />
+                  )}
+                  提交
+                </Button>
+              )}
+            </div>
+            {step === 6 && (
+              <p className="text-center text-xs text-gray-500">
+                提交后会自动通知中介服务机构执行被指派的任务
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Help Text */}
+        <div className="mt-6 text-center text-sm text-gray-500">
+          <p>提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日</p>
+        </div>
+      </div>
+    </div>
+  );
+}

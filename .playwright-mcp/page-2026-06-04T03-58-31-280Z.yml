@@ -1,0 +1,159 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 中介机构
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 项目协作
+          - link "工作台 工作台有待处理内容" [ref=e17] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+            - generic "工作台有待处理内容" [ref=e24]
+          - link "项目协作 项目协作有待处理内容" [ref=e25] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e26]
+            - generic [ref=e29]: 项目协作
+            - generic "项目协作有待处理内容" [ref=e30]
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 资料归档
+          - link "资料交付 资料交付有待处理内容" [ref=e33] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e34]
+            - generic [ref=e36]: 资料交付
+            - generic "资料交付有待处理内容" [ref=e37]
+          - link "电子签章" [ref=e38] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e39]
+            - generic [ref=e44]: 电子签章
+        - generic [ref=e45]:
+          - paragraph [ref=e46]: 支持能力
+          - link "尽调模板" [ref=e47] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e48]
+            - generic [ref=e51]: 尽调模板
+          - link "知识库" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e53]
+            - generic [ref=e55]: 知识库
+          - link "收入统计" [ref=e56] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e57]
+            - generic [ref=e59]: 收入统计
+          - link "我的资料" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e61]
+            - generic [ref=e64]: 我的资料
+      - generic [ref=e65]:
+        - generic [ref=e66]:
+          - generic [ref=e67]: 🏭
+          - generic [ref=e68]: RWA项目方
+        - button "连接钱包" [ref=e70]:
+          - img
+          - text: 连接钱包
+        - button [ref=e71]:
+          - img
+    - generic [ref=e72]:
+      - banner [ref=e73]:
+        - heading "工作台" [level=1] [ref=e75]
+        - generic [ref=e76]:
+          - generic [ref=e78]:
+            - img [ref=e79]
+            - textbox "搜索..." [ref=e82]
+          - button "zh" [ref=e83]:
+            - img
+            - generic [ref=e84]: zh
+          - button "4" [ref=e85]:
+            - img
+            - generic [ref=e86]: "4"
+      - main [ref=e87]:
+        - generic [ref=e88]:
+          - generic [ref=e89]:
+            - generic [ref=e90]:
+              - heading "资料中心" [level=1] [ref=e91]
+              - paragraph [ref=e92]: 统一查看草稿、已提交资料、历史版本与被管理后台驳回待补正的文件，聚焦“资料归档与复用”。
+            - button "上传文件" [ref=e93]:
+              - img
+              - text: 上传文件
+          - generic [ref=e96]:
+            - generic [ref=e97]:
+              - paragraph [ref=e98]: 当前项目上下文
+              - paragraph [ref=e99]: 切换项目后，“项目协作 / 报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。
+            - generic [ref=e100]:
+              - combobox [ref=e101]:
+                - generic: 亚太科技股权基金
+                - img
+              - link "项目协作" [ref=e102] [cursor=pointer]:
+                - /url: /intermediary/projects?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 项目协作
+              - link "报告交付" [ref=e103] [cursor=pointer]:
+                - /url: /intermediary/reports?project=%E4%BA%9A%E5%A4%AA%E7%A7%91%E6%8A%80%E8%82%A1%E6%9D%83%E5%9F%BA%E9%87%91
+                - img
+                - text: 报告交付
+              - button "清除项目上下文" [ref=e104]
+          - generic [ref=e105]:
+            - generic [ref=e107]:
+              - img [ref=e109]
+              - generic [ref=e112]:
+                - paragraph [ref=e113]: 草稿
+                - paragraph [ref=e114]: "0"
+            - generic [ref=e116]:
+              - img [ref=e118]
+              - generic [ref=e121]:
+                - paragraph [ref=e122]: 审核中
+                - paragraph [ref=e123]: "1"
+            - generic [ref=e125]:
+              - img [ref=e127]
+              - generic [ref=e130]:
+                - paragraph [ref=e131]: 终稿
+                - paragraph [ref=e132]: "1"
+            - generic [ref=e134]:
+              - img [ref=e136]
+              - generic [ref=e139]:
+                - paragraph [ref=e140]: 已提交
+                - paragraph [ref=e141]: "0"
+          - generic [ref=e142]:
+            - generic [ref=e144]: 关联项目筛选
+            - generic [ref=e145]:
+              - generic [ref=e146]:
+                - generic [ref=e147]:
+                  - img [ref=e148]
+                  - textbox "搜索资料名称 / 项目 / 发行方" [ref=e151]
+                - combobox [ref=e152]:
+                  - generic: 亚太科技股权基金
+                  - img
+                - combobox [ref=e153]:
+                  - generic: 全部状态
+                  - img
+              - generic [ref=e154]:
+                - generic [ref=e155]: 当前仅查看项目：亚太科技股权基金
+                - button "清除项目筛选" [ref=e156]
+          - generic [ref=e157]:
+            - generic [ref=e159]: 文件列表
+            - generic [ref=e162]:
+              - paragraph [ref=e163]: 当前筛选条件下暂无资料，已准备可用于演示的样例文件。
+              - generic [ref=e164]:
+                - generic [ref=e165]:
+                  - paragraph [ref=e166]: 亚太科技股权基金
+                  - paragraph [ref=e167]: 亚太科技股权基金_交付资料.pdf
+                  - paragraph [ref=e168]: v1.0 · 2026/6/4
+                - generic [ref=e169]:
+                  - paragraph [ref=e170]: 全球美元货币市场基金
+                  - paragraph [ref=e171]: 全球美元货币市场基金_补充说明.pdf
+                  - paragraph [ref=e172]: v2.0 · 2026/6/4
+                - generic [ref=e173]:
+                  - paragraph [ref=e174]: 亚洲美元债券优选基金
+                  - paragraph [ref=e175]: 亚洲美元债券优选基金_待提交草稿.pdf
+                  - paragraph [ref=e176]: v3.0 · 2026/6/4
+              - button "重置筛选并查看全部" [ref=e177]
+  - region "Notifications alt+T"
+  - generic [ref=e178]:
+    - button "🏭" [ref=e179]:
+      - generic [ref=e180]: 🏭
+    - generic [ref=e182]: RWA项目方

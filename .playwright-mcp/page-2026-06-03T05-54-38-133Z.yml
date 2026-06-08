@@ -1,0 +1,63 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - generic [ref=e7]: 中介机构合作入驻
+        - generic [ref=e8]: 注册成为合作服务机构
+        - generic [ref=e9]: 支持持牌券商、律师事务所、基金秘书、会计审计机构、评级机构、评估机构的准入注册。
+      - generic [ref=e10]:
+        - generic [ref=e11]:
+          - generic [ref=e12]: 机构名称
+          - textbox [ref=e13]: 维港基金秘书服务有限公司
+        - generic [ref=e14]:
+          - generic [ref=e15]: 机构类型
+          - combobox [ref=e16]:
+            - generic: 持牌券商
+            - img
+        - generic [ref=e17]:
+          - generic [ref=e18]: 联系人
+          - textbox [ref=e19]: 周秘书
+        - generic [ref=e20]:
+          - generic [ref=e21]: 登录邮箱
+          - textbox [ref=e22]: secretary@victoriafund.hk
+        - generic [ref=e23]:
+          - generic [ref=e24]: 登录密码
+          - textbox [ref=e25]: Demo@123456
+          - paragraph [ref=e26]: 密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符。
+        - generic [ref=e27]:
+          - generic [ref=e28]: 确认密码
+          - textbox [ref=e29]: Demo@123456
+        - generic [ref=e30]:
+          - generic [ref=e31]: 企业注册编号
+          - textbox [ref=e32]: FS-HK-2024-021
+        - generic [ref=e33]:
+          - generic [ref=e34]: 注册地址
+          - textbox [ref=e35]: 香港中环德辅道中88号
+        - generic [ref=e36]: 演示说明：注册仅需邮箱、密码和企业基本信息。登录后请先上传企业证照（境内营业执照 / 境外CR证书）即可开展 RWA 业务。
+        - generic [ref=e37]:
+          - button "完成注册" [ref=e38]:
+            - img
+            - text: 完成注册
+          - link "返回官网" [ref=e39] [cursor=pointer]:
+            - /url: /
+            - img
+            - text: 返回官网
+    - generic [ref=e40]:
+      - generic [ref=e41]:
+        - generic [ref=e42]: 基金秘书角色说明
+        - generic [ref=e43]: 当前预填示例默认为“基金秘书”，便于直接演示香港基金秘书的后台能力。
+      - generic [ref=e44]:
+        - generic [ref=e45]:
+          - paragraph [ref=e46]: 法定秘书与年审
+          - paragraph [ref=e47]: 涵盖周年申报、商业登记续期、董事/股东/注册地址变更、SCR 管理和官方函件接收。
+        - generic [ref=e48]:
+          - paragraph [ref=e49]: 基金治理与会议事务
+          - paragraph [ref=e50]: 支持董事会、股东会、投决会的议程安排、会议纪要、决议归档和事项跟进。
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: 基金运营支持
+          - paragraph [ref=e53]: 对其参与的 RWA 项目以只读方式查看全量资料、投资者摘要，并维护 NAV、年化收益和披露日历。
+  - region "Notifications alt+T"
+  - button "演示模式" [ref=e54]:
+    - img
+    - text: 演示模式
+  - alert [ref=e55]

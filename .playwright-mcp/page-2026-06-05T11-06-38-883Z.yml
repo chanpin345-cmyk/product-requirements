@@ -1,0 +1,6 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - paragraph [ref=e6]: 加载中...
+  - region "Notifications alt+T"
+  - button [ref=e8]:
+    - img [ref=e9]

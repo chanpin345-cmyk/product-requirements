@@ -1,0 +1,582 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+        - generic [ref=e38]:
+          - paragraph [ref=e39]: 发行运营
+          - link "投资者沟通" [ref=e40] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e41]
+            - generic [ref=e44]: 投资者沟通
+          - link "合规提醒" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e46]
+            - generic [ref=e50]: 合规提醒
+          - link "批量操作" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e52]
+            - generic [ref=e55]: 批量操作
+          - link "风险预警" [ref=e56] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e57]
+            - generic [ref=e59]: 风险预警
+          - link "代币经济学" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e61]
+            - generic [ref=e66]: 代币经济学
+          - link "DAO治理" [ref=e67] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e68]
+            - generic [ref=e71]: DAO治理
+          - link "跨链部署" [ref=e72] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e73]
+            - generic [ref=e76]: 跨链部署
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 资料归档
+          - link "资料交付" [ref=e79] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e80]
+            - generic [ref=e82]: 资料交付
+          - link "电子签章" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e84]
+            - generic [ref=e89]: 电子签章
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - generic [ref=e92]: 🏭
+          - generic [ref=e93]: RWA项目方
+        - button "连接钱包" [ref=e95]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e96]:
+          - generic [ref=e98]: 林
+          - generic [ref=e99]:
+            - paragraph [ref=e100]: 林项目
+            - paragraph [ref=e101]: issuer-approved@rwa-platform.com
+        - button [ref=e102]:
+          - img
+    - generic [ref=e103]:
+      - banner [ref=e104]:
+        - heading "工作台" [level=1] [ref=e106]
+        - generic [ref=e107]:
+          - generic [ref=e109]:
+            - img [ref=e110]
+            - textbox "搜索..." [ref=e113]
+          - button "zh" [ref=e114]:
+            - img
+            - generic [ref=e115]: zh
+          - button "4" [ref=e116]:
+            - img
+            - generic [ref=e117]: "4"
+      - main [ref=e118]:
+        - generic [ref=e120]:
+          - generic [ref=e121]:
+            - link [ref=e122] [cursor=pointer]:
+              - /url: /issuer/assets
+              - button [ref=e123]:
+                - img
+            - generic [ref=e124]:
+              - generic [ref=e125]:
+                - heading "修改产品" [level=1] [ref=e126]
+                - generic [ref=e127]: 持牌券商退回补正
+              - paragraph [ref=e128]: 亚太美元货币基金
+          - generic [ref=e129]:
+            - generic [ref=e130]:
+              - generic [ref=e132]:
+                - img [ref=e134]
+                - generic [ref=e138]:
+                  - generic [ref=e139]: 资产基本信息
+                  - generic [ref=e140]: 资产类型和基本信息
+              - generic [ref=e141]:
+                - generic [ref=e142]:
+                  - generic [ref=e143]: 资产类型
+                  - generic [ref=e144]:
+                    - button "货币市场基金" [disabled] [ref=e145]:
+                      - img [ref=e147]
+                      - paragraph [ref=e149]: 货币市场基金
+                    - button "固定收益/债券基金" [disabled] [ref=e150]:
+                      - img [ref=e152]
+                      - paragraph [ref=e155]: 固定收益/债券基金
+                    - button "股票基金及ETF" [disabled] [ref=e156]:
+                      - img [ref=e158]
+                      - paragraph [ref=e161]: 股票基金及ETF
+                    - button "公司股权" [disabled] [ref=e162]:
+                      - img [ref=e164]
+                      - paragraph [ref=e168]: 公司股权
+                    - button "融资租赁资产" [disabled] [ref=e169]:
+                      - img [ref=e171]
+                      - paragraph [ref=e174]: 融资租赁资产
+                    - button "其他非标准化资产" [disabled] [ref=e175]:
+                      - img [ref=e177]
+                      - paragraph [ref=e179]: 其他非标准化资产
+                    - button "私募信贷" [disabled] [ref=e180]:
+                      - img [ref=e182]
+                      - paragraph [ref=e185]: 私募信贷
+                    - button "不动产基金" [disabled] [ref=e186]:
+                      - img [ref=e188]
+                      - paragraph [ref=e191]: 不动产基金
+                    - button "非上市公司股权" [disabled] [ref=e192]:
+                      - img [ref=e194]
+                      - paragraph [ref=e198]: 非上市公司股权
+                    - button "私募基金股权" [disabled] [ref=e199]:
+                      - img [ref=e201]
+                      - paragraph [ref=e204]: 私募基金股权
+                - generic [ref=e205]:
+                  - generic [ref=e206]:
+                    - generic [ref=e207]:
+                      - text: 资产名称
+                      - generic [ref=e208]: "*"
+                    - textbox "资产名称 *" [ref=e209]: 亚太美元货币基金
+                  - generic [ref=e210]:
+                    - generic [ref=e211]: 代币符号 (Ticker)
+                    - textbox "代币符号 (Ticker)" [ref=e212]: ybAPM
+                - generic [ref=e213]:
+                  - generic [ref=e214]: 资产描述
+                  - textbox "资产描述" [ref=e215]:
+                    - /placeholder: 描述该资产的投资策略、目标收益、风险特征等...
+                    - text: 专注于亚太市场美元短期资产配置。
+            - generic [ref=e216]:
+              - generic [ref=e218]:
+                - img [ref=e220]
+                - generic [ref=e225]:
+                  - generic [ref=e226]: 底层资产与代币参数
+                  - generic [ref=e227]: 与新建发行页保持一致：底层资产信息和代币发行信息分开展示
+              - generic [ref=e228]:
+                - generic [ref=e229]:
+                  - generic [ref=e230]:
+                    - generic [ref=e231]:
+                      - text: 底层资产总规模
+                      - generic [ref=e232]: "*"
+                    - spinbutton "底层资产总规模 *" [ref=e233]: "45600000"
+                  - generic [ref=e234]:
+                    - generic [ref=e235]:
+                      - text: 代币发行总量
+                      - generic [ref=e236]: "*"
+                    - spinbutton "代币发行总量 *" [ref=e237]: "45600000"
+                - generic [ref=e238]:
+                  - generic [ref=e239]: 计价货币
+                  - generic [ref=e240]:
+                    - button "HKDR 港元稳定币" [ref=e241]:
+                      - paragraph [ref=e242]: HKDR
+                      - paragraph [ref=e243]: 港元稳定币
+                    - button "USDC 美元稳定币" [ref=e244]:
+                      - paragraph [ref=e245]: USDC
+                      - paragraph [ref=e246]: 美元稳定币
+                    - button "USDT 美元稳定币" [ref=e247]:
+                      - paragraph [ref=e248]: USDT
+                      - paragraph [ref=e249]: 美元稳定币
+                - generic [ref=e250]:
+                  - generic [ref=e251]:
+                    - generic [ref=e252]: 剩余可申购量
+                    - spinbutton "剩余可申购量" [ref=e253]: "45600000"
+                  - generic [ref=e254]:
+                    - generic [ref=e255]: 代币展示单位说明
+                    - textbox "代币展示单位说明" [ref=e256]:
+                      - /placeholder: 例如：每份代表 1 份基金单位
+                - generic [ref=e257]:
+                  - generic [ref=e258]:
+                    - generic [ref=e259]: 最低申购
+                    - spinbutton "最低申购" [ref=e260]: "500"
+                  - generic [ref=e261]:
+                    - generic [ref=e262]: 最高申购
+                    - spinbutton "最高申购" [ref=e263]: "1000000"
+                - generic [ref=e264]:
+                  - generic [ref=e265]: 封闭期/到期期限
+                  - textbox "封闭期/到期期限" [ref=e266]:
+                    - /placeholder: 如：无固定期限、1年、3年等
+                    - text: 无固定期限
+                - generic [ref=e267]:
+                  - heading "货币市场基金 特有信息" [level=3] [ref=e268]
+                  - generic [ref=e269]:
+                    - generic [ref=e270]:
+                      - generic [ref=e271]: 平均到期期限(天)
+                      - spinbutton "平均到期期限(天)" [ref=e272]
+                    - generic [ref=e273]:
+                      - generic [ref=e274]: 信用评级
+                      - textbox "信用评级" [ref=e275]:
+                        - /placeholder: 如：AAA
+                    - generic [ref=e276]:
+                      - generic [ref=e277]: 业绩基准
+                      - textbox "业绩基准" [ref=e278]:
+                        - /placeholder: 如：3个月美元LIBOR
+                    - generic [ref=e279]:
+                      - generic [ref=e280]: 投资策略
+                      - textbox "投资策略" [ref=e281]:
+                        - /placeholder: 简述投资策略
+            - generic [ref=e282]:
+              - generic [ref=e284]:
+                - img [ref=e286]
+                - generic [ref=e288]:
+                  - generic [ref=e289]: 风险与合规
+                  - generic [ref=e290]: 风险等级和合规信息
+              - generic [ref=e291]:
+                - generic [ref=e292]:
+                  - generic [ref=e293]: 风险等级
+                  - generic [ref=e294]:
+                    - button "低风险 本金损失概率极低" [ref=e295]:
+                      - generic [ref=e296]: 低风险
+                      - paragraph [ref=e297]: 本金损失概率极低
+                    - button "中风险 有一定波动但可控" [ref=e298]:
+                      - generic [ref=e299]: 中风险
+                      - paragraph [ref=e300]: 有一定波动但可控
+                    - button "高风险 本金可能发生较大损失" [ref=e301]:
+                      - generic [ref=e302]: 高风险
+                      - paragraph [ref=e303]: 本金可能发生较大损失
+                - generic [ref=e304]:
+                  - generic [ref=e305]: 底层资产
+                  - textbox "底层资产" [ref=e306]:
+                    - /placeholder: 例如：美国国债 T-Bills、AAA 级企业债
+                    - text: 亚洲主权债券、金融机构存款
+                - generic [ref=e307]:
+                  - generic [ref=e308]:
+                    - generic [ref=e309]:
+                      - generic [ref=e310]: 资产配置明细
+                      - paragraph [ref=e311]: 修改后的配置会同步到投资者门户产品详情和管理后台审核详情。
+                    - button "新增配置" [ref=e312]:
+                      - img
+                      - text: 新增配置
+                  - generic [ref=e313]:
+                    - generic [ref=e314]:
+                      - textbox "例如：核心底层资产" [ref=e315]: 核心底层资产
+                      - generic [ref=e316]:
+                        - spinbutton [ref=e317]: "60"
+                        - generic: "%"
+                      - button [ref=e318]:
+                        - img
+                    - generic [ref=e319]:
+                      - textbox "例如：核心底层资产" [ref=e320]: 补充底层资产
+                      - generic [ref=e321]:
+                        - spinbutton [ref=e322]: "25"
+                        - generic: "%"
+                      - button [ref=e323]:
+                        - img
+                    - generic [ref=e324]:
+                      - textbox "例如：核心底层资产" [ref=e325]: 现金及储备
+                      - generic [ref=e326]:
+                        - spinbutton [ref=e327]: "15"
+                        - generic: "%"
+                      - button [ref=e328]:
+                        - img
+                  - paragraph [ref=e329]: 当前总占比：100%
+                - generic [ref=e330]:
+                  - generic [ref=e331]:
+                    - text: 底层资产法律属地
+                    - generic [ref=e332]: "*"
+                  - textbox "底层资产法律属地 *" [ref=e333]:
+                    - /placeholder: 例如：开曼群岛 (Cayman Islands)、香港 (Hong Kong SAR)
+                    - text: 新加坡 (Singapore)
+                  - paragraph [ref=e334]: 披露底层资产的法律属地归属，投资者可查看此信息
+                - generic [ref=e335]:
+                  - generic [ref=e336]:
+                    - generic [ref=e337]: 基金管理人
+                    - textbox "基金管理人" [ref=e338]
+                  - generic [ref=e339]:
+                    - generic [ref=e340]: 资产托管方
+                    - textbox "资产托管方" [ref=e341]
+                  - generic [ref=e342]:
+                    - generic [ref=e343]: 审计机构
+                    - textbox "审计机构" [ref=e344]
+                - generic [ref=e345]:
+                  - paragraph [ref=e346]: 说明
+                  - paragraph [ref=e347]: 净值、预估年化收益率、分红数据由基金秘书在中介后台维护；发行方编辑页不再维护这些数据。
+            - generic [ref=e348]:
+              - generic [ref=e350]:
+                - img [ref=e352]
+                - generic [ref=e357]:
+                  - generic [ref=e358]: 服务机构委托与交付
+                  - generic [ref=e359]: 补齐已提交资产修改页中的机构选择、委托书和协作信息
+              - generic [ref=e360]:
+                - generic [ref=e361]: 当前资产的资料修改完成后，会同步给已选中的律师事务所、会计师事务所、技术审计机构和持牌券商继续补交或复核资料。
+                - generic [ref=e362]:
+                  - generic [ref=e363]:
+                    - generic [ref=e364]:
+                      - generic [ref=e365]:
+                        - paragraph [ref=e367]: 香港虚拟资产服务有限公司
+                        - paragraph [ref=e368]: 持牌券商 · 牌照 VASP-2024-001
+                        - paragraph [ref=e369]: 张明 · contact@hkvasp.com
+                      - generic [ref=e370]:
+                        - generic [ref=e371]: 已关联
+                        - button "设为主机构" [ref=e372]
+                    - generic [ref=e374]:
+                      - generic [ref=e375]:
+                        - paragraph [ref=e376]: 香港虚拟资产服务有限公司委托协议.pdf
+                        - paragraph [ref=e377]: 1.8 MB · 2026-05-01
+                      - button "替换" [ref=e378]
+                  - generic [ref=e379]:
+                    - generic [ref=e380]:
+                      - generic [ref=e381]:
+                        - paragraph [ref=e383]: 新加坡虚拟资产管理有限公司
+                        - paragraph [ref=e384]: 持牌券商 · 牌照 MAS-LCMS-2024-088
+                        - paragraph [ref=e385]: 李华 · info@sgvaml.com
+                      - generic [ref=e386]:
+                        - generic [ref=e387]: 已关联
+                        - button "设为主机构" [ref=e388]
+                    - generic [ref=e390]:
+                      - generic [ref=e391]:
+                        - paragraph [ref=e392]: 新加坡虚拟资产管理有限公司委托协议.pdf
+                        - paragraph [ref=e393]: 1.8 MB · 2026-05-01
+                      - button "替换" [ref=e394]
+                  - generic [ref=e395]:
+                    - generic [ref=e396]:
+                      - generic [ref=e397]:
+                        - paragraph [ref=e399]: 环球律师事务所
+                        - paragraph [ref=e400]: 律师事务所
+                        - paragraph [ref=e401]: 王律师 · partner@globallaw.com
+                      - generic [ref=e402]:
+                        - generic [ref=e403]: 已关联
+                        - button "设为主机构" [ref=e404]
+                    - generic [ref=e406] [cursor=pointer]:
+                      - img [ref=e407]
+                      - text: 上传委托书 / 合作协议
+                  - generic [ref=e410]:
+                    - generic [ref=e411]:
+                      - generic [ref=e412]:
+                        - paragraph [ref=e414]: 毕马威会计事务所
+                        - paragraph [ref=e415]: 会计师事务所
+                        - paragraph [ref=e416]: 陈总监 · audit@kpmg.com
+                      - generic [ref=e417]:
+                        - generic [ref=e418]: 已关联
+                        - button "设为主机构" [ref=e419]
+                    - generic [ref=e421] [cursor=pointer]:
+                      - img [ref=e422]
+                      - text: 上传委托书 / 合作协议
+            - generic [ref=e425]:
+              - generic [ref=e427]:
+                - img [ref=e429]
+                - generic [ref=e432]:
+                  - generic [ref=e433]: 投资者准入与限制规则
+                  - generic [ref=e434]: 与新建发行页保持一致的 KYC、投资者类型、持仓与黑名单配置
+              - generic [ref=e435]:
+                - generic [ref=e436]:
+                  - generic [ref=e437]: KYC 等级要求
+                  - generic [ref=e438]:
+                    - button "L1 · 基础 邮箱+手机" [ref=e439]:
+                      - paragraph [ref=e440]: L1 · 基础
+                      - paragraph [ref=e441]: 邮箱+手机
+                    - button "L2 · 标准 + 身份证件" [ref=e442]:
+                      - paragraph [ref=e443]: L2 · 标准
+                      - paragraph [ref=e444]: + 身份证件
+                    - button "L3 · 增强 + 资产证明" [ref=e445]:
+                      - paragraph [ref=e446]: L3 · 增强
+                      - paragraph [ref=e447]: + 资产证明
+                - generic [ref=e448]:
+                  - generic [ref=e449]:
+                    - img [ref=e450]
+                    - text: 国籍白名单
+                  - generic [ref=e453]:
+                    - button "HK" [ref=e454]
+                    - button "SG" [ref=e455]
+                    - button "CH" [ref=e456]
+                    - button "AE" [ref=e457]
+                    - button "GB" [ref=e458]
+                    - button "JP" [ref=e459]
+                    - button "US" [ref=e460]
+                    - button "CN" [ref=e461]
+                    - button "KR" [ref=e462]
+                    - button "EU" [ref=e463]
+                - generic [ref=e464]:
+                  - generic [ref=e465]: 允许投资者类型
+                  - generic [ref=e466]:
+                    - button "合格个人投资者 完成财务资质认证的个人投资者" [ref=e467]:
+                      - paragraph [ref=e468]: 合格个人投资者
+                      - paragraph [ref=e469]: 完成财务资质认证的个人投资者
+                    - button "合格机构投资者 公司、基金等需完成 KYB 的机构投资者" [ref=e470]:
+                      - paragraph [ref=e471]: 合格机构投资者
+                      - paragraph [ref=e472]: 公司、基金等需完成 KYB 的机构投资者
+                - generic [ref=e473]:
+                  - generic [ref=e474]: 最低风险承受等级
+                  - generic [ref=e475]:
+                    - button "R1 保守" [ref=e476]:
+                      - paragraph [ref=e477]: R1
+                      - paragraph [ref=e478]: 保守
+                    - button "R2 稳健" [ref=e479]:
+                      - paragraph [ref=e480]: R2
+                      - paragraph [ref=e481]: 稳健
+                    - button "R3 平衡" [ref=e482]:
+                      - paragraph [ref=e483]: R3
+                      - paragraph [ref=e484]: 平衡
+                    - button "R4 成长" [ref=e485]:
+                      - paragraph [ref=e486]: R4
+                      - paragraph [ref=e487]: 成长
+                    - button "R5 激进" [ref=e488]:
+                      - paragraph [ref=e489]: R5
+                      - paragraph [ref=e490]: 激进
+                - generic [ref=e491]:
+                  - generic [ref=e492]:
+                    - generic [ref=e493]:
+                      - img [ref=e494]
+                      - text: 单投资者最大持仓
+                    - spinbutton [ref=e496]: "5000000"
+                  - generic [ref=e497]:
+                    - generic [ref=e498]: 最大投资者数量
+                    - spinbutton [ref=e499]: "500"
+                - generic [ref=e500]:
+                  - paragraph [ref=e501]: 系统强制黑名单
+                  - paragraph [ref=e502]: AML 与制裁名单保持默认开启，不可关闭。自定义黑名单会跟随本次修改一起保存。
+                  - textbox [ref=e503]: 平台风险投资者黑名单
+                - generic [ref=e504]:
+                  - generic [ref=e505]: 扩展合规模块
+                  - generic [ref=e506]:
+                    - button "Travel Rule（跨境转账信息共享） FATF Travel Rule 合规模块，转账金额超过阈值时附带KYC信息 已启用" [ref=e507]:
+                      - generic [ref=e508]:
+                        - paragraph [ref=e509]: Travel Rule（跨境转账信息共享）
+                        - paragraph [ref=e510]: FATF Travel Rule 合规模块，转账金额超过阈值时附带KYC信息
+                      - generic [ref=e511]: 已启用
+                    - button "锁仓期约束 认购完成后强制锁定一定周期才能转让/赎回 未启用" [ref=e512]:
+                      - generic [ref=e513]:
+                        - paragraph [ref=e514]: 锁仓期约束
+                        - paragraph [ref=e515]: 认购完成后强制锁定一定周期才能转让/赎回
+                      - generic [ref=e516]: 未启用
+                    - button "链上转账白名单 仅允许在白名单地址之间进行转账（ERC-3643 强约束） 已启用" [ref=e517]:
+                      - generic [ref=e518]:
+                        - paragraph [ref=e519]: 链上转账白名单
+                        - paragraph [ref=e520]: 仅允许在白名单地址之间进行转账（ERC-3643 强约束）
+                      - generic [ref=e521]: 已启用
+            - generic [ref=e522]:
+              - generic [ref=e524]:
+                - img [ref=e526]
+                - generic [ref=e529]:
+                  - generic [ref=e530]: 技术部署
+                  - generic [ref=e531]: 区块链和合约配置
+              - generic [ref=e532]:
+                - generic [ref=e533]:
+                  - generic [ref=e534]: 部署链（可多选）
+                  - generic [ref=e535]:
+                    - button "ETH Ethereum" [ref=e536]:
+                      - generic [ref=e537]: ETH
+                      - paragraph [ref=e538]: Ethereum
+                    - button "MAT Polygon" [ref=e539]:
+                      - img [ref=e541]
+                      - generic [ref=e544]: MAT
+                      - paragraph [ref=e545]: Polygon
+                    - button "ARB Arbitrum" [ref=e546]:
+                      - generic [ref=e547]: ARB
+                      - paragraph [ref=e548]: Arbitrum
+                    - button "OP Optimism" [ref=e549]:
+                      - generic [ref=e550]: OP
+                      - paragraph [ref=e551]: Optimism
+                    - button "BAS Base" [ref=e552]:
+                      - generic [ref=e553]: BAS
+                      - paragraph [ref=e554]: Base
+                - generic [ref=e555]:
+                  - generic [ref=e556]: 部署说明
+                  - paragraph [ref=e557]: 当前版本中，发行方修改资料时只维护部署链选择，不再录入发行管理合约地址。代币铸造与钱包配置由持牌券商在机构后台维护。
+            - generic [ref=e558]:
+              - generic [ref=e560]:
+                - img [ref=e562]
+                - generic [ref=e565]:
+                  - generic [ref=e566]: 审计报告
+                  - generic [ref=e567]: 根据资产类型上传所需审计报告
+              - generic [ref=e568]:
+                - generic [ref=e569]:
+                  - generic [ref=e571] [cursor=pointer]:
+                    - generic [ref=e572]:
+                      - generic [ref=e573]: 🔐
+                      - generic [ref=e574]: 链上安全审计
+                      - generic [ref=e575]: 3 项
+                    - button [ref=e576]:
+                      - img
+                  - generic [ref=e577]:
+                    - generic [ref=e579]:
+                      - generic [ref=e580]:
+                        - paragraph [ref=e581]: 智能合约安全审计
+                        - paragraph [ref=e582]: 智能合约代码安全审计、漏洞扫描
+                      - button [ref=e584]:
+                        - img
+                        - text: 上传
+                    - generic [ref=e586]:
+                      - generic [ref=e587]:
+                        - paragraph [ref=e588]: 预言机集成审计
+                        - paragraph [ref=e589]: 预言机数据源、容错机制验证
+                      - button [ref=e591]:
+                        - img
+                        - text: 上传
+                - generic [ref=e592]:
+                  - generic [ref=e594] [cursor=pointer]:
+                    - generic [ref=e595]:
+                      - generic [ref=e596]: ⚖️
+                      - generic [ref=e597]: 合规与监管审计
+                      - generic [ref=e598]: 2 项
+                    - button [ref=e599]:
+                      - img
+                  - generic [ref=e600]:
+                    - generic [ref=e602]:
+                      - generic [ref=e603]:
+                        - paragraph [ref=e604]: KYC/AML合规审计
+                        - paragraph [ref=e605]: KYC/AML流程、交易监控合规性审计
+                      - button [ref=e607]:
+                        - img
+                        - text: 上传
+                    - generic [ref=e609]:
+                      - generic [ref=e610]:
+                        - paragraph [ref=e611]: 司法管辖区合规报告
+                        - paragraph [ref=e612]: 各司法管辖区的监管合规情况
+                      - button [ref=e614]:
+                        - img
+                        - text: 上传
+                - generic [ref=e615]:
+                  - generic [ref=e617] [cursor=pointer]:
+                    - generic [ref=e618]:
+                      - generic [ref=e619]: 💻
+                      - generic [ref=e620]: 平台运行审计
+                      - generic [ref=e621]: 3 项
+                    - button [ref=e622]:
+                      - img
+                  - generic [ref=e623]:
+                    - generic [ref=e625]:
+                      - generic [ref=e626]:
+                        - paragraph [ref=e627]: 发行平台系统审计
+                        - paragraph [ref=e628]: 平台系统安全性、可用性审计
+                      - button [ref=e630]:
+                        - img
+                        - text: 上传
+                    - generic [ref=e632]:
+                      - generic [ref=e633]:
+                        - paragraph [ref=e634]: 对账引擎审计
+                        - paragraph [ref=e635]: 链上链下资产对账机制验证
+                      - button [ref=e637]:
+                        - img
+                        - text: 上传
+                    - generic [ref=e639]:
+                      - generic [ref=e640]:
+                        - paragraph [ref=e641]: 密钥管理审计
+                        - paragraph [ref=e642]: 私钥管理、多签机制审计
+                      - button [ref=e644]:
+                        - img
+                        - text: 上传
+                - generic [ref=e646]:
+                  - img [ref=e648]
+                  - generic [ref=e651]:
+                    - paragraph [ref=e652]: 已上传 0 份审计报告
+                    - paragraph [ref=e653]: 提交后将进入平台审核流程
+          - button "重新提交审核" [ref=e656]:
+            - img
+            - text: 重新提交审核
+  - region "Notifications alt+T"
+  - generic [ref=e657]:
+    - button "🏭" [ref=e658]:
+      - generic [ref=e659]: 🏭
+    - generic [ref=e661]: RWA项目方

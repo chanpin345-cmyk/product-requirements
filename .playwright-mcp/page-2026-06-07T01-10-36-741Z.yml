@@ -1,0 +1,133 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 管理后台
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览与资产
+          - link "管理总览" [ref=e17] [cursor=pointer]:
+            - /url: /admin
+            - img [ref=e18]
+            - generic [ref=e23]: 管理总览
+          - link "数据分析台" [ref=e24] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e25]
+            - generic [ref=e27]: 数据分析台
+          - link "资产中心 资产中心有待处理内容" [ref=e28] [cursor=pointer]:
+            - /url: /admin/assets
+            - img [ref=e29]
+            - generic [ref=e33]: 资产中心
+            - generic "资产中心有待处理内容" [ref=e34]
+          - link "审核工作台 审核工作台有待处理内容" [ref=e35] [cursor=pointer]:
+            - /url: /admin/reviews
+            - img [ref=e36]
+            - generic [ref=e40]: 审核工作台
+            - generic "审核工作台有待处理内容" [ref=e41]
+        - generic [ref=e42]:
+          - paragraph [ref=e43]: 准入审核
+          - link "合格投资者审核 合格投资者审核有待处理内容" [ref=e44] [cursor=pointer]:
+            - /url: /admin/kyc
+            - img [ref=e45]
+            - generic [ref=e47]: 合格投资者审核
+            - generic "合格投资者审核有待处理内容" [ref=e48]
+          - link "发行方审核 发行方审核有待处理内容" [ref=e49] [cursor=pointer]:
+            - /url: /admin/issuers
+            - img [ref=e50]
+            - generic [ref=e52]: 发行方审核
+            - generic "发行方审核有待处理内容" [ref=e53]
+          - link "中介机构审核 中介机构审核有待处理内容" [ref=e54] [cursor=pointer]:
+            - /url: /admin/intermediaries
+            - img [ref=e55]
+            - generic [ref=e59]: 中介机构审核
+            - generic "中介机构审核有待处理内容" [ref=e60]
+          - link "审批流程" [ref=e61] [cursor=pointer]:
+            - /url: /admin/approval-flow
+            - img [ref=e62]
+            - generic [ref=e66]: 审批流程
+          - link "AI辅助审核 AI辅助审核有待处理内容" [ref=e67] [cursor=pointer]:
+            - /url: /admin/ai-review
+            - img [ref=e68]
+            - generic [ref=e70]: AI辅助审核
+            - generic "AI辅助审核有待处理内容" [ref=e71]
+        - generic [ref=e72]:
+          - paragraph [ref=e73]: 合规与风控
+          - link "合规数据中心" [ref=e74] [cursor=pointer]:
+            - /url: /admin/compliance
+            - img [ref=e75]
+            - generic [ref=e79]: 合规数据中心
+          - link "操作日志" [ref=e80] [cursor=pointer]:
+            - /url: /admin/audit-log
+            - img [ref=e81]
+            - generic [ref=e84]: 操作日志
+          - link "风险预警 风险预警有待处理内容" [ref=e85] [cursor=pointer]:
+            - /url: /admin/risk-alerts
+            - img [ref=e86]
+            - generic [ref=e88]: 风险预警
+            - generic "风险预警有待处理内容" [ref=e89]
+          - link "风控规则" [ref=e90] [cursor=pointer]:
+            - /url: /admin/risk-rules
+            - img [ref=e91]
+            - generic [ref=e93]: 风控规则
+          - link "监管报告" [ref=e94] [cursor=pointer]:
+            - /url: /admin/regulatory-reports
+            - img [ref=e95]
+            - generic [ref=e101]: 监管报告
+          - link "链上监控" [ref=e102] [cursor=pointer]:
+            - /url: /admin/on-chain-monitor
+            - img [ref=e103]
+            - generic [ref=e105]: 链上监控
+        - generic [ref=e106]:
+          - paragraph [ref=e107]: 平台运营
+          - link "用户管理" [ref=e108] [cursor=pointer]:
+            - /url: /admin/users
+            - img [ref=e109]
+            - generic [ref=e114]: 用户管理
+          - link "管理员账户" [ref=e115] [cursor=pointer]:
+            - /url: /admin/admin-accounts
+            - img [ref=e116]
+            - generic [ref=e118]: 管理员账户
+          - link "性能监控" [ref=e119] [cursor=pointer]:
+            - /url: /admin/performance
+            - img [ref=e120]
+            - generic [ref=e123]: 性能监控
+          - link "平台健康度" [ref=e124] [cursor=pointer]:
+            - /url: /admin/health
+            - img [ref=e125]
+            - generic [ref=e127]: 平台健康度
+          - link "API网关" [ref=e128] [cursor=pointer]:
+            - /url: /admin/api-gateway
+            - img [ref=e129]
+            - generic [ref=e133]: API网关
+      - generic [ref=e134]:
+        - button "连接钱包" [ref=e136]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e137]:
+          - generic [ref=e139]: 平
+          - generic [ref=e140]:
+            - paragraph [ref=e141]: 平台管理员
+            - paragraph [ref=e142]: admin@rwa-platform.com
+        - button [ref=e143]:
+          - img
+    - generic [ref=e144]:
+      - banner [ref=e145]:
+        - heading "管理总览" [level=1] [ref=e147]
+        - generic [ref=e148]:
+          - generic [ref=e150]:
+            - img [ref=e151]
+            - textbox "搜索..." [ref=e154]
+          - button "zh" [ref=e155]:
+            - img
+            - generic [ref=e156]: zh
+          - button "4" [ref=e157]:
+            - img
+            - generic [ref=e158]: "4"
+      - main [ref=e159]
+  - region "Notifications alt+T"
+  - button [ref=e167]:
+    - img [ref=e168]

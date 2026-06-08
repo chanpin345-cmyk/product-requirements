@@ -1,0 +1,44 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "Starrysea" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - img [ref=e7]
+        - generic [ref=e11]: Starrysea
+    - main [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]:
+          - generic [ref=e15]:
+            - img [ref=e19]
+            - generic [ref=e23]: 注册成功
+            - generic [ref=e24]: 账户已创建成功，请登录后上传企业证照并开始业务流程。
+          - generic [ref=e26]:
+            - img [ref=e120]
+            - generic [ref=e37]:
+              - heading "注册成功" [level=3] [ref=e123]
+              - paragraph [ref=e124]: 发行方账户注册已完成，无需后台审核。登录后请先上传企业证照，再参与平台 RWA 业务流程。
+            - generic [ref=e125]:
+              - paragraph [ref=e126]: 后续引导
+              - list [ref=e127]:
+                - listitem [ref=e128]:
+                  - img [ref=e129]
+                  - text: 首次登录请先上传企业证照（境内营业执照 / 境外 CR 证书）
+                - listitem [ref=e132]:
+                  - img [ref=e133]
+                  - text: 上传完成后可立即进入发行、协作与申报流程
+                - listitem [ref=e136]:
+                  - img [ref=e137]
+                  - text: 无需后台人工审核，注册后即可登录
+            - button "去登录" [ref=e139]
+        - generic [ref=e110]:
+          - text: 已有账户？
+          - link "去登录" [ref=e111] [cursor=pointer]:
+            - /url: /auth/issuer/login
+        - link "返回首页" [ref=e113] [cursor=pointer]:
+          - /url: /
+  - region "Notifications alt+T"
+  - generic [ref=e114]:
+    - button "🏛️" [ref=e115]:
+      - generic [ref=e116]: 🏛️
+    - generic [ref=e118]: 持牌券商

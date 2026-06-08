@@ -1,0 +1,328 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e36]:
+    - complementary [ref=e37]:
+      - generic [ref=e38]:
+        - img [ref=e40]
+        - generic [ref=e44]:
+          - paragraph [ref=e45]: RWA 平台
+          - paragraph [ref=e46]: 管理后台
+      - navigation [ref=e47]:
+        - generic [ref=e48]:
+          - paragraph [ref=e49]: 总览与资产
+          - link "管理总览" [ref=e50] [cursor=pointer]:
+            - /url: /admin
+            - img [ref=e51]
+            - generic [ref=e56]: 管理总览
+          - link "数据分析台" [ref=e57] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e58]
+            - generic [ref=e60]: 数据分析台
+          - link "资产中心 资产中心有待处理内容" [ref=e61] [cursor=pointer]:
+            - /url: /admin/assets
+            - img [ref=e62]
+            - generic [ref=e66]: 资产中心
+            - generic "资产中心有待处理内容" [ref=e67]
+          - link "审核工作台 审核工作台有待处理内容" [ref=e68] [cursor=pointer]:
+            - /url: /admin/reviews
+            - img [ref=e69]
+            - generic [ref=e73]: 审核工作台
+            - generic "审核工作台有待处理内容" [ref=e74]
+        - generic [ref=e75]:
+          - paragraph [ref=e76]: 准入审核
+          - link "合格投资者审核 合格投资者审核有待处理内容" [ref=e77] [cursor=pointer]:
+            - /url: /admin/kyc
+            - img [ref=e78]
+            - generic [ref=e80]: 合格投资者审核
+            - generic "合格投资者审核有待处理内容" [ref=e81]
+          - link "发行方审核 发行方审核有待处理内容" [ref=e82] [cursor=pointer]:
+            - /url: /admin/issuers
+            - img [ref=e83]
+            - generic [ref=e85]: 发行方审核
+            - generic "发行方审核有待处理内容" [ref=e86]
+          - link "中介机构审核 中介机构审核有待处理内容" [ref=e87] [cursor=pointer]:
+            - /url: /admin/intermediaries
+            - img [ref=e88]
+            - generic [ref=e92]: 中介机构审核
+            - generic "中介机构审核有待处理内容" [ref=e93]
+          - link "审批流程" [ref=e94] [cursor=pointer]:
+            - /url: /admin/approval-flow
+            - img [ref=e95]
+            - generic [ref=e99]: 审批流程
+          - link "AI辅助审核 AI辅助审核有待处理内容" [ref=e100] [cursor=pointer]:
+            - /url: /admin/ai-review
+            - img [ref=e101]
+            - generic [ref=e103]: AI辅助审核
+            - generic "AI辅助审核有待处理内容" [ref=e104]
+        - generic [ref=e105]:
+          - paragraph [ref=e106]: 合规与风控
+          - link "合规数据中心" [ref=e107] [cursor=pointer]:
+            - /url: /admin/compliance
+            - img [ref=e108]
+            - generic [ref=e112]: 合规数据中心
+          - link "操作日志" [ref=e113] [cursor=pointer]:
+            - /url: /admin/audit-log
+            - img [ref=e114]
+            - generic [ref=e117]: 操作日志
+          - link "风险预警 风险预警有待处理内容" [ref=e118] [cursor=pointer]:
+            - /url: /admin/risk-alerts
+            - img [ref=e119]
+            - generic [ref=e121]: 风险预警
+            - generic "风险预警有待处理内容" [ref=e122]
+          - link "风控规则" [ref=e123] [cursor=pointer]:
+            - /url: /admin/risk-rules
+            - img [ref=e124]
+            - generic [ref=e126]: 风控规则
+          - link "监管报告" [ref=e127] [cursor=pointer]:
+            - /url: /admin/regulatory-reports
+            - img [ref=e128]
+            - generic [ref=e134]: 监管报告
+          - link "链上监控" [ref=e135] [cursor=pointer]:
+            - /url: /admin/on-chain-monitor
+            - img [ref=e136]
+            - generic [ref=e138]: 链上监控
+        - generic [ref=e139]:
+          - paragraph [ref=e140]: 平台运营
+          - link "用户管理" [ref=e141] [cursor=pointer]:
+            - /url: /admin/users
+            - img [ref=e142]
+            - generic [ref=e147]: 用户管理
+          - link "管理员账户" [ref=e148] [cursor=pointer]:
+            - /url: /admin/admin-accounts
+            - img [ref=e149]
+            - generic [ref=e151]: 管理员账户
+          - link "性能监控" [ref=e152] [cursor=pointer]:
+            - /url: /admin/performance
+            - img [ref=e153]
+            - generic [ref=e156]: 性能监控
+          - link "平台健康度" [ref=e157] [cursor=pointer]:
+            - /url: /admin/health
+            - img [ref=e158]
+            - generic [ref=e160]: 平台健康度
+          - link "API网关" [ref=e161] [cursor=pointer]:
+            - /url: /admin/api-gateway
+            - img [ref=e162]
+            - generic [ref=e166]: API网关
+      - generic [ref=e167]:
+        - button "连接钱包" [ref=e169]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e170]:
+          - generic [ref=e172]: 平
+          - generic [ref=e173]:
+            - paragraph [ref=e174]: 平台管理员
+            - paragraph [ref=e175]: admin@rwa-platform.com
+        - button [ref=e176]:
+          - img
+    - generic [ref=e177]:
+      - banner [ref=e178]:
+        - heading "管理总览" [level=1] [ref=e180]
+        - generic [ref=e181]:
+          - generic [ref=e183]:
+            - img [ref=e184]
+            - textbox "搜索..." [ref=e187]
+          - button "zh" [ref=e188]:
+            - img
+            - generic [ref=e189]: zh
+          - button "4" [ref=e190]:
+            - img
+            - generic [ref=e191]: "4"
+      - main [ref=e192]:
+        - generic [ref=e193]:
+          - generic [ref=e195]:
+            - heading "管理总览" [level=1] [ref=e196]
+            - paragraph [ref=e197]: 查看平台全局状态、待办分布与关键运营入口
+          - generic [ref=e198]:
+            - link "发行方总数 2 已注册的发行方" [ref=e199] [cursor=pointer]:
+              - /url: /admin/issuers
+              - generic [ref=e202]:
+                - generic [ref=e203]:
+                  - paragraph [ref=e204]: 发行方总数
+                  - paragraph [ref=e205]: "2"
+                  - paragraph [ref=e206]: 已注册的发行方
+                - img [ref=e208]
+            - link "待审核发行方 0 发行方准入待审核" [ref=e212] [cursor=pointer]:
+              - /url: /admin/issuers?status=pending
+              - generic [ref=e215]:
+                - generic [ref=e216]:
+                  - paragraph [ref=e217]: 待审核发行方
+                  - paragraph [ref=e218]: "0"
+                  - paragraph [ref=e219]: 发行方准入待审核
+                - img [ref=e221]
+            - link "资产产品总数 6 已建主记录" [ref=e224] [cursor=pointer]:
+              - /url: /admin/assets?tab=registry
+              - generic [ref=e227]:
+                - generic [ref=e228]:
+                  - paragraph [ref=e229]: 资产产品总数
+                  - paragraph [ref=e230]: "6"
+                  - paragraph [ref=e231]: 已建主记录
+                - img [ref=e233]
+            - link "待审核资产 4 首发上架待审核" [ref=e237] [cursor=pointer]:
+              - /url: /admin/assets?tab=initial-review&status=pending_launch
+              - generic [ref=e240]:
+                - generic [ref=e241]:
+                  - paragraph [ref=e242]: 待审核资产
+                  - paragraph [ref=e243]: "4"
+                  - paragraph [ref=e244]: 首发上架待审核
+                - img [ref=e246]
+          - generic [ref=e249]:
+            - link "审核工作台 集中处理合格投资者、发行方准入和中介机构准入" [ref=e250] [cursor=pointer]:
+              - /url: /admin/reviews
+              - generic [ref=e253]:
+                - img [ref=e255]
+                - generic [ref=e258]:
+                  - paragraph [ref=e259]: 审核工作台
+                  - paragraph [ref=e260]: 集中处理合格投资者、发行方准入和中介机构准入
+                - img [ref=e261]
+            - link "资产中心 处理发行方产品首发审核、代币化衔接和资产台账" [ref=e263] [cursor=pointer]:
+              - /url: /admin/assets?tab=initial-review
+              - generic [ref=e266]:
+                - img [ref=e268]
+                - generic [ref=e272]:
+                  - paragraph [ref=e273]: 资产中心
+                  - paragraph [ref=e274]: 处理发行方产品首发审核、代币化衔接和资产台账
+                - img [ref=e275]
+            - link "数据分析台 查看 AUM、交易、链上分布与投资者结构趋势" [ref=e277] [cursor=pointer]:
+              - /url: /admin/dashboard
+              - generic [ref=e280]:
+                - img [ref=e282]
+                - generic [ref=e285]:
+                  - paragraph [ref=e286]: 数据分析台
+                  - paragraph [ref=e287]: 查看 AUM、交易、链上分布与投资者结构趋势
+                - img [ref=e288]
+            - link "操作日志 追踪审核、补件与状态变更留痕" [ref=e290] [cursor=pointer]:
+              - /url: /admin/audit-log
+              - generic [ref=e293]:
+                - img [ref=e295]
+                - generic [ref=e299]:
+                  - paragraph [ref=e300]: 操作日志
+                  - paragraph [ref=e301]: 追踪审核、补件与状态变更留痕
+                - img [ref=e302]
+          - generic [ref=e304]:
+            - generic [ref=e305]:
+              - generic [ref=e306]:
+                - generic [ref=e307]: 当前最需要处理的待办
+                - generic [ref=e308]: 把待审核、待补正、待签署、待查看的事项聚合到当前角色首页。
+              - generic [ref=e310]:
+                - generic [ref=e311]:
+                  - generic [ref=e312]:
+                    - generic [ref=e313]:
+                      - img [ref=e315]
+                      - generic [ref=e319]:
+                        - generic [ref=e320]:
+                          - paragraph [ref=e321]: 审核 ybIGC 项目参与方文件
+                          - generic [ref=e322]: "3"
+                        - paragraph [ref=e323]: 法律意见书、审计报告和副募资钱包报备仍待复核。
+                        - paragraph [ref=e324]: 关联资产：投资级公司债券基金
+                    - generic [ref=e325]: 高优先级
+                  - generic [ref=e326]:
+                    - generic [ref=e327]: 管理后台 · 待处理
+                    - link "处理" [ref=e328] [cursor=pointer]:
+                      - /url: /admin/assets
+                      - text: 处理
+                      - img
+                - generic [ref=e329]:
+                  - generic [ref=e330]:
+                    - generic [ref=e331]:
+                      - img [ref=e333]
+                      - generic [ref=e337]:
+                        - paragraph [ref=e339]: 核验投资者全量数据
+                        - paragraph [ref=e340]: 检查王强的 KYC、测评、认购协议和链上交易是否完整归档。
+                        - paragraph [ref=e341]: 关联资产：投资级公司债券基金
+                    - generic [ref=e342]: 中优先级
+                  - generic [ref=e343]:
+                    - generic [ref=e344]: 管理后台 · 处理中
+                    - link "处理" [ref=e345] [cursor=pointer]:
+                      - /url: /admin/compliance
+                      - text: 处理
+                      - img
+            - generic [ref=e346]:
+              - generic [ref=e347]:
+                - generic [ref=e348]: 总览页使用建议
+                - generic [ref=e349]: 管理总览只负责判断优先级和分发入口，不直接承载资产详情审核或深度数据分析。
+              - generic [ref=e350]:
+                - generic [ref=e352]:
+                  - generic [ref=e353]:
+                    - generic [ref=e354]:
+                      - paragraph [ref=e355]: 先处理待审核事项
+                      - generic [ref=e356]: 处理型入口
+                    - paragraph [ref=e357]: 适合进入审核工作台，逐项完成通过、驳回和补正意见下发。
+                  - link "进入" [ref=e358] [cursor=pointer]:
+                    - /url: /admin/reviews
+                    - text: 进入
+                    - img
+                - generic [ref=e360]:
+                  - generic [ref=e361]:
+                    - generic [ref=e362]:
+                      - paragraph [ref=e363]: 查看经营与链上指标
+                      - generic [ref=e364]: 分析型入口
+                    - paragraph [ref=e365]: 适合进入数据分析台，观察 AUM、认购赎回、链上分布和投资者结构变化。
+                  - link "进入" [ref=e366] [cursor=pointer]:
+                    - /url: /admin/dashboard
+                    - text: 进入
+                    - img
+                - generic [ref=e368]:
+                  - generic [ref=e369]:
+                    - generic [ref=e370]:
+                      - paragraph [ref=e371]: 核验资产完整资料
+                      - generic [ref=e372]: 资产主线
+                    - paragraph [ref=e373]: 适合进入资产中心，处理发行方产品的首发审核、代币化衔接和资产台账。
+                  - link "进入" [ref=e374] [cursor=pointer]:
+                    - /url: /admin/assets
+                    - text: 进入
+                    - img
+          - generic [ref=e375]:
+            - generic [ref=e376]:
+              - generic [ref=e377]:
+                - generic [ref=e378]:
+                  - generic [ref=e379]: 待审核发行方
+                  - generic [ref=e380]: 需要审核发行方准入资料的主体
+                - link "查看全部" [ref=e381] [cursor=pointer]:
+                  - /url: /admin/issuers?status=pending
+                  - button "查看全部" [ref=e382]:
+                    - text: 查看全部
+                    - img
+              - generic [ref=e384]:
+                - generic [ref=e385]:
+                  - generic [ref=e386]:
+                    - img [ref=e388]
+                    - generic [ref=e392]:
+                      - paragraph [ref=e393]: Alpha Structured Products
+                      - paragraph [ref=e394]: issuer-pending@rwa-platform.com
+                  - generic [ref=e395]: 已通过
+                - generic [ref=e396]:
+                  - generic [ref=e397]:
+                    - img [ref=e399]
+                    - generic [ref=e403]:
+                      - paragraph [ref=e404]: Global Fund Management LLC
+                      - paragraph [ref=e405]: issuer-approved@rwa-platform.com
+                  - generic [ref=e406]: 已通过
+            - generic [ref=e407]:
+              - generic [ref=e408]:
+                - generic [ref=e409]: 平台状态摘要
+                - generic [ref=e410]: 总览页只保留需要第一眼看到的运行与规模信息。
+              - generic [ref=e411]:
+                - generic [ref=e412]:
+                  - generic [ref=e413]:
+                    - img [ref=e415]
+                    - generic [ref=e418]:
+                      - paragraph [ref=e419]: 系统状态
+                      - paragraph [ref=e420]: 运行正常
+                  - generic [ref=e421]: 在线
+                - generic [ref=e422]:
+                  - generic [ref=e423]:
+                    - img [ref=e425]
+                    - generic [ref=e430]:
+                      - paragraph [ref=e431]: 投资者总数
+                      - paragraph [ref=e432]: 平台注册用户
+                  - paragraph [ref=e433]: "0"
+                - generic [ref=e434]:
+                  - generic [ref=e435]:
+                    - img [ref=e437]
+                    - generic [ref=e441]:
+                      - paragraph [ref=e442]: 已上线资产
+                      - paragraph [ref=e443]: 通过审核的资产产品
+                  - paragraph [ref=e444]: "0"
+  - region "Notifications alt+T"
+  - button [ref=e33]:
+    - img [ref=e34]

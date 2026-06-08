@@ -1,0 +1,59 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]:
+        - img [ref=e6]
+        - generic [ref=e10]:
+          - paragraph [ref=e11]: RWA 平台
+          - paragraph [ref=e12]: 发行方门户
+      - navigation [ref=e13]:
+        - generic [ref=e14]:
+          - paragraph [ref=e15]: 总览
+          - link "工作台" [ref=e16] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e17]
+            - generic [ref=e22]: 工作台
+        - generic [ref=e23]:
+          - paragraph [ref=e24]: 发行主线
+          - link "资产管理" [ref=e25] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e26]
+            - generic [ref=e30]: 资产管理
+          - link "中介协作" [ref=e31] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e32]
+            - generic [ref=e36]: 中介协作
+      - generic [ref=e37]:
+        - generic [ref=e38]:
+          - link "登录" [ref=e39] [cursor=pointer]:
+            - /url: /auth/issuer/login
+            - button "登录" [ref=e40]:
+              - img
+              - text: 登录
+          - link "注册" [ref=e41] [cursor=pointer]:
+            - /url: /auth/issuer/register
+            - button "注册" [ref=e42]:
+              - img
+              - text: 注册
+        - button [ref=e43]:
+          - img
+    - generic [ref=e44]:
+      - banner [ref=e45]:
+        - heading "工作台" [level=1] [ref=e47]
+        - generic [ref=e48]:
+          - generic [ref=e50]:
+            - img [ref=e51]
+            - textbox "搜索..." [ref=e54]
+          - button "zh" [ref=e55]:
+            - img
+            - generic [ref=e56]: zh
+          - button "4" [ref=e57]:
+            - img
+            - generic [ref=e58]: "4"
+      - main [ref=e59]:
+        - paragraph [ref=e63]: 加载中...
+  - region "Notifications alt+T"
+  - button "演示模式" [ref=e64]:
+    - img
+    - text: 演示模式
+  - alert [ref=e65]

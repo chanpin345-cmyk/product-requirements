@@ -1,0 +1,37 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e80]:
+    - banner [ref=e81]:
+      - link "Starrysea" [ref=e82] [cursor=pointer]:
+        - /url: /
+        - img [ref=e84]
+        - generic [ref=e88]: Starrysea
+    - main [ref=e89]:
+      - generic [ref=e90]:
+        - generic [ref=e91]:
+          - img [ref=e93]
+          - generic [ref=e97]: 完善企业证照
+          - generic [ref=e98]: 首次登录机构门户，请先上传企业证照后即可参与平台 RWA 业务流程。
+        - generic [ref=e99]:
+          - generic [ref=e100]:
+            - generic [ref=e101]: 登录邮箱
+            - textbox [ref=e102]: ops@hkvasp.com
+          - generic [ref=e103]:
+            - generic [ref=e104]: 当前机构角色
+            - textbox [ref=e105]: 持牌券商
+          - generic [ref=e106]:
+            - generic [ref=e107]: 证照类型
+            - combobox [ref=e108]:
+              - generic: 境内：营业执照
+              - img
+          - generic [ref=e109]:
+            - generic [ref=e110]: 上传文件
+            - textbox "输入上传文件名（演示）" [ref=e111]: 营业执照_示例.pdf
+            - paragraph [ref=e112]: 演示环境可直接填写文件名，提交后视为已上传成功。
+          - button "完成并进入机构后台" [ref=e113]:
+            - img
+            - text: 完成并进入机构后台
+            - img
+  - region "Notifications alt+T"
+  - alert [ref=e79]
+  - button [ref=e115]:
+    - img [ref=e116]

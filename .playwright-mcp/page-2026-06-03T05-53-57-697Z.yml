@@ -1,0 +1,131 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - link "Starrysea" [ref=e4] [cursor=pointer]:
+        - /url: /
+        - img [ref=e6]
+        - generic [ref=e10]: Starrysea
+    - main [ref=e11]:
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]:
+            - img [ref=e18]
+            - generic [ref=e22]: 发行方注册
+            - generic [ref=e23]: 仅需邮箱、密码和企业基本信息即可完成注册
+          - generic [ref=e24]:
+            - generic [ref=e25]:
+              - generic [ref=e26]:
+                - img [ref=e29]
+                - generic [ref=e33]:
+                  - paragraph [ref=e34]: RWA 资产项目方
+                  - paragraph [ref=e35]: 注册中
+              - generic [ref=e36]:
+                - paragraph [ref=e37]:
+                  - img [ref=e38]
+                  - text: 账户信息
+                - generic [ref=e41]:
+                  - generic [ref=e42]:
+                    - text: 邮箱地址
+                    - generic [ref=e43]: "*"
+                  - generic [ref=e44]:
+                    - img [ref=e45]
+                    - textbox "邮箱地址 *" [ref=e48]:
+                      - /placeholder: 输入邮箱地址
+                      - text: demo-issuer@rwa-platform.com
+                - generic [ref=e49]:
+                  - generic [ref=e50]:
+                    - text: 登录密码
+                    - generic [ref=e51]: "*"
+                  - generic [ref=e52]:
+                    - img [ref=e53]
+                    - textbox "登录密码 *" [ref=e56]:
+                      - /placeholder: 设置登录密码（至少8位）
+                      - text: Demo@2026
+                    - button [ref=e57]:
+                      - img [ref=e58]
+                  - paragraph [ref=e61]: 密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符。
+                - generic [ref=e62]:
+                  - generic [ref=e63]:
+                    - text: 确认密码
+                    - generic [ref=e64]: "*"
+                  - generic [ref=e65]:
+                    - img [ref=e66]
+                    - textbox "确认密码 *" [ref=e69]:
+                      - /placeholder: 再次输入登录密码
+                      - text: Demo@2026
+                - paragraph [ref=e70]:
+                  - img [ref=e71]
+                  - text: 企业基本信息
+                - generic [ref=e75]:
+                  - generic [ref=e76]:
+                    - text: 企业名称
+                    - generic [ref=e77]: "*"
+                  - textbox "企业名称 *" [ref=e78]:
+                    - /placeholder: 请输入企业名称
+                    - text: 环球资产管理有限公司
+                - generic [ref=e79]:
+                  - generic [ref=e80]:
+                    - generic [ref=e81]:
+                      - text: 企业注册号
+                      - generic [ref=e82]: "*"
+                    - textbox "企业注册号 *" [ref=e83]:
+                      - /placeholder: 请输入注册号
+                      - text: BVI-9182736
+                  - generic [ref=e84]:
+                    - generic [ref=e85]:
+                      - text: 联系人
+                      - generic [ref=e86]: "*"
+                    - textbox "联系人 *" [ref=e87]:
+                      - /placeholder: 请输入联系人
+                      - text: 李伟明
+                - generic [ref=e88]:
+                  - generic [ref=e89]:
+                    - generic [ref=e90]:
+                      - text: 所属地区
+                      - generic [ref=e91]: "*"
+                    - textbox "所属地区 *" [ref=e92]:
+                      - /placeholder: 如：中国香港 / 新加坡
+                      - text: 中国香港
+                  - generic [ref=e93]:
+                    - generic [ref=e94]:
+                      - text: 城市
+                      - generic [ref=e95]: "*"
+                    - textbox "城市 *" [ref=e96]:
+                      - /placeholder: 请输入城市
+                      - text: 香港
+                - generic [ref=e97]:
+                  - generic [ref=e98]:
+                    - text: 注册地址
+                    - generic [ref=e99]: "*"
+                  - textbox "注册地址 *" [ref=e100]:
+                    - /placeholder: 请输入注册地址
+                    - text: 香港中环金融街8号国际金融中心二期88楼
+                - generic [ref=e101]:
+                  - generic [ref=e102]:
+                    - generic [ref=e103]: 联系电话
+                    - textbox "联系电话" [ref=e104]:
+                      - /placeholder: 请输入联系电话
+                      - text: +852 9123 4567
+                  - generic [ref=e105]:
+                    - generic [ref=e106]: 企业官网
+                    - textbox "企业官网" [ref=e107]:
+                      - /placeholder: https://
+                      - text: https://global-am.demo.com
+              - button "完成注册" [ref=e108]:
+                - text: 完成注册
+                - img
+            - paragraph [ref=e109]:
+              - text: 已有账户？
+              - link "立即登录" [ref=e110] [cursor=pointer]:
+                - /url: /auth/issuer/login
+        - generic [ref=e111]:
+          - text: 已有账户？
+          - link "去登录" [ref=e112] [cursor=pointer]:
+            - /url: /auth/issuer/login
+        - link "返回首页" [ref=e114] [cursor=pointer]:
+          - /url: /
+  - region "Notifications alt+T"
+  - button "演示模式" [ref=e115]:
+    - img
+    - text: 演示模式
+  - alert [ref=e116]

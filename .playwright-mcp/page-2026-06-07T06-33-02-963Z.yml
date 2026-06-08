@@ -1,0 +1,76 @@
+- generic [active] [ref=e2]:
+  - alert [ref=e3]
+  - generic [ref=e6]:
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - generic [ref=e9]: 中介机构门户
+        - generic [ref=e10]: 中介机构登录
+        - generic [ref=e11]: 支持持牌券商、律师事务所、会计师事务所、基金秘书、技术审计机构的演示登录。
+      - generic [ref=e12]:
+        - generic [ref=e13]: 演示说明：登录后会自动切换到对应机构身份。若首次登录无业务数据，将先引导上传企业证照后再进入后台。
+        - generic [ref=e14]:
+          - generic [ref=e15]: 快捷选择演示账号
+          - generic [ref=e16]:
+            - button "持牌券商 当前 ops@hkvasp.com 查看募资钱包、白名单、投资者沟通等代币运营能力。" [ref=e17]:
+              - generic [ref=e18]:
+                - paragraph [ref=e19]: 持牌券商
+                - generic [ref=e20]: 当前
+              - paragraph [ref=e21]: ops@hkvasp.com
+              - paragraph [ref=e22]: 查看募资钱包、白名单、投资者沟通等代币运营能力。
+            - button "律师事务所 partner@globallaw.com 查看法律意见书、合规审查与补正任务。" [ref=e23]:
+              - paragraph [ref=e25]: 律师事务所
+              - paragraph [ref=e26]: partner@globallaw.com
+              - paragraph [ref=e27]: 查看法律意见书、合规审查与补正任务。
+            - button "会计师事务所 audit@kpmg.com 查看审计报告、估值复核与财务鉴证任务。" [ref=e28]:
+              - paragraph [ref=e30]: 会计师事务所
+              - paragraph [ref=e31]: audit@kpmg.com
+              - paragraph [ref=e32]: 查看审计报告、估值复核与财务鉴证任务。
+            - button "基金秘书 secretary@victoriafund.hk 查看项目全量档案、投资者摘要，并维护 NAV 与年化收益。" [ref=e33]:
+              - paragraph [ref=e35]: 基金秘书
+              - paragraph [ref=e36]: secretary@victoriafund.hk
+              - paragraph [ref=e37]: 查看项目全量档案、投资者摘要，并维护 NAV 与年化收益。
+            - button "技术审计机构 security@securechain.io 查看智能合约审计、漏洞复测与上线前检查任务。" [ref=e38]:
+              - paragraph [ref=e40]: 技术审计机构
+              - paragraph [ref=e41]: security@securechain.io
+              - paragraph [ref=e42]: 查看智能合约审计、漏洞复测与上线前检查任务。
+        - generic [ref=e43]:
+          - generic [ref=e44]: 登录邮箱
+          - generic [ref=e45]:
+            - img [ref=e46]
+            - textbox "登录邮箱" [ref=e49]: ops@hkvasp.com
+        - generic [ref=e50]:
+          - generic [ref=e51]:
+            - generic [ref=e52]: 密码
+            - link "忘记密码？" [ref=e53] [cursor=pointer]:
+              - /url: /auth/intermediary/forgot-password
+          - generic [ref=e54]:
+            - img [ref=e55]
+            - textbox "密码" [ref=e58]: Demo@123456
+        - button "登录并进入中介机构后台" [ref=e59]:
+          - img
+          - text: 登录并进入中介机构后台
+        - generic [ref=e60]:
+          - text: 还不是合作机构？
+          - link "注册成为合作机构" [ref=e61] [cursor=pointer]:
+            - /url: /auth/intermediary/register
+    - generic [ref=e62]:
+      - generic [ref=e63]:
+        - generic [ref=e64]:
+          - img [ref=e65]
+          - text: 本轮新增的基金秘书能力
+        - generic [ref=e69]: 作为香港基金秘书，后台展示侧重法定合规、基金治理与运营支持。
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - paragraph [ref=e72]: 可查看
+          - paragraph [ref=e73]: 其参与的 RWA 项目全量档案、项目状态、投资者摘要、会议档案、法定申报与监管来函。
+        - generic [ref=e74]:
+          - paragraph [ref=e75]: 可维护
+          - paragraph [ref=e76]: 项目净值、年化收益、信息披露日程、法定申报节点、董事会/股东会纪要归档。
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 只读范围
+          - paragraph [ref=e79]: 项目所有信息与投资者信息默认只读展示，不直接操作认购、白名单和资金流转。
+  - region "Notifications alt+T"
+  - generic [ref=e80]:
+    - button "🏛️" [ref=e81]:
+      - generic [ref=e82]: 🏛️
+    - generic [ref=e84]: 持牌券商

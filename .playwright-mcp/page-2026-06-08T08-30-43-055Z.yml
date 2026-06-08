@@ -1,0 +1,215 @@
+- generic [ref=e2]:
+  - alert [ref=e3]
+  - generic [ref=e4]:
+    - complementary [ref=e5]:
+      - generic [ref=e6]:
+        - img [ref=e8]
+        - generic [ref=e12]:
+          - paragraph [ref=e13]: RWA 平台
+          - paragraph [ref=e14]: 发行方门户
+      - navigation [ref=e15]:
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: 总览
+          - link "工作台" [ref=e18] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e19]
+            - generic [ref=e25]: 工作台
+        - generic [ref=e26]:
+          - paragraph [ref=e27]: 发行主线
+          - link "资产管理 一期" [ref=e28] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e29]
+            - generic [ref=e33]:
+              - generic [ref=e34]: 资产管理
+              - generic [ref=e35]: 一期
+          - link "中介协作 一期" [ref=e36] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e37]
+            - generic [ref=e41]:
+              - generic [ref=e42]: 中介协作
+              - generic [ref=e43]: 一期
+        - generic [ref=e44]:
+          - paragraph [ref=e45]: 发行运营
+          - link "投资者沟通" [ref=e46] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e47]
+            - generic [ref=e51]: 投资者沟通
+          - link "合规提醒" [ref=e52] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e53]
+            - generic [ref=e58]: 合规提醒
+          - link "批量操作" [ref=e59] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e60]
+            - generic [ref=e64]: 批量操作
+          - link "风险预警" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e66]
+            - generic [ref=e69]: 风险预警
+          - link "代币经济学" [ref=e70] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e71]
+            - generic [ref=e77]: 代币经济学
+          - link "DAO治理" [ref=e78] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e79]
+            - generic [ref=e83]: DAO治理
+          - link "跨链部署" [ref=e84] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e85]
+            - generic [ref=e89]: 跨链部署
+        - generic [ref=e90]:
+          - paragraph [ref=e91]: 资料归档
+          - link "资料交付" [ref=e92] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e93]
+            - generic [ref=e96]: 资料交付
+          - link "电子签章" [ref=e97] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e98]
+            - generic [ref=e104]: 电子签章
+      - generic [ref=e105]:
+        - generic [ref=e106]:
+          - generic [ref=e107]: ⚙️
+          - generic [ref=e108]: 平台管理员
+        - button "连接钱包" [ref=e110]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e111]:
+          - generic [ref=e113]: 林
+          - generic [ref=e114]:
+            - paragraph [ref=e115]: 林项目
+            - paragraph [ref=e116]: issuer-approved@rwa-platform.com
+        - button [ref=e117]:
+          - img
+    - generic [ref=e118]:
+      - banner [ref=e119]:
+        - heading "工作台" [level=1] [ref=e121]
+        - generic [ref=e122]:
+          - generic [ref=e124]:
+            - img [ref=e125]
+            - textbox "搜索..." [ref=e128]
+          - button "zh" [ref=e129]:
+            - img
+            - generic [ref=e130]: zh
+          - button "4" [ref=e131]:
+            - img
+            - generic [ref=e132]: "4"
+      - main [ref=e133]:
+        - generic [ref=e135]:
+          - generic [ref=e136]:
+            - link [ref=e137] [cursor=pointer]:
+              - /url: /issuer/assets
+              - button [ref=e138]:
+                - img
+            - generic [ref=e139]:
+              - generic [ref=e140]:
+                - heading "发行新资产" [level=1] [ref=e141]
+                - generic [ref=e142]: 一期
+              - paragraph [ref=e143]: 创建并配置您的 RWA 资产
+          - generic [ref=e145]:
+            - generic [ref=e147]:
+              - img [ref=e302]
+              - generic [ref=e153]: 资产概况
+            - generic [ref=e156]:
+              - img [ref=e391]
+              - generic [ref=e163]: 底层资产
+            - generic [ref=e166]:
+              - img [ref=e678]
+              - generic [ref=e170]: 代币参数
+            - generic [ref=e173]:
+              - img [ref=e175]
+              - generic [ref=e178]: 合规配置
+            - generic [ref=e181]:
+              - img [ref=e183]
+              - generic [ref=e186]: 部署设置
+            - generic [ref=e189]:
+              - img [ref=e191]
+              - generic [ref=e194]: 参与方交付
+          - generic [ref=e195]:
+            - generic [ref=e196]:
+              - generic [ref=e198]: 合规配置
+              - generic [ref=e200]: 配置投资者准入、持仓限制、黑名单等合规规则
+            - generic [ref=e201]:
+              - generic [ref=e681]:
+                - generic [ref=e682]:
+                  - img [ref=e684]
+                  - generic [ref=e687]:
+                    - paragraph [ref=e688]: 模块 A · 投资者准入
+                    - paragraph [ref=e689]: 平台预设准入规则，仅展示，不在发行方流程中修改。
+                  - generic [ref=e690]: 只读展示
+                - generic [ref=e691]:
+                  - generic [ref=e692]:
+                    - paragraph [ref=e693]: 风险等级
+                    - generic [ref=e695]: 低风险
+                  - generic [ref=e696]:
+                    - paragraph [ref=e697]: KYC等级要求
+                    - paragraph [ref=e698]: L2 · 标准（含身份证件）
+                  - generic [ref=e699]:
+                    - paragraph [ref=e700]:
+                      - img [ref=e701]
+                      - text: 国籍准入策略
+                    - paragraph [ref=e704]: 6 个国家/地区：HK、SG、CH、AE、GB、JP
+                  - generic [ref=e705]:
+                    - paragraph [ref=e706]: 允许的投资者类型
+                    - paragraph [ref=e707]: 合格个人投资者、合格机构投资者
+                  - generic [ref=e708]:
+                    - paragraph [ref=e709]: 投资者最低风险承受等级
+                    - paragraph [ref=e710]: R3 · 平衡
+                    - paragraph [ref=e711]: 该阈值由平台合规配置预设，发行方在此页仅查看结果。
+              - generic [ref=e712]:
+                - generic [ref=e713]:
+                  - img [ref=e715]
+                  - generic [ref=e717]:
+                    - paragraph [ref=e718]: 模块 B · 持仓 / 申购数量限制
+                    - paragraph [ref=e719]: 单笔最小/最大购买、单投资者最大持仓、最大投资者数
+                - generic [ref=e720]:
+                  - generic [ref=e721]:
+                    - generic [ref=e722]: 单次最小购买量 (USD)
+                    - textbox "如：1000" [ref=e723]: "1000"
+                  - generic [ref=e724]:
+                    - generic [ref=e725]: 单次最大购买量 (USD)
+                    - textbox "如：5000000" [ref=e726]: "5000000"
+                  - generic [ref=e727]:
+                    - generic [ref=e728]: 单投资者最大持仓 (USD)
+                    - textbox "如：5000000" [ref=e729]: "5000000"
+                  - generic [ref=e730]:
+                    - generic [ref=e731]: 最大投资者数量
+                    - textbox "如：500" [ref=e732]: "500"
+                - generic [ref=e733]:
+                  - paragraph [ref=e734]: 合约自动执行
+                  - text: 上述阈值将编码至 ERC-3643 合规模块，违规交易将在链上被自动拒绝；变更需通过治理流程，会触发链上事件供监管追溯。
+              - generic [ref=e735]:
+                - generic [ref=e736]:
+                  - img [ref=e738]
+                  - generic [ref=e740]:
+                    - paragraph [ref=e741]: 模块 C · 黑名单列表
+                    - paragraph [ref=e742]: 系统强制接入 AML / 制裁名单，仅展示，不在发行方流程中修改。
+                  - generic [ref=e743]: 只读展示
+                - generic [ref=e744]:
+                  - checkbox [checked] [disabled] [ref=e745]
+                  - generic [ref=e746]:
+                    - generic [ref=e747]:
+                      - paragraph [ref=e748]: 反洗钱（AML）黑名单
+                      - generic [ref=e749]: 系统强制
+                    - paragraph [ref=e750]: 来源：FATF、各司法管辖区监管机构同步更新
+                - generic [ref=e751]:
+                  - checkbox [checked] [disabled] [ref=e752]
+                  - generic [ref=e753]:
+                    - generic [ref=e754]:
+                      - paragraph [ref=e755]: 制裁名单（Sanctions）
+                      - generic [ref=e756]: 系统强制
+                    - paragraph [ref=e757]: 来源：OFAC SDN、UN、EU、HMT 等制裁名单实时同步
+              - generic [ref=e292]:
+                - button "上一步" [ref=e390]:
+                  - img
+                  - text: 上一步
+                - button "下一步" [active] [ref=e294]:
+                  - text: 下一步
+                  - img
+          - paragraph [ref=e296]: 提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日
+  - region "Notifications alt+T"
+  - generic [ref=e297]:
+    - button "⚙️" [ref=e298]:
+      - generic [ref=e299]: ⚙️
+    - generic [ref=e301]: 平台管理员

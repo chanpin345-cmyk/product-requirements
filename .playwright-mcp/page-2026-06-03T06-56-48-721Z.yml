@@ -1,0 +1,30 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e42]:
+    - generic [ref=e43]:
+      - img [ref=e46]
+      - generic [ref=e48]: 管理员登录
+      - generic [ref=e49]: 平台管理后台入口
+    - generic [ref=e50]:
+      - generic [ref=e51]:
+        - generic [ref=e52]: 演示模式已预填管理员账号，可直接点击登录
+        - generic [ref=e53]:
+          - generic [ref=e54]: 管理员邮箱
+          - textbox "管理员邮箱" [ref=e55]:
+            - /placeholder: admin@rwa.com
+            - text: admin@rwa-platform.com
+        - generic [ref=e56]:
+          - generic [ref=e57]: 密码
+          - generic [ref=e58]:
+            - img [ref=e59]
+            - textbox "密码" [ref=e62]: Admin123!@#
+            - button [ref=e63]:
+              - img [ref=e64]
+        - button "登录" [ref=e67]
+      - link "返回首页" [ref=e69] [cursor=pointer]:
+        - /url: /
+  - region "Notifications alt+T"
+  - generic [ref=e7]:
+    - button "⚖️" [ref=e8]:
+      - generic [ref=e9]: ⚖️
+    - generic [ref=e11]: 律师事务所

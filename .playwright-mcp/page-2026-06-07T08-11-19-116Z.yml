@@ -1,0 +1,374 @@
+- generic [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e37]:
+    - complementary [ref=e38]:
+      - generic [ref=e39]:
+        - img [ref=e41]
+        - generic [ref=e45]:
+          - paragraph [ref=e46]: RWA 平台
+          - paragraph [ref=e47]: 管理后台
+      - navigation [ref=e48]:
+        - generic [ref=e49]:
+          - paragraph [ref=e50]: 总览与资产
+          - link "管理总览" [ref=e51] [cursor=pointer]:
+            - /url: /admin
+            - img [ref=e52]
+            - generic [ref=e57]: 管理总览
+          - link "数据分析台" [ref=e58] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e59]
+            - generic [ref=e61]: 数据分析台
+          - link "资产中心 资产中心有待处理内容" [ref=e62] [cursor=pointer]:
+            - /url: /admin/assets
+            - img [ref=e63]
+            - generic [ref=e67]: 资产中心
+            - generic "资产中心有待处理内容" [ref=e68]
+          - link "审核工作台 审核工作台有待处理内容" [ref=e69] [cursor=pointer]:
+            - /url: /admin/reviews
+            - img [ref=e70]
+            - generic [ref=e74]: 审核工作台
+            - generic "审核工作台有待处理内容" [ref=e75]
+        - generic [ref=e76]:
+          - paragraph [ref=e77]: 准入审核
+          - link "合格投资者审核 合格投资者审核有待处理内容" [ref=e78] [cursor=pointer]:
+            - /url: /admin/kyc
+            - img [ref=e79]
+            - generic [ref=e81]: 合格投资者审核
+            - generic "合格投资者审核有待处理内容" [ref=e82]
+          - link "发行方审核 发行方审核有待处理内容" [ref=e83] [cursor=pointer]:
+            - /url: /admin/issuers
+            - img [ref=e84]
+            - generic [ref=e86]: 发行方审核
+            - generic "发行方审核有待处理内容" [ref=e87]
+          - link "中介机构审核 中介机构审核有待处理内容" [ref=e88] [cursor=pointer]:
+            - /url: /admin/intermediaries
+            - img [ref=e89]
+            - generic [ref=e93]: 中介机构审核
+            - generic "中介机构审核有待处理内容" [ref=e94]
+          - link "审批流程" [ref=e95] [cursor=pointer]:
+            - /url: /admin/approval-flow
+            - img [ref=e96]
+            - generic [ref=e100]: 审批流程
+          - link "AI辅助审核 AI辅助审核有待处理内容" [ref=e101] [cursor=pointer]:
+            - /url: /admin/ai-review
+            - img [ref=e102]
+            - generic [ref=e104]: AI辅助审核
+            - generic "AI辅助审核有待处理内容" [ref=e105]
+        - generic [ref=e106]:
+          - paragraph [ref=e107]: 合规与风控
+          - link "合规数据中心" [ref=e108] [cursor=pointer]:
+            - /url: /admin/compliance
+            - img [ref=e109]
+            - generic [ref=e113]: 合规数据中心
+          - link "资产属性配置" [active] [ref=e114] [cursor=pointer]:
+            - /url: /admin/asset-attributes
+            - img [ref=e115]
+            - generic [ref=e119]: 资产属性配置
+          - link "操作日志" [ref=e120] [cursor=pointer]:
+            - /url: /admin/audit-log
+            - img [ref=e121]
+            - generic [ref=e124]: 操作日志
+          - link "风险预警 风险预警有待处理内容" [ref=e125] [cursor=pointer]:
+            - /url: /admin/risk-alerts
+            - img [ref=e126]
+            - generic [ref=e128]: 风险预警
+            - generic "风险预警有待处理内容" [ref=e129]
+          - link "风控规则" [ref=e130] [cursor=pointer]:
+            - /url: /admin/risk-rules
+            - img [ref=e131]
+            - generic [ref=e133]: 风控规则
+          - link "监管报告" [ref=e134] [cursor=pointer]:
+            - /url: /admin/regulatory-reports
+            - img [ref=e135]
+            - generic [ref=e141]: 监管报告
+          - link "链上监控" [ref=e142] [cursor=pointer]:
+            - /url: /admin/on-chain-monitor
+            - img [ref=e143]
+            - generic [ref=e145]: 链上监控
+        - generic [ref=e146]:
+          - paragraph [ref=e147]: 平台运营
+          - link "用户管理" [ref=e148] [cursor=pointer]:
+            - /url: /admin/users
+            - img [ref=e149]
+            - generic [ref=e154]: 用户管理
+          - link "管理员账户" [ref=e155] [cursor=pointer]:
+            - /url: /admin/admin-accounts
+            - img [ref=e156]
+            - generic [ref=e158]: 管理员账户
+          - link "性能监控" [ref=e159] [cursor=pointer]:
+            - /url: /admin/performance
+            - img [ref=e160]
+            - generic [ref=e163]: 性能监控
+          - link "平台健康度" [ref=e164] [cursor=pointer]:
+            - /url: /admin/health
+            - img [ref=e165]
+            - generic [ref=e167]: 平台健康度
+          - link "API网关" [ref=e168] [cursor=pointer]:
+            - /url: /admin/api-gateway
+            - img [ref=e169]
+            - generic [ref=e173]: API网关
+      - generic [ref=e174]:
+        - generic [ref=e175]:
+          - generic [ref=e176]: 🏭
+          - generic [ref=e177]: RWA项目方
+        - button "连接钱包" [ref=e179]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e180]:
+          - generic [ref=e182]: 平
+          - generic [ref=e183]:
+            - paragraph [ref=e184]: 平台管理员
+            - paragraph [ref=e185]: admin@rwa-platform.com
+        - button [ref=e186]:
+          - img
+    - generic [ref=e187]:
+      - banner [ref=e188]:
+        - heading "管理总览" [level=1] [ref=e190]
+        - generic [ref=e191]:
+          - generic [ref=e193]:
+            - img [ref=e194]
+            - textbox "搜索..." [ref=e197]
+          - button "zh" [ref=e198]:
+            - img
+            - generic [ref=e199]: zh
+          - button "4" [ref=e200]:
+            - img
+            - generic [ref=e201]: "4"
+      - main [ref=e202]:
+        - generic [ref=e466]:
+          - generic [ref=e467]:
+            - generic [ref=e468]:
+              - heading "资产属性配置" [level=1] [ref=e469]
+              - paragraph [ref=e470]: 在这里统一维护发行方新资产流程中的资产类型、步骤名称，以及每一步需要填写的字段。
+            - generic [ref=e471]:
+              - button "恢复默认" [ref=e472]:
+                - img
+                - text: 恢复默认
+              - button "保存配置" [ref=e473]:
+                - img
+                - text: 保存配置
+          - generic [ref=e474]:
+            - generic [ref=e476]:
+              - img [ref=e478]
+              - generic [ref=e481]:
+                - paragraph [ref=e482]: 已启用资产类型
+                - paragraph [ref=e483]: "10"
+            - generic [ref=e485]:
+              - img [ref=e487]
+              - generic [ref=e490]:
+                - paragraph [ref=e491]: 流程步骤
+                - paragraph [ref=e492]: "6"
+            - generic [ref=e494]:
+              - img [ref=e496]
+              - generic [ref=e500]:
+                - paragraph [ref=e501]: 已启用字段
+                - paragraph [ref=e502]: "29"
+          - generic [ref=e503]:
+            - generic [ref=e504]:
+              - generic [ref=e505]:
+                - generic [ref=e506]: 资产类型清单
+                - generic [ref=e507]: 控制发行方在新建资产时能看到哪些RWA资产类型。
+              - generic [ref=e508]:
+                - button "货币市场基金 投资短期国债、央票等低风险资产 启用中 专属字段 3 / 3" [ref=e509]:
+                  - generic [ref=e510]:
+                    - generic [ref=e511]:
+                      - paragraph [ref=e512]: 货币市场基金
+                      - paragraph [ref=e513]: 投资短期国债、央票等低风险资产
+                    - generic [ref=e514]: 启用中
+                  - paragraph [ref=e515]: 专属字段 3 / 3
+                - button "固定收益/债券基金 投资企业债、城投债等固定收益产品 启用中 专属字段 5 / 5" [ref=e516]:
+                  - generic [ref=e517]:
+                    - generic [ref=e518]:
+                      - paragraph [ref=e519]: 固定收益/债券基金
+                      - paragraph [ref=e520]: 投资企业债、城投债等固定收益产品
+                    - generic [ref=e521]: 启用中
+                  - paragraph [ref=e522]: 专属字段 5 / 5
+                - button "股票基金及ETF 投资上市公司股票或ETF 启用中 专属字段 5 / 5" [ref=e523]:
+                  - generic [ref=e524]:
+                    - generic [ref=e525]:
+                      - paragraph [ref=e526]: 股票基金及ETF
+                      - paragraph [ref=e527]: 投资上市公司股票或ETF
+                    - generic [ref=e528]: 启用中
+                  - paragraph [ref=e529]: 专属字段 5 / 5
+                - button "公司股权 公司股权代币化发行 启用中 专属字段 5 / 5" [ref=e530]:
+                  - generic [ref=e531]:
+                    - generic [ref=e532]:
+                      - paragraph [ref=e533]: 公司股权
+                      - paragraph [ref=e534]: 公司股权代币化发行
+                    - generic [ref=e535]: 启用中
+                  - paragraph [ref=e536]: 专属字段 5 / 5
+                - button "融资租赁资产 设备融资租赁资产包 启用中 专属字段 6 / 6" [ref=e537]:
+                  - generic [ref=e538]:
+                    - generic [ref=e539]:
+                      - paragraph [ref=e540]: 融资租赁资产
+                      - paragraph [ref=e541]: 设备融资租赁资产包
+                    - generic [ref=e542]: 启用中
+                  - paragraph [ref=e543]: 专属字段 6 / 6
+                - button "其他非标准化资产 其他非标准化另类投资资产 启用中 专属字段 4 / 4" [ref=e544]:
+                  - generic [ref=e545]:
+                    - generic [ref=e546]:
+                      - paragraph [ref=e547]: 其他非标准化资产
+                      - paragraph [ref=e548]: 其他非标准化另类投资资产
+                    - generic [ref=e549]: 启用中
+                  - paragraph [ref=e550]: 专属字段 4 / 4
+                - button "私募信贷 私人贷款、应收账款融资等 启用中 专属字段 7 / 7" [ref=e551]:
+                  - generic [ref=e552]:
+                    - generic [ref=e553]:
+                      - paragraph [ref=e554]: 私募信贷
+                      - paragraph [ref=e555]: 私人贷款、应收账款融资等
+                    - generic [ref=e556]: 启用中
+                  - paragraph [ref=e557]: 专属字段 7 / 7
+                - button "不动产基金 投资商业地产、REITs等 启用中 专属字段 6 / 6" [ref=e558]:
+                  - generic [ref=e559]:
+                    - generic [ref=e560]:
+                      - paragraph [ref=e561]: 不动产基金
+                      - paragraph [ref=e562]: 投资商业地产、REITs等
+                    - generic [ref=e563]: 启用中
+                  - paragraph [ref=e564]: 专属字段 6 / 6
+                - button "非上市公司股权 非上市公司股权代币化，如Pre-IPO股权 启用中 专属字段 6 / 6" [ref=e565]:
+                  - generic [ref=e566]:
+                    - generic [ref=e567]:
+                      - paragraph [ref=e568]: 非上市公司股权
+                      - paragraph [ref=e569]: 非上市公司股权代币化，如Pre-IPO股权
+                    - generic [ref=e570]: 启用中
+                  - paragraph [ref=e571]: 专属字段 6 / 6
+                - button "私募基金股权 私募基金份额代币化，如PE/VC基金份额 启用中 专属字段 7 / 7" [ref=e572]:
+                  - generic [ref=e573]:
+                    - generic [ref=e574]:
+                      - paragraph [ref=e575]: 私募基金股权
+                      - paragraph [ref=e576]: 私募基金份额代币化，如PE/VC基金份额
+                    - generic [ref=e577]: 启用中
+                  - paragraph [ref=e578]: 专属字段 7 / 7
+            - generic [ref=e579]:
+              - generic [ref=e580]:
+                - generic [ref=e581]:
+                  - generic [ref=e582]:
+                    - img [ref=e583]
+                    - text: 货币市场基金 配置
+                  - generic [ref=e586]: 维护这个资产类型在发行方新建流程中的展示名称、说明和专属字段。
+                - generic [ref=e587]:
+                  - generic [ref=e588]:
+                    - generic [ref=e589]:
+                      - generic [ref=e590]: 资产类型名称
+                      - textbox "资产类型名称" [ref=e591]: 货币市场基金
+                    - generic [ref=e592]:
+                      - generic [ref=e593]: 英文名称
+                      - textbox "英文名称" [ref=e594]: Money Market Fund
+                  - generic [ref=e595]:
+                    - generic [ref=e596]: 类型说明
+                    - textbox "类型说明" [ref=e597]: 投资短期国债、央票等低风险资产
+                  - generic [ref=e598]:
+                    - generic [ref=e599]:
+                      - paragraph [ref=e600]: 是否在发行方流程中显示
+                      - paragraph [ref=e601]: 关闭后，该资产类型将从发行方“发行新资产”的类型卡片中隐藏。
+                    - switch [checked] [ref=e602]
+                  - generic [ref=e603]:
+                    - generic [ref=e604]:
+                      - paragraph [ref=e605]: 专属字段配置
+                      - paragraph [ref=e606]: 用于控制“底层资产”步骤里按资产类型动态展示的字段。
+                    - generic [ref=e607]:
+                      - generic [ref=e608]:
+                        - generic [ref=e609]:
+                          - generic [ref=e610]:
+                            - generic [ref=e611]: 字段名称
+                            - textbox [ref=e612]: 平均到期期限(天)
+                          - generic [ref=e613]:
+                            - generic [ref=e614]: 占位提示
+                            - textbox [ref=e615]: 如：90
+                        - generic [ref=e616]:
+                          - generic [ref=e617]:
+                            - switch [checked] [ref=e618]
+                            - generic [ref=e619]: 显示字段
+                          - generic [ref=e620]:
+                            - switch [checked] [ref=e621]
+                            - generic [ref=e622]: 必填字段
+                          - generic [ref=e623]: number
+                      - generic [ref=e624]:
+                        - generic [ref=e625]:
+                          - generic [ref=e626]:
+                            - generic [ref=e627]: 字段名称
+                            - textbox [ref=e628]: 信用评级
+                          - generic [ref=e629]:
+                            - generic [ref=e630]: 占位提示
+                            - textbox [ref=e631]: 如：AAA
+                        - generic [ref=e632]:
+                          - generic [ref=e633]:
+                            - switch [checked] [ref=e634]
+                            - generic [ref=e635]: 显示字段
+                          - generic [ref=e636]:
+                            - switch [checked] [ref=e637]
+                            - generic [ref=e638]: 必填字段
+                          - generic [ref=e639]: text
+                      - generic [ref=e640]:
+                        - generic [ref=e641]:
+                          - generic [ref=e642]:
+                            - generic [ref=e643]: 字段名称
+                            - textbox [ref=e644]: 业绩基准
+                          - generic [ref=e645]:
+                            - generic [ref=e646]: 占位提示
+                            - textbox [ref=e647]: 如：3个月美元LIBOR
+                        - generic [ref=e648]:
+                          - generic [ref=e649]:
+                            - switch [checked] [ref=e650]
+                            - generic [ref=e651]: 显示字段
+                          - generic [ref=e652]:
+                            - switch [ref=e653]
+                            - generic [ref=e654]: 必填字段
+                          - generic [ref=e655]: text
+              - generic [ref=e656]:
+                - generic [ref=e657]:
+                  - generic [ref=e658]: 发行流程字段配置
+                  - generic [ref=e659]: 控制发行方新资产流程每一步的标题、说明和字段显隐/必填状态。
+                - generic [ref=e660]:
+                  - tablist [ref=e662]:
+                    - tab "资产概况" [selected] [ref=e663]
+                    - tab "底层资产" [ref=e664]
+                    - tab "代币参数" [ref=e665]
+                    - tab "合规配置" [ref=e666]
+                    - tab "部署设置" [ref=e667]
+                    - tab "参与方交付" [ref=e668]
+                  - generic [ref=e669]:
+                    - generic [ref=e670]:
+                      - generic [ref=e671]: 步骤标题
+                      - textbox "步骤标题" [ref=e672]: 资产概况
+                    - generic [ref=e673]:
+                      - generic [ref=e674]: 步骤说明
+                      - textbox "步骤说明" [ref=e675]: 选择您要发行的资产类型，并填写对外展示的基础概况
+                  - generic [ref=e676]:
+                    - generic [ref=e677]:
+                      - generic [ref=e678]:
+                        - generic [ref=e679]:
+                          - generic [ref=e680]: 字段名称
+                          - textbox [ref=e681]: 资产类型
+                        - generic [ref=e682]:
+                          - generic [ref=e683]: 字段说明
+                          - textbox "选填，用于后台说明这项字段的用途" [ref=e684]: 控制发行方可选择的RWA产品类型
+                      - generic [ref=e685]:
+                        - generic [ref=e686]:
+                          - switch [checked] [ref=e687]
+                          - generic [ref=e688]: 显示字段
+                        - generic [ref=e689]:
+                          - switch [checked] [ref=e690]
+                          - generic [ref=e691]: 必填字段
+                        - generic [ref=e692]: 前台展示
+                    - generic [ref=e693]:
+                      - generic [ref=e694]:
+                        - generic [ref=e695]:
+                          - generic [ref=e696]: 字段名称
+                          - textbox [ref=e697]: 资产名称
+                        - generic [ref=e698]:
+                          - generic [ref=e699]: 字段说明
+                          - textbox "选填，用于后台说明这项字段的用途" [ref=e700]
+                      - generic [ref=e701]:
+                        - generic [ref=e702]:
+                          - switch [checked] [ref=e703]
+                          - generic [ref=e704]: 显示字段
+                        - generic [ref=e705]:
+                          - switch [checked] [ref=e706]
+                          - generic [ref=e707]: 必填字段
+                        - generic [ref=e708]: 前台展示
+  - region "Notifications alt+T"
+  - generic [ref=e32]:
+    - button "🏭" [ref=e33]:
+      - generic [ref=e34]: 🏭
+    - generic [ref=e36]: RWA项目方

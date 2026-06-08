@@ -1,0 +1,403 @@
+- generic [ref=e2]:
+  - alert [ref=e3]
+  - generic [ref=e4]:
+    - complementary [ref=e5]:
+      - generic [ref=e6]:
+        - img [ref=e8]
+        - generic [ref=e12]:
+          - paragraph [ref=e13]: RWA 平台
+          - paragraph [ref=e14]: 发行方门户
+      - navigation [ref=e15]:
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: 总览
+          - link "工作台" [ref=e18] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e19]
+            - generic [ref=e25]: 工作台
+        - generic [ref=e26]:
+          - paragraph [ref=e27]: 发行主线
+          - link "资产管理 一期" [ref=e28] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e29]
+            - generic [ref=e33]:
+              - generic [ref=e34]: 资产管理
+              - generic [ref=e35]: 一期
+          - link "中介协作 一期" [ref=e36] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e37]
+            - generic [ref=e41]:
+              - generic [ref=e42]: 中介协作
+              - generic [ref=e43]: 一期
+        - generic [ref=e44]:
+          - paragraph [ref=e45]: 发行运营
+          - link "投资者沟通" [ref=e46] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e47]
+            - generic [ref=e51]: 投资者沟通
+          - link "合规提醒" [ref=e52] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e53]
+            - generic [ref=e58]: 合规提醒
+          - link "批量操作" [ref=e59] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e60]
+            - generic [ref=e64]: 批量操作
+          - link "风险预警" [ref=e65] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e66]
+            - generic [ref=e69]: 风险预警
+          - link "代币经济学" [ref=e70] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e71]
+            - generic [ref=e77]: 代币经济学
+          - link "DAO治理" [ref=e78] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e79]
+            - generic [ref=e83]: DAO治理
+          - link "跨链部署" [ref=e84] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e85]
+            - generic [ref=e89]: 跨链部署
+        - generic [ref=e90]:
+          - paragraph [ref=e91]: 资料归档
+          - link "资料交付" [ref=e92] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e93]
+            - generic [ref=e96]: 资料交付
+          - link "电子签章" [ref=e97] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e98]
+            - generic [ref=e104]: 电子签章
+      - generic [ref=e105]:
+        - generic [ref=e106]:
+          - generic [ref=e107]: ⚙️
+          - generic [ref=e108]: 平台管理员
+        - button "连接钱包" [ref=e110]:
+          - img
+          - text: 连接钱包
+        - button "林 林项目 issuer-approved@rwa-platform.com" [ref=e111]:
+          - generic [ref=e113]: 林
+          - generic [ref=e114]:
+            - paragraph [ref=e115]: 林项目
+            - paragraph [ref=e116]: issuer-approved@rwa-platform.com
+        - button [ref=e117]:
+          - img
+    - generic [ref=e118]:
+      - banner [ref=e119]:
+        - heading "工作台" [level=1] [ref=e121]
+        - generic [ref=e122]:
+          - generic [ref=e124]:
+            - img [ref=e125]
+            - textbox "搜索..." [ref=e128]
+          - button "zh" [ref=e129]:
+            - img
+            - generic [ref=e130]: zh
+          - button "4" [ref=e131]:
+            - img
+            - generic [ref=e132]: "4"
+      - main [ref=e133]:
+        - generic [ref=e135]:
+          - generic [ref=e136]:
+            - link [ref=e137] [cursor=pointer]:
+              - /url: /issuer/assets
+              - button [ref=e138]:
+                - img
+            - generic [ref=e139]:
+              - generic [ref=e140]:
+                - heading "发行新资产" [level=1] [ref=e141]
+                - generic [ref=e142]: 一期
+              - paragraph [ref=e143]: 创建并配置您的 RWA 资产
+          - generic [ref=e145]:
+            - generic [ref=e147]:
+              - img [ref=e302]
+              - generic [ref=e153]: 资产概况
+            - generic [ref=e156]:
+              - img [ref=e391]
+              - generic [ref=e163]: 底层资产
+            - generic [ref=e166]:
+              - img [ref=e168]
+              - generic [ref=e170]: 代币参数
+            - generic [ref=e173]:
+              - img [ref=e175]
+              - generic [ref=e178]: 合规配置
+            - generic [ref=e181]:
+              - img [ref=e183]
+              - generic [ref=e186]: 部署设置
+            - generic [ref=e189]:
+              - img [ref=e191]
+              - generic [ref=e194]: 参与方交付
+          - generic [ref=e195]:
+            - generic [ref=e196]:
+              - generic [ref=e197]:
+                - generic [ref=e198]: 代币参数
+                - generic [ref=e199]: 一期
+              - generic [ref=e200]: 把代币符号、发行总量、计价货币、认购参数集中放在一起
+            - generic [ref=e201]:
+              - generic [ref=e394]:
+                - generic [ref=e395]:
+                  - paragraph [ref=e396]: 代币与发行参数
+                  - generic [ref=e397]: 一期
+                - paragraph [ref=e398]: 这里填写的是投资者在门户中会直接看到的发行参数。
+              - generic [ref=e399]:
+                - generic [ref=e401]:
+                  - generic [ref=e402]:
+                    - text: 代币符号
+                    - generic [ref=e403]: "*"
+                  - textbox "例如：ybUSDC" [ref=e405]: APMMF26
+                - generic [ref=e407]:
+                  - generic [ref=e408]:
+                    - text: 代币发行总量
+                    - generic [ref=e409]: "*"
+                  - spinbutton [ref=e411]: "50000000"
+                - generic [ref=e413]:
+                  - generic [ref=e414]: 代币展示单位说明
+                  - textbox "例如：每份代表 1 份基金单位" [ref=e416]
+                - generic [ref=e418]:
+                  - generic [ref=e419]:
+                    - text: 计价货币
+                    - generic [ref=e420]: "*"
+                  - generic [ref=e421]:
+                    - button "HKDR HKDR 计价" [ref=e422]:
+                      - paragraph [ref=e423]: HKDR
+                      - paragraph [ref=e424]: HKDR 计价
+                    - button "USDC USDC 计价" [ref=e425]:
+                      - paragraph [ref=e426]: USDC
+                      - paragraph [ref=e427]: USDC 计价
+                    - button "USDT USDT 计价" [ref=e428]:
+                      - paragraph [ref=e429]: USDT
+                      - paragraph [ref=e430]: USDT 计价
+                - generic [ref=e432]:
+                  - generic [ref=e433]: 最低申购
+                  - generic [ref=e434]:
+                    - spinbutton [ref=e435]: "1000"
+                    - generic: USD
+                - generic [ref=e437]:
+                  - generic [ref=e438]: 最高申购
+                  - generic [ref=e439]:
+                    - spinbutton [ref=e440]: "5000000"
+                    - generic: USD
+                - generic [ref=e442]:
+                  - generic [ref=e443]: 资产描述
+                  - textbox "描述该资产的对外展示信息、投资逻辑、发行目标等..." [ref=e444]: 聚焦亚太地区高评级短期债务工具,提供稳定收益与高流动性,适合机构与合格个人投资者配置流动性头寸。
+              - generic [ref=e445]:
+                - generic [ref=e446]:
+                  - img [ref=e447]
+                  - generic [ref=e452]: 服务机构选择
+                  - generic [ref=e453]: 可多选
+                  - generic [ref=e454]: 主服务机构：香港虚拟资产服务有限公司
+                - paragraph [ref=e455]: 为该 RWA 资产选择已通过平台审核的服务机构。被选中的机构将在其「中介门户」中看到本项目并收到发行方指派任务；其中基金秘书负责法定申报、会议归档、NAV / 年化收益维护，持牌券商额外负责 RWA 代币化、募资钱包、白名单与投资者沟通等运营事项。
+                - generic [ref=e456]:
+                  - generic [ref=e457]:
+                    - generic [ref=e458]:
+                      - generic [ref=e459]:
+                        - generic [ref=e460]: ⚖️
+                        - generic [ref=e461]:
+                          - paragraph [ref=e462]: 律师事务所
+                          - paragraph [ref=e463]: 出具法律意见书 / 合规咨询
+                      - generic [ref=e464]:
+                        - paragraph [ref=e465]: 1 家已审核
+                        - paragraph [ref=e466]: 已选 1
+                    - generic [ref=e468]:
+                      - button "⚖️ 环球律师事务所 王律师 · partner@globallaw.com" [ref=e469]:
+                        - img [ref=e471]
+                        - generic [ref=e473]:
+                          - generic [ref=e474]: ⚖️
+                          - generic [ref=e475]:
+                            - paragraph [ref=e477]: 环球律师事务所
+                            - generic [ref=e478]:
+                              - generic [ref=e479]: 王律师
+                              - generic [ref=e480]: ·
+                              - generic [ref=e481]: partner@globallaw.com
+                      - generic [ref=e482]:
+                        - generic [ref=e483]:
+                          - generic [ref=e484]:
+                            - paragraph [ref=e485]: 立即上传委托书 / 合作协议
+                            - paragraph [ref=e486]: 选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。
+                          - generic [ref=e487]:
+                            - generic [ref=e488]: 已上传
+                            - button "设为主机构" [ref=e489]
+                        - generic [ref=e490]:
+                          - generic [ref=e491]:
+                            - paragraph [ref=e492]: 法律服务委托书_GlobalLaw.pdf
+                            - paragraph [ref=e493]: 1.8 MB
+                          - generic [ref=e494]:
+                            - button [ref=e496]: 替换
+                            - button [ref=e497]:
+                              - img
+                  - generic [ref=e498]:
+                    - generic [ref=e499]:
+                      - generic [ref=e500]:
+                        - generic [ref=e501]: 📊
+                        - generic [ref=e502]:
+                          - paragraph [ref=e503]: 会计师事务所
+                          - paragraph [ref=e504]: 出具审计报告 / 财务鉴证
+                      - generic [ref=e505]:
+                        - paragraph [ref=e506]: 1 家已审核
+                        - paragraph [ref=e507]: 已选 1
+                    - generic [ref=e509]:
+                      - button "📊 毕马威会计事务所 陈总监 · audit@kpmg.com" [ref=e510]:
+                        - img [ref=e512]
+                        - generic [ref=e514]:
+                          - generic [ref=e515]: 📊
+                          - generic [ref=e516]:
+                            - paragraph [ref=e518]: 毕马威会计事务所
+                            - generic [ref=e519]:
+                              - generic [ref=e520]: 陈总监
+                              - generic [ref=e521]: ·
+                              - generic [ref=e522]: audit@kpmg.com
+                      - generic [ref=e523]:
+                        - generic [ref=e524]:
+                          - generic [ref=e525]:
+                            - paragraph [ref=e526]: 立即上传委托书 / 合作协议
+                            - paragraph [ref=e527]: 选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。
+                          - generic [ref=e528]:
+                            - generic [ref=e529]: 已上传
+                            - button "设为主机构" [ref=e530]
+                        - generic [ref=e531]:
+                          - generic [ref=e532]:
+                            - paragraph [ref=e533]: 审计服务委托书_KPMG.pdf
+                            - paragraph [ref=e534]: 2.1 MB
+                          - generic [ref=e535]:
+                            - button [ref=e537]: 替换
+                            - button [ref=e538]:
+                              - img
+                  - generic [ref=e539]:
+                    - generic [ref=e540]:
+                      - generic [ref=e541]:
+                        - generic [ref=e542]: 🔒
+                        - generic [ref=e543]:
+                          - paragraph [ref=e544]: 技术审计机构
+                          - paragraph [ref=e545]: 智能合约 / 系统安全审计
+                      - generic [ref=e546]:
+                        - paragraph [ref=e547]: 1 家已审核
+                        - paragraph [ref=e548]: 已选 1
+                    - generic [ref=e550]:
+                      - button "🔒 安全链审计公司 刘工程师 · security@securechain.io" [ref=e551]:
+                        - img [ref=e553]
+                        - generic [ref=e555]:
+                          - generic [ref=e556]: 🔒
+                          - generic [ref=e557]:
+                            - paragraph [ref=e559]: 安全链审计公司
+                            - generic [ref=e560]:
+                              - generic [ref=e561]: 刘工程师
+                              - generic [ref=e562]: ·
+                              - generic [ref=e563]: security@securechain.io
+                      - generic [ref=e564]:
+                        - generic [ref=e565]:
+                          - generic [ref=e566]:
+                            - paragraph [ref=e567]: 立即上传委托书 / 合作协议
+                            - paragraph [ref=e568]: 选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。
+                          - generic [ref=e569]:
+                            - generic [ref=e570]: 已上传
+                            - button "设为主机构" [ref=e571]
+                        - generic [ref=e572]:
+                          - generic [ref=e573]:
+                            - paragraph [ref=e574]: 技术审计协议_SecureChain.pdf
+                            - paragraph [ref=e575]: 1.5 MB
+                          - generic [ref=e576]:
+                            - button [ref=e578]: 替换
+                            - button [ref=e579]:
+                              - img
+                  - generic [ref=e580]:
+                    - generic [ref=e581]:
+                      - generic [ref=e582]:
+                        - generic [ref=e583]: 🗂️
+                        - generic [ref=e584]:
+                          - paragraph [ref=e585]: 基金秘书
+                          - paragraph [ref=e586]: 法定申报 / 会议归档 / NAV与收益维护
+                      - generic [ref=e587]:
+                        - paragraph [ref=e588]: 1 家已审核
+                        - paragraph [ref=e589]: 已选 1
+                    - generic [ref=e591]:
+                      - button "🗂️ 维港基金秘书服务有限公司 牌照 FS-HK-2024-021 周秘书 · secretary@victoriafund.hk" [ref=e592]:
+                        - img [ref=e594]
+                        - generic [ref=e596]:
+                          - generic [ref=e597]: 🗂️
+                          - generic [ref=e598]:
+                            - paragraph [ref=e600]: 维港基金秘书服务有限公司
+                            - paragraph [ref=e601]: 牌照 FS-HK-2024-021
+                            - generic [ref=e602]:
+                              - generic [ref=e603]: 周秘书
+                              - generic [ref=e604]: ·
+                              - generic [ref=e605]: secretary@victoriafund.hk
+                      - generic [ref=e606]:
+                        - generic [ref=e607]:
+                          - generic [ref=e608]:
+                            - paragraph [ref=e609]: 立即上传委托书 / 合作协议
+                            - paragraph [ref=e610]: 选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。
+                          - generic [ref=e611]:
+                            - generic [ref=e612]: 已上传
+                            - button "设为主机构" [ref=e613]
+                        - generic [ref=e614]:
+                          - generic [ref=e615]:
+                            - paragraph [ref=e616]: 基金秘书合作协议_VictoriaFund.pdf
+                            - paragraph [ref=e617]: 1.6 MB
+                          - generic [ref=e618]:
+                            - button [ref=e620]: 替换
+                            - button [ref=e621]:
+                              - img
+                  - generic [ref=e622]:
+                    - generic [ref=e623]:
+                      - generic [ref=e624]:
+                        - generic [ref=e625]: 🏛️
+                        - generic [ref=e626]:
+                          - paragraph [ref=e627]: 持牌券商
+                          - paragraph [ref=e628]: 募资钱包 · 白名单 · 投资者沟通
+                        - generic [ref=e629]: 特殊 · 券商运营
+                      - generic [ref=e630]:
+                        - paragraph [ref=e631]: 2 家已审核
+                        - paragraph [ref=e632]: 已选 1
+                    - generic [ref=e633]:
+                      - generic [ref=e634]:
+                        - button "🏛️ 香港虚拟资产服务有限公司 主服务机构 牌照 VASP-2024-001 张明 · contact@hkvasp.com" [ref=e635]:
+                          - img [ref=e637]
+                          - generic [ref=e639]:
+                            - generic [ref=e640]: 🏛️
+                            - generic [ref=e641]:
+                              - generic [ref=e642]:
+                                - paragraph [ref=e643]: 香港虚拟资产服务有限公司
+                                - generic [ref=e644]: 主服务机构
+                              - paragraph [ref=e645]: 牌照 VASP-2024-001
+                              - generic [ref=e646]:
+                                - generic [ref=e647]: 张明
+                                - generic [ref=e648]: ·
+                                - generic [ref=e649]: contact@hkvasp.com
+                        - generic [ref=e650]:
+                          - generic [ref=e651]:
+                            - generic [ref=e652]:
+                              - paragraph [ref=e653]: 立即上传委托书 / 合作协议
+                              - paragraph [ref=e654]: 选择该机构后，直接补齐与发行方签署的合作文件，避免后续集中回填。
+                            - generic [ref=e655]:
+                              - generic [ref=e656]: 已上传
+                              - button "当前主机构" [ref=e657]
+                          - generic [ref=e658]:
+                            - generic [ref=e659]:
+                              - paragraph [ref=e660]: 发行运营合作协议_HKVASP.pdf
+                              - paragraph [ref=e661]: 2.3 MB
+                            - generic [ref=e662]:
+                              - button [ref=e664]: 替换
+                              - button [ref=e665]:
+                                - img
+                      - button "🏛️ 新加坡虚拟资产管理有限公司 牌照 MAS-LCMS-2024-088 李华 · info@sgvaml.com" [ref=e667]:
+                        - generic [ref=e668]:
+                          - generic [ref=e669]: 🏛️
+                          - generic [ref=e670]:
+                            - paragraph [ref=e672]: 新加坡虚拟资产管理有限公司
+                            - paragraph [ref=e673]: 牌照 MAS-LCMS-2024-088
+                            - generic [ref=e674]:
+                              - generic [ref=e675]: 李华
+                              - generic [ref=e676]: ·
+                              - generic [ref=e677]: info@sgvaml.com
+              - generic [ref=e292]:
+                - button "上一步" [ref=e390]:
+                  - img
+                  - text: 上一步
+                - button "下一步" [active] [ref=e294]:
+                  - text: 下一步
+                  - img
+          - paragraph [ref=e296]: 提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日
+  - region "Notifications alt+T"
+  - generic [ref=e297]:
+    - button "⚙️" [ref=e298]:
+      - generic [ref=e299]: ⚙️
+    - generic [ref=e301]: 平台管理员

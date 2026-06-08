@@ -1,0 +1,120 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "Starrysea" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - img [ref=e7]
+        - generic [ref=e11]: Starrysea
+    - main [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]:
+          - img [ref=e16]
+          - generic [ref=e20]: 上传企业证照
+          - generic [ref=e21]: 当前账户处于待生效状态，提交证照后将进入管理员审核。
+        - generic [ref=e22]:
+          - generic [ref=e23]:
+            - generic [ref=e24]:
+              - generic [ref=e25]: 登录邮箱
+              - textbox [ref=e26]: demo-issuer@rwa-platform.com
+            - generic [ref=e27]:
+              - generic [ref=e28]: 证照类型
+              - combobox [ref=e29]:
+                - generic: 境内：营业执照
+                - img
+          - generic [ref=e30]:
+            - generic [ref=e31]:
+              - paragraph [ref=e32]: 上传样式演示
+              - paragraph [ref=e33]: 可直接切换查看未上传样式和已上传样式，方便后续交互和组件开发对照。
+            - generic [ref=e34]:
+              - button "查看未上传样式" [ref=e35]
+              - button "查看已上传样式" [ref=e36]
+          - generic [ref=e37]:
+            - generic [ref=e38]:
+              - generic [ref=e40]:
+                - img [ref=e42]
+                - generic [ref=e45]:
+                  - generic [ref=e46]:
+                    - heading "营业执照 / 企业证照" [level=3] [ref=e47]
+                    - generic [ref=e48]: 已填写
+                  - paragraph [ref=e49]: 用于确认发行主体的注册身份与基础工商信息，是企业账户生效的基础材料。
+              - generic [ref=e50]:
+                - generic [ref=e52] [cursor=pointer]:
+                  - img [ref=e54]
+                  - generic [ref=e57]:
+                    - generic [ref=e58]:
+                      - paragraph [ref=e59]: 已选择文件
+                      - paragraph [ref=e60]: 支持 PDF、Word、JPG、PNG。当前为演示上传组件样式，后续可直接接入真实文件上传接口。
+                    - generic [ref=e61]:
+                      - generic [ref=e62]: 境内企业
+                      - generic [ref=e63]: 营业执照
+                      - generic [ref=e64]: PDF / JPG
+                    - generic [ref=e65]:
+                      - img [ref=e66]
+                      - generic [ref=e69]: 营业执照_示例.pdf
+                - generic [ref=e70]:
+                  - generic [ref=e71]: 文件名 / 演示回填
+                  - textbox "例如：Starrysea发行主体营业执照.pdf" [ref=e72]: 营业执照_示例.pdf
+                  - paragraph [ref=e73]: 演示时可直接手动填写文件名；接真实上传后这里也可作为上传成功后的文件名回显区。
+            - generic [ref=e74]:
+              - generic [ref=e76]:
+                - img [ref=e78]
+                - generic [ref=e81]:
+                  - generic [ref=e82]:
+                    - heading "公司授权书" [level=3] [ref=e83]
+                    - generic [ref=e84]: 已填写
+                  - paragraph [ref=e85]: 用于证明当前操作人已获得公司授权，可代表企业在平台内推进RWA项目相关流程。
+              - generic [ref=e86]:
+                - generic [ref=e88] [cursor=pointer]:
+                  - img [ref=e90]
+                  - generic [ref=e93]:
+                    - generic [ref=e94]:
+                      - paragraph [ref=e95]: 已选择文件
+                      - paragraph [ref=e96]: 支持 PDF、Word、JPG、PNG。当前为演示上传组件样式，后续可直接接入真实文件上传接口。
+                    - generic [ref=e97]:
+                      - generic [ref=e98]: 公司抬头
+                      - generic [ref=e99]: 授权范围
+                      - generic [ref=e100]: 盖章版本
+                    - generic [ref=e101]:
+                      - img [ref=e102]
+                      - generic [ref=e105]: 公司授权书_示例.pdf
+                - generic [ref=e106]:
+                  - generic [ref=e107]: 文件名 / 演示回填
+                  - textbox "例如：平台业务授权书_2026.pdf" [ref=e108]: 公司授权书_示例.pdf
+                  - paragraph [ref=e109]: 演示时可直接手动填写文件名；接真实上传后这里也可作为上传成功后的文件名回显区。
+            - generic [ref=e110]:
+              - generic [ref=e112]:
+                - img [ref=e114]
+                - generic [ref=e117]:
+                  - generic [ref=e118]:
+                    - heading "被授权人身份证" [level=3] [ref=e119]
+                    - generic [ref=e120]: 已填写
+                  - paragraph [ref=e121]: 用于核验被授权操作人的身份信息，和公司授权书形成一组完整的企业准入材料。
+              - generic [ref=e122]:
+                - generic [ref=e124] [cursor=pointer]:
+                  - img [ref=e126]
+                  - generic [ref=e129]:
+                    - generic [ref=e130]:
+                      - paragraph [ref=e131]: 已选择文件
+                      - paragraph [ref=e132]: 支持 PDF、Word、JPG、PNG。当前为演示上传组件样式，后续可直接接入真实文件上传接口。
+                    - generic [ref=e133]:
+                      - generic [ref=e134]: 身份证 / 护照
+                      - generic [ref=e135]: 正反面
+                      - generic [ref=e136]: 清晰可识别
+                    - generic [ref=e137]:
+                      - img [ref=e138]
+                      - generic [ref=e141]: 被授权人身份证_示例.pdf
+                - generic [ref=e142]:
+                  - generic [ref=e143]: 文件名 / 演示回填
+                  - textbox "例如：被授权人身份证_正反面.pdf" [ref=e144]: 被授权人身份证_示例.pdf
+                  - paragraph [ref=e145]: 演示时可直接手动填写文件名；接真实上传后这里也可作为上传成功后的文件名回显区。
+          - generic [ref=e146]: 三份材料均为首次引导必填。你可以先用上方按钮切换演示态，也可以直接填写文件名或点击上传区选择文件，后续接入真实上传时可沿用当前结构补充拖拽上传、预览、替换和删除能力。
+          - button "提交企业材料并等待审核" [ref=e147]:
+            - img
+            - text: 提交企业材料并等待审核
+            - img
+  - region "Notifications alt+T"
+  - generic [ref=e148]:
+    - button "🏛️" [ref=e149]:
+      - generic [ref=e150]: 🏛️
+    - generic [ref=e152]: 持牌券商

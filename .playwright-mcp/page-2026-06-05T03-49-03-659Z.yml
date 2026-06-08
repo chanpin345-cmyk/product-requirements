@@ -1,0 +1,183 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]:
+        - img [ref=e6]
+        - generic [ref=e10]:
+          - paragraph [ref=e11]: RWA 平台
+          - paragraph [ref=e12]: 中介机构
+      - navigation [ref=e13]:
+        - generic [ref=e14]:
+          - paragraph [ref=e15]: 项目协作
+          - link "工作台" [ref=e16] [cursor=pointer]:
+            - /url: /intermediary
+            - img [ref=e17]
+            - generic [ref=e22]: 工作台
+          - link "项目协作" [ref=e23] [cursor=pointer]:
+            - /url: /intermediary/projects
+            - img [ref=e24]
+            - generic [ref=e27]: 项目协作
+        - generic [ref=e28]:
+          - paragraph [ref=e29]: 资料归档
+          - link "资料交付" [ref=e30] [cursor=pointer]:
+            - /url: /intermediary/files
+            - img [ref=e31]
+            - generic [ref=e33]: 资料交付
+          - link "电子签章" [ref=e34] [cursor=pointer]:
+            - /url: /intermediary/e-signature
+            - img [ref=e35]
+            - generic [ref=e40]: 电子签章
+        - generic [ref=e41]:
+          - paragraph [ref=e42]: 支持能力
+          - link "尽调模板" [ref=e43] [cursor=pointer]:
+            - /url: /intermediary/due-diligence
+            - img [ref=e44]
+            - generic [ref=e47]: 尽调模板
+          - link "知识库" [ref=e48] [cursor=pointer]:
+            - /url: /intermediary/knowledge-base
+            - img [ref=e49]
+            - generic [ref=e51]: 知识库
+          - link "收入统计" [ref=e52] [cursor=pointer]:
+            - /url: /intermediary/revenue
+            - img [ref=e53]
+            - generic [ref=e55]: 收入统计
+          - link "我的资料" [ref=e56] [cursor=pointer]:
+            - /url: /issuer/intermediaries/profile
+            - img [ref=e57]
+            - generic [ref=e60]: 我的资料
+      - generic [ref=e61]:
+        - generic [ref=e62]:
+          - link "登录" [ref=e63] [cursor=pointer]:
+            - /url: /auth/issuer/login
+            - button "登录" [ref=e64]:
+              - img
+              - text: 登录
+          - link "注册" [ref=e65] [cursor=pointer]:
+            - /url: /auth/issuer/register
+            - button "注册" [ref=e66]:
+              - img
+              - text: 注册
+        - button [ref=e67]:
+          - img
+    - generic [ref=e68]:
+      - banner [ref=e69]:
+        - heading "工作台" [level=1] [ref=e71]
+        - generic [ref=e72]:
+          - generic [ref=e74]:
+            - img [ref=e75]
+            - textbox "搜索..." [ref=e78]
+          - button "zh" [ref=e79]:
+            - img
+            - generic [ref=e80]: zh
+          - button "4" [ref=e81]:
+            - img
+            - generic [ref=e82]: "4"
+      - main [ref=e83]:
+        - generic [ref=e84]:
+          - generic [ref=e85]:
+            - generic [ref=e86]:
+              - heading "资料中心" [level=1] [ref=e87]
+              - paragraph [ref=e88]: 围绕同一条 RWA 发行协作主线统一查看草稿、已提交资料、审核反馈与归档文件，聚焦“资料提交 - 审核 - 归档复用”。
+            - button "上传文件" [ref=e89]:
+              - img
+              - text: 上传文件
+          - generic [ref=e92]:
+            - generic [ref=e93]:
+              - paragraph [ref=e94]: 资料协作焦点
+              - paragraph [ref=e95]: 资料中心承接中介机构的文件草稿、任务关联、审核反馈、补正重提和最终归档，和“项目协作 / 工作台”共享同一个项目上下文。
+              - paragraph [ref=e96]: 当前主动作：跟进审核中的资料反馈
+              - paragraph [ref=e97]: 已有资料进入审核阶段，请重点关注发行方或管理后台的审核反馈与后续补件动作。
+            - generic [ref=e98]:
+              - generic [ref=e99]: 草稿待提交 0
+              - generic [ref=e100]: 已提交 0
+              - generic [ref=e101]: 审核中 1
+              - generic [ref=e102]: 已归档 1
+          - generic [ref=e105]:
+            - generic [ref=e106]:
+              - paragraph [ref=e107]: 当前项目上下文
+              - paragraph [ref=e108]: 切换项目后，“项目协作 / 报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。
+            - generic [ref=e109]:
+              - combobox [ref=e110]:
+                - generic: 全部项目
+                - img
+              - link "项目协作" [ref=e111] [cursor=pointer]:
+                - /url: /intermediary/projects
+                - img
+                - text: 项目协作
+              - link "报告交付" [ref=e112] [cursor=pointer]:
+                - /url: /intermediary/reports
+                - img
+                - text: 报告交付
+          - generic [ref=e113]:
+            - generic [ref=e115]:
+              - img [ref=e117]
+              - generic [ref=e120]:
+                - paragraph [ref=e121]: 草稿待提交
+                - paragraph [ref=e122]: "0"
+            - generic [ref=e124]:
+              - img [ref=e126]
+              - generic [ref=e129]:
+                - paragraph [ref=e130]: 已提交
+                - paragraph [ref=e131]: "0"
+            - generic [ref=e133]:
+              - img [ref=e135]
+              - generic [ref=e138]:
+                - paragraph [ref=e139]: 审核中
+                - paragraph [ref=e140]: "1"
+            - generic [ref=e142]:
+              - img [ref=e144]
+              - generic [ref=e147]:
+                - paragraph [ref=e148]: 已归档
+                - paragraph [ref=e149]: "1"
+          - generic [ref=e150]:
+            - generic [ref=e152]: 关联项目筛选
+            - generic [ref=e154]:
+              - generic [ref=e155]:
+                - img [ref=e156]
+                - textbox "搜索资料名称 / 项目 / 发行方" [ref=e159]
+              - combobox [ref=e160]:
+                - generic: 全部项目
+                - img
+              - combobox [ref=e161]:
+                - generic: 全部状态
+                - img
+          - generic [ref=e162]:
+            - generic [ref=e164]: 文件列表
+            - generic [ref=e166]:
+              - generic [ref=e168]:
+                - generic [ref=e169]:
+                  - img [ref=e170]
+                  - generic [ref=e173]:
+                    - generic [ref=e174]:
+                      - paragraph [ref=e175]: 亚太投资级债券基金2026年Q2审计报告
+                      - generic [ref=e176]: 审计报告
+                      - generic [ref=e177]: 审核中
+                    - paragraph [ref=e178]: "亚太投资级债券基金 | 环球资本 | v2.1 | 3.2 MB | 更新: 2026-05-28"
+                - generic [ref=e179]:
+                  - button "预览" [ref=e180]:
+                    - img
+                    - text: 预览
+                  - button "下载" [ref=e181]:
+                    - img
+                    - text: 下载
+              - generic [ref=e183]:
+                - generic [ref=e184]:
+                  - img [ref=e185]
+                  - generic [ref=e188]:
+                    - generic [ref=e189]:
+                      - paragraph [ref=e190]: 科技创新股权基金独立估值报告
+                      - generic [ref=e191]: 估值报告
+                      - generic [ref=e192]: 已归档
+                    - paragraph [ref=e193]: "科技创新股权基金 | 科创投资管理有限公司 | v3.0 | 4.5 MB | 更新: 2026-05-20"
+                - generic [ref=e194]:
+                  - button "预览" [ref=e195]:
+                    - img
+                    - text: 预览
+                  - button "下载" [ref=e196]:
+                    - img
+                    - text: 下载
+  - region "Notifications alt+T"
+  - button "演示模式" [ref=e197]:
+    - img
+    - text: 演示模式
+  - alert [ref=e198]

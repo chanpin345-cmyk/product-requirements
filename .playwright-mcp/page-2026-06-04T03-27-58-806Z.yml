@@ -1,0 +1,209 @@
+- generic:
+  - alert
+  - generic:
+    - complementary:
+      - generic:
+        - generic:
+          - img
+        - generic:
+          - paragraph: RWA 平台
+          - paragraph: 中介机构
+      - navigation:
+        - generic:
+          - paragraph: 项目协作
+          - link:
+            - /url: /intermediary
+            - img
+            - generic: 工作台
+          - link:
+            - /url: /intermediary/projects
+            - img
+            - generic: 项目协作
+        - generic:
+          - paragraph: 资料归档
+          - link:
+            - /url: /intermediary/reports
+            - img
+            - generic: 报告交付
+          - link:
+            - /url: /intermediary/files
+            - img
+            - generic: 资料中心
+          - link:
+            - /url: /intermediary/e-signature
+            - img
+            - generic: 电子签章
+        - generic:
+          - paragraph: 支持能力
+          - link:
+            - /url: /intermediary/due-diligence
+            - img
+            - generic: 尽调模板
+          - link:
+            - /url: /intermediary/knowledge-base
+            - img
+            - generic: 知识库
+          - link:
+            - /url: /intermediary/revenue
+            - img
+            - generic: 收入统计
+          - link:
+            - /url: /issuer/intermediaries/profile
+            - img
+            - generic: 我的资料
+      - generic:
+        - generic:
+          - generic: 🏭
+          - generic: RWA项目方
+        - generic:
+          - button:
+            - img
+            - text: 连接钱包
+        - button:
+          - img
+    - generic:
+      - banner:
+        - generic:
+          - heading [level=1]: 工作台
+        - generic:
+          - generic:
+            - generic:
+              - img
+              - textbox:
+                - /placeholder: 搜索...
+          - button:
+            - img
+            - generic: zh
+          - button:
+            - img
+            - generic: "4"
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - heading [level=1]: 资料中心
+              - paragraph: 统一查看草稿、已提交资料、历史版本与被管理后台驳回待补正的文件，聚焦“资料归档与复用”。
+            - button:
+              - img
+              - text: 上传文件
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - paragraph: 当前项目上下文
+                  - paragraph: 切换项目后，“项目协作 / 报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。
+                - generic:
+                  - combobox:
+                    - generic: 全球AI算力ETF
+                    - img
+                  - link:
+                    - /url: /intermediary/projects?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+                    - img
+                    - text: 项目协作
+                  - link:
+                    - /url: /intermediary/reports?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+                    - img
+                    - text: 报告交付
+                  - button: 清除项目上下文
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 草稿
+                  - paragraph: "0"
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 审核中
+                  - paragraph: "1"
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 终稿
+                  - paragraph: "1"
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - paragraph: 已提交
+                  - paragraph: "0"
+          - generic:
+            - generic:
+              - generic: 关联项目筛选
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                  - textbox:
+                    - /placeholder: 搜索资料名称 / 项目 / 发行方
+                - combobox:
+                  - generic: 全球AI算力ETF
+                  - img
+                - combobox:
+                  - generic: 全部状态
+                  - img
+              - generic:
+                - generic: 当前仅查看项目：全球AI算力ETF
+                - button: 清除项目筛选
+          - generic:
+            - generic:
+              - generic: 文件列表
+            - generic:
+              - generic:
+                - generic:
+                  - paragraph: 当前筛选条件下暂无资料，已准备可用于演示的样例文件。
+                  - generic:
+                    - generic:
+                      - paragraph: 全球AI算力ETF
+                      - paragraph: 全球AI算力ETF_交付资料.pdf
+                      - paragraph: v1.0 · 2026/6/4
+                    - generic:
+                      - paragraph: 全球美元货币市场基金
+                      - paragraph: 全球美元货币市场基金_补充说明.pdf
+                      - paragraph: v2.0 · 2026/6/4
+                    - generic:
+                      - paragraph: 亚洲美元债券优选基金
+                      - paragraph: 亚洲美元债券优选基金_待提交草稿.pdf
+                      - paragraph: v3.0 · 2026/6/4
+                  - button: 重置筛选并查看全部
+  - region "Notifications alt+T"
+  - generic:
+    - button:
+      - generic: 🏭
+    - generic:
+      - generic: RWA项目方
+  - dialog "上传文件" [ref=e189]:
+    - heading "上传文件" [level=2] [ref=e191]
+    - generic [ref=e192]:
+      - generic [ref=e193]:
+        - generic [ref=e194]:
+          - paragraph [ref=e195]: 关联 RWA 项目
+          - combobox [active] [ref=e196]:
+            - generic: 全球AI算力ETF
+            - img
+        - generic [ref=e197]:
+          - paragraph [ref=e198]: 关联任务名称
+          - combobox [ref=e199]:
+            - generic: 出具暂停期间估值复核
+            - img
+        - generic [ref=e200]:
+          - paragraph [ref=e201]: 文件名称（可选）
+          - textbox "例如：2026Q2审计补充说明.pdf" [ref=e202]
+      - generic [ref=e203]:
+        - img [ref=e204]
+        - paragraph [ref=e207]: 拖拽文件到此处或点击选择文件
+        - paragraph [ref=e208]: 支持 PDF, DOC, DOCX, XLSX 格式，最大 50MB
+        - button "选择文件" [ref=e209]
+    - generic [ref=e210]:
+      - button "取消" [ref=e211]
+      - button "上传" [ref=e212]
+    - button "Close" [ref=e213]:
+      - img
+      - generic [ref=e214]: Close

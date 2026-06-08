@@ -1,0 +1,95 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img [ref=e7]
+        - generic [ref=e11]:
+          - paragraph [ref=e12]: RWA 平台
+          - paragraph [ref=e13]: 发行方门户
+      - navigation [ref=e14]:
+        - generic [ref=e15]:
+          - paragraph [ref=e16]: 总览
+          - link "工作台" [ref=e17] [cursor=pointer]:
+            - /url: /issuer
+            - img [ref=e18]
+            - generic [ref=e23]: 工作台
+        - generic [ref=e24]:
+          - paragraph [ref=e25]: 发行主线
+          - link "资产管理" [ref=e26] [cursor=pointer]:
+            - /url: /issuer/assets
+            - img [ref=e27]
+            - generic [ref=e31]: 资产管理
+          - link "中介协作" [ref=e32] [cursor=pointer]:
+            - /url: /issuer/intermediaries
+            - img [ref=e33]
+            - generic [ref=e37]: 中介协作
+        - generic [ref=e38]:
+          - paragraph [ref=e39]: 发行运营
+          - link "投资者沟通" [ref=e40] [cursor=pointer]:
+            - /url: /issuer/communications
+            - img [ref=e41]
+            - generic [ref=e44]: 投资者沟通
+          - link "合规提醒" [ref=e45] [cursor=pointer]:
+            - /url: /issuer/compliance-reminders
+            - img [ref=e46]
+            - generic [ref=e50]: 合规提醒
+          - link "批量操作" [ref=e51] [cursor=pointer]:
+            - /url: /issuer/batch-operations
+            - img [ref=e52]
+            - generic [ref=e55]: 批量操作
+          - link "风险预警" [ref=e56] [cursor=pointer]:
+            - /url: /issuer/risk-alerts
+            - img [ref=e57]
+            - generic [ref=e59]: 风险预警
+          - link "代币经济学" [ref=e60] [cursor=pointer]:
+            - /url: /issuer/token-economics
+            - img [ref=e61]
+            - generic [ref=e66]: 代币经济学
+          - link "DAO治理" [ref=e67] [cursor=pointer]:
+            - /url: /issuer/dao-governance
+            - img [ref=e68]
+            - generic [ref=e71]: DAO治理
+          - link "跨链部署" [ref=e72] [cursor=pointer]:
+            - /url: /issuer/cross-chain
+            - img [ref=e73]
+            - generic [ref=e76]: 跨链部署
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 资料归档
+          - link "资料交付" [ref=e79] [cursor=pointer]:
+            - /url: /issuer/reports
+            - img [ref=e80]
+            - generic [ref=e82]: 资料交付
+          - link "电子签章" [ref=e83] [cursor=pointer]:
+            - /url: /issuer/e-signature
+            - img [ref=e84]
+            - generic [ref=e89]: 电子签章
+      - generic [ref=e90]:
+        - button "连接钱包" [ref=e92]:
+          - img
+          - text: 连接钱包
+        - button "平 平台管理员 admin@rwa-platform.com" [ref=e93]:
+          - generic [ref=e95]: 平
+          - generic [ref=e96]:
+            - paragraph [ref=e97]: 平台管理员
+            - paragraph [ref=e98]: admin@rwa-platform.com
+        - button [ref=e99]:
+          - img
+    - generic [ref=e100]:
+      - banner [ref=e101]:
+        - heading "工作台" [level=1] [ref=e103]
+        - generic [ref=e104]:
+          - generic [ref=e106]:
+            - img [ref=e107]
+            - textbox "搜索..." [ref=e110]
+          - button "zh" [ref=e111]:
+            - img
+            - generic [ref=e112]: zh
+          - button "4" [ref=e113]:
+            - img
+            - generic [ref=e114]: "4"
+      - main [ref=e115]:
+        - paragraph [ref=e119]: 加载中...
+  - region "Notifications alt+T"
+  - button [ref=e121]:
+    - img [ref=e122]

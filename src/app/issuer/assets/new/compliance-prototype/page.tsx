@@ -1,0 +1,889 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Shield,
+  Users,
+  Globe,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Plus,
+  Trash2,
+  Info,
+  Settings,
+  FileText,
+  Lock,
+  Sparkles,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+
+// =============== 配置数据 ===============
+const KYC_LEVELS = [
+  { value: 'L1', label: 'L1 基础认证', desc: '姓名、身份证、银行卡', color: 'bg-blue-50 border-blue-200 text-blue-700' },
+  { value: 'L2', label: 'L2 增强认证', desc: 'L1 + 视频认证 + 财务证明', color: 'bg-purple-50 border-purple-200 text-purple-700' },
+  { value: 'L3', label: 'L3 机构认证', desc: 'L2 + 营业执照 + 法人授权', color: 'bg-amber-50 border-amber-200 text-amber-700' },
+];
+
+const INVESTOR_TYPES = [
+  { value: 'retail', label: '普通投资者', desc: '个人散户，无资产证明要求' },
+  { value: 'professional', label: '专业投资者', desc: '持有专业投资者资格证书' },
+  { value: 'institutional', label: '机构投资者', desc: '基金、银行、保险公司等' },
+];
+
+const RISK_LEVELS = [
+  { value: 1, label: 'R1', desc: '保守型', color: 'bg-green-100 border-green-300 text-green-700' },
+  { value: 2, label: 'R2', desc: '稳健型', color: 'bg-emerald-100 border-emerald-300 text-emerald-700' },
+  { value: 3, label: 'R3', desc: '平衡型', color: 'bg-yellow-100 border-yellow-300 text-yellow-700' },
+  { value: 4, label: 'R4', desc: '进取型', color: 'bg-orange-100 border-orange-300 text-orange-700' },
+  { value: 5, label: 'R5', desc: '激进型', color: 'bg-red-100 border-red-300 text-red-700' },
+];
+
+const COMMON_COUNTRIES = ['中国', '美国', '新加坡', '中国香港', '日本', '英国', '德国', '韩国', '阿联酋', '瑞士'];
+
+const PLUGGABLE_MODULES = [
+  {
+    id: 'accredited_investor',
+    name: '合格投资者认证',
+    nameEn: 'Accredited Investor',
+    desc: '验证投资者是否满足SEC合格投资者标准（年收入>$200k或净资产>$1M）',
+    tag: 'SEC Reg D',
+    status: 'available',
+    icon: Shield,
+  },
+  {
+    id: 'transfer_restriction',
+    name: '转让限制规则',
+    nameEn: 'Transfer Restriction',
+    desc: '限制代币在特定时间段内不可转让（Lock-up Period）',
+    tag: '锁定期',
+    status: 'available',
+    icon: Lock,
+  },
+  {
+    id: 'tax_reporting',
+    name: '税务报告模块',
+    nameEn: 'Tax Reporting',
+    desc: '自动生成1099表、W-8BEN表，支持税务申报',
+    tag: '美国税务',
+    status: 'available',
+    icon: FileText,
+  },
+  {
+    id: 'eu_mifid',
+    name: 'EU MiFID II',
+    nameEn: 'EU MiFID II',
+    desc: '符合欧盟金融工具市场指令，包括适当性评估',
+    tag: '欧盟监管',
+    status: 'coming_soon',
+    icon: Globe,
+  },
+];
+
+interface BlacklistItem {
+  id: string;
+  type: 'wallet' | 'passport' | 'name' | 'email';
+  identifier: string;
+  reason: string;
+}
+
+const TYPE_LABELS = {
+  wallet: '钱包地址',
+  passport: '护照号',
+  name: '姓名',
+  email: '邮箱',
+};
+
+// =============== 主页面 ===============
+export default function ComplianceConfigPrototype() {
+  // Module A
+  const [kycLevel, setKycLevel] = useState<string>('L2');
+  const [nationalityMode, setNationalityMode] = useState<'whitelist' | 'blacklist'>('whitelist');
+  const [nationalityList, setNationalityList] = useState<string[]>(['中国', '新加坡']);
+  const [newCountry, setNewCountry] = useState('');
+  const [investorTypes, setInvestorTypes] = useState<string[]>(['professional']);
+  const [riskLevel, setRiskLevel] = useState<number>(3);
+
+  // Module B
+  const [minSubscription, setMinSubscription] = useState('10000');
+  const [maxSubscription, setMaxSubscription] = useState('500000');
+  const [maxHolding, setMaxHolding] = useState('5000000');
+  const [maxInvestors, setMaxInvestors] = useState('200');
+
+  // Module C
+  const [amlEnabled, setAmlEnabled] = useState(true);
+  const [ofacEnabled, setOfacEnabled] = useState(true);
+  const [blacklist, setBlacklist] = useState<BlacklistItem[]>([
+    { id: '1', type: 'wallet', identifier: '0x742d...8f3a', reason: '历史AML可疑交易' },
+    { id: '2', type: 'passport', identifier: 'E12345678', reason: '司法部调查中' },
+  ]);
+  const [showAddBlacklist, setShowAddBlacklist] = useState(false);
+  const [newBlacklistType, setNewBlacklistType] = useState<BlacklistItem['type']>('wallet');
+  const [newBlacklistId, setNewBlacklistId] = useState('');
+  const [newBlacklistReason, setNewBlacklistReason] = useState('');
+
+  // Module D
+  const [enabledModules, setEnabledModules] = useState<string[]>(['accredited_investor']);
+
+  // 测试模拟
+  const [showSimulator, setShowSimulator] = useState(false);
+
+  const toggleInvestorType = (t: string) => {
+    setInvestorTypes(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
+  };
+
+  const addCountry = (c?: string) => {
+    const country = (c ?? newCountry).trim();
+    if (country && !nationalityList.includes(country)) {
+      setNationalityList([...nationalityList, country]);
+      setNewCountry('');
+    }
+  };
+
+  const removeCountry = (c: string) => {
+    setNationalityList(nationalityList.filter(x => x !== c));
+  };
+
+  const addBlacklistItem = () => {
+    if (newBlacklistId.trim() && newBlacklistReason.trim()) {
+      setBlacklist([...blacklist, {
+        id: Date.now().toString(),
+        type: newBlacklistType,
+        identifier: newBlacklistId.trim(),
+        reason: newBlacklistReason.trim(),
+      }]);
+      setNewBlacklistId('');
+      setNewBlacklistReason('');
+      setShowAddBlacklist(false);
+    }
+  };
+
+  const removeBlacklistItem = (id: string) => {
+    setBlacklist(blacklist.filter(x => x.id !== id));
+  };
+
+  const toggleModule = (id: string) => {
+    setEnabledModules(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
+      {/* Header */}
+      <header className="sticky top-0 z-30 backdrop-blur-xl bg-white/80 border-b border-slate-200/60">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link href="/issuer/assets/new" className="text-slate-600 hover:text-slate-900 transition">
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-blue-600" />
+                <h1 className="text-lg font-semibold text-slate-900">合规配置向导</h1>
+                <Badge variant="outline" className="text-xs">交互原型 v1.0</Badge>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">资产发行 · 第 3 步 / 共 5 步 · 合规配置</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => setShowSimulator(!showSimulator)}>
+              <Sparkles className="w-4 h-4 mr-1.5" />
+              申购模拟
+            </Button>
+            <Button size="sm">保存并继续</Button>
+          </div>
+        </div>
+      </header>
+
+      {/* 进度指示器 */}
+      <div className="max-w-7xl mx-auto px-6 pt-6">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-6 text-sm">
+            <div className="flex items-center gap-1.5 text-slate-400">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>基础信息</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-400">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>经济参数</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-blue-600 font-medium">
+              <div className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">3</div>
+              <span>合规配置</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-400">
+              <div className="w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center">4</div>
+              <span>材料上传</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-400">
+              <div className="w-4 h-4 rounded-full border border-slate-300 text-[10px] flex items-center justify-center">5</div>
+              <span>预览提交</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+        {/* 左侧：配置区 */}
+        <div className="space-y-6">
+          {/* ============ 模块A：投资者准入 ============ */}
+          <Card className="border-slate-200/80 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-blue-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center">
+                  <Users className="w-5 h-5 text-blue-600" />
+                </div>
+                <div className="flex-1">
+                  <CardTitle className="text-base">模块 A · 投资者准入规则</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    定义哪些投资者可以申购该资产 · 基于KYC等级、国籍、类型和风险等级
+                  </CardDescription>
+                </div>
+                <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">必填 P0</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-7">
+              {/* KYC等级 */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <Label className="text-sm font-medium text-slate-700">KYC 等级要求</Label>
+                  <span className="text-xs text-slate-500">单选 · 当前：{kycLevel}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {KYC_LEVELS.map(level => (
+                    <button
+                      key={level.value}
+                      type="button"
+                      onClick={() => setKycLevel(level.value)}
+                      className={cn(
+                        "relative text-left p-3.5 rounded-lg border-2 transition-all hover:shadow-sm",
+                        kycLevel === level.value
+                          ? `${level.color} shadow-sm`
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      )}
+                    >
+                      {kycLevel === level.value && (
+                        <CheckCircle2 className="absolute top-2 right-2 w-4 h-4" />
+                      )}
+                      <div className="font-semibold text-sm mb-1">{level.label}</div>
+                      <div className={cn("text-xs", kycLevel === level.value ? '' : 'text-slate-500')}>
+                        {level.desc}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 国籍限制 */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <Label className="text-sm font-medium text-slate-700">国籍限制</Label>
+                  <div className="flex gap-1 bg-slate-100 rounded-md p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setNationalityMode('whitelist')}
+                      className={cn(
+                        "px-3 py-1 rounded text-xs font-medium transition",
+                        nationalityMode === 'whitelist' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'
+                      )}
+                    >
+                      白名单（仅允许）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNationalityMode('blacklist')}
+                      className={cn(
+                        "px-3 py-1 rounded text-xs font-medium transition",
+                        nationalityMode === 'blacklist' ? 'bg-white text-red-700 shadow-sm' : 'text-slate-500'
+                      )}
+                    >
+                      黑名单（排除）
+                    </button>
+                  </div>
+                </div>
+                <div className={cn(
+                  "p-3 rounded-lg border border-dashed",
+                  nationalityMode === 'whitelist' ? 'bg-emerald-50/50 border-emerald-200' : 'bg-red-50/50 border-red-200'
+                )}>
+                  <div className="flex flex-wrap gap-1.5 mb-3 min-h-[28px]">
+                    {nationalityList.map(c => (
+                      <span key={c} className={cn(
+                        "inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium",
+                        nationalityMode === 'whitelist' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                      )}>
+                        {c}
+                        <button onClick={() => removeCountry(c)} className="hover:bg-white/40 rounded">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                    {nationalityList.length === 0 && (
+                      <span className="text-xs text-slate-400">尚未添加国家/地区</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={newCountry}
+                      onChange={e => setNewCountry(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCountry())}
+                      placeholder="输入国家名称..."
+                      className="h-8 text-sm bg-white"
+                    />
+                    <Button size="sm" variant="outline" onClick={() => addCountry()}>
+                      添加
+                    </Button>
+                  </div>
+                  <div className="mt-2.5">
+                    <div className="text-xs text-slate-500 mb-1.5">快速添加：</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {COMMON_COUNTRIES.filter(c => !nationalityList.includes(c)).map(c => (
+                        <button
+                          key={c}
+                          onClick={() => addCountry(c)}
+                          className="text-xs px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-600"
+                        >
+                          + {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 投资者类型 */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <Label className="text-sm font-medium text-slate-700">投资者类型</Label>
+                  <span className="text-xs text-slate-500">多选 · 已选 {investorTypes.length} 项</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {INVESTOR_TYPES.map(t => (
+                    <button
+                      key={t.value}
+                      type="button"
+                      onClick={() => toggleInvestorType(t.value)}
+                      className={cn(
+                        "relative text-left p-3.5 rounded-lg border-2 transition-all",
+                        investorTypes.includes(t.value)
+                          ? 'border-indigo-400 bg-indigo-50/60 text-indigo-900 shadow-sm'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      )}
+                    >
+                      {investorTypes.includes(t.value) && (
+                        <CheckCircle2 className="absolute top-2 right-2 w-4 h-4 text-indigo-600" />
+                      )}
+                      <div className="font-semibold text-sm mb-1">{t.label}</div>
+                      <div className="text-xs text-slate-500">{t.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 风险等级 */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <Label className="text-sm font-medium text-slate-700">最低风险承受能力</Label>
+                  <span className="text-xs text-slate-500">
+                    要求：{RISK_LEVELS.find(r => r.value === riskLevel)?.label} {RISK_LEVELS.find(r => r.value === riskLevel)?.desc} 及以上
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-2">
+                  {RISK_LEVELS.map(r => (
+                    <button
+                      key={r.value}
+                      type="button"
+                      onClick={() => setRiskLevel(r.value)}
+                      className={cn(
+                        "p-3 rounded-lg border-2 text-center transition-all",
+                        riskLevel === r.value
+                          ? `${r.color} shadow-sm scale-[1.02]`
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      )}
+                    >
+                      <div className="font-bold text-base">{r.label}</div>
+                      <div className="text-[11px] mt-0.5">{r.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ============ 模块B：持仓限制 ============ */}
+          <Card className="border-slate-200/80 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-amber-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-amber-600" />
+                </div>
+                <div className="flex-1">
+                  <CardTitle className="text-base">模块 B · 持仓/申购数量限制</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    设置申购金额上下限和持仓上限 · 防止资产规模失控和单一投资者过度集中
+                  </CardDescription>
+                </div>
+                <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">必填 P0</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-5">
+              <div className="grid grid-cols-2 gap-5">
+                <div>
+                  <Label className="text-sm font-medium text-slate-700">
+                    最小申购金额 <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="relative mt-2">
+                    <Input
+                      type="number"
+                      value={minSubscription}
+                      onChange={e => setMinSubscription(e.target.value)}
+                      placeholder="1000"
+                      className="pr-16"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">USDT</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">建议：货币基金 $1,000，股权基金 $10,000</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-slate-700">
+                    最大申购金额 <span className="text-slate-400 text-xs font-normal">（可选）</span>
+                  </Label>
+                  <div className="relative mt-2">
+                    <Input
+                      type="number"
+                      value={maxSubscription}
+                      onChange={e => setMaxSubscription(e.target.value)}
+                      placeholder="留空 = 无限制"
+                      className="pr-16"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">USDT</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">防止单次大额申购影响 NAV</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-slate-700">
+                    单投资者最大持仓 <span className="text-slate-400 text-xs font-normal">（可选）</span>
+                  </Label>
+                  <div className="relative mt-2">
+                    <Input
+                      type="number"
+                      value={maxHolding}
+                      onChange={e => setMaxHolding(e.target.value)}
+                      placeholder="留空 = 无限制"
+                      className="pr-16"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">USDT</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">建议不超过总规模 20%</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-slate-700">
+                    投资者人数上限 <span className="text-slate-400 text-xs font-normal">（可选）</span>
+                  </Label>
+                  <div className="relative mt-2">
+                    <Input
+                      type="number"
+                      value={maxInvestors}
+                      onChange={e => setMaxInvestors(e.target.value)}
+                      placeholder="留空 = 无限制"
+                      className="pr-12"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">人</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">SEC Reg D 私募基金 &lt; 100 人</p>
+                </div>
+              </div>
+
+              {/* 实时计算预览 */}
+              <div className="rounded-lg border border-amber-200 bg-gradient-to-r from-amber-50/80 to-orange-50/40 p-4">
+                <div className="flex items-start gap-3">
+                  <Info className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <div className="flex-1 text-xs space-y-1.5">
+                    <div className="font-medium text-amber-900">配置预览</div>
+                    <div className="text-amber-800">
+                      • 单次申购范围：<span className="font-mono font-semibold">${Number(minSubscription || 0).toLocaleString()} - ${Number(maxSubscription || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="text-amber-800">
+                      • 单投资者持仓上限：<span className="font-mono font-semibold">${Number(maxHolding || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="text-amber-800">
+                      • 理论最大资产规模：<span className="font-mono font-semibold">${(Number(maxHolding || 0) * Number(maxInvestors || 0)).toLocaleString()}</span>
+                      <span className="text-amber-600"> ({Number(maxHolding || 0) >= 1000000 ? `$${(Number(maxHolding) / 1000000).toFixed(0)}M` : ''} × {maxInvestors}人)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ============ 模块C：黑名单管理 ============ */}
+          <Card className="border-slate-200/80 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-red-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-red-100 flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                </div>
+                <div className="flex-1">
+                  <CardTitle className="text-base">模块 C · 黑名单管理</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    自动拦截高风险投资者 · AML反洗钱、OFAC制裁、自定义黑名单
+                  </CardDescription>
+                </div>
+                <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100">必填 P0</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-5">
+              {/* AML / OFAC */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex items-start justify-between p-4 rounded-lg border border-slate-200 bg-slate-50/50">
+                  <div className="flex-1 mr-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                      <div className="font-medium text-sm text-slate-800">AML 反洗钱筛查</div>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      数据源：Chainalysis、Elliptic、TRM Labs
+                      <br/>实时检查钱包地址洗钱关联
+                    </p>
+                  </div>
+                  <Switch checked={amlEnabled} onCheckedChange={setAmlEnabled} />
+                </div>
+                <div className="flex items-start justify-between p-4 rounded-lg border border-slate-200 bg-slate-50/50">
+                  <div className="flex-1 mr-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                      <div className="font-medium text-sm text-slate-800">OFAC 制裁名单筛查</div>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      数据源：美国财政部 SDN List
+                      <br/>每日同步最新制裁名单
+                    </p>
+                  </div>
+                  <Switch checked={ofacEnabled} onCheckedChange={setOfacEnabled} />
+                </div>
+              </div>
+
+              {/* 自定义黑名单 */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <Label className="text-sm font-medium text-slate-700">自定义黑名单</Label>
+                    <p className="text-xs text-slate-500 mt-0.5">手动添加特定地址/身份标识</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setShowAddBlacklist(true)}>
+                    <Plus className="w-3.5 h-3.5 mr-1" />
+                    添加条目
+                  </Button>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-600">
+                      <tr>
+                        <th className="text-left px-3 py-2 font-medium">类型</th>
+                        <th className="text-left px-3 py-2 font-medium">标识符</th>
+                        <th className="text-left px-3 py-2 font-medium">原因</th>
+                        <th className="w-12 px-3 py-2"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {blacklist.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="px-3 py-6 text-center text-xs text-slate-400">
+                            尚未添加自定义黑名单条目
+                          </td>
+                        </tr>
+                      )}
+                      {blacklist.map(item => (
+                        <tr key={item.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                          <td className="px-3 py-2.5">
+                            <Badge variant="outline" className="text-xs">{TYPE_LABELS[item.type]}</Badge>
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-slate-700">{item.identifier}</td>
+                          <td className="px-3 py-2.5 text-xs text-slate-600">{item.reason}</td>
+                          <td className="px-3 py-2.5">
+                            <button onClick={() => removeBlacklistItem(item.id)} className="text-slate-400 hover:text-red-600">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 添加表单 */}
+                {showAddBlacklist && (
+                  <div className="mt-3 p-4 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50/40 space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label className="text-xs text-slate-600">标识类型</Label>
+                        <select
+                          value={newBlacklistType}
+                          onChange={e => setNewBlacklistType(e.target.value as BlacklistItem['type'])}
+                          className="w-full mt-1 h-9 px-2 rounded-md border border-slate-300 bg-white text-sm"
+                        >
+                          <option value="wallet">钱包地址</option>
+                          <option value="passport">护照号</option>
+                          <option value="name">姓名</option>
+                          <option value="email">邮箱</option>
+                        </select>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-slate-600">标识符</Label>
+                        <Input
+                          value={newBlacklistId}
+                          onChange={e => setNewBlacklistId(e.target.value)}
+                          placeholder="如：0x... 或 护照号"
+                          className="mt-1 h-9 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-slate-600">添加原因</Label>
+                      <Textarea
+                        value={newBlacklistReason}
+                        onChange={e => setNewBlacklistReason(e.target.value)}
+                        placeholder="请说明添加该条目的原因..."
+                        className="mt-1 text-sm min-h-[60px]"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => setShowAddBlacklist(false)}>取消</Button>
+                      <Button size="sm" onClick={addBlacklistItem}>确认添加</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ============ 模块D：可插拔模块 ============ */}
+          <Card className="border-slate-200/80 shadow-sm">
+            <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-violet-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-violet-100 flex items-center justify-center">
+                  <Settings className="w-5 h-5 text-violet-600" />
+                </div>
+                <div className="flex-1">
+                  <CardTitle className="text-base">模块 D · 可插拔合规模块</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    可扩展合规规则市场 · 根据司法管辖区启用额外合规模块
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="text-xs">可选 P2</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-2 gap-3">
+                {PLUGGABLE_MODULES.map(m => {
+                  const Icon = m.icon;
+                  const enabled = enabledModules.includes(m.id);
+                  const available = m.status === 'available';
+                  return (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "relative p-4 rounded-lg border-2 transition-all",
+                        enabled
+                          ? 'border-violet-400 bg-violet-50/60 shadow-sm'
+                          : available
+                            ? 'border-slate-200 bg-white hover:border-slate-300'
+                            : 'border-slate-200 bg-slate-50/50 opacity-60'
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className={cn(
+                          "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                          enabled ? 'bg-violet-200 text-violet-700' : 'bg-slate-100 text-slate-500'
+                        )}>
+                          <Icon className="w-4.5 h-4.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="font-semibold text-sm text-slate-800">{m.name}</div>
+                            <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4">{m.tag}</Badge>
+                          </div>
+                          <p className="text-xs text-slate-500 leading-relaxed mb-3 line-clamp-2">{m.desc}</p>
+                          {available ? (
+                            <Button
+                              size="sm"
+                              variant={enabled ? 'default' : 'outline'}
+                              className="h-7 text-xs"
+                              onClick={() => toggleModule(m.id)}
+                            >
+                              {enabled ? <><CheckCircle2 className="w-3 h-3 mr-1" /> 已启用</> : '启用模块'}
+                            </Button>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px] text-slate-500">即将推出</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {enabledModules.length > 0 && (
+                <div className="mt-4 p-3 rounded-lg bg-violet-50/60 border border-violet-200 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <span className="text-xs text-violet-700">
+                    已启用 <span className="font-semibold">{enabledModules.length}</span> 个扩展模块
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 底部操作 */}
+          <div className="flex items-center justify-between pt-2">
+            <Button variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-1.5" />
+              上一步：经济参数
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost">保存草稿</Button>
+              <Button>
+                下一步：材料上传
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* 右侧：配置摘要 */}
+        <div className="space-y-4">
+          <div className="sticky top-24 space-y-4">
+            <Card className="border-slate-200/80 shadow-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  合规配置摘要
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-slate-400 font-medium mb-1.5">投资者准入</div>
+                  <div className="space-y-1 text-slate-700">
+                    <div>KYC: <span className="font-semibold">{kycLevel}</span></div>
+                    <div>国籍: <span className="font-semibold">{nationalityMode === 'whitelist' ? '白名单' : '黑名单'} {nationalityList.length} 国</span></div>
+                    <div>类型: <span className="font-semibold">{investorTypes.length > 0 ? investorTypes.map(t => INVESTOR_TYPES.find(x => x.value === t)?.label).join('、') : '未选择'}</span></div>
+                    <div>风险: <span className="font-semibold">{RISK_LEVELS.find(r => r.value === riskLevel)?.label}+ 及以上</span></div>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <div className="text-[11px] uppercase tracking-wide text-slate-400 font-medium mb-1.5">持仓限制</div>
+                  <div className="space-y-1 text-slate-700">
+                    <div>申购: <span className="font-mono">${Number(minSubscription).toLocaleString()} - ${Number(maxSubscription).toLocaleString()}</span></div>
+                    <div>持仓上限: <span className="font-mono">${Number(maxHolding).toLocaleString()}</span></div>
+                    <div>人数上限: <span className="font-mono">{maxInvestors} 人</span></div>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <div className="text-[11px] uppercase tracking-wide text-slate-400 font-medium mb-1.5">黑名单筛查</div>
+                  <div className="flex flex-wrap gap-1">
+                    {amlEnabled && <Badge variant="outline" className="text-[10px] py-0">AML</Badge>}
+                    {ofacEnabled && <Badge variant="outline" className="text-[10px] py-0">OFAC</Badge>}
+                    <Badge variant="outline" className="text-[10px] py-0">自定义 {blacklist.length}</Badge>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <div className="text-[11px] uppercase tracking-wide text-slate-400 font-medium mb-1.5">扩展模块</div>
+                  <div className="flex flex-wrap gap-1">
+                    {enabledModules.length === 0 ? (
+                      <span className="text-slate-400">未启用</span>
+                    ) : enabledModules.map(id => (
+                      <Badge key={id} className="text-[10px] py-0 bg-violet-100 text-violet-700 hover:bg-violet-100 border-violet-200">
+                        {PLUGGABLE_MODULES.find(m => m.id === id)?.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3 flex items-start gap-2 text-[11px] text-amber-700 bg-amber-50/60 p-2.5 rounded-md">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>合规配置将在投资者申购时实时校验。修改配置不影响已有投资者。</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 模拟器 */}
+            {showSimulator && (
+              <Card className="border-blue-200 shadow-md bg-gradient-to-br from-blue-50/70 to-white">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-blue-600" />
+                    申购模拟器
+                  </CardTitle>
+                  <CardDescription className="text-[11px]">
+                    模拟一个投资者，预览合规检查结果
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-xs space-y-3">
+                  <div className="p-3 rounded-md bg-white border border-slate-200">
+                    <div className="font-medium text-slate-800 mb-1.5">模拟投资者 #1</div>
+                    <div className="space-y-1 text-slate-600">
+                      <div>KYC: L1 · 国籍: 美国 · 类型: 专业投资者 · 风险: R4</div>
+                      <div>申购金额: $50,000</div>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      {kycLevel === 'L1' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+                      <span className={kycLevel === 'L1' ? 'text-slate-700' : 'text-red-600'}>
+                        KYC 等级 {kycLevel === 'L1' ? '满足' : `不足（要求 ${kycLevel}）`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {(nationalityMode === 'whitelist' ? nationalityList.includes('美国') : !nationalityList.includes('美国'))
+                        ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+                      <span className={
+                        (nationalityMode === 'whitelist' ? nationalityList.includes('美国') : !nationalityList.includes('美国'))
+                          ? 'text-slate-700' : 'text-red-600'
+                      }>
+                        国籍：美国
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {investorTypes.includes('professional') ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+                      <span className={investorTypes.includes('professional') ? 'text-slate-700' : 'text-red-600'}>
+                        投资者类型：专业投资者
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {4 >= riskLevel ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+                      <span className={4 >= riskLevel ? 'text-slate-700' : 'text-red-600'}>
+                        风险等级：R4 {4 >= riskLevel ? '满足' : '不足'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {50000 >= Number(minSubscription) && (maxSubscription === '' || 50000 <= Number(maxSubscription)) ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+                      <span className={50000 >= Number(minSubscription) ? 'text-slate-700' : 'text-red-600'}>
+                        申购金额：$50,000
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

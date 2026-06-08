@@ -1,0 +1,442 @@
+- generic:
+  - alert
+  - generic:
+    - complementary:
+      - generic:
+        - generic:
+          - img
+        - generic:
+          - paragraph: RWA 平台
+          - paragraph: 中介机构
+      - navigation:
+        - generic:
+          - paragraph: 项目协作
+          - link:
+            - /url: /intermediary
+            - img
+            - generic: 工作台
+          - link:
+            - /url: /intermediary/projects
+            - img
+            - generic: 项目协作
+        - generic:
+          - paragraph: 资料归档
+          - link:
+            - /url: /intermediary/reports
+            - img
+            - generic: 报告交付
+          - link:
+            - /url: /intermediary/files
+            - img
+            - generic: 资料中心
+          - link:
+            - /url: /intermediary/e-signature
+            - img
+            - generic: 电子签章
+        - generic:
+          - paragraph: 支持能力
+          - link:
+            - /url: /intermediary/due-diligence
+            - img
+            - generic: 尽调模板
+          - link:
+            - /url: /intermediary/knowledge-base
+            - img
+            - generic: 知识库
+          - link:
+            - /url: /intermediary/revenue
+            - img
+            - generic: 收入统计
+          - link:
+            - /url: /issuer/intermediaries/profile
+            - img
+            - generic: 我的资料
+      - generic:
+        - generic:
+          - generic: 🏭
+          - generic: RWA项目方
+        - generic:
+          - button:
+            - img
+            - text: 连接钱包
+        - button:
+          - img
+    - generic:
+      - banner:
+        - generic:
+          - heading [level=1]: 工作台
+        - generic:
+          - generic:
+            - generic:
+              - img
+              - textbox:
+                - /placeholder: 搜索...
+          - button:
+            - img
+            - generic: zh
+          - button:
+            - img
+            - generic: "4"
+      - main:
+        - generic:
+          - generic:
+            - heading [level=1]: 项目协作
+            - paragraph: 围绕当前中介身份参与的 RWA 项目统一查看任务、交付物、资料中心与协作进度
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - paragraph: 当前项目上下文
+                  - paragraph: 在“项目协作 / 报告交付 / 资料中心”之间切换时，将保持同一个项目。
+                - generic:
+                  - generic:
+                    - combobox
+                  - link:
+                    - /url: /intermediary/reports?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+                    - img
+                    - text: 报告交付
+                  - link:
+                    - /url: /intermediary/files?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+                    - img
+                    - text: 资料中心
+                  - button: 清除项目上下文
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - img
+                    - heading [level=2]: 会计师事务所任务分配机制
+                  - paragraph: 发行方发起委托，平台管理员按资产审核要求补充分配
+                  - paragraph: 发行申请中配置审计服务，系统按审计清单拆分任务
+                - generic:
+                  - generic:
+                    - paragraph: 发行方委托
+                    - paragraph: "6"
+                  - generic:
+                    - paragraph: 平台审核分配
+                    - paragraph: "2"
+                  - generic:
+                    - paragraph: 系统规则/周期
+                    - paragraph: "4"
+              - generic:
+                - generic:
+                  - paragraph: 来源流程
+                  - paragraph: 资产发行申请 / 审计与估值复核节点
+                - generic:
+                  - paragraph: 接收方式
+                  - paragraph: 会计师事务所确认底稿、审计报告和管理建议书
+                - generic:
+                  - paragraph: 审核闭环
+                  - paragraph: 发行方确认后进入管理后台资料逐项审核
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - heading [level=3]: 发行方指派任务
+                  - paragraph: 当前中介身份收到的发行方任务，可直接开始处理并跳转资料中心/报告交付。
+                - generic: 1 项待处理
+              - generic:
+                - generic:
+                  - generic:
+                    - paragraph: 全球AI算力ETF · 出具暂停期间估值复核
+                    - paragraph: 来源：RWA项目方风控负责人 · 截止：2026-06-18
+                  - generic:
+                    - button: 去处理资料
+          - generic:
+            - generic:
+              - generic:
+                - generic: "3"
+                - generic: 总项目数
+            - generic:
+              - generic:
+                - generic: "2"
+                - generic: 进行中
+            - generic:
+              - generic:
+                - generic: "1"
+                - generic: 待确认
+            - generic:
+              - generic:
+                - generic: "0"
+                - generic: 已完成
+            - generic:
+              - generic:
+                - generic: "0"
+                - generic: 暂缓
+          - generic:
+            - tablist:
+              - tab [selected]: 全部 (3)
+              - tab: 进行中 (2)
+              - tab: 待确认 (1)
+              - tab: 已完成 (0)
+              - tab: 暂缓 (0)
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                      - heading [level=3]: 全球AI算力ETF出具暂停期间估值复核
+                      - generic: 进行中
+                    - generic:
+                      - generic:
+                        - img
+                        - text: RWA项目方风控负责人
+                      - generic:
+                        - img
+                        - text: 全球AI算力ETF
+                      - generic:
+                        - img
+                        - text: "截止: 2026-06-18"
+                      - generic:
+                        - img
+                        - text: "费用: ¥120,000"
+                    - generic:
+                      - generic: 发行方委托
+                      - generic: 来源：暂停整改
+                    - generic:
+                      - generic: 55%
+                    - generic:
+                      - generic:
+                        - img
+                        - generic: 出具暂停期间估值复核
+                  - button:
+                    - img
+  - region "Notifications alt+T"
+  - generic:
+    - button:
+      - generic: 🏭
+    - generic:
+      - generic: RWA项目方
+  - dialog "全球AI算力ETF出具暂停期间估值复核" [ref=e2]:
+    - generic [ref=e3]:
+      - heading "全球AI算力ETF出具暂停期间估值复核" [level=2] [ref=e4]:
+        - img [ref=e5]
+        - text: 全球AI算力ETF出具暂停期间估值复核
+      - paragraph [ref=e8]: 针对暂停期间 NAV 波动与成分股估值模型出具复核报告。
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - generic [ref=e11]: 快捷跳转：
+        - link "报告交付" [ref=e12] [cursor=pointer]:
+          - /url: /intermediary/reports?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+          - img
+          - text: 报告交付
+        - link "资料中心" [ref=e13] [cursor=pointer]:
+          - /url: /intermediary/files?project=%E5%85%A8%E7%90%83AI%E7%AE%97%E5%8A%9BETF
+          - img
+          - text: 资料中心
+        - generic [ref=e14]: 上下文：全球AI算力ETF
+      - generic [ref=e15]:
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: 发行方
+          - paragraph [ref=e18]: RWA项目方风控负责人
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: RWA 资产
+          - paragraph [ref=e21]: 全球AI算力ETF
+        - generic [ref=e22]:
+          - paragraph [ref=e23]: 起止日期
+          - paragraph [ref=e24]: 2026-05-30 ~ 2026-06-18
+        - generic [ref=e25]:
+          - paragraph [ref=e26]: 服务费用
+          - paragraph [ref=e27]:
+            - text: ¥120,000
+            - generic [ref=e28]: 待支付
+      - paragraph [ref=e30]: 项目进度 (55%)
+      - generic [ref=e33]:
+        - generic [ref=e34]:
+          - img [ref=e35]
+          - paragraph [ref=e38]: 本项目任务如何分配
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: 分配主线
+            - paragraph [ref=e42]: 发行方发起委托，平台管理员按资产审核要求补充分配
+          - generic [ref=e43]:
+            - paragraph [ref=e44]: 来源流程
+            - paragraph [ref=e45]: 资产发行申请 / 审计与估值复核节点
+          - generic [ref=e46]:
+            - paragraph [ref=e47]: 中介接收
+            - paragraph [ref=e48]: 会计师事务所确认底稿、审计报告和管理建议书
+          - generic [ref=e49]:
+            - paragraph [ref=e50]: 完成后流向
+            - paragraph [ref=e51]: 发行方确认后进入管理后台资料逐项审核
+      - generic [ref=e52]:
+        - paragraph [ref=e53]: 任务列表与分配追溯
+        - generic [ref=e56]:
+          - img [ref=e58]
+          - generic [ref=e61]:
+            - generic [ref=e62]:
+              - generic [ref=e63]: 出具暂停期间估值复核
+              - generic [ref=e64]: 进行中
+              - generic [ref=e65]: 发行方委托
+            - generic [ref=e66]:
+              - generic [ref=e67]:
+                - img [ref=e68]
+                - generic [ref=e72]: 分配方：RWA项目方风控负责人
+              - generic [ref=e73]:
+                - img [ref=e74]
+                - generic [ref=e78]: 来源节点：暂停整改
+              - generic [ref=e79]:
+                - img [ref=e80]
+                - generic [ref=e83]: 触发方式：暂停中资产触发的发行方协作任务
+              - generic [ref=e84]:
+                - img [ref=e85]
+                - generic [ref=e87]: 截止：2026-06-18
+            - generic [ref=e88]:
+              - paragraph [ref=e89]: 来源单据：TASK-AIE-AUDIT-003
+              - button "处理任务" [active] [ref=e91]
+      - generic [ref=e92]:
+        - generic [ref=e93]:
+          - generic [ref=e94]:
+            - paragraph [ref=e95]: 协作时间线
+            - paragraph [ref=e96]: 将原独立页面中的时间进度并回项目协作详情，便于围绕单个项目连续处理。
+          - generic [ref=e97]: 3 个节点
+        - generic [ref=e100]:
+          - generic [ref=e101]:
+            - img [ref=e103]
+            - generic [ref=e106]:
+              - generic [ref=e107]:
+                - generic [ref=e108]:
+                  - paragraph [ref=e109]: 任务已下发
+                  - generic [ref=e110]: 已完成
+                - paragraph [ref=e111]: RWA项目方风控负责人 已向本机构分配该协作任务。
+              - generic [ref=e112]:
+                - paragraph [ref=e113]: 2026-05-30
+                - paragraph [ref=e114]: 责任人待定
+          - generic [ref=e115]:
+            - img [ref=e117]
+            - generic [ref=e120]:
+              - generic [ref=e121]:
+                - generic [ref=e122]:
+                  - paragraph [ref=e123]: 处理中
+                  - generic [ref=e124]: 进行中
+                - paragraph [ref=e125]: 针对暂停期间 NAV 波动与成分股估值模型出具复核报告。
+              - generic [ref=e126]:
+                - paragraph [ref=e127]: 2026-06-18
+                - paragraph [ref=e128]: 责任人待定
+          - generic [ref=e131]:
+            - generic [ref=e132]:
+              - generic [ref=e133]:
+                - paragraph [ref=e134]: 提交审核
+                - generic [ref=e135]: 待开始
+              - paragraph [ref=e136]: 完成处理后提交发行方确认 / 管理后台审核。
+            - generic [ref=e137]:
+              - paragraph [ref=e138]: 2026-06-18
+              - paragraph [ref=e139]: 责任人待定
+      - generic [ref=e140]:
+        - generic [ref=e141]:
+          - paragraph [ref=e142]: 项目文件管理
+          - button "上传文件" [ref=e143]:
+            - img
+            - text: 上传文件
+        - generic [ref=e144]:
+          - generic [ref=e145]:
+            - img [ref=e146]
+            - generic [ref=e149]:
+              - paragraph [ref=e150]: 全球AI算力ETF_交付材料.pdf
+              - paragraph [ref=e151]: 交付材料 · 1.6 MB · 2026-05-30
+            - button [ref=e152]:
+              - img
+            - button [ref=e153]:
+              - img
+          - generic [ref=e154]:
+            - img [ref=e155]
+            - generic [ref=e158]:
+              - paragraph [ref=e159]: 全球AI算力ETF_补充说明.docx
+              - paragraph [ref=e160]: 补充说明 · 0.7 MB · 2026-06-18
+            - button [ref=e161]:
+              - img
+            - button [ref=e162]:
+              - img
+      - generic [ref=e163]:
+        - generic [ref=e164]:
+          - generic [ref=e165]:
+            - paragraph [ref=e166]: 项目资料中心
+            - paragraph [ref=e167]: 查看该 RWA 项目的各参与方最新资料、历史版本、更新时间，并支持查看与下载。
+          - generic [ref=e168]: 3 份
+        - generic [ref=e169]:
+          - generic [ref=e170]:
+            - generic [ref=e171]:
+              - generic [ref=e172]:
+                - generic [ref=e173]:
+                  - paragraph [ref=e174]: 发行方
+                  - generic [ref=e175]: 2 份
+                - paragraph [ref=e176]: 发行申请、发行方 KYB、产品说明书、初始 NAV 报告等资料。
+              - paragraph [ref=e177]: 最近更新：2026-06-18
+            - generic [ref=e178]:
+              - generic [ref=e179]:
+                - generic [ref=e180]:
+                  - generic [ref=e181]:
+                    - paragraph [ref=e182]: 全球AI算力ETF_发行申请.pdf
+                    - generic [ref=e183]: 发行申请
+                    - generic [ref=e184]: 审核中
+                  - paragraph [ref=e185]: 提交方：RWA项目方风控负责人 · 更新时间：2026-05-30 · 当前最新版本
+                  - paragraph [ref=e186]: 发行方提交的资产申请与基础发行条款。
+                  - generic [ref=e187]:
+                    - generic [ref=e188]: v1.0 · 2026-02-08
+                    - generic [ref=e189]: v2.0 · 2026-05-30
+                - generic [ref=e190]:
+                  - button "查看" [ref=e191]:
+                    - img
+                    - text: 查看
+                  - button "下载" [ref=e192]:
+                    - img
+                    - text: 下载
+              - generic [ref=e193]:
+                - generic [ref=e194]:
+                  - generic [ref=e195]:
+                    - paragraph [ref=e196]: 全球AI算力ETF_产品说明书.pdf
+                    - generic [ref=e197]: 产品披露
+                    - generic [ref=e198]: 审核中
+                  - paragraph [ref=e199]: 提交方：RWA项目方风控负责人 · 更新时间：2026-06-18 · 当前最新版本
+                  - paragraph [ref=e200]: 底层资产范围、收益分配与风险揭示。
+                  - generic [ref=e201]:
+                    - generic [ref=e202]: v1.0 · 2026-02-08
+                    - generic [ref=e203]: v2.0 · 2026-06-18
+                - generic [ref=e204]:
+                  - button "查看" [ref=e205]:
+                    - img
+                    - text: 查看
+                  - button "下载" [ref=e206]:
+                    - img
+                    - text: 下载
+          - generic [ref=e207]:
+            - generic [ref=e208]:
+              - generic [ref=e209]:
+                - generic [ref=e210]:
+                  - paragraph [ref=e211]: 会计所
+                  - generic [ref=e212]: 1 份
+                  - generic [ref=e213]: 当前机构视角
+                - paragraph [ref=e214]: 审计报告、估值复核说明与财务鉴证资料。
+              - paragraph [ref=e215]: 最近更新：2026-06-18
+            - generic [ref=e217]:
+              - generic [ref=e218]:
+                - generic [ref=e219]:
+                  - paragraph [ref=e220]: 全球AI算力ETF_估值复核报告.pdf
+                  - generic [ref=e221]: 估值复核报告
+                  - generic [ref=e222]: 审核中
+                - paragraph [ref=e223]: 提交方：会计师事务所 · 更新时间：2026-06-18 · 当前最新版本
+                - paragraph [ref=e224]: 当前中介机构交付的最新资料版本。
+                - generic [ref=e225]:
+                  - generic [ref=e226]: v1.0 · 2026-02-08
+                  - generic [ref=e227]: v2.0 · 2026-06-18
+              - generic [ref=e228]:
+                - button "查看" [ref=e229]:
+                  - img
+                  - text: 查看
+                - button "下载" [ref=e230]:
+                  - img
+                  - text: 下载
+      - generic [ref=e231]:
+        - paragraph [ref=e232]: 交付物清单
+        - generic [ref=e233]:
+          - generic [ref=e234]:
+            - img
+            - text: 估值复核报告
+          - generic [ref=e235]:
+            - img
+            - text: 暂停期间信息披露建议
+    - button "Close" [ref=e236]:
+      - img
+      - generic [ref=e237]: Close
