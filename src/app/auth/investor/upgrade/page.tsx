@@ -103,7 +103,11 @@ export default function UpgradePage() {
       }
       
       // 跳转到KYC页面
-      window.location.href = `/auth/investor/kyc?target=${selectedType}&from=upgrade&redirect=${encodeURIComponent(redirect)}`;
+      const redirectTarget = new URL(redirect, window.location.origin);
+      if (redirectTarget.pathname.includes('/investor/subscribe/')) {
+        redirectTarget.searchParams.set('demo', 'qualified');
+      }
+      window.location.href = `/auth/investor/kyc?target=${selectedType}&from=upgrade&redirect=${encodeURIComponent(redirectTarget.pathname + redirectTarget.search)}`;
     } finally {
       setLoading(false);
     }

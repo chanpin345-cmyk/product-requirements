@@ -64,6 +64,8 @@ import {
 import { getCurrentIntermediaryRecord, isCustomRegisteredIntermediary } from '@/lib/intermediary-session';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
+import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
+import { cn } from '@/lib/utils';
 
 interface Task {
   id: string;
@@ -201,6 +203,55 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
   },
 };
 
+const INTERMEDIARY_ROLE_LINK_SLUG: Record<IntermediaryType, string> = {
+  licensed_entity: 'licensed-broker',
+  law_firm: 'law-firm',
+  accounting_firm: 'accounting-firm',
+  security_audit_firm: 'security-audit',
+  fund_secretary: 'fund-secretary',
+};
+
+const ROLE_METRIC_LABELS: Record<IntermediaryType, Array<{ label: string; hint: string; icon: typeof FileText; tone: string }>> = {
+  licensed_entity: [
+    { label: '管理市值', hint: '覆盖当前负责项目的估算管理规模', icon: LineChart, tone: 'bg-emerald-100 text-emerald-700' },
+    { label: '白名单钱包', hint: '已纳入产品准入的投资者钱包', icon: Wallet, tone: 'bg-blue-100 text-blue-700' },
+    { label: '钱包待维护', hint: '待补齐或待复核的钱包任务', icon: Snowflake, tone: 'bg-amber-100 text-amber-700' },
+    { label: '上线/代币化项目', hint: '处于代币化、上线申请或上线后的项目', icon: Landmark, tone: 'bg-purple-100 text-purple-700' },
+  ],
+  law_firm: [
+    { label: '法律意见书待处理', hint: '待起草、补正或终稿提交的法律文件', icon: Scale, tone: 'bg-blue-100 text-blue-700' },
+    { label: '合规审查', hint: '发行文件和销售辖区合规任务', icon: ShieldCheck, tone: 'bg-indigo-100 text-indigo-700' },
+    { label: '驳回补正', hint: '需按审核意见重新提交的资料', icon: AlertCircle, tone: 'bg-red-100 text-red-700' },
+    { label: '即将到期任务', hint: '7 日内需要处理的协作任务', icon: Clock, tone: 'bg-amber-100 text-amber-700' },
+  ],
+  accounting_firm: [
+    { label: '审计报告', hint: '审计报告与底稿交付任务', icon: FileText, tone: 'bg-amber-100 text-amber-700' },
+    { label: '估值复核', hint: '资产估值、NAV 与复核说明', icon: Calculator, tone: 'bg-orange-100 text-orange-700' },
+    { label: '财务鉴证', hint: '财务证明和专项鉴证材料', icon: ClipboardList, tone: 'bg-blue-100 text-blue-700' },
+    { label: '待补正文件', hint: '已被驳回、需重新提交的文件', icon: AlertCircle, tone: 'bg-red-100 text-red-700' },
+  ],
+  security_audit_firm: [
+    { label: '合约审计', hint: '智能合约、白名单合约审计任务', icon: Shield, tone: 'bg-violet-100 text-violet-700' },
+    { label: '漏洞复测', hint: '整改后的漏洞复测与验证', icon: ShieldCheck, tone: 'bg-purple-100 text-purple-700' },
+    { label: '权限检查', hint: 'Owner/Agent 权限和部署脚本检查', icon: Landmark, tone: 'bg-blue-100 text-blue-700' },
+    { label: '待复核任务', hint: '待确认或待平台反馈的技术任务', icon: Clock, tone: 'bg-amber-100 text-amber-700' },
+  ],
+  fund_secretary: [
+    { label: 'NAV 最近更新', hint: '最近完成或待完成的 NAV 维护', icon: LineChart, tone: 'bg-cyan-100 text-cyan-700' },
+    { label: '法定申报', hint: 'SCR、周年申报、监管日历事项', icon: ClipboardList, tone: 'bg-blue-100 text-blue-700' },
+    { label: '会议纪要', hint: '董事会、治理会议与决议归档', icon: FileText, tone: 'bg-indigo-100 text-indigo-700' },
+    { label: '分红维护', hint: '分红方案、披露和投资者同步事项', icon: Wallet, tone: 'bg-emerald-100 text-emerald-700' },
+  ],
+};
+
+function withRoleParam(href: string, type: IntermediaryType) {
+  const [path, query = ''] = href.split('?');
+  const params = new URLSearchParams(query);
+  params.set('role', INTERMEDIARY_ROLE_LINK_SLUG[type]);
+  const nextQuery = params.toString();
+  return nextQuery ? `${path}?${nextQuery}` : path;
+}
+
 export default function IntermediaryWorkbenchPage() {
   const router = useRouter();
   const { currentRole } = useDemoMode();
@@ -278,8 +329,8 @@ export default function IntermediaryWorkbenchPage() {
     const toReports = /审计|审查|复核|评估|报告|法律|意见/.test(assignment.taskType);
     router.push(
       toReports
-        ? `/intermediary/reports?project=${contextProject}`
-        : `/intermediary/files?project=${contextProject}`,
+        ? withRoleParam(`/intermediary/reports?project=${contextProject}`, myType)
+        : withRoleParam(`/intermediary/files?project=${contextProject}`, myType),
     );
   };
 
@@ -320,6 +371,23 @@ export default function IntermediaryWorkbenchPage() {
   };
 
   const filtered = statusFilter === 'all' ? tasks : tasks.filter(t => t.status === statusFilter);
+  const roleMetrics = ROLE_METRIC_LABELS[myType].map((metric, index) => {
+    const baseValue =
+      myType === 'licensed_entity'
+        ? [projects.length > 0 ? `$${(projects.length * 128).toFixed(0)}M` : '$0M', 86 + dynamicAssignments.length * 4, tasks.filter(t => t.type === 'fundraising_wallet' && t.status !== 'completed').length, projects.filter(project => project.status === 'active').length][index]
+        : myType === 'law_firm'
+          ? [tasks.filter(t => t.type === 'legal_opinion' && t.status !== 'completed').length, tasks.filter(t => t.type === 'compliance').length, reviewFeedbacks.length, tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length][index]
+          : myType === 'accounting_firm'
+            ? [tasks.filter(t => t.type === 'audit').length, tasks.filter(t => t.type === 'valuation').length, tasks.filter(t => t.description.includes('鉴证') || t.description.includes('财务')).length || 2, reviewFeedbacks.length][index]
+            : myType === 'security_audit_firm'
+              ? [tasks.filter(t => t.type === 'security_audit').length, tasks.filter(t => t.description.includes('复测')).length || 1, tasks.filter(t => t.description.includes('权限')).length || 2, tasks.filter(t => t.status === 'review' || t.status === 'pending').length][index]
+              : [`${new Date().toLocaleDateString('zh-CN')}`, tasks.filter(t => t.type === 'compliance').length || 2, tasks.filter(t => t.description.includes('纪要')).length || 1, tasks.filter(t => t.description.includes('分红') || t.type === 'operation').length][index];
+
+    return {
+      ...metric,
+      value: baseValue,
+    };
+  });
 
   const handleResubmitFeedback = (feedback: ReviewFeedback) => {
     markReviewFeedbackResubmitted(feedback.id);
@@ -332,23 +400,11 @@ export default function IntermediaryWorkbenchPage() {
   };
 
   const statusLabel = (s: string) => {
-    switch (s) {
-      case 'pending': return '待处理';
-      case 'in_progress': return '进行中';
-      case 'review': return '审核中';
-      case 'completed': return '已完成';
-      default: return s;
-    }
+    return getStatusLabel('task', s);
   };
 
   const statusColor = (s: string) => {
-    switch (s) {
-      case 'pending': return 'bg-gray-100 text-gray-700';
-      case 'in_progress': return 'bg-blue-100 text-blue-700';
-      case 'review': return 'bg-amber-100 text-amber-700';
-      case 'completed': return 'bg-emerald-100 text-emerald-700';
-      default: return '';
-    }
+    return getStatusClassName('task', s);
   };
 
   const typeLabel = (t: string) => {
@@ -402,7 +458,7 @@ export default function IntermediaryWorkbenchPage() {
                   className="bg-amber-600 text-white hover:bg-amber-700"
                   onClick={() =>
                     router.push(
-                      `/auth/intermediary/onboarding?email=${encodeURIComponent(registeredIntermediary.contactEmail)}&role=${currentRole}&redirect=%2Fintermediary%2Fworkbench`,
+                      `/auth/intermediary/onboarding?email=${encodeURIComponent(registeredIntermediary.contactEmail)}&role=${currentRole}&redirect=${encodeURIComponent(withRoleParam('/intermediary/workbench', myType))}`,
                     )
                   }
                 >
@@ -565,7 +621,7 @@ export default function IntermediaryWorkbenchPage() {
                     key={item.label}
                     size="sm"
                     variant="outline"
-                    onClick={() => router.push(item.href)}
+                    onClick={() => router.push(withRoleParam(item.href, myType))}
                     className="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border-white/30"
                   >
                     <QuickIcon className="h-4 w-4 mr-1.5" /> {item.label}
@@ -594,12 +650,49 @@ export default function IntermediaryWorkbenchPage() {
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <RoleTaskCenter role="intermediary" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
+        <RoleTaskCenter
+          role="intermediary"
+          titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>}
+          transformHref={(href) => withRoleParam(href, myType)}
+        />
         <DocumentCenterPanel limit={3} viewerRole="intermediary" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
       </div>
 
+      <Card className="border-slate-200 bg-white">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg">{currentIntermediary.type}首屏指标</CardTitle>
+              <p className="mt-1 text-sm text-gray-500">当前工作台按中介角色展示不同业务指标，便于演示一眼区分角色职责。</p>
+            </div>
+            <Badge variant="outline">{INTERMEDIARY_TYPE_CONFIG[myType].label}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {roleMetrics.map((metric) => {
+              const MetricIcon = metric.icon;
+              return (
+                <div key={metric.label} className="rounded-xl border bg-slate-50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{metric.label}</p>
+                      <p className="mt-1 text-xs leading-5 text-gray-500">{metric.hint}</p>
+                      <p className="mt-3 text-2xl font-bold text-gray-950">{metric.value}</p>
+                    </div>
+                    <div className={cn('rounded-lg p-2', metric.tone)}>
+                      <MetricIcon className="h-5 w-5" />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="p-2 bg-amber-100 rounded-lg"><Clock className="h-5 w-5 text-amber-600" /></div>

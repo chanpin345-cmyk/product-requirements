@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,7 @@ import {
   type AssetTypeStepFieldOverride,
   type IssuanceStepFieldDataType,
   type IssuanceStepFieldEnumDisplay,
+  type IssuanceStepFieldSelectionMode,
   type IssuanceStepConfig,
   useAssetAttributeConfig,
 } from '@/lib/asset-attribute-config';
@@ -63,6 +65,7 @@ function parseFieldOptions(value: string): IssuanceStepFieldOption[] {
       return {
         value: valueRaw.trim(),
         label: (labelRaw || valueRaw).trim(),
+        enabled: true,
       };
     });
 }
@@ -70,6 +73,17 @@ function parseFieldOptions(value: string): IssuanceStepFieldOption[] {
 function stringifyFieldOptions(options: IssuanceStepFieldOption[] | undefined) {
   if (!options?.length) return '';
   return options.map((item) => `${item.value}|${item.label}`).join('\n');
+}
+
+function getSelectionModeLabel(mode: IssuanceStepFieldSelectionMode) {
+  return mode === 'multiple' ? '多选' : '单选';
+}
+
+function normalizeFieldOptions(options: IssuanceStepFieldOption[] | undefined) {
+  return (options || []).map((item) => ({
+    ...item,
+    enabled: item.enabled ?? true,
+  }));
 }
 
 const STEP_FIELD_DATA_TYPE_OPTIONS: Array<{ value: IssuanceStepFieldDataType; label: string }> = [
@@ -95,6 +109,14 @@ const COMPLIANCE_MODULE_B_FIELD_IDS = [
   'complianceMaxInvestorCount',
 ];
 const COMPLIANCE_MODULE_C_FIELD_IDS = ['blacklists'];
+const DEFAULT_CHAIN_OPTION_ITEMS: IssuanceStepFieldOption[] = [
+  { label: 'Starrysea', value: 'starrysea', enabled: true },
+  { label: 'ETH', value: 'ethereum', enabled: true },
+  { label: 'BTC', value: 'bitcoin', enabled: true },
+  { label: 'Polygon', value: 'polygon', enabled: true },
+  { label: 'Arbitrum', value: 'arbitrum', enabled: true },
+  { label: 'Optimism', value: 'optimism', enabled: true },
+];
 
 export default function AdminAssetAttributesPage() {
   const { config, setConfig } = useAssetAttributeConfig();
@@ -130,6 +152,7 @@ export default function AdminAssetAttributesPage() {
     defaultValue: '',
     optionsText: '',
     enumDisplay: 'select' as IssuanceStepFieldEnumDisplay,
+    selectionMode: 'single' as IssuanceStepFieldSelectionMode,
   });
 
   const working = draft ?? config;
@@ -169,6 +192,70 @@ export default function AdminAssetAttributesPage() {
 
   const getComplianceFieldsByIds = (ids: string[]) =>
     (selectedStep?.fields ?? []).filter((field) => ids.includes(field.id));
+
+  const getVisibleFieldOptions = (field: IssuanceStepFieldOption[] | undefined, fieldId: string) => {
+    const normalized = normalizeFieldOptions(field);
+    if (fieldId === 'chains' && normalized.length === 0) {
+      return DEFAULT_CHAIN_OPTION_ITEMS;
+    }
+    return normalized;
+  };
+
+  const updateFieldOption = (
+    stepId: number,
+    fieldId: string,
+    optionIndex: number,
+    updater: (option: IssuanceStepFieldOption) => IssuanceStepFieldOption,
+  ) => {
+    updateStep(stepId, (step) => ({
+      ...step,
+      fields: step.fields.map((field) =>
+        field.id === fieldId
+          ? {
+              ...field,
+              options: normalizeFieldOptions(field.options).map((option, index) =>
+                index === optionIndex ? updater(option) : option,
+              ),
+            }
+          : field,
+      ),
+    }));
+  };
+
+  const addFieldOption = (stepId: number, fieldId: string) => {
+    updateStep(stepId, (step) => ({
+      ...step,
+      fields: step.fields.map((field) =>
+        field.id === fieldId
+          ? {
+              ...field,
+              options: [
+                ...normalizeFieldOptions(field.options),
+                {
+                  label: '新选项',
+                  value: `option_${Date.now()}`,
+                  enabled: true,
+                },
+              ],
+            }
+          : field,
+      ),
+    }));
+  };
+
+  const removeFieldOption = (stepId: number, fieldId: string, optionIndex: number) => {
+    updateStep(stepId, (step) => ({
+      ...step,
+      fields: step.fields.map((field) =>
+        field.id === fieldId
+          ? {
+              ...field,
+              options: normalizeFieldOptions(field.options).filter((_, index) => index !== optionIndex),
+            }
+          : field,
+      ),
+    }));
+  };
 
   const addAssetType = () => {
     const timestamp = Date.now();
@@ -276,6 +363,7 @@ export default function AdminAssetAttributesPage() {
       defaultValue: '',
       optionsText: '',
       enumDisplay: 'select',
+      selectionMode: 'single',
     });
     toast.success('已新增流程字段', {
       description: '该字段已加入当前发行流程字段配置。',
@@ -915,6 +1003,26 @@ export default function AdminAssetAttributesPage() {
                                   <option value="cards">卡片选项</option>
                                 </select>
                               </div>
+                              <div className="space-y-2">
+                                <Label>选择方式</Label>
+                                <select
+                                  value={field.selectionMode || 'single'}
+                                  onChange={(event) =>
+                                    updateStep(selectedStep.id, (step) => ({
+                                      ...step,
+                                      fields: step.fields.map((current) =>
+                                        current.id === field.id
+                                          ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
+                                          : current,
+                                      ),
+                                    }))
+                                  }
+                                  className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                >
+                                  <option value="single">单选</option>
+                                  <option value="multiple">多选</option>
+                                </select>
+                              </div>
                             </div>
                             <div className="mt-4 flex flex-wrap gap-4">
                               <div className="flex items-center gap-2">
@@ -1118,26 +1226,64 @@ export default function AdminAssetAttributesPage() {
                               }
                             />
                           </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label>枚举选项</Label>
-                            <Textarea
-                              value={stringifyFieldOptions(field.options)}
-                              placeholder={'每行一项，支持 value|label 格式，例如：\nHKDR|HKDR\nUSDC|USDC'}
-                              className="min-h-24"
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  fields: step.fields.map((current) =>
-                                    current.id === field.id
-                                      ? { ...current, options: parseFieldOptions(event.target.value) }
-                                      : current,
-                                  ),
-                                }))
-                              }
-                            />
+                          <div className="space-y-3 md:col-span-2">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <Label>枚举选项</Label>
+                                <p className="mt-1 text-xs text-gray-500">支持勾选启用、编辑名称和值；未启用的选项不会出现在发行方页面。</p>
+                              </div>
+                              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => addFieldOption(selectedStep.id, field.id)}>
+                                <Plus className="h-4 w-4" />
+                                新增选项
+                              </Button>
+                            </div>
+                            <div className="space-y-2">
+                              {getVisibleFieldOptions(field.options, field.id).map((option, optionIndex) => (
+                                <div key={`${field.id}-${option.value}-${optionIndex}`} className="grid gap-3 rounded-xl border border-gray-200 bg-white p-3 md:grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+                                  <Checkbox
+                                    checked={option.enabled !== false}
+                                    onCheckedChange={(checked) =>
+                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                        ...current,
+                                        enabled: Boolean(checked),
+                                      }))
+                                    }
+                                  />
+                                  <Input
+                                    value={option.label}
+                                    onChange={(event) =>
+                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                        ...current,
+                                        label: event.target.value,
+                                      }))
+                                    }
+                                    placeholder="选项名称"
+                                  />
+                                  <Input
+                                    value={option.value}
+                                    onChange={(event) =>
+                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                        ...current,
+                                        value: slugifyValue(event.target.value) || event.target.value,
+                                      }))
+                                    }
+                                    placeholder="选项值"
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    onClick={() => removeFieldOption(selectedStep.id, field.id, optionIndex)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="space-y-2">
-                            <Label>枚举展示方式</Label>
+                            <div className="space-y-2">
+                              <Label>枚举展示方式</Label>
                             <select
                               value={field.enumDisplay || 'select'}
                               onChange={(event) =>
@@ -1154,9 +1300,29 @@ export default function AdminAssetAttributesPage() {
                             >
                               <option value="select">下拉选择</option>
                               <option value="cards">卡片选项</option>
-                            </select>
+                              </select>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>选择方式</Label>
+                              <select
+                                value={field.selectionMode || 'single'}
+                                onChange={(event) =>
+                                  updateStep(selectedStep.id, (step) => ({
+                                    ...step,
+                                    fields: step.fields.map((current) =>
+                                      current.id === field.id
+                                        ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
+                                        : current,
+                                    ),
+                                  }))
+                                }
+                                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                              >
+                                <option value="single">单选</option>
+                                <option value="multiple">多选</option>
+                              </select>
+                            </div>
                           </div>
-                        </div>
                         <div className="mt-4 flex flex-wrap gap-4">
                           <div className="flex items-center gap-2">
                             <Switch
@@ -1410,6 +1576,18 @@ export default function AdminAssetAttributesPage() {
               >
                 <option value="select">下拉选择</option>
                 <option value="cards">卡片选项</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="newStepFieldSelectionMode">选择方式</Label>
+              <select
+                id="newStepFieldSelectionMode"
+                value={newStepFieldForm.selectionMode}
+                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }))}
+                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+              >
+                <option value="single">单选</option>
+                <option value="multiple">多选</option>
               </select>
             </div>
             <div className="flex flex-wrap gap-6">

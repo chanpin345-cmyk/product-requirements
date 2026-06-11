@@ -1,0 +1,128 @@
+- generic:
+  - alert
+  - generic:
+    - banner:
+      - generic:
+        - generic:
+          - generic:
+            - link:
+              - /url: /investor/assets
+              - generic:
+                - img
+              - generic: Starrysea
+            - navigation:
+              - link:
+                - /url: /
+                - img
+                - generic:
+                  - generic: 首页
+              - link:
+                - /url: /investor/assets
+                - img
+                - generic:
+                  - generic: 投资广场
+              - link:
+                - /url: /investor/smart-advisor
+                - img
+                - generic:
+                  - generic: 智能投顾
+              - link:
+                - /url: /investor/community
+                - img
+                - generic:
+                  - generic: 投资者社区
+          - generic:
+            - generic:
+              - generic:
+                - img
+                - textbox:
+                  - /placeholder: 搜索...
+            - button:
+              - img
+              - generic: zh
+            - generic:
+              - link:
+                - /url: /auth/investor/login
+                - button:
+                  - img
+                  - generic: 登录
+              - link:
+                - /url: /auth/investor/register
+                - button:
+                  - img
+                  - generic: 注册
+    - main:
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - button:
+                - img
+              - generic:
+                - generic:
+                  - heading [level=1]: 认购资格确认
+                  - generic: 一期
+                - paragraph: 欧元货币市场基金
+            - generic:
+              - generic:
+                - generic:
+                  - img
+                - generic:
+                  - generic:
+                    - heading [level=2]: 认购前需要先完成合格投资者认证
+                    - generic: 一期
+                  - paragraph: 认购前需要先登录投资者账户。
+                - button: 查看升级提示
+    - contentinfo:
+      - generic:
+        - generic:
+          - paragraph: © 2026 RWA Asset Platform. All rights reserved.
+          - generic:
+            - link:
+              - /url: /terms
+              - text: Terms
+            - link:
+              - /url: /privacy
+              - text: Privacy
+            - link:
+              - /url: /compliance
+              - text: Compliance
+  - region "Notifications alt+T"
+  - generic:
+    - button:
+      - generic: 🏭
+    - generic:
+      - generic: RWA项目方
+  - dialog "需要合格投资者身份后才能认购" [ref=e2]:
+    - generic [ref=e3]:
+      - heading "需要合格投资者身份后才能认购" [level=2] [ref=e4]:
+        - img [ref=e5]
+        - text: 需要合格投资者身份后才能认购
+      - paragraph [ref=e11]: 欧元货币市场基金
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - img [ref=e15]
+        - generic [ref=e21]:
+          - heading "需要合格投资者身份后才能认购" [level=2] [ref=e22]
+          - paragraph [ref=e23]: 认购前需要先登录投资者账户。
+      - generic [ref=e24]:
+        - generic [ref=e25]:
+          - paragraph [ref=e26]: 当前身份
+          - paragraph [ref=e27]: 游客
+        - generic [ref=e28]:
+          - paragraph [ref=e29]: 当前认证
+          - paragraph [ref=e30]: 未认证
+        - generic [ref=e31]:
+          - paragraph [ref=e32]: 认购要求
+          - paragraph [ref=e33]: 合格投资者已认证
+      - generic [ref=e34]: 准入流程：登录/注册普通投资者账户 → 选择升级为合格个人投资者或合格机构投资者 → 完成 KYC/KYB → 上传资产或收入证明 → 完成投资等级测评与 RWA 测评 → 签署风险认知书 → 审核通过后返回当前认购流程。
+      - generic [ref=e35]:
+        - link "登录投资者账户" [ref=e36] [cursor=pointer]:
+          - /url: /auth/investor/login?redirect=/investor/subscribe/1c
+          - img
+          - text: 登录投资者账户
+        - link "返回产品详情" [ref=e37] [cursor=pointer]:
+          - /url: /investor/assets/1c
+    - button "Close" [active] [ref=e38]:
+      - img
+      - generic [ref=e39]: Close

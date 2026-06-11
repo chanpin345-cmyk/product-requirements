@@ -59,8 +59,8 @@ import {
   getCurrentUser,
 } from '@/lib/mock-data';
 import { getProductsForInvestor } from '@/lib/product-utils';
-import type { InvestorUser } from '@/types';
-import { useAuth, WalletInfo } from '@/contexts/auth-context';
+import type { InvestorUser, Wallet as InvestorWallet } from '@/types';
+import { useAuth, type User as AuthUser, type WalletInfo } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
 import { getInvestorDocumentItems } from '@/lib/rwa-ops-data';
@@ -146,6 +146,57 @@ const DEMO_WALLETS: WalletInfoWithWhitelist[] = [
   },
 ];
 
+function isSeedDemoInvestorAccount(authUser: AuthUser | null | undefined) {
+  return authUser?.role === 'investor' && authUser.id.startsWith('investor_demo_');
+}
+
+function mapAuthKycStatusToSettingsStatus(status: AuthUser['kycStatus']): InvestorUser['kycStatus'] {
+  if (status === 'rejected') return 'rejected';
+  if (status.endsWith('_pending')) return 'under_review';
+  if (status.endsWith('_verified')) return 'approved';
+  return 'not_submitted';
+}
+
+function mapAuthWalletToSettingsWallet(wallet: WalletInfo): WalletInfoWithWhitelist {
+  return {
+    ...wallet,
+    whitelistEntries: [],
+  };
+}
+
+function mapAuthWalletToInvestorWallet(wallet: WalletInfo): InvestorWallet {
+  return {
+    id: wallet.id,
+    address: wallet.address,
+    chainId: wallet.chain as InvestorWallet['chainId'],
+    isVerified: wallet.status === 'verified',
+    verifiedAt: wallet.verifiedAt,
+  };
+}
+
+function buildSettingsUserFromAuth(authUser: AuthUser): InvestorUser {
+  const now = new Date().toISOString();
+  const normalizedKycStatus = mapAuthKycStatusToSettingsStatus(authUser.kycStatus);
+  const authWallets = authUser.whitelistWallets || [];
+
+  return {
+    id: authUser.id,
+    email: authUser.email,
+    name: authUser.name,
+    userType: 'investor',
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+    investorType: authUser.investorType,
+    kycStatus: normalizedKycStatus,
+    tradingAccountStatus: normalizedKycStatus,
+    wallets: authWallets.map(mapAuthWalletToInvestorWallet),
+    phone: undefined,
+    country: authUser.companyName ? undefined : '',
+    profileCompleted: Boolean(authUser.name && authUser.email),
+  };
+}
+
 // 会话设备数据
 interface Session {
   id: string;
@@ -167,10 +218,11 @@ interface NotificationPref {
 }
 
 export default function SettingsPage() {
-  const { logout } = useAuth();
+  const { user: authUser, isAuthenticated, isLoading: authLoading, logout } = useAuth();
   const { currentRole } = useDemoMode();
   const [user, setUser] = useState<InvestorUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDemoInvestor, setIsDemoInvestor] = useState(false);
   const [activeNav, setActiveNav] = useState('profile');
   const [wallets, setWallets] = useState<WalletInfoWithWhitelist[]>([]);
   const [showAddWallet, setShowAddWallet] = useState(false);
@@ -206,21 +258,56 @@ export default function SettingsPage() {
   ]);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function loadData() {
+      if (authLoading) return;
+
       setLoading(true);
       try {
+        if (isAuthenticated && authUser?.role === 'investor') {
+          const isSeedDemoAccount = isSeedDemoInvestorAccount(authUser);
+          const userData = buildSettingsUserFromAuth(authUser);
+          if (cancelled) return;
+          setUser(userData);
+          setWallets(
+            authUser.whitelistWallets?.length
+              ? authUser.whitelistWallets.map(mapAuthWalletToSettingsWallet)
+              : isSeedDemoAccount && authUser.investorType !== 'retail'
+                ? DEMO_WALLETS
+                : []
+          );
+          setIsDemoInvestor(isSeedDemoAccount);
+          return;
+        }
+
+        if (isAuthenticated) {
+          if (cancelled) return;
+          setUser(null);
+          setWallets([]);
+          setIsDemoInvestor(false);
+          return;
+        }
+
         const demoInvestorRole = currentRole?.startsWith('investor_') ? currentRole : undefined;
         const userData = await getCurrentUser(demoInvestorRole);
+        if (cancelled) return;
         setUser(userData);
         setWallets(userData.investorType === 'retail' ? [] : DEMO_WALLETS);
+        setIsDemoInvestor(true);
       } catch (error) {
         console.error('加载用户失败:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
+
     loadData();
-  }, [currentRole]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, authUser, currentRole, isAuthenticated]);
 
   const handleAddWallet = async () => {
     if (!selectedRWAProject) {
@@ -289,7 +376,7 @@ export default function SettingsPage() {
   const verifiedWallets = wallets.filter(w => w.status === 'verified');
   const pendingWallets = wallets.filter(w => w.status === 'pending');
   const rejectedWallets = wallets.filter(w => w.status === 'rejected');
-  const heldProductIds = user?.investorType === 'retail' ? [] : HELD_PRODUCT_IDS;
+  const heldProductIds = user?.investorType === 'retail' || !isDemoInvestor ? [] : HELD_PRODUCT_IDS;
 
   const navItems = [
     { id: 'profile', label: '个人资料', icon: User, description: '头像、基本信息' },
@@ -324,7 +411,7 @@ export default function SettingsPage() {
   const isInstitutionalInvestor = user.investorType === 'institutional';
   const investorTypeLabel = isInstitutionalInvestor ? '机构投资者' : user.investorType === 'accredited' ? '合格投资者' : '普通投资者';
   const certificationLevel = isInstitutionalInvestor ? 'KYB Verified' : user.investorType === 'accredited' ? 'KYC Level 2' : '未认证';
-  const investorDocumentItems = getInvestorDocumentItems(user, currentRole);
+  const investorDocumentItems = getInvestorDocumentItems(user, isDemoInvestor ? currentRole : null);
   const documentSummaryCards = [
     {
       label: '认证资料',

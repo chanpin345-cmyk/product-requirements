@@ -45,8 +45,9 @@ import {
   STATUS_CONFIG,
   WALLET_TYPE_META,
 } from '@/app/intermediary/operations/_licensed-broker-shared';
-import { getStoredProducts } from '@/lib/product-utils';
+import { getRolePrimaryProviderSummaries, getStoredProducts } from '@/lib/product-utils';
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
+import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
 import { cn } from '@/lib/utils';
 import {
   getRwaWorkflowState,
@@ -1458,8 +1459,10 @@ export default function FundraisingWalletsPage() {
                               <ReadOnlyItem label="资料提供方">{institutionReviewGroups.length} 组</ReadOnlyItem>
                               <ReadOnlyItem label="当前工作流">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
                               <ReadOnlyItem label="部署链">{tokenizationChains.join(' / ') || '未维护'}</ReadOnlyItem>
-                              <ReadOnlyItem label="主服务机构">
-                                {linkedProduct?.serviceProviders?.find((provider) => provider.isPrimary)?.name || '未指定'}
+                              <ReadOnlyItem label="各角色主服务机构">
+                                {getRolePrimaryProviderSummaries(linkedProduct || { serviceProviders: [] })
+                                  .map((item) => `${item.label}：${item.providerName}`)
+                                  .join('；') || '未指定'}
                               </ReadOnlyItem>
                             </div>
                           </div>
@@ -1549,6 +1552,30 @@ export default function FundraisingWalletsPage() {
                     </div>
                   </div>
                 )}
+                <div className="grid gap-3 lg:grid-cols-3">
+                  {[
+                    {
+                      title: '首发审核边界',
+                      detail: '资产真实性、资料完整性、参与方文件完整性，由持牌券商复核后提交管理后台。',
+                      tone: 'border-violet-200 bg-violet-50 text-violet-800',
+                    },
+                    {
+                      title: '代币化审核边界',
+                      detail: '链、代币参数、钱包权限、合约部署准备，首发通过后由持牌券商发起申请。',
+                      tone: 'border-purple-200 bg-purple-50 text-purple-800',
+                    },
+                    {
+                      title: '上线审核边界',
+                      detail: '投资者披露、认购准入、文件可见性、风险提示，代币化完成后再申请上线。',
+                      tone: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+                    },
+                  ].map((item) => (
+                    <div key={item.title} className={cn('rounded-xl border p-4', item.tone)}>
+                      <p className="text-sm font-semibold">{item.title}</p>
+                      <p className="mt-2 text-xs leading-5">{item.detail}</p>
+                    </div>
+                  ))}
+                </div>
                 <div className={cn('space-y-4', !walletTaskSummary.canEnterProjectManagement && 'pointer-events-none opacity-60')}>
                   <div className="grid gap-3 xl:grid-cols-4">
                     {workflowActionSteps.map((step) => (
@@ -1876,6 +1903,7 @@ export default function FundraisingWalletsPage() {
                                   <p className="mt-1 text-xs text-muted-foreground">
                                     支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
                                   </p>
+                                  <p className="mt-1 text-xs text-muted-foreground">{INTERMEDIARY_UPLOAD_HELPER_TEXT}</p>
                                   <p className="mt-2 text-sm">
                                     {fileReady ? (
                                       <span className="font-medium text-emerald-700">{wallet.approvalFile}</span>
@@ -2066,8 +2094,10 @@ export default function FundraisingWalletsPage() {
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <ReadOnlyItem label="机构分组数">{institutionReviewGroups.length}</ReadOnlyItem>
-                  <ReadOnlyItem label="主服务机构">
-                    {linkedProduct?.serviceProviders?.find((provider) => provider.isPrimary)?.name || '未指定'}
+                  <ReadOnlyItem label="各角色主服务机构">
+                    {getRolePrimaryProviderSummaries(linkedProduct || { serviceProviders: [] })
+                      .map((item) => `${item.label}：${item.providerName}`)
+                      .join('；') || '未指定'}
                   </ReadOnlyItem>
                   <ReadOnlyItem label="净值维护机构">
                     {linkedProduct?.serviceProviders?.find((provider) => provider.isNavMaintainer)?.name || '未指定'}

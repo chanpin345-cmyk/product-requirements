@@ -7,6 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataPagination } from '@/components/common/data-pagination';
 import { PenTool, FileText, Upload, Eye, Download, Clock, CheckCircle, AlertTriangle, Archive } from 'lucide-react';
+import {
+  INTERMEDIARY_SIGNATURE_UPLOAD_ACCEPTED_FORMATS,
+  INTERMEDIARY_UPLOAD_MAX_SIZE_MB,
+} from '@/lib/intermediary-upload-rules';
+import { DemoUploadCard, type DemoUploadPayload } from '@/components/common/demo-upload-card';
+import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { toast } from 'sonner';
 
 interface Document {
@@ -31,7 +37,6 @@ const MOCK_DOCS: Document[] = [
 ];
 
 const typeLabels: Record<string, string> = { legal_opinion: '法律意见书', audit_report: '审计报告', compliance_certificate: '合规证书', due_diligence: '尽调报告' };
-const statusLabels: Record<string, { label: string; color: string }> = { draft: { label: '草稿', color: 'bg-gray-100 text-gray-600' }, review: { label: '审核中', color: 'bg-amber-100 text-amber-700' }, signed: { label: '已签署', color: 'bg-green-100 text-green-700' }, archived: { label: '已归档', color: 'bg-blue-100 text-blue-700' } };
 
 export default function ESignaturePage() {
   const PAGE_SIZE = 5;
@@ -47,16 +52,28 @@ export default function ESignaturePage() {
 
   const updateDocStatus = (doc: Document, status: Document['status']) => {
     setDocs(prev => prev.map(item => item.id === doc.id ? { ...item, status, updatedAt: new Date().toLocaleDateString('zh-CN') } : item));
-    const statusLabel = statusLabels[status].label;
+    const statusLabel = getStatusLabel('file', status);
     toast.success(`文档已更新为${statusLabel}`, {
       description: `${doc.name} 已进入${statusLabel}状态。`,
     });
   };
 
-  const handleUpload = () => {
+  const handleUpload = (payload: DemoUploadPayload) => {
+    const nextDoc: Document = {
+      id: `uploaded_${Date.now()}`,
+      name: payload.fileName,
+      type: 'legal_opinion',
+      projectName: '绿色能源基础设施基金',
+      status: 'draft',
+      version: payload.versionNote ? 'v1.1' : 'v1.0',
+      createdAt: new Date().toLocaleDateString('zh-CN'),
+      updatedAt: new Date().toLocaleDateString('zh-CN'),
+      size: `${payload.sizeMb.toFixed(1)} MB`,
+    };
+    setDocs(prev => [nextDoc, ...prev]);
     setShowUpload(false);
     toast.success('文档上传成功', {
-      description: '已生成新的电子签章草稿，后续可提交审核。',
+      description: `已生成新的电子签章草稿，演示文件大小 ${payload.sizeMb.toFixed(1)} MB。`,
     });
   };
 
@@ -108,7 +125,7 @@ export default function ESignaturePage() {
                   <td className="py-3"><Badge variant="outline" className="text-xs">{typeLabels[d.type]}</Badge></td>
                   <td className="py-3 text-sm">{d.projectName}</td>
                   <td className="py-3 text-center text-sm">{d.version}</td>
-                  <td className="py-3 text-center"><Badge className={`${statusLabels[d.status].color} text-xs`}>{statusLabels[d.status].label}</Badge></td>
+                  <td className="py-3 text-center"><Badge className={`${getStatusClassName('file', d.status)} text-xs`}>{getStatusLabel('file', d.status)}</Badge></td>
                   <td className="py-3 text-right flex gap-1 justify-end">
                     <Button size="sm" variant="outline" onClick={() => { setSelectedDoc(d); setShowDetail(true); }}><Eye className="h-3 w-3" /></Button>
                     {d.status === 'draft' && <Button size="sm" variant="outline" onClick={() => updateDocStatus(d, 'review')}>提交审核</Button>}
@@ -132,14 +149,19 @@ export default function ESignaturePage() {
         <DialogContent>
           <DialogHeader><DialogTitle>上传文档</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div className="border-2 border-dashed rounded-lg p-8 text-center">
-              <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
-              <p className="mt-2 text-sm text-muted-foreground">拖拽文件到此处或点击上传</p>
-              <p className="text-xs text-muted-foreground">支持 PDF, DOC, DOCX 格式</p>
-            </div>
             <div><label className="text-sm font-medium">文档类型</label><select className="w-full mt-1 p-2 border rounded-md text-sm"><option>法律意见书</option><option>审计报告</option><option>合规证书</option><option>尽调报告</option></select></div>
             <div><label className="text-sm font-medium">关联项目</label><select className="w-full mt-1 p-2 border rounded-md text-sm"><option>绿色能源基础设施基金</option><option>亚太投资级债券基金</option></select></div>
-            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowUpload(false)}>取消</Button><Button onClick={handleUpload}>上传</Button></div>
+            <DemoUploadCard
+              title="上传待签署文件"
+              description="电子签章入口复用中介后台 200MB 单文件限制，上传后生成待处理草稿。"
+              acceptLabel={INTERMEDIARY_SIGNATURE_UPLOAD_ACCEPTED_FORMATS}
+              maxSizeMb={INTERMEDIARY_UPLOAD_MAX_SIZE_MB}
+              defaultFileName="项目法律意见书_签章版.pdf"
+              versionNote="用于电子签章流转，签署后自动归档。"
+              buttonLabel="上传并生成草稿"
+              onSubmit={handleUpload}
+            />
+            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowUpload(false)}>取消</Button></div>
           </div>
         </DialogContent>
       </Dialog>

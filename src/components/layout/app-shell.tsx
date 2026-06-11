@@ -69,7 +69,16 @@ import { cn } from '@/lib/utils';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/contexts/auth-context';
-import { useDemoMode, DEMO_ROLE_CONFIGS, isLicensedIntermediary, isAnyIntermediary, isFundSecretary } from '@/contexts/demo-mode-context';
+import {
+  useDemoMode,
+  DEMO_ROLE_CONFIGS,
+  getIntermediaryType,
+  isLicensedIntermediary,
+  isAnyIntermediary,
+  isFundSecretary,
+  type DemoRole,
+  type IntermediaryType,
+} from '@/contexts/demo-mode-context';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationCenter } from '@/components/common/notification-center';
 import { ThemeToggle } from '@/components/common/theme-toggle';
@@ -84,6 +93,7 @@ import {
   getCurrentIntermediarySession,
   isCustomRegisteredIntermediary,
   mapIntermediaryTypeToDemoRole,
+  saveCurrentIntermediarySession,
 } from '@/lib/intermediary-session';
 
 type NavItemConfig = {
@@ -177,7 +187,7 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
   {
     title: '项目协作',
     items: [
-      { href: '/intermediary', label: '工作台', icon: LayoutDashboard },
+      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
       { href: '/intermediary/projects', label: '项目协作', icon: Briefcase, phase1: true },
     ],
   },
@@ -204,7 +214,7 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
   {
     title: '项目协作',
     items: [
-      { href: '/intermediary', label: '工作台', icon: LayoutDashboard },
+      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
       { href: '/intermediary/projects', label: '项目协作', icon: Briefcase, phase1: true },
     ],
   },
@@ -239,7 +249,7 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
   {
     title: '秘书总览',
     items: [
-      { href: '/intermediary', label: '工作台', icon: LayoutDashboard },
+      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
       { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase1: true },
       { href: '/intermediary/projects', label: '项目全景', icon: Briefcase, phase1: true },
     ],
@@ -253,6 +263,44 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
     ],
   },
 ];
+
+const INTERMEDIARY_ROLE_LINK_META: Record<IntermediaryType, { slug: string; label: string; shortLabel: string }> = {
+  licensed_entity: { slug: 'licensed-broker', label: '持牌券商', shortLabel: '券商' },
+  law_firm: { slug: 'law-firm', label: '律师事务所', shortLabel: '律所' },
+  accounting_firm: { slug: 'accounting-firm', label: '会计事务所', shortLabel: '会计' },
+  security_audit_firm: { slug: 'security-audit', label: '技术审计机构', shortLabel: '技审' },
+  fund_secretary: { slug: 'fund-secretary', label: '基金秘书', shortLabel: '秘书' },
+};
+
+const ROLE_BY_INTERMEDIARY_SLUG: Record<string, DemoRole> = {
+  'licensed-broker': 'intermediary_licensed',
+  'law-firm': 'intermediary_law',
+  'accounting-firm': 'intermediary_accounting',
+  'security-audit': 'intermediary_security',
+  'fund-secretary': 'intermediary_secretary',
+};
+
+const DEMO_INTERMEDIARY_EMAIL_BY_ROLE: Partial<Record<DemoRole, string>> = {
+  intermediary_licensed: 'ops@hkvasp.com',
+  intermediary_law: 'partner@globallaw.com',
+  intermediary_accounting: 'audit@kpmg.com',
+  intermediary_security: 'security@securechain.io',
+  intermediary_secretary: 'secretary@victoriafund.hk',
+};
+
+function getIntermediaryRoleMeta(role: DemoRole | null) {
+  const type = getIntermediaryType(role) || 'accounting_firm';
+  return INTERMEDIARY_ROLE_LINK_META[type];
+}
+
+function withIntermediaryRoleParam(href: string, role: DemoRole | null) {
+  if (!href.startsWith('/intermediary')) return href;
+  const [path, query = ''] = href.split('?');
+  const params = new URLSearchParams(query);
+  params.set('role', getIntermediaryRoleMeta(role).slug);
+  const nextQuery = params.toString();
+  return nextQuery ? `${path}?${nextQuery}` : path;
+}
 
 const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
   {
@@ -403,6 +451,43 @@ export function AppShell({ children }: AppShellProps) {
   );
   const effectiveIntermediaryEmail = isIntermediaryPath ? currentIntermediaryEmail || null : null;
   const intermediaryRecord = effectiveIntermediaryEmail ? getIntermediaryByEmail(effectiveIntermediaryEmail) : null;
+  const effectiveIntermediaryRole = intermediaryRecord ? mapIntermediaryTypeToDemoRole(intermediaryRecord.type) : currentRole;
+  const currentIntermediaryRoleMeta = isIntermediaryPath ? getIntermediaryRoleMeta(effectiveIntermediaryRole) : null;
+
+  useEffect(() => {
+    if (!isIntermediaryPath || typeof window === 'undefined') return;
+    if (currentIntermediaryEmail && isCustomRegisteredIntermediary(currentIntermediaryEmail)) return;
+    const queryRole = new URLSearchParams(window.location.search).get('role');
+    const nextRole = queryRole ? ROLE_BY_INTERMEDIARY_SLUG[queryRole] : null;
+    if (!nextRole) return;
+    const nextEmail = DEMO_INTERMEDIARY_EMAIL_BY_ROLE[nextRole];
+    if (nextEmail && currentIntermediaryEmail !== nextEmail) {
+      saveCurrentIntermediarySession(nextEmail);
+      syncIntermediarySession();
+    }
+    if (currentRole !== nextRole) {
+      switchRole(nextRole);
+    }
+  }, [currentIntermediaryEmail, currentRole, isIntermediaryPath, pathname, switchRole]);
+
+  useEffect(() => {
+    if (!isIntermediaryPath || typeof window === 'undefined') return;
+    const currentUrl = new URL(window.location.href);
+    const currentRoleSlug = currentUrl.searchParams.get('role');
+    if (
+      currentRoleSlug &&
+      ROLE_BY_INTERMEDIARY_SLUG[currentRoleSlug] &&
+      (!currentIntermediaryEmail || !isCustomRegisteredIntermediary(currentIntermediaryEmail))
+    ) {
+      return;
+    }
+    if (!effectiveIntermediaryRole && currentRoleSlug && ROLE_BY_INTERMEDIARY_SLUG[currentRoleSlug]) return;
+    const roleMeta = getIntermediaryRoleMeta(effectiveIntermediaryRole);
+    if (currentUrl.searchParams.get('role') === roleMeta.slug) return;
+    currentUrl.searchParams.set('role', roleMeta.slug);
+    router.replace(`${currentUrl.pathname}${currentUrl.search}`, { scroll: false });
+  }, [effectiveIntermediaryRole, isIntermediaryPath, pathname, router]);
+
   const backendIdentity = isIntermediaryPath
     ? intermediaryRecord
       ? {
@@ -496,7 +581,7 @@ export function AppShell({ children }: AppShellProps) {
     if (isIntermediaryPath) {
       const base = new Set<string>();
       if (intermediaryPendingCount > 0) {
-        base.add('/intermediary');
+        base.add('/intermediary/workbench');
         base.add('/intermediary/projects');
         base.add('/intermediary/files');
       }
@@ -607,7 +692,7 @@ export function AppShell({ children }: AppShellProps) {
                 {section.items.map((item) => (
                   <NavItem
                     key={item.href}
-                    href={item.href}
+                    href={isIntermediaryPath ? withIntermediaryRoleParam(item.href, effectiveIntermediaryRole) : item.href}
                     label={item.label}
                     icon={item.icon}
                     isActive={pathname === item.href || (item.href !== '/issuer' && item.href !== '/admin' && pathname.startsWith(item.href + '/'))}
@@ -631,7 +716,7 @@ export function AppShell({ children }: AppShellProps) {
           {/* Sidebar Footer: User + Collapse Toggle */}
           <div className="border-t border-border p-3 space-y-2 shrink-0">
             {/* Demo Mode Indicator */}
-            {demoModeEnabled && currentRole && (
+            {demoModeEnabled && !isAuthenticated && currentRole && (
               <div className={cn(
                 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/5',
                 sidebarCollapsed && 'justify-center px-2'
@@ -647,8 +732,28 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             )}
 
+            {currentIntermediaryRoleMeta && (
+              <div
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2',
+                  sidebarCollapsed && 'justify-center px-2',
+                )}
+                title={`当前中介角色：${currentIntermediaryRoleMeta.label} · role=${currentIntermediaryRoleMeta.slug}`}
+              >
+                <Badge variant="outline" className="shrink-0 border-primary/20 bg-background text-[10px] text-primary">
+                  {currentIntermediaryRoleMeta.shortLabel}
+                </Badge>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-foreground">当前角色：{currentIntermediaryRoleMeta.label}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">role={currentIntermediaryRoleMeta.slug}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Wallet Indicator */}
-            {demoModeEnabled && (
+            {demoModeEnabled && !isAuthenticated && (
               <div className={cn('flex', sidebarCollapsed ? 'justify-center' : '')}>
                 {isWalletConnected && wallet ? (
                   <button
@@ -709,7 +814,7 @@ export function AppShell({ children }: AppShellProps) {
                   <DropdownMenuLabel>{backendIdentity.name || '当前账户'}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href={isIntermediaryPath ? '/intermediary/profile' : isIssuerPath ? '/issuer/settings' : '/investor/settings'}>
+                    <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : isAdminPath ? '/admin/profile' : '/investor/settings'}>
                       <Settings className="mr-2 h-4 w-4" />个人资料
                     </Link>
                   </DropdownMenuItem>

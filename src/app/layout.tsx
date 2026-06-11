@@ -28,11 +28,11 @@ export default function RootLayout({
                 <NAVDataProvider>
                   {children}
                   <Toaster richColors position="top-right" />
+                  <DemoModeSwitcher />
                 </NAVDataProvider>
               </InvestorDataProvider>
             </I18nProvider>
           </AuthProvider>
-          <DemoModeSwitcher />
         </DemoModeProvider>
       </body>
     </html>

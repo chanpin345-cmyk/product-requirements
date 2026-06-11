@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useDemoMode } from './demo-mode-context';
+import { useAuth } from './auth-context';
 import {
   getPositions,
   getSubscriptions,
@@ -47,6 +48,7 @@ export function useInvestorData() {
 
 export function InvestorDataProvider({ children }: { children: React.ReactNode }) {
   const { currentRole, demoModeEnabled } = useDemoMode();
+  const { user, isAuthenticated } = useAuth();
   const [positions, setPositions] = useState<Position[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
@@ -65,7 +67,15 @@ export function InvestorDataProvider({ children }: { children: React.ReactNode }
         getDividendBatches(),
         getDividendClaims(),
       ]);
-      if (demoModeEnabled && currentRole === 'investor_retail') {
+
+      const isRealInvestorSession = isAuthenticated && user?.role === 'investor';
+      const isSeedDemoInvestor = isRealInvestorSession && user.id.startsWith('investor_demo_');
+      const shouldShowEmptyInvestorData =
+        (isRealInvestorSession && !isSeedDemoInvestor) ||
+        (isRealInvestorSession && user.investorType === 'retail' && user.kycStatus === 'none') ||
+        (!isRealInvestorSession && demoModeEnabled && currentRole === 'investor_retail');
+
+      if (shouldShowEmptyInvestorData) {
         setPositions([]);
         setSubscriptions([]);
         setRedemptions([]);
@@ -85,7 +95,7 @@ export function InvestorDataProvider({ children }: { children: React.ReactNode }
     } finally {
       setIsLoading(false);
     }
-  }, [currentRole, demoModeEnabled]);
+  }, [currentRole, demoModeEnabled, isAuthenticated, user?.id, user?.investorType, user?.kycStatus, user?.role]);
 
   useEffect(() => {
     if (demoModeEnabled && currentRole?.startsWith('investor')) {

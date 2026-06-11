@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -39,6 +40,7 @@ import { saveSubscriptionAgreementRecord } from '@/lib/subscription-agreements';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
+import { CrossPortalAssetStatusBar } from '@/components/common/cross-portal-asset-status-bar';
 
 interface Asset {
   name: string;
@@ -48,6 +50,7 @@ interface Asset {
   minInvestment: number;
   annualReturn: number;
   chains: { id: string; name: string; currency: string }[];
+  supportedCurrencies: string[];
 }
 
 const mockAssets: Record<string, Asset> = {
@@ -58,6 +61,7 @@ const mockAssets: Record<string, Asset> = {
     navChange: 0.05,
     minInvestment: 1000,
     annualReturn: 5.25,
+    supportedCurrencies: ['USDC'],
     chains: [
       { id: 'ethereum', name: 'Ethereum', currency: 'USDC' },
       { id: 'polygon', name: 'Polygon', currency: 'USDC' },
@@ -70,6 +74,7 @@ const mockAssets: Record<string, Asset> = {
     navChange: -0.02,
     minInvestment: 5000,
     annualReturn: 4.8,
+    supportedCurrencies: ['USDC'],
     chains: [
       { id: 'arbitrum', name: 'Arbitrum', currency: 'USDC' },
       { id: 'ethereum', name: 'Ethereum', currency: 'USDC' },
@@ -82,6 +87,7 @@ const mockAssets: Record<string, Asset> = {
     navChange: 0.15,
     minInvestment: 10000,
     annualReturn: 12.5,
+    supportedCurrencies: ['USDC'],
     chains: [
       { id: 'base', name: 'Base', currency: 'USDC' },
     ],
@@ -99,10 +105,11 @@ function getSubscribableAsset(assetId: string): Asset {
     navChange: 0,
     minInvestment: product.minSubscription,
     annualReturn: product.annualReturn,
+    supportedCurrencies: product.supportedCurrencies?.length ? product.supportedCurrencies : [product.currency || 'USDC'],
     chains: (product.chains || ['ethereum']).map(chain => ({
       id: chain,
       name: chain.charAt(0).toUpperCase() + chain.slice(1),
-      currency: product.currency || 'USDC',
+      currency: product.supportedCurrencies?.[0] || product.currency || 'USDC',
     })),
   };
 }
@@ -118,6 +125,7 @@ const walletOptions = [
 export default function SubscribePage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isWalletConnected, wallet, connectWallet, investorType: demoInvestorType } = useDemoMode();
   const { user, isAuthenticated, isLoading } = useAuth();
   const [step, setStep] = useState(1);
@@ -125,8 +133,9 @@ export default function SubscribePage() {
   const [amount, setAmount] = useState('10000');
   const [agree, setAgree] = useState(true);
   const [selectedChain, setSelectedChain] = useState<string | null>('ethereum');
+  const [selectedCurrency, setSelectedCurrency] = useState('USDC');
   const [showWalletPicker, setShowWalletPicker] = useState(false);
-  const [showQualificationPrompt, setShowQualificationPrompt] = useState(true);
+  const [showQualificationPrompt, setShowQualificationPrompt] = useState(false);
   const [subscribeResult, setSubscribeResult] = useState<{ txHash: string; tokenShares: number } | null>(null);
   const [multiSigApproved, setMultiSigApproved] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -141,21 +150,42 @@ export default function SubscribePage() {
 
   const assetId = params.id as string;
   const asset = getSubscribableAsset(assetId);
+  const demoFlag = searchParams.get('demo');
+  const isDemoQualified = demoFlag === 'qualified';
 
   const investAmount = parseFloat(amount) || 0;
   const estimatedShares = investAmount / asset.nav;
   const estimatedReturn = investAmount * asset.annualReturn / 100;
   const selectedChainInfo = asset.chains.find(c => c.id === selectedChain);
-  const userInvestorType = user?.role === 'investor' ? user.investorType : demoInvestorType;
-  const userKycStatus = user?.role === 'investor' ? user.kycStatus : demoInvestorType === 'institutional' ? 'kyb_verified' : demoInvestorType === 'accredited' ? 'accredited_verified' : 'none';
-  const hasQualifiedAccess = userKycStatus === 'accredited_verified' || userKycStatus === 'kyb_verified';
+  const selectedSupportedCurrency = selectedCurrency || asset.supportedCurrencies[0] || selectedChainInfo?.currency || 'USDC';
+  const userInvestorType = user?.role === 'investor'
+    ? user.investorType
+    : isDemoQualified
+      ? 'accredited'
+      : demoInvestorType;
+  const userKycStatus = user?.role === 'investor'
+    ? user.kycStatus
+    : isDemoQualified
+      ? 'accredited_verified'
+      : demoInvestorType === 'institutional'
+        ? 'kyb_verified'
+        : demoInvestorType === 'accredited'
+          ? 'accredited_verified'
+          : 'none';
+  const hasQualifiedAccess = isDemoQualified || userKycStatus === 'accredited_verified' || userKycStatus === 'kyb_verified';
   const isRetailInvestor = userInvestorType === 'retail';
-  const accessReason = !isAuthenticated && !demoInvestorType
+  const accessReason = !isAuthenticated && !demoInvestorType && !isDemoQualified
     ? '认购前需要先登录投资者账户。'
     : isRetailInvestor
-      ? '当前是普通投资者身份，需先选择升级为合格个人投资者或合格机构投资者，并完成 KYC/KYB、资产认证、投资等级测评、RWA 知识测评和风险认知书签署。'
+      ? '当前是普通投资者身份。出于合规要求、投资者适当性、额度管理、风险测评和钱包白名单准入要求，需先升级为合格个人投资者或合格机构投资者。'
       : '当前账户尚未完成合格投资者认证，暂不能提交认购，请继续完成升级流程。';
-  const currentIdentityLabel = !isAuthenticated && !demoInvestorType
+  const qualificationUnlocks = [
+    '解锁合格投资者可投产品与更高单笔额度',
+    '完成风险测评、RWA 知识测评与风险认知书签署',
+    '钱包地址可进入产品白名单并继续链上支付',
+    '可查看合格投资者专属披露文件、协议与份额记录',
+  ];
+  const currentIdentityLabel = !isAuthenticated && !demoInvestorType && !isDemoQualified
     ? '游客'
     : userInvestorType === 'institutional'
       ? '合格机构投资者'
@@ -168,7 +198,29 @@ export default function SubscribePage() {
       ? '合格认证通过'
       : userKycStatus === 'kyb_pending' || userKycStatus === 'accredited_pending'
         ? '审核中'
-        : '未认证';
+      : '未认证';
+  const eligibilityChecks = [
+    {
+      label: '投资者身份',
+      passed: hasQualifiedAccess,
+      detail: hasQualifiedAccess ? currentIdentityLabel : '需升级为合格个人或机构投资者',
+    },
+    {
+      label: '最低认购金额',
+      passed: investAmount >= asset.minInvestment,
+      detail: `${selectedSupportedCurrency} ${asset.minInvestment.toLocaleString()} 起`,
+    },
+    {
+      label: '协议签署',
+      passed: hasAgreementSignature && agreementAccepted,
+      detail: hasAgreementSignature ? '已手写签署' : '待阅读并签署认购协议',
+    },
+    {
+      label: '钱包白名单',
+      passed: isWalletConnected,
+      detail: isWalletConnected ? '钱包已连接，模拟加入白名单' : '待连接钱包',
+    },
+  ];
 
   // Step 1: Read and sign subscription agreement
   // Step 2: Select chain & input amount (requires connected wallet)
@@ -189,6 +241,13 @@ export default function SubscribePage() {
       setSelectedChain(asset.chains[0]?.id || 'ethereum');
     }
   }, [asset.chains, selectedChain]);
+
+  useEffect(() => {
+    if (!asset.supportedCurrencies.length) return;
+    if (!asset.supportedCurrencies.includes(selectedCurrency)) {
+      setSelectedCurrency(asset.supportedCurrencies[0]);
+    }
+  }, [asset.supportedCurrencies, selectedCurrency]);
 
   useEffect(() => {
     if (previousNeedsMultiSigRef.current === null) {
@@ -212,6 +271,13 @@ export default function SubscribePage() {
   const handleSubmit = async () => {
     if (!agree) {
       toast.error('请先确认认购条款');
+      return;
+    }
+    if (investAmount < asset.minInvestment) {
+      toast.error('认购金额低于最低门槛', {
+        description: `当前产品最低认购金额为 ${selectedSupportedCurrency} ${asset.minInvestment.toLocaleString()}，请修改金额后继续。`,
+      });
+      setStep(selectStepNumber);
       return;
     }
     if (needsMultiSig && !multiSigApproved) {
@@ -441,8 +507,17 @@ export default function SubscribePage() {
               准入流程：登录/注册普通投资者账户 → 选择升级为合格个人投资者或合格机构投资者 → 完成 KYC/KYB → 上传资产或收入证明 → 完成投资等级测评与 RWA 测评 → 签署风险认知书 → 审核通过后返回当前认购流程。
             </div>
 
+            <div className="grid gap-2 rounded-lg border bg-white p-4 text-left text-sm md:grid-cols-2">
+              {qualificationUnlocks.map((item) => (
+                <div key={item} className="flex items-start gap-2 text-gray-700">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+
             <div className="flex flex-col gap-3 sm:flex-row">
-              {!isAuthenticated && !demoInvestorType ? (
+              {!isAuthenticated && !demoInvestorType && !isDemoQualified ? (
                 <Button className="flex-1 bg-blue-600 hover:bg-blue-700" asChild>
                   <Link href={`/auth/investor/login?redirect=/investor/subscribe/${assetId}`}>
                     <LogIn className="mr-2 h-4 w-4" />
@@ -483,6 +558,43 @@ export default function SubscribePage() {
           <p className="text-sm text-gray-500">{asset.ticker}</p>
         </div>
       </div>
+
+      <CrossPortalAssetStatusBar
+        assetName={asset.name}
+        assetCode={asset.ticker}
+        statusLabel="投资者申购准入"
+        currentOwner="投资者"
+        sourcePortal="投资者门户"
+        nextAction={eligibilityChecks.every((item) => item.passed) ? '确认支付并生成协议归档' : '补齐准入检查项'}
+        links={[
+          { label: '产品详情', href: `/investor/assets/${assetId}` },
+          { label: '升级认证', href: `/auth/investor/upgrade?redirect=/investor/subscribe/${assetId}` },
+          { label: '协议中心', href: '/investor/settings' },
+        ]}
+      />
+
+      <Card className="border-blue-100 bg-blue-50/60">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            申购准入检查
+            <PhaseGoalBadge>真实流程</PhaseGoalBadge>
+          </CardTitle>
+          <CardDescription>系统会按身份、金额、协议、钱包四类条件阻断不合规认购。</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          {eligibilityChecks.map((item) => (
+            <div key={item.label} className="rounded-lg border bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-gray-900">{item.label}</p>
+                <Badge className={item.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
+                  {item.passed ? '已满足' : '待处理'}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-gray-500">{item.detail}</p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* Step Indicator */}
       <div className="flex items-center gap-2">
@@ -642,7 +754,27 @@ export default function SubscribePage() {
                     )}
                   >
                     <p className="font-medium text-gray-900">{chain.name}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">支付: {chain.currency}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">支付: {asset.supportedCurrencies.join('、')}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-gray-700 mb-3 block">选择支付币种</Label>
+              <div className="grid grid-cols-2 gap-3">
+                {asset.supportedCurrencies.map((currency) => (
+                  <button
+                    key={currency}
+                    type="button"
+                    onClick={() => setSelectedCurrency(currency)}
+                    className={cn(
+                      'rounded-xl border-2 px-4 py-3 text-left transition-all',
+                      selectedSupportedCurrency === currency ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300',
+                    )}
+                  >
+                    <p className="font-medium text-gray-900">{currency}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">该产品支持申购币种</p>
                   </button>
                 ))}
               </div>
@@ -683,7 +815,7 @@ export default function SubscribePage() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">支付币种</span>
-                  <span className="font-medium text-gray-900">{selectedChainInfo?.currency || 'USDC'}</span>
+                  <span className="font-medium text-gray-900">{selectedSupportedCurrency}</span>
                 </div>
               </div>
             )}
@@ -831,7 +963,7 @@ export default function SubscribePage() {
               </div>
               <div className="flex justify-between py-2 border-b border-gray-100">
                 <span className="text-gray-600">支付币种</span>
-                <span>{selectedChainInfo?.currency || 'USDC'}</span>
+                <span>{selectedSupportedCurrency}</span>
               </div>
               <div className="flex justify-between py-2">
                 <span className="text-gray-600">预估份额</span>
@@ -861,7 +993,7 @@ export default function SubscribePage() {
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-red-600">-{investAmount.toLocaleString()}</p>
-                  <p className="text-xs text-gray-500">{selectedChainInfo?.currency || 'USDC'}</p>
+                  <p className="text-xs text-gray-500">{selectedSupportedCurrency}</p>
                 </div>
               </div>
 
@@ -891,7 +1023,7 @@ export default function SubscribePage() {
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-emerald-600">+{investAmount.toLocaleString()}</p>
-                  <p className="text-xs text-gray-500">{selectedChainInfo?.currency || 'USDC'}</p>
+                  <p className="text-xs text-gray-500">{selectedSupportedCurrency}</p>
                 </div>
               </div>
             </div>
@@ -901,7 +1033,7 @@ export default function SubscribePage() {
               <div className="flex justify-between py-1.5 border-b border-gray-100">
                 <span className="text-gray-500">支付币种</span>
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-blue-100 text-blue-700">{selectedChainInfo?.currency || 'USDC'}</Badge>
+                  <Badge className="bg-blue-100 text-blue-700">{selectedSupportedCurrency}</Badge>
                   <span className="text-xs text-gray-400">ERC-20</span>
                 </div>
               </div>
@@ -1105,7 +1237,7 @@ export default function SubscribePage() {
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-gray-600">支付币种</span>
-                <span className="font-medium">{selectedChainInfo?.currency || 'USDC'}</span>
+                <span className="font-medium">{selectedSupportedCurrency}</span>
               </div>
             </div>
 

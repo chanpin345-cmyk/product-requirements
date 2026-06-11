@@ -4,7 +4,10 @@ const INVESTOR_STORAGE_KEY = 'rwa_platform_investors';
 const ISSUER_STORAGE_KEY = 'rwa_platform_issuers';
 const INTERMEDIARIES_STORAGE_KEY = 'rwa_platform_intermediaries';
 const ADMIN_REGISTRATION_STORAGE_KEY = 'rwa_platform_admin_registrations';
+const ADMIN_USERS_STORAGE_KEY = 'rwa_platform_admin_users';
 const PENDING_ISSUER_REGISTRATION_KEY = 'rwa_platform_pending_registration';
+const REGISTRATION_VERIFICATION_STORAGE_KEY = 'rwa_platform_registration_verifications';
+const REGISTRATION_VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
 
 const SEEDED_INVESTOR_EMAILS = [
   'demo-investor@starrysea.com',
@@ -46,8 +49,26 @@ interface AdminRegistrationRecord {
   createdAt: string;
 }
 
+interface AdminUserAccountRecord {
+  id: string;
+  email: string;
+  name: string;
+  role: 'admin';
+  investorType: 'retail';
+  kycStatus: 'none';
+  password: string;
+}
+
 interface PendingIssuerRegistrationRecord {
   email?: string;
+}
+
+interface RegistrationVerificationRecord {
+  source: PlatformAccountSource;
+  email: string;
+  code: string;
+  expiresAt: string;
+  issuedAt: string;
 }
 
 function normalizeEmail(email: string) {
@@ -105,6 +126,10 @@ function getPlatformEmailRecords(): PlatformEmailRecord[] {
   const adminRecords: PlatformEmailRecord[] = [
     ...SEEDED_ADMIN_EMAILS.map((email) => ({ email, source: 'admin' as const })),
     ...readStorageArray<AdminRegistrationRecord>(ADMIN_REGISTRATION_STORAGE_KEY)
+      .map((item) => item.email)
+      .filter(Boolean)
+      .map((email) => ({ email, source: 'admin' as const })),
+    ...readStorageArray<AdminUserAccountRecord>(ADMIN_USERS_STORAGE_KEY)
       .map((item) => item.email)
       .filter(Boolean)
       .map((email) => ({ email, source: 'admin' as const })),
@@ -175,4 +200,75 @@ export function saveAdminRegistration(record: AdminRegistrationRecord) {
   const next = registrations.filter((item) => normalizeEmail(item.email) !== normalized);
   next.push({ ...record, email: normalized });
   localStorage.setItem(ADMIN_REGISTRATION_STORAGE_KEY, JSON.stringify(next));
+}
+
+export function saveAdminUserAccount(record: Omit<AdminUserAccountRecord, 'id' | 'role' | 'investorType' | 'kycStatus'>) {
+  if (typeof window === 'undefined') return;
+  const admins = readStorageArray<AdminUserAccountRecord>(ADMIN_USERS_STORAGE_KEY);
+  const normalized = normalizeEmail(record.email);
+  const next = admins.filter((item) => normalizeEmail(item.email) !== normalized);
+  next.push({
+    id: `admin_${Date.now()}`,
+    email: normalized,
+    name: record.name,
+    role: 'admin',
+    investorType: 'retail',
+    kycStatus: 'none',
+    password: record.password,
+  });
+  localStorage.setItem(ADMIN_USERS_STORAGE_KEY, JSON.stringify(next));
+}
+
+function getRegistrationVerificationRecords() {
+  return readStorageArray<RegistrationVerificationRecord>(REGISTRATION_VERIFICATION_STORAGE_KEY);
+}
+
+function saveRegistrationVerificationRecords(records: RegistrationVerificationRecord[]) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(REGISTRATION_VERIFICATION_STORAGE_KEY, JSON.stringify(records));
+}
+
+export function requestRegistrationVerificationCode(source: PlatformAccountSource, email: string) {
+  const normalized = normalizeEmail(email);
+  if (!normalized || !normalized.includes('@')) {
+    return { success: false, message: '请输入有效的邮箱地址。', code: undefined };
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const records = getRegistrationVerificationRecords().filter(
+    (record) => !(record.source === source && normalizeEmail(record.email) === normalized),
+  );
+  records.push({
+    source,
+    email: normalized,
+    code,
+    issuedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + REGISTRATION_VERIFICATION_EXPIRY_MS).toISOString(),
+  });
+  saveRegistrationVerificationRecords(records);
+
+  return {
+    success: true,
+    message: `验证码已发送至 ${normalized}。演示环境已在页面显示验证码。`,
+    code,
+  };
+}
+
+export function validateRegistrationVerificationCode(source: PlatformAccountSource, email: string, code: string) {
+  const normalized = normalizeEmail(email);
+  const normalizedCode = code.trim();
+  if (!normalizedCode) {
+    return { valid: false, message: '请输入邮箱验证码。' };
+  }
+
+  const matched = getRegistrationVerificationRecords().find(
+    (record) => record.source === source && normalizeEmail(record.email) === normalized && record.code === normalizedCode,
+  );
+  if (!matched) {
+    return { valid: false, message: '邮箱验证码不正确，请重新输入或重新获取。' };
+  }
+  if (new Date(matched.expiresAt).getTime() < Date.now()) {
+    return { valid: false, message: '邮箱验证码已过期，请重新获取。' };
+  }
+  return { valid: true, message: '' };
 }

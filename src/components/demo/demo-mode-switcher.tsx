@@ -19,10 +19,28 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/auth-context';
 
 interface FlowStep {
   label: string;
   path: string;
+}
+
+const INTERMEDIARY_ROLE_QUERY: Partial<Record<DemoRole, string>> = {
+  intermediary_licensed: 'licensed-broker',
+  intermediary_law: 'law-firm',
+  intermediary_accounting: 'accounting-firm',
+  intermediary_security: 'security-audit',
+  intermediary_secretary: 'fund-secretary',
+};
+
+function withIntermediaryRole(path: string, role: DemoRole) {
+  const roleQuery = INTERMEDIARY_ROLE_QUERY[role];
+  if (!roleQuery) return path;
+  const [base, query = ''] = path.split('?');
+  const params = new URLSearchParams(query);
+  params.set('role', roleQuery);
+  return `${base}?${params.toString()}`;
 }
 
 function getFlowSteps(role: string): FlowStep[] {
@@ -50,47 +68,41 @@ function getFlowSteps(role: string): FlowStep[] {
       ];
     case 'intermediary_licensed':
       return [
-        { label: '运营工作台', path: '/intermediary' },
-        { label: '运营数据仪表', path: '/intermediary/operations/operations-dashboard' },
-        { label: '项目管理', path: '/intermediary/operations/fundraising-wallets' },
-        { label: '资料交付', path: '/intermediary/files' },
-        { label: '白名单管理', path: '/intermediary/operations/whitelist' },
-        { label: '投资者管理', path: '/intermediary/operations/investors' },
-        { label: '投资者沟通', path: '/intermediary/operations/communications' },
-        { label: '合规提醒', path: '/intermediary/operations/compliance-reminders' },
-        { label: '风险预警', path: '/intermediary/operations/risk-alerts' },
-        { label: '代币经济学', path: '/intermediary/operations/token-economics' },
-        { label: 'DAO 治理', path: '/intermediary/operations/dao-governance' },
-        { label: '跨链部署', path: '/intermediary/operations/cross-chain' },
+        { label: '运营工作台', path: withIntermediaryRole('/intermediary/workbench', 'intermediary_licensed') },
+        { label: '运营数据仪表', path: withIntermediaryRole('/intermediary/operations/operations-dashboard', 'intermediary_licensed') },
+        { label: '项目管理', path: withIntermediaryRole('/intermediary/operations/fundraising-wallets', 'intermediary_licensed') },
+        { label: '资料交付', path: withIntermediaryRole('/intermediary/files', 'intermediary_licensed') },
+        { label: '白名单管理', path: withIntermediaryRole('/intermediary/operations/whitelist', 'intermediary_licensed') },
+        { label: '投资者管理', path: withIntermediaryRole('/intermediary/operations/investors', 'intermediary_licensed') },
       ];
     case 'intermediary_law':
       return [
-        { label: '机构工作台', path: '/intermediary' },
-        { label: '项目协作', path: '/intermediary/projects' },
-        { label: '资料交付', path: '/intermediary/files' },
-        { label: '法律意见书任务', path: '/intermediary/projects' },
+        { label: '机构工作台', path: withIntermediaryRole('/intermediary/workbench', 'intermediary_law') },
+        { label: '项目协作', path: withIntermediaryRole('/intermediary/projects', 'intermediary_law') },
+        { label: '资料交付', path: withIntermediaryRole('/intermediary/files', 'intermediary_law') },
+        { label: '法律意见书任务', path: withIntermediaryRole('/intermediary/projects', 'intermediary_law') },
       ];
     case 'intermediary_accounting':
       return [
-        { label: '机构工作台', path: '/intermediary' },
-        { label: '项目协作', path: '/intermediary/projects' },
-        { label: '资料交付', path: '/intermediary/files' },
-        { label: '审计与估值任务', path: '/intermediary/projects' },
+        { label: '机构工作台', path: withIntermediaryRole('/intermediary/workbench', 'intermediary_accounting') },
+        { label: '项目协作', path: withIntermediaryRole('/intermediary/projects', 'intermediary_accounting') },
+        { label: '资料交付', path: withIntermediaryRole('/intermediary/files', 'intermediary_accounting') },
+        { label: '审计与估值任务', path: withIntermediaryRole('/intermediary/projects', 'intermediary_accounting') },
       ];
     case 'intermediary_security':
       return [
-        { label: '机构工作台', path: '/intermediary' },
-        { label: '项目协作', path: '/intermediary/projects' },
-        { label: '资料交付', path: '/intermediary/files' },
-        { label: '技术审计任务', path: '/intermediary/projects' },
+        { label: '机构工作台', path: withIntermediaryRole('/intermediary/workbench', 'intermediary_security') },
+        { label: '项目协作', path: withIntermediaryRole('/intermediary/projects', 'intermediary_security') },
+        { label: '资料交付', path: withIntermediaryRole('/intermediary/files', 'intermediary_security') },
+        { label: '技术审计任务', path: withIntermediaryRole('/intermediary/projects', 'intermediary_security') },
       ];
     case 'intermediary_secretary':
       return [
-        { label: '基金秘书工作台', path: '/intermediary' },
-        { label: '项目全景总览', path: '/intermediary/secretary-ops' },
-        { label: '查看项目与投资者信息', path: '/intermediary/projects' },
-        { label: '维护 NAV / 年化收益', path: '/intermediary/secretary-ops' },
-        { label: '法定申报与会议档案', path: '/intermediary/secretary-ops' },
+        { label: '基金秘书工作台', path: withIntermediaryRole('/intermediary/workbench', 'intermediary_secretary') },
+        { label: '项目全景总览', path: withIntermediaryRole('/intermediary/secretary-ops', 'intermediary_secretary') },
+        { label: '查看项目与投资者信息', path: withIntermediaryRole('/intermediary/projects', 'intermediary_secretary') },
+        { label: '维护 NAV / 年化收益', path: withIntermediaryRole('/intermediary/secretary-ops', 'intermediary_secretary') },
+        { label: '法定申报与会议档案', path: withIntermediaryRole('/intermediary/secretary-ops', 'intermediary_secretary') },
       ];
     case 'admin':
       return [
@@ -105,6 +117,33 @@ function getFlowSteps(role: string): FlowStep[] {
       ];
     default:
       return [];
+  }
+}
+
+function getRoleDemoSummary(role: DemoRole | null) {
+  switch (role) {
+    case 'investor_retail':
+      return '普通投资者可演示产品浏览、注册后个人中心空数据、点击认购时进入合格投资者升级引导。';
+    case 'investor_accredited':
+      return '合格投资者可演示产品详情、协议签署、钱包白名单、认购提交与持仓记录。';
+    case 'investor_institutional':
+      return '机构投资者可演示 KYB 后的大额认购、多签授权、份额协议和机构持仓。';
+    case 'issuer_project':
+      return '发行方可演示企业准入、创建资产、选择五类中介、资料复核和提交券商审核。';
+    case 'intermediary_licensed':
+      return '持牌券商可演示募资钱包维护、项目复核、首发审核提交、RWA 代币化和上线申请。';
+    case 'intermediary_law':
+      return '律师事务所可演示法律意见书、合规审查、资料补正和电子签章。';
+    case 'intermediary_accounting':
+      return '会计事务所可演示审计报告、估值复核、财务鉴证和资料中心交付。';
+    case 'intermediary_security':
+      return '技术审计机构可演示合约审计、漏洞复测、权限检查和审计报告提交。';
+    case 'intermediary_secretary':
+      return '基金秘书可演示 NAV 维护、法定申报、会议纪要、分红维护和投资者只读摘要。';
+    case 'admin':
+      return '管理员可演示准入审核、资产首发审核、代币化审核、上线审核和审计日志。';
+    default:
+      return '请选择一个演示角色，系统会展示该角色的推荐路径和可演示内容。';
   }
 }
 
@@ -128,6 +167,7 @@ function getCurrentStepIndex(role: string): number {
 }
 
 export function DemoModeSwitcher() {
+  const { isAuthenticated } = useAuth();
   const {
     currentRole,
     roleConfig,
@@ -144,18 +184,22 @@ export function DemoModeSwitcher() {
   const [panelOpen, setPanelOpen] = useState(false);
   const router = useRouter();
 
+  if (isAuthenticated) {
+    return null;
+  }
+
   // Role-based default routes
   const ROLE_DEFAULT_ROUTES: Record<DemoRole, string> = {
     investor_retail: '/investor',
     investor_accredited: '/investor',
     investor_institutional: '/investor',
     issuer_project: '/issuer/dashboard',
-    issuer_intermediary: '/intermediary',
-    intermediary_law: '/intermediary/projects',
-    intermediary_accounting: '/intermediary/projects',
-    intermediary_security: '/intermediary/projects',
-    intermediary_secretary: '/intermediary/secretary-ops',
-    intermediary_licensed: '/intermediary',
+    issuer_intermediary: '/intermediary/workbench',
+    intermediary_law: withIntermediaryRole('/intermediary/workbench', 'intermediary_law'),
+    intermediary_accounting: withIntermediaryRole('/intermediary/workbench', 'intermediary_accounting'),
+    intermediary_security: withIntermediaryRole('/intermediary/workbench', 'intermediary_security'),
+    intermediary_secretary: withIntermediaryRole('/intermediary/workbench', 'intermediary_secretary'),
+    intermediary_licensed: withIntermediaryRole('/intermediary/workbench', 'intermediary_licensed'),
     admin: '/admin',
   };
 
@@ -186,7 +230,7 @@ export function DemoModeSwitcher() {
       <div className="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2">
         {/* 面板 */}
         {panelOpen && (
-          <div className="bg-white border border-gray-200 rounded-xl shadow-2xl w-80 overflow-hidden">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-2xl w-[min(380px,calc(100vw-32px))] overflow-hidden">
             {/* 标题 */}
             <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-200">
               <div className="flex items-center gap-2">
@@ -368,12 +412,21 @@ export function DemoModeSwitcher() {
               </div>
             )}
 
+            {currentRole && (
+              <div className="px-3 pb-3">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <p className="text-xs font-medium text-slate-700">当前角色可演示内容</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">{getRoleDemoSummary(currentRole)}</p>
+                </div>
+              </div>
+            )}
+
             {/* 演示流程指引 */}
             {currentRole && (
               <div className="px-3 pb-2 border-t border-gray-100 pt-3">
                 <div className="flex items-center gap-1.5 mb-2">
                   <MapPin className="h-3 w-3 text-gray-400" />
-                  <p className="text-xs font-medium text-gray-500">演示流程</p>
+                  <p className="text-xs font-medium text-gray-500">推荐演示路径</p>
                 </div>
                 <div className="space-y-1">
                   {getFlowSteps(currentRole).map((step, i) => (

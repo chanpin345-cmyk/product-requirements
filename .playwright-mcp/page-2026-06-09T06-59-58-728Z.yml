@@ -1,0 +1,392 @@
+- generic:
+  - alert
+  - generic:
+    - complementary:
+      - generic:
+        - generic:
+          - img
+        - generic:
+          - paragraph: RWA 平台
+          - paragraph: 管理后台
+      - navigation:
+        - generic:
+          - paragraph: 总览与资产
+          - link:
+            - /url: /admin
+            - img
+            - generic:
+              - generic: 管理总览
+          - link:
+            - /url: /admin/dashboard
+            - img
+            - generic:
+              - generic: 数据分析台
+          - link:
+            - /url: /admin/assets
+            - img
+            - generic:
+              - generic: 资产中心
+              - generic: 一期
+          - link:
+            - /url: /admin/reviews
+            - img
+            - generic:
+              - generic: 审核工作台
+        - generic:
+          - paragraph: 准入审核
+          - link:
+            - /url: /admin/kyc
+            - img
+            - generic:
+              - generic: 合格投资者审核
+              - generic: 一期
+          - link:
+            - /url: /admin/issuers
+            - img
+            - generic:
+              - generic: 发行方审核
+              - generic: 一期
+          - link:
+            - /url: /admin/intermediaries
+            - img
+            - generic:
+              - generic: 中介机构审核
+              - generic: 一期
+          - link:
+            - /url: /admin/approval-flow
+            - img
+            - generic:
+              - generic: 审批流程
+          - link:
+            - /url: /admin/ai-review
+            - img
+            - generic:
+              - generic: AI辅助审核
+        - generic:
+          - paragraph: 合规与风控
+          - link:
+            - /url: /admin/compliance
+            - img
+            - generic:
+              - generic: 合规数据中心
+          - link:
+            - /url: /admin/asset-attributes
+            - img
+            - generic:
+              - generic: 资产属性配置
+              - generic: 一期
+          - link:
+            - /url: /admin/audit-log
+            - img
+            - generic:
+              - generic: 操作日志
+          - link:
+            - /url: /admin/risk-alerts
+            - img
+            - generic:
+              - generic: 风险预警
+          - link:
+            - /url: /admin/risk-rules
+            - img
+            - generic:
+              - generic: 风控规则
+          - link:
+            - /url: /admin/regulatory-reports
+            - img
+            - generic:
+              - generic: 监管报告
+          - link:
+            - /url: /admin/on-chain-monitor
+            - img
+            - generic:
+              - generic: 链上监控
+        - generic:
+          - paragraph: 平台运营
+          - link:
+            - /url: /admin/users
+            - img
+            - generic:
+              - generic: 用户管理
+              - generic: 一期
+          - link:
+            - /url: /admin/admin-accounts
+            - img
+            - generic:
+              - generic: 管理员账户
+          - link:
+            - /url: /admin/performance
+            - img
+            - generic:
+              - generic: 性能监控
+          - link:
+            - /url: /admin/health
+            - img
+            - generic:
+              - generic: 平台健康度
+          - link:
+            - /url: /admin/api-gateway
+            - img
+            - generic:
+              - generic: API网关
+      - generic:
+        - generic:
+          - generic: 🏭
+          - generic: RWA项目方
+        - generic:
+          - button:
+            - img
+            - text: 连接钱包
+        - button [expanded]:
+          - generic:
+            - generic: 平
+          - generic:
+            - paragraph: 平台管理员
+            - paragraph: admin@rwa-platform.com
+        - button:
+          - img
+    - generic:
+      - banner:
+        - generic:
+          - heading [level=1]: 管理总览
+        - generic:
+          - generic:
+            - generic:
+              - img
+              - textbox:
+                - /placeholder: 搜索...
+          - button:
+            - img
+            - generic: zh
+          - button:
+            - img
+            - generic: "4"
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - heading [level=1]: 管理总览
+                - generic: 一期
+              - paragraph: 查看平台全局状态、待办分布与关键运营入口
+          - generic:
+            - link:
+              - /url: /admin/issuers
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - paragraph: 发行方总数
+                      - paragraph: "3"
+                      - paragraph: 已注册的发行方
+                    - generic:
+                      - img
+            - link:
+              - /url: /admin/issuers?status=pending
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - paragraph: 待审核发行方
+                      - paragraph: "1"
+                      - paragraph: 发行方准入待审核
+                    - generic:
+                      - img
+            - link:
+              - /url: /admin/assets?tab=registry
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - paragraph: 资产产品总数
+                      - paragraph: "6"
+                      - paragraph: 已建主记录
+                    - generic:
+                      - img
+            - link:
+              - /url: /admin/assets?tab=initial-review&status=pending_launch
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - paragraph: 待审核资产
+                      - paragraph: "4"
+                      - paragraph: 首发上架待审核
+                    - generic:
+                      - img
+          - generic:
+            - link:
+              - /url: /admin/reviews
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - generic:
+                        - paragraph: 审核工作台
+                        - generic: 一期
+                      - paragraph: 集中处理合格投资者、发行方准入和中介机构准入
+                    - img
+            - link:
+              - /url: /admin/assets?tab=initial-review
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - generic:
+                        - paragraph: 资产中心
+                        - generic: 一期
+                      - paragraph: 处理发行方产品首发审核、代币化衔接和资产台账
+                    - img
+            - link:
+              - /url: /admin/dashboard
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - paragraph: 数据分析台
+                      - paragraph: 查看 AUM、交易、链上分布与投资者结构趋势
+                    - img
+            - link:
+              - /url: /admin/audit-log
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - paragraph: 操作日志
+                      - paragraph: 追踪审核、补件与状态变更留痕
+                    - img
+          - generic:
+            - generic:
+              - generic:
+                - generic: 当前最需要处理的待办
+                - generic: 一期
+              - generic: 把待审核、待补正、待签署、待查看的事项聚合到当前角色首页。
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                      - generic:
+                        - generic:
+                          - paragraph: 审核 ybIGC 项目参与方文件
+                          - generic: "3"
+                        - paragraph: 法律意见书、审计报告和副募资钱包报备仍待复核。
+                        - paragraph: 关联资产：投资级公司债券基金
+                    - generic: 高优先级
+                  - generic:
+                    - generic: 管理后台 · 待处理
+                    - link:
+                      - /url: /admin/assets
+                      - text: 处理
+                      - img
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                      - generic:
+                        - generic:
+                          - paragraph: 核验投资者全量数据
+                        - paragraph: 检查王强的 KYC、测评、认购协议和链上交易是否完整归档。
+                        - paragraph: 关联资产：投资级公司债券基金
+                    - generic: 中优先级
+                  - generic:
+                    - generic: 管理后台 · 处理中
+                    - link:
+                      - /url: /admin/compliance
+                      - text: 处理
+                      - img
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - generic: 待审核发行方
+                    - generic: 一期
+                  - generic: 需要审核发行方准入资料的主体
+                - link:
+                  - /url: /admin/issuers?status=pending
+                  - button:
+                    - text: 查看全部
+                    - img
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                      - generic:
+                        - paragraph: 环球资产管理有限公司
+                        - paragraph: demo-issuer@rwa-platform.com
+                    - generic: 待审核
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                      - generic:
+                        - paragraph: Alpha Structured Products
+                        - paragraph: issuer-pending@rwa-platform.com
+                    - generic: 已通过
+                  - generic:
+                    - generic:
+                      - generic:
+                        - img
+                      - generic:
+                        - paragraph: Global Fund Management LLC
+                        - paragraph: issuer-approved@rwa-platform.com
+                    - generic: 已通过
+            - generic:
+              - generic:
+                - generic:
+                  - generic: 平台状态摘要
+                  - generic: 一期
+                - generic: 总览页只保留需要第一眼看到的运行与规模信息。
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - paragraph: 系统状态
+                      - paragraph: 运行正常
+                  - generic: 在线
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - paragraph: 投资者总数
+                      - paragraph: 平台注册用户
+                  - paragraph: "0"
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                    - generic:
+                      - paragraph: 已上线资产
+                      - paragraph: 通过审核的资产产品
+                  - paragraph: "0"
+  - region "Notifications alt+T"
+  - generic:
+    - button:
+      - generic: 🏭
+    - generic:
+      - generic: RWA项目方
+  - menu "平 平台管理员 admin@rwa-platform.com" [active] [ref=e446]:
+    - generic [ref=e447]: 平台管理员
+    - separator [ref=e448]
+    - menuitem "个人资料" [ref=e449]:
+      - img
+      - text: 个人资料
+    - menuitem "退出登录" [ref=e450] [cursor=pointer]:
+      - img
+      - text: 退出登录

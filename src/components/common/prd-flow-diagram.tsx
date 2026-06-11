@@ -1,7 +1,9 @@
 import { Fragment } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowDown, ArrowRight, ExternalLink } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PrdDocMeta, PrdFlowDiagram } from '@/lib/prd-docs';
@@ -63,12 +65,14 @@ function FlowNodeCard({
   title,
   owner,
   detail,
+  prototypeHref,
   accent,
 }: {
   index: number;
   title: string;
   owner?: string;
   detail?: string;
+  prototypeHref?: string;
   accent: PrdDocMeta['accent'];
 }) {
   const tone = toneStyles[accent];
@@ -87,6 +91,16 @@ function FlowNodeCard({
       </div>
       <h4 className="mt-4 text-sm font-semibold text-slate-900">{title}</h4>
       {detail ? <p className="mt-2 text-sm leading-6 text-slate-600">{detail}</p> : null}
+      {prototypeHref ? (
+        <div className="mt-4">
+          <Link href={prototypeHref}>
+            <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full bg-white text-xs">
+              查看原型
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -117,6 +131,7 @@ function DesktopDiagram({
                     title={node.title}
                     owner={node.owner}
                     detail={node.detail}
+                    prototypeHref={node.prototypeHref}
                     accent={accent}
                   />
                   {!isLastNodeInRow ? (
@@ -157,6 +172,7 @@ function MobileDiagram({
             title={node.title}
             owner={node.owner}
             detail={node.detail}
+            prototypeHref={node.prototypeHref}
             accent={accent}
           />
           {index < diagram.nodes.length - 1 ? (

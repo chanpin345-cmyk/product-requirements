@@ -11,7 +11,6 @@ import {
     ExternalLink,
     Clock,
     CheckCircle2,
-    Download,
     FileText,
     Building2,
     Calendar,
@@ -37,6 +36,7 @@ import { getRwaDocumentGroup, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_M
 import { getRwaWorkflowState, getWorkflowBadgeLabel, useRwaWorkflowStateSignal } from "@/lib/rwa-workflow-state";
 import { getTopWalletHoldingsForAsset } from "@/lib/rwa-demo-shared";
 import { useAssetAttributeConfig } from "@/lib/asset-attribute-config";
+import { CrossPortalAssetStatusBar } from "@/components/common/cross-portal-asset-status-bar";
 type AssetType = "money_market_fund" | "fixed_income_fund" | "equity_fund" | "equity_token" | "finance_lease" | "private_equity" | "private_credit" | "real_estate_fund" | "private_company_equity" | "private_fund_equity";
 
 const ASSET_TYPE_CONFIG: Record<AssetType, {
@@ -182,6 +182,7 @@ interface AssetDetail {
     minSubscription: number;
     maxSubscription?: number;
     currency: string;
+    supportedCurrencies?: string[];
     manager: string;
     description: string;
     navHistory: NAVData[];
@@ -204,6 +205,7 @@ interface AssetDetail {
       contactPerson?: string;
       contactEmail?: string;
       isPrimary?: boolean;
+      isRemoved?: boolean;
       agreementName?: string;
       responsibilities?: string[];
     }>;
@@ -233,6 +235,7 @@ interface AssetDetail {
 }
 
 type DocumentGroupKey = "issuer" | "law_firm" | "accounting_firm" | "licensed_entity" | "security_audit_firm" | "fund_secretary" | "other";
+const SERVICE_PROVIDER_ROLE_ORDER: DocumentGroupKey[] = ["licensed_entity", "law_firm", "accounting_firm", "security_audit_firm", "fund_secretary"];
 
 const mockAsset: AssetDetail = {
     id: "1",
@@ -369,7 +372,7 @@ function buildAssetDetailFromProduct(product: ReturnType<typeof getProductsForIn
     const chain = product.chains?.[0] || "ethereum";
     const totalValue = product.totalValueLocked || mockAsset.totalValueLocked;
     const issuerProfile = product.issuerProfile;
-    const serviceProviders = (product.serviceProviders || []).map((provider) => ({
+    const serviceProviders = (product.serviceProviders || []).filter((provider) => !provider.isRemoved).map((provider) => ({
         ...provider,
         typeLabel: provider.typeLabel || SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type,
     }));
@@ -411,6 +414,7 @@ function buildAssetDetailFromProduct(product: ReturnType<typeof getProductsForIn
         minSubscription: product.minSubscription,
         maxSubscription: product.maxSubscription,
         currency: product.currency,
+        supportedCurrencies: product.supportedCurrencies,
         manager: product.manager || product.issuerName,
         description: product.description || product.underlyingAsset || mockAsset.description,
         issuerKYB: {
@@ -662,6 +666,7 @@ export default function AssetDetailPage() {
     });
 
     const visibleDocumentGroups = (Object.keys(groupedDocuments) as DocumentGroupKey[]).filter((key) => groupedDocuments[key].length > 0);
+    const currentWorkflowState = getRwaWorkflowState(asset.id);
     const topWalletHoldings = getTopWalletHoldingsForAsset(asset.id, 5);
     const secretaryProviders = (asset.serviceProviders || []).filter((provider) => provider.type === "fund_secretary");
     const secretaryDocuments = (asset.allDocuments || []).filter((document) => {
@@ -694,32 +699,16 @@ export default function AssetDetailPage() {
         },
     ];
     const publishedDocumentCount = asset.allDocuments?.length || 0;
-
-    const handleDownloadDocument = (fileDoc: NonNullable<AssetDetail["allDocuments"]>[number]) => {
-        const content = [
-            "RWA 资产发行系统 - 投资者资料下载",
-            `资产名称：${asset.name}`,
-            `资产代码：${asset.code}`,
-            `资料名称：${fileDoc.name}`,
-            `资料分类：${fileDoc.typeLabel}`,
-            `提交方：${fileDoc.source}`,
-            `更新时间：${fileDoc.updatedAt}`,
-            `状态：${fileDoc.status}`,
-            "",
-            fileDoc.description,
-            "",
-            "当前为演示环境下载内容。接入真实文件服务后，此处将下载原始文件。",
-        ].join("\n");
-        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${fileDoc.name}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    };
+    const groupedServiceProviders = SERVICE_PROVIDER_ROLE_ORDER.map((providerType) => ({
+        type: providerType,
+        label: SERVICE_PROVIDER_TYPE_LABELS[providerType] || providerType,
+        providers: (asset.serviceProviders || [])
+            .filter((provider) => provider.type === providerType && !provider.isRemoved)
+            .sort((left, right) => {
+                if (Boolean(left.isPrimary) !== Boolean(right.isPrimary)) return left.isPrimary ? -1 : 1;
+                return left.name.localeCompare(right.name, "zh-CN");
+            }),
+    })).filter((group) => group.providers.length > 0);
 
     const typeConfig = Object.prototype.hasOwnProperty.call(ASSET_TYPE_CONFIG, asset.type)
         ? ASSET_TYPE_CONFIG[asset.type as AssetType]
@@ -764,6 +753,12 @@ export default function AssetDetailPage() {
             id: "currency",
             label: getFieldLabel("currency", "计价货币"),
             value: asset.currency || "-",
+            visible: isFieldVisible("currency"),
+        },
+        {
+            id: "supportedCurrencies",
+            label: getFieldLabel("supportedCurrencies", "支持申购币种"),
+            value: asset.supportedCurrencies?.length ? asset.supportedCurrencies.join("、") : (asset.currency || "-"),
             visible: isFieldVisible("currency"),
         },
         {
@@ -1256,41 +1251,59 @@ export default function AssetDetailPage() {
                                 </div>
                             </CardHeader>
                             <CardContent>
-                                <div className="space-y-3">
-                                    {asset.serviceProviders.map((provider) => (
-                                        <div key={provider.id} className="rounded-lg border border-gray-200 bg-white p-4">
-                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="space-y-4">
+                                    {groupedServiceProviders.map((group) => (
+                                        <div key={group.type} className="rounded-xl border border-gray-200 bg-slate-50 p-4">
+                                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                                 <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-semibold text-gray-900">{provider.name}</p>
-                                                        {provider.isPrimary && (
-                                                            <Badge className="bg-emerald-100 text-emerald-700">主服务机构</Badge>
+                                                    <p className="font-semibold text-gray-900">{group.label}</p>
+                                                    <p className="mt-1 text-xs text-gray-500">
+                                                        角色主服务机构：{group.providers.find((provider) => provider.isPrimary)?.name || "未设置"}
+                                                    </p>
+                                                </div>
+                                                <Badge variant="outline">{group.providers.length} 家</Badge>
+                                            </div>
+                                            <div className="grid gap-3 md:grid-cols-2">
+                                                {group.providers.map((provider) => (
+                                                    <div key={provider.id} className={cn(
+                                                        "rounded-lg border bg-white p-4",
+                                                        provider.isPrimary ? "border-emerald-200 bg-emerald-50/50" : "border-gray-200",
+                                                    )}>
+                                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                                            <div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <p className="font-semibold text-gray-900">{provider.name}</p>
+                                                                    {provider.isPrimary && (
+                                                                        <Badge className="bg-emerald-100 text-emerald-700">角色主服务机构</Badge>
+                                                                    )}
+                                                                </div>
+                                                                <p className="mt-1 text-sm text-gray-500">{provider.typeLabel}</p>
+                                                                {provider.licenseNumber && (
+                                                                    <p className="mt-1 text-xs text-gray-500">机构编号：{provider.licenseNumber}</p>
+                                                                )}
+                                                            </div>
+                                                            <div className="text-right text-xs text-gray-500">
+                                                                {provider.contactPerson && <p>联系人：{provider.contactPerson}</p>}
+                                                                {provider.contactEmail && <p>{provider.contactEmail}</p>}
+                                                            </div>
+                                                        </div>
+                                                        {provider.responsibilities && provider.responsibilities.length > 0 && (
+                                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                                {provider.responsibilities.map((item) => (
+                                                                    <Badge key={item} variant="outline" className="bg-slate-50">
+                                                                        {item}
+                                                                    </Badge>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                        {provider.agreementName && (
+                                                            <div className="mt-3 rounded-md bg-white/80 px-3 py-2 text-sm text-gray-600">
+                                                                合作协议：{provider.agreementName}
+                                                            </div>
                                                         )}
                                                     </div>
-                                                    <p className="mt-1 text-sm text-gray-500">{provider.typeLabel}</p>
-                                                    {provider.licenseNumber && (
-                                                        <p className="mt-1 text-xs text-gray-500">机构编号：{provider.licenseNumber}</p>
-                                                    )}
-                                                </div>
-                                                <div className="text-right text-xs text-gray-500">
-                                                    {provider.contactPerson && <p>联系人：{provider.contactPerson}</p>}
-                                                    {provider.contactEmail && <p>{provider.contactEmail}</p>}
-                                                </div>
+                                                ))}
                                             </div>
-                                            {provider.responsibilities && provider.responsibilities.length > 0 && (
-                                                <div className="mt-3 flex flex-wrap gap-2">
-                                                    {provider.responsibilities.map((item) => (
-                                                        <Badge key={item} variant="outline" className="bg-slate-50">
-                                                            {item}
-                                                        </Badge>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            {provider.agreementName && (
-                                                <div className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-sm text-gray-600">
-                                                    合作协议：{provider.agreementName}
-                                                </div>
-                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -1430,9 +1443,7 @@ export default function AssetDetailPage() {
                                                 <p className="text-xs text-gray-500">{report.date}</p>
                                                 <p className="text-xs text-gray-400">{report.size}</p>
                                             </div>
-                                            <Button variant="ghost" size="sm">
-                                                <Download className="h-4 w-4" />
-                                            </Button>
+                                            <Button variant="ghost" size="sm">查看</Button>
                                         </div>
                                     </div>)}
                                 </div>
@@ -1487,13 +1498,13 @@ export default function AssetDetailPage() {
                         <Card>
                             <CardHeader>
                                 <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-10 w-10 rounded-lg bg-slate-100 flex items-center justify-center">
-                                            <Download className="h-5 w-5 text-slate-600" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>完整资料清单</CardTitle>
-                                            <p className="text-sm text-gray-500">按发行方 / 律所 / 会计所 / 基金秘书 / 持牌券商分组展示已披露资料</p>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-10 w-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                                                        <FileText className="h-5 w-5 text-slate-600" />
+                                                    </div>
+                                                    <div>
+                                                        <CardTitle>完整资料清单</CardTitle>
+                                                        <p className="text-sm text-gray-500">按发行方 / 律所 / 会计所 / 基金秘书 / 持牌券商分组展示已披露资料</p>
                                         </div>
                                     </div>
                                     <Badge className="bg-slate-100 text-slate-700">{publishedDocumentCount} 份</Badge>
@@ -1541,10 +1552,6 @@ export default function AssetDetailPage() {
                                                             <div className="flex items-center gap-2">
                                                                 <Button variant="outline" size="sm" onClick={() => setPreviewDocument(doc)}>
                                                                     查看
-                                                                </Button>
-                                                                <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}>
-                                                                    <Download className="mr-1 h-4 w-4" />
-                                                                    下载
                                                                 </Button>
                                                             </div>
                                                         </div>
@@ -1629,8 +1636,21 @@ export default function AssetDetailPage() {
                                         {!isAuthenticated ? "登录后认购" : user?.role === "investor" && user.kycStatus !== "accredited_verified" && user.kycStatus !== "kyb_verified" ? "升级后认购" : "立即认购"}
                                     </Button>
                                     <p className="text-xs text-center text-gray-500">
-                                        认购前需完成基础 KYC 与资产认证，成为合格投资者
+                                        认购前需满足合规要求、投资者适当性、额度、风险测评与钱包白名单准入。
                                     </p>
+                                    {isAuthenticated && user?.role === "investor" && user.kycStatus !== "accredited_verified" && user.kycStatus !== "kyb_verified" && (
+                                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                                            <p className="font-semibold">升级合格投资者后可解锁</p>
+                                            <div className="mt-2 grid gap-1.5">
+                                                {["更高认购额度与合格产品准入", "风险测评、RWA 知识测评与风险认知书", "钱包白名单同步和链上支付", "合格投资者披露文件与份额协议记录"].map((item) => (
+                                                    <span key={item} className="flex items-start gap-1.5">
+                                                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                                        {item}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>
@@ -1735,7 +1755,7 @@ export default function AssetDetailPage() {
                 <DialogContent className="max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>{previewDocument?.name}</DialogTitle>
-                        <DialogDescription>投资者可在此查看该 RWA 资产对应资料的摘要内容，并下载归档文件。</DialogDescription>
+                        <DialogDescription>投资者可在此查看该 RWA 资产对应资料的摘要内容，仅支持查看，不提供下载。</DialogDescription>
                     </DialogHeader>
                     {previewDocument && (
                         <div className="space-y-4">
@@ -1778,14 +1798,49 @@ export default function AssetDetailPage() {
                                     <p className="mt-4 text-xs leading-relaxed text-gray-500">
                                         当前为演示预览内容。接入真实文件服务后，此处将展示 PDF / 图片 / Office 文档在线预览，并与发行方、中介机构、管理后台看到的同一份资料联动。
                                     </p>
+                                    <div className="mt-4 self-stretch rounded-lg border border-slate-200 bg-white p-3">
+                                        <p className="text-xs font-semibold text-gray-700">跨门户核对入口</p>
+                                        <p className="mt-1 text-xs leading-5 text-gray-500">
+                                            投资者侧仅查看披露资料，发行方、中介机构与管理后台可在各自门户核对同一资料的审核和补正记录。
+                                        </p>
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            <Link href={`/issuer/assets/${asset.id}`}>
+                                                <Button variant="outline" size="sm" className="gap-1">
+                                                    发行方资料复核
+                                                    <ExternalLink className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </Link>
+                                            <Link href="/intermediary/files?role=accounting-firm">
+                                                <Button variant="outline" size="sm" className="gap-1">
+                                                    中介资料交付
+                                                    <ExternalLink className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </Link>
+                                            <Link href="/admin/assets?tab=initial-review">
+                                                <Button variant="outline" size="sm" className="gap-1">
+                                                    管理后台资产中心
+                                                    <ExternalLink className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </Link>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                            <CrossPortalAssetStatusBar
+                                assetName={asset.name}
+                                assetCode={asset.ticker}
+                                statusLabel={getWorkflowBadgeLabel(currentWorkflowState)}
+                                currentOwner="投资者查看 / 后台留痕"
+                                sourcePortal="投资者门户"
+                                nextAction="核对披露版本与认购准入"
+                                links={[
+                                    { label: '发行方资料复核', href: `/issuer/assets/${asset.id}` },
+                                    { label: '中介资料交付', href: '/intermediary/files?role=accounting-firm' },
+                                    { label: '管理后台资产中心', href: '/admin/assets?tab=initial-review' },
+                                ]}
+                            />
                             <div className="flex justify-end gap-2">
                                 <Button variant="outline" onClick={() => setPreviewDocument(null)}>关闭</Button>
-                                <Button onClick={() => handleDownloadDocument(previewDocument)}>
-                                    <Download className="mr-2 h-4 w-4" />
-                                    下载文件
-                                </Button>
                             </div>
                         </div>
                     )}

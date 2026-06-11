@@ -44,6 +44,12 @@ import {
   updateIssuerTaskAssignmentsForAssetAndType,
 } from '@/lib/intermediary-task-assignments';
 import { SHARED_RWA_ASSETS } from '@/lib/rwa-demo-shared';
+import {
+  INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS,
+  INTERMEDIARY_UPLOAD_MAX_SIZE_MB,
+} from '@/lib/intermediary-upload-rules';
+import { DemoUploadCard, type DemoUploadPayload } from '@/components/common/demo-upload-card';
+import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
@@ -75,7 +81,6 @@ interface Document {
 interface UploadDraft {
   project: string;
   taskName: string;
-  fileName: string;
 }
 
 const mockDocuments: Document[] = [
@@ -174,7 +179,6 @@ export default function IntermediaryFilesPage() {
   const [uploadDraft, setUploadDraft] = useState<UploadDraft>({
     project: '',
     taskName: '',
-    fileName: '',
   });
 
   useEffect(() => {
@@ -323,6 +327,33 @@ export default function IntermediaryFilesPage() {
     });
   };
 
+  const handleUploadSubmit = (payload: DemoUploadPayload) => {
+    if (!uploadDraft.project || !uploadDraft.taskName) {
+      toast.error('请先选择关联项目和任务名称');
+      return;
+    }
+    const selectedProject = projectOptions.find((item) => item.project === uploadDraft.project);
+    const newDoc: Document = {
+      id: String(Date.now()),
+      intermediaryType: myType,
+      name: payload.fileName,
+      type: inferTypeFromFileName(uploadDraft.taskName, myType),
+      project: uploadDraft.project,
+      client: selectedProject?.client || '发行方',
+      status: 'submitted',
+      version: payload.versionNote ? 'v1.1' : 'v1.0',
+      updatedAt: new Date().toLocaleDateString('zh-CN'),
+      size: `${payload.sizeMb.toFixed(1)} MB`,
+      sourceTask: uploadDraft.taskName,
+    };
+    setDocuments(prev => [newDoc, ...prev]);
+    setShowUploadDialog(false);
+    setUploadDraft({ project: '', taskName: '' });
+    toast.success('文件已上传并提交', {
+      description: `${newDoc.project} / ${newDoc.sourceTask} 已新增一份待审核资料，单文件大小 ${payload.sizeMb.toFixed(1)} MB。`,
+    });
+  };
+
   const typeLabel = (t: string) => {
     switch (t) {
       case 'legal_opinion': return '法律意见书';
@@ -338,23 +369,11 @@ export default function IntermediaryFilesPage() {
   };
 
   const statusLabel = (s: string) => {
-    switch (s) {
-      case 'draft': return '草稿待提交';
-      case 'submitted': return '已提交';
-      case 'under_review': return '审核中';
-      case 'final': return '已归档';
-      default: return s;
-    }
+    return getStatusLabel('file', s);
   };
 
   const statusColor = (s: string) => {
-    switch (s) {
-      case 'draft': return 'bg-slate-100 text-slate-700';
-      case 'submitted': return 'bg-blue-100 text-blue-700';
-      case 'under_review': return 'bg-amber-100 text-amber-700';
-      case 'final': return 'bg-emerald-100 text-emerald-700';
-      default: return '';
-    }
+    return getStatusClassName('file', s);
   };
 
   const fileWorkflowPrimaryAction = reviewFeedbacks.length > 0
@@ -676,56 +695,24 @@ export default function IntermediaryFilesPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <p className="mb-2 text-xs font-medium text-gray-700">文件名称（可选）</p>
-                <Input
-                  placeholder="例如：2026Q2审计补充说明.pdf"
-                  value={uploadDraft.fileName}
-                  onChange={(event) => setUploadDraft((prev) => ({ ...prev, fileName: event.target.value }))}
-                />
-              </div>
             </div>
-            <div className="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center">
-              <Upload className="mx-auto mb-2 h-10 w-10 text-gray-400" />
-              <p className="text-sm text-gray-500">拖拽文件到此处或点击选择文件</p>
-              <p className="mt-1 text-xs text-gray-400">支持 PDF, DOC, DOCX, XLSX 格式，最大 50MB</p>
-              <Button variant="outline" className="mt-3">选择文件</Button>
-            </div>
+            <DemoUploadCard
+              title="上传交付文件"
+              description="资料交付、项目详情、钱包报备和基金秘书披露文件共用中介后台上传规则。"
+              acceptLabel={INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}
+              maxSizeMb={INTERMEDIARY_UPLOAD_MAX_SIZE_MB}
+              defaultFileName={
+                uploadDraft.project && uploadDraft.taskName
+                  ? `${uploadDraft.project}_${uploadDraft.taskName}_资料.pdf`
+                  : '项目交付资料.pdf'
+              }
+              versionNote="本次提交用于发行方复核与管理后台审核。"
+              buttonLabel="上传并提交"
+              onSubmit={handleUploadSubmit}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowUploadDialog(false)}>取消</Button>
-            <Button
-              disabled={!uploadDraft.project || !uploadDraft.taskName}
-              onClick={() => {
-                if (!uploadDraft.project || !uploadDraft.taskName) {
-                  toast.error('请先选择关联项目和任务名称');
-                  return;
-                }
-                const selectedProject = projectOptions.find((item) => item.project === uploadDraft.project);
-                const generatedName = `${uploadDraft.project}_${uploadDraft.taskName}_资料.pdf`;
-                const newDoc: Document = {
-                  id: String(Date.now()),
-                  intermediaryType: myType,
-                  name: uploadDraft.fileName.trim() || generatedName,
-                  type: inferTypeFromFileName(uploadDraft.taskName, myType),
-                  project: uploadDraft.project,
-                  client: selectedProject?.client || '发行方',
-                  status: 'submitted',
-                  version: 'v1.0',
-                  updatedAt: new Date().toLocaleDateString('zh-CN'),
-                  size: '1.0 MB',
-                  sourceTask: uploadDraft.taskName,
-                };
-                setDocuments(prev => [newDoc, ...prev]);
-                setShowUploadDialog(false);
-                setUploadDraft({ project: '', taskName: '', fileName: '' });
-                toast.success('文件已上传并提交', {
-                  description: `${newDoc.project} / ${newDoc.sourceTask} 已新增一份待审核资料。`,
-                });
-              }}
-            >
-              上传
-            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,0 +1,6 @@
+- generic [active]:
+  - button "演示模式" [ref=e1]:
+    - img
+    - text: 演示模式
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]:
+    - img [ref=e8]

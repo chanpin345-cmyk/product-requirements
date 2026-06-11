@@ -1,0 +1,8 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - paragraph [ref=e454]: 加载中...
+  - region "Notifications alt+T"
+  - generic [ref=e441]:
+    - button "🏭" [ref=e442]:
+      - generic [ref=e443]: 🏭
+    - generic [ref=e445]: RWA项目方

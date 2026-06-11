@@ -85,7 +85,7 @@ export function PrdTocNav({
   }
 
   return (
-    <nav className="space-y-2">
+    <nav className="max-h-[calc(100vh-220px)] space-y-2 overflow-y-auto overscroll-contain pr-2">
       {items.map((item: PrdTocItem) => (
         <div key={item.id} className="space-y-1">
           <a

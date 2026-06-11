@@ -205,10 +205,28 @@ function getSeedInvestors(): User[] {
       email: 'demo-investor@starrysea.com',
       name: '周悦宁',
       role: 'investor',
-      investorType: 'retail',
-      kycStatus: 'none',
+      investorType: 'accredited',
+      kycStatus: 'accredited_verified',
       password: 'Demo@2026',
-      whitelistWallets: [],
+      whitelistWallets: [
+        {
+          id: 'wallet_demo_investor_eth',
+          address: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+          chain: 'ethereum',
+          status: 'verified',
+          addedAt: '2026-01-15T10:00:00Z',
+          verifiedAt: '2026-01-16T10:00:00Z',
+        },
+        {
+          id: 'wallet_demo_investor_polygon',
+          address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+          chain: 'polygon',
+          status: 'verified',
+          addedAt: '2026-01-20T10:00:00Z',
+          verifiedAt: '2026-01-21T10:00:00Z',
+        },
+      ],
+      accreditationDoc: '周悦宁-合格投资者资产证明.pdf',
     },
     {
       id: 'investor_demo_accredited',
@@ -237,11 +255,15 @@ function getSeedInvestors(): User[] {
 
 function mergeInvestorsWithSeed(storedInvestors: User[]): User[] {
   const merged = new Map<string, User>();
+  const seedEmails = new Set(getSeedInvestors().map((investor) => investor.email.trim().toLowerCase()));
   getSeedInvestors().forEach((investor) => {
-    merged.set(investor.email, investor);
+    merged.set(investor.email.trim().toLowerCase(), investor);
   });
   storedInvestors.forEach((investor) => {
-    merged.set(investor.email, investor);
+    const normalizedEmail = investor.email.trim().toLowerCase();
+    if (!seedEmails.has(normalizedEmail)) {
+      merged.set(normalizedEmail, investor);
+    }
   });
   return Array.from(merged.values());
 }
@@ -542,9 +564,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       // 模拟登录 API 调用
       await new Promise(resolve => setTimeout(resolve, 1000));
+      const normalizedEmail = email.trim().toLowerCase();
       
       // 简单的邮箱格式验证
-      if (!email || !email.includes('@')) {
+      if (!normalizedEmail || !normalizedEmail.includes('@')) {
         return { success: false, message: '请输入有效的邮箱地址' };
       }
 
@@ -553,7 +576,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, message: '密码至少需要6个字符' };
       }
 
-      const storedInvestor = getStoredInvestorByEmail(email);
+      const storedInvestor = getStoredInvestorByEmail(normalizedEmail);
       if (storedInvestor) {
         if (storedInvestor.password && storedInvestor.password !== _password) {
           return { success: false, message: '邮箱或密码不正确，请重试' };
@@ -564,79 +587,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         saveAuth(userWithWallet);
         return { success: true };
       }
-      
-      // 模拟返回的用户数据 - 根据邮箱区分投资者类型
-      let investorType: InvestorType = 'retail';
-      let kycStatus: KYCStatus = 'none';
-      
-      if (email.includes('accredited') || email.includes('qualified')) {
-        investorType = 'accredited';
-        kycStatus = 'accredited_verified';
-      } else if (email.includes('institutional') || email.includes('fund') || email.includes('corp')) {
-        investorType = 'institutional';
-        kycStatus = 'kyb_verified';
-      }
 
-      // 模拟白名单钱包数据
-      const mockWhitelistWallets: WalletInfo[] = [
-        {
-          id: 'wallet_1',
-          address: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
-          chain: 'ethereum',
-          status: 'verified',
-          addedAt: '2024-01-15T10:00:00Z',
-          verifiedAt: '2024-01-16T10:00:00Z',
-        },
-        {
-          id: 'wallet_2',
-          address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
-          chain: 'polygon',
-          status: 'verified',
-          addedAt: '2024-01-20T10:00:00Z',
-          verifiedAt: '2024-01-21T10:00:00Z',
-        },
-      ];
-
-      // 如果提供了钱包地址，进行白名单验证
-      if (walletAddress) {
-        const isWhitelisted = mockWhitelistWallets.some(
-          w => w.address.toLowerCase() === walletAddress.toLowerCase() && w.status === 'verified'
-        );
-
-        if (!isWhitelisted) {
-          // 检查是否有待审核的钱包
-          const isPending = mockWhitelistWallets.some(
-            w => w.address.toLowerCase() === walletAddress.toLowerCase() && w.status === 'pending'
-          );
-          
-          if (isPending) {
-            return { success: false, message: '您的钱包正在审核中，请耐心等待管理员审核通过' };
-          }
-          
-          return { success: false, message: '该钱包地址未在白名单中，请先在个人中心添加钱包' };
-        }
-      }
-
-      // 创建用户对象
-      const mockUser: User = {
-        id: 'user_' + Date.now(),
-        email,
-        name: email.split('@')[0],
-        role: 'investor',
-        investorType,
-        kycStatus,
-        password: _password,
-        whitelistWallets: investorType === 'retail' ? [] : mockWhitelistWallets,
-        companyName: investorType === 'institutional' ? '示例基金有限公司' : undefined,
-      };
-      
-      // 如果提供了钱包地址，也保存到用户对象
-      if (walletAddress) {
-        mockUser.walletAddress = walletAddress;
-      }
-      
-      saveAuth(mockUser);
-      return { success: true };
+      return { success: false, message: '账户不存在，请先注册普通投资者账户或使用演示账号登录。' };
     } finally {
       setIsLoading(false);
     }
@@ -868,7 +820,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return {
         success: true,
-        message: `重置链接已发送至 ${maskEmail(normalizedEmail)}。演示环境已同步生成验证码。`,
+        message: `邮箱验证码已发送至 ${maskEmail(normalizedEmail)}。演示环境已同步显示验证码。`,
         token,
         emailExists: true,
       };

@@ -1,7 +1,12 @@
 'use client';
 
 import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
-import { isAssignableIntermediaryType, type Intermediary } from '@/lib/intermediary-utils';
+import {
+  INTERMEDIARY_TYPE_CONFIG,
+  isAssignableIntermediaryType,
+  type AssignableIntermediaryType,
+  type Intermediary,
+} from '@/lib/intermediary-utils';
 import { createIssuerTaskAssignment, type IssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 
 export interface ServiceProviderChangeLog {
@@ -10,6 +15,7 @@ export interface ServiceProviderChangeLog {
   providerId: string;
   providerName: string;
   providerType: IssuerTaskAssignment['intermediaryType'];
+  providerRoleLabel?: string;
   action: 'added' | 'removed' | 'updated_primary';
   reason: string;
   changedBy: string;
@@ -130,7 +136,7 @@ function ensureProviderPayload(intermediary: Intermediary, isPrimary: boolean): 
 
 export function updateProductServiceProviders(params: {
   productId: string;
-  providers: Array<{ intermediary: Intermediary; isPrimary: boolean }>;
+  providerGroups: Partial<Record<AssignableIntermediaryType, Array<{ intermediary: Intermediary; isPrimary: boolean }>>>;
   changedBy: string;
   reason: string;
 }) {
@@ -140,7 +146,21 @@ export function updateProductServiceProviders(params: {
 
   const product = products[index];
   const previousProviders = product.serviceProviders || [];
-  const nextProviders = params.providers.map(({ intermediary, isPrimary }) => ensureProviderPayload(intermediary, isPrimary));
+  const nextProviders = Object.entries(params.providerGroups).flatMap(([providerType, providers]) => (
+    (providers || []).map(({ intermediary, isPrimary }) => ensureProviderPayload(intermediary, isPrimary)).map((provider) => ({
+      ...provider,
+      type: providerType,
+    }))
+  ));
+  const nextPrimaryIdsByType = Object.fromEntries(
+    Object.entries(params.providerGroups).flatMap(([providerType, providers]) => {
+      const primary = (providers || []).find((item) => item.isPrimary);
+      return primary ? [[providerType, primary.intermediary.id]] : [];
+    }),
+  ) as Partial<Record<AssignableIntermediaryType, string>>;
+  const nextEnabledTypes = Object.entries(params.providerGroups)
+    .filter(([, providers]) => (providers || []).length > 0)
+    .map(([providerType]) => providerType as AssignableIntermediaryType);
 
   const nextIds = new Set(nextProviders.map((provider) => provider.id));
 
@@ -152,6 +172,7 @@ export function updateProductServiceProviders(params: {
         providerId: provider.id,
         providerName: provider.name,
         providerType: provider.type as IssuerTaskAssignment['intermediaryType'],
+        providerRoleLabel: INTERMEDIARY_TYPE_CONFIG[provider.type as AssignableIntermediaryType]?.label,
         action: 'added',
         reason: params.reason,
         changedBy: params.changedBy,
@@ -168,12 +189,16 @@ export function updateProductServiceProviders(params: {
       return;
     }
 
-    if (!!previous.isPrimary !== !!provider.isPrimary) {
+    const previousPrimaryId = product.primaryServiceProviderIdsByType?.[provider.type as AssignableIntermediaryType]
+      || (previous.isPrimary ? previous.id : undefined);
+    const nextPrimaryId = nextPrimaryIdsByType[provider.type as AssignableIntermediaryType];
+    if (previousPrimaryId !== nextPrimaryId && (provider.id === previousPrimaryId || provider.id === nextPrimaryId)) {
       appendChangeLog({
         productId: product.id,
         providerId: provider.id,
         providerName: provider.name,
         providerType: provider.type as IssuerTaskAssignment['intermediaryType'],
+        providerRoleLabel: INTERMEDIARY_TYPE_CONFIG[provider.type as AssignableIntermediaryType]?.label,
         action: 'updated_primary',
         reason: params.reason,
         changedBy: params.changedBy,
@@ -183,10 +208,10 @@ export function updateProductServiceProviders(params: {
         intermediaryType: provider.type as IssuerTaskAssignment['intermediaryType'],
         assetId: product.id,
         assetName: product.name,
-        title: provider.isPrimary ? '已设为主服务机构' : '主服务机构身份已调整',
-        message: provider.isPrimary
-          ? `${params.changedBy} 已将您设为 ${product.name} 的主服务机构。`
-          : `${params.changedBy} 已调整 ${product.name} 的主服务机构配置。`,
+        title: provider.id === nextPrimaryId ? '已设为角色主服务机构' : '角色主服务机构身份已调整',
+        message: provider.id === nextPrimaryId
+          ? `${params.changedBy} 已将您设为 ${product.name} 的${INTERMEDIARY_TYPE_CONFIG[provider.type as AssignableIntermediaryType]?.label || '服务机构'}角色主服务机构。`
+          : `${params.changedBy} 已调整 ${product.name} 的${INTERMEDIARY_TYPE_CONFIG[provider.type as AssignableIntermediaryType]?.label || '服务机构'}角色主服务机构配置。`,
         kind: 'provider_change',
       });
     }
@@ -199,6 +224,7 @@ export function updateProductServiceProviders(params: {
         providerId: provider.id,
         providerName: provider.name,
         providerType: provider.type as IssuerTaskAssignment['intermediaryType'],
+        providerRoleLabel: INTERMEDIARY_TYPE_CONFIG[provider.type as AssignableIntermediaryType]?.label,
         action: 'removed',
         reason: params.reason,
         changedBy: params.changedBy,
@@ -217,7 +243,10 @@ export function updateProductServiceProviders(params: {
 
   products[index] = {
     ...product,
-    primaryServiceProviderId: nextProviders.find((provider) => provider.isPrimary)?.id,
+    primaryServiceProviderId: nextProviders.find((provider) => provider.type === 'licensed_entity' && provider.id === nextPrimaryIdsByType.licensed_entity)?.id
+      || nextProviders.find((provider) => provider.isPrimary)?.id,
+    primaryServiceProviderIdsByType: nextPrimaryIdsByType,
+    enabledServiceProviderTypes: nextEnabledTypes,
     serviceProviders: nextProviders,
     updatedAt: new Date().toISOString(),
   };

@@ -1,0 +1,52 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e4]:
+    - generic [ref=e76]:
+      - button "返回" [ref=e77]:
+        - img
+        - text: 返回
+      - generic [ref=e78]:
+        - heading "身份认证" [level=1] [ref=e79]
+        - paragraph [ref=e80]: 步骤 1 / 5
+    - generic [ref=e81]:
+      - progressbar [ref=e82]
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - img [ref=e87]
+          - generic [ref=e90]: 基础身份认证
+        - generic [ref=e91]:
+          - img [ref=e93]
+          - generic [ref=e95]: 资产验证
+        - generic [ref=e96]:
+          - img [ref=e98]
+          - generic [ref=e100]: 风险测评
+        - generic [ref=e101]:
+          - img [ref=e103]
+          - generic [ref=e106]: RWA测评
+        - generic [ref=e107]:
+          - img [ref=e109]
+          - generic [ref=e111]: 免责条款
+    - generic [ref=e112]:
+      - generic [ref=e113]:
+        - heading "基础身份认证" [level=2] [ref=e114]
+        - paragraph [ref=e115]: 第1步：上传身份证件
+      - generic [ref=e116]:
+        - generic [ref=e117]:
+          - text: 证件类型
+          - generic [ref=e118]:
+            - button "身份证" [ref=e119]
+            - button "护照" [ref=e120]
+        - generic [ref=e121]:
+          - text: 证件号码
+          - textbox "请输入18位身份证号" [ref=e122]: "310101199001011234"
+        - generic [ref=e123]:
+          - img [ref=e124]
+          - paragraph [ref=e127]: 上传证件照片（正反面）
+          - paragraph [ref=e128]: 支持 JPG、PNG，最大 10MB
+          - button "点击上传" [ref=e129]
+      - button "下一步" [ref=e130]
+  - region "Notifications alt+T"
+  - generic [ref=e71]:
+    - button "🏭" [ref=e72]:
+      - generic [ref=e73]: 🏭
+    - generic [ref=e75]: RWA项目方

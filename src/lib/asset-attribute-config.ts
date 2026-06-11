@@ -24,9 +24,11 @@ export type AssetTypeStepFieldOverride = {
 export type IssuanceStepFieldOption = {
   label: string;
   value: string;
+  enabled?: boolean;
 };
 
 export type IssuanceStepFieldEnumDisplay = 'select' | 'cards';
+export type IssuanceStepFieldSelectionMode = 'single' | 'multiple';
 
 export type IssuanceStepFieldDataType =
   | 'text'
@@ -62,6 +64,7 @@ export type IssuanceStepFieldConfig = {
   defaultValue?: string;
   options?: IssuanceStepFieldOption[];
   enumDisplay?: IssuanceStepFieldEnumDisplay;
+  selectionMode?: IssuanceStepFieldSelectionMode;
 };
 
 export type IssuanceStepConfig = {
@@ -141,6 +144,7 @@ const makeField = (
     defaultValue?: string;
     options?: IssuanceStepFieldOption[];
     enumDisplay?: IssuanceStepFieldEnumDisplay;
+    selectionMode?: IssuanceStepFieldSelectionMode;
   },
 ): IssuanceStepFieldConfig => ({
   id,
@@ -155,7 +159,23 @@ const makeField = (
   defaultValue: meta?.defaultValue || '',
   options: meta?.options || [],
   enumDisplay: meta?.enumDisplay || 'select',
+  selectionMode: meta?.selectionMode || 'single',
 });
+
+const DEFAULT_TOKEN_CURRENCY_OPTIONS: IssuanceStepFieldOption[] = [
+  { label: 'HKDR', value: 'HKDR', enabled: true },
+  { label: 'USDC', value: 'USDC', enabled: true },
+  { label: 'USDT', value: 'USDT', enabled: true },
+];
+
+const DEFAULT_TOKEN_CHAIN_OPTIONS: IssuanceStepFieldOption[] = [
+  { label: 'Starrysea', value: 'starrysea', enabled: true },
+  { label: 'ETH', value: 'ethereum', enabled: true },
+  { label: 'BTC', value: 'bitcoin', enabled: true },
+  { label: 'Polygon', value: 'polygon', enabled: true },
+  { label: 'Arbitrum', value: 'arbitrum', enabled: true },
+  { label: 'Optimism', value: 'optimism', enabled: true },
+];
 
 export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
   updatedAt: '2026-06-07T00:00:00.000Z',
@@ -405,15 +425,13 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
         }),
         makeField('currency', '计价货币', true, true, true, undefined, 'text', undefined, {
           defaultValue: 'HKDR',
-          options: [
-            { label: 'HKDR', value: 'HKDR' },
-            { label: 'USDC', value: 'USDC' },
-            { label: 'USDT', value: 'USDT' },
-          ],
+          options: DEFAULT_TOKEN_CURRENCY_OPTIONS,
           enumDisplay: 'cards',
+          selectionMode: 'multiple',
         }),
         makeField('chains', '部署链', true, true, true, undefined, 'text', undefined, {
           defaultValue: 'ethereum',
+          options: DEFAULT_TOKEN_CHAIN_OPTIONS,
         }),
         makeField('chainAllocationSummary', '分链发行量配置', false, true, true, undefined, 'textarea', undefined, {
           placeholder: '多链部署时，按链填写各自发行量',
@@ -533,8 +551,14 @@ function normalizeField(
     investorVisible,
     placeholder: field.placeholder ?? fallback?.placeholder ?? '',
     defaultValue: field.defaultValue ?? fallback?.defaultValue ?? '',
-    options: Array.isArray(field.options) ? field.options : fallback?.options ?? [],
+    options: (Array.isArray(field.options) && field.options.length > 0
+      ? field.options
+      : fallback?.options ?? []).map((option) => ({
+      ...option,
+      enabled: option.enabled ?? true,
+    })),
     enumDisplay: field.enumDisplay ?? fallback?.enumDisplay ?? 'select',
+    selectionMode: field.selectionMode ?? fallback?.selectionMode ?? 'single',
   };
 }
 

@@ -106,7 +106,7 @@ export default function InvestorForgotPasswordPage() {
           <CardContent className="space-y-5">
             <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
               <span className={step === 'request' ? 'font-semibold text-blue-700' : ''}>1. 输入邮箱</span>
-              <span className={step === 'verify' ? 'font-semibold text-blue-700' : ''}>2. 验证链接</span>
+              <span className={step === 'verify' ? 'font-semibold text-blue-700' : ''}>2. 邮箱验证码</span>
               <span className={step === 'reset' ? 'font-semibold text-blue-700' : ''}>3. 设置新密码</span>
               <span className={step === 'success' ? 'font-semibold text-emerald-700' : ''}>4. 完成</span>
             </div>
@@ -121,7 +121,7 @@ export default function InvestorForgotPasswordPage() {
                   </div>
                 </div>
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
-                  演示环境不会真实发信，但会生成一个可继续流转的验证码，并将新密码写回本地账户数据。
+                  演示环境不会真实发信，但会生成一个邮箱验证码，并将新密码写回本地账户数据。
                 </div>
                 <Button type="submit" className="h-12 w-full bg-blue-600 hover:bg-blue-700" disabled={loading}>
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : '发送找回邮件'}
@@ -136,7 +136,7 @@ export default function InvestorForgotPasswordPage() {
                   {issuedToken && <div className="mt-2 font-mono text-base text-emerald-900">演示验证码：{issuedToken}</div>}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="token">验证码 / 邮件链接口令</Label>
+                  <Label htmlFor="token">邮箱验证码</Label>
                   <div className="relative">
                     <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input id="token" className="h-12 pl-10 font-mono" value={token} onChange={(e) => setToken(e.target.value)} />

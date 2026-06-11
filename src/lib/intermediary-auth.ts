@@ -105,7 +105,7 @@ export async function requestIntermediaryPasswordReset(email: string) {
   writeStored(next);
   return {
     success: true,
-    message: `重置链接已发送至 ${normalized}。演示环境已同步生成验证码。`,
+    message: `邮箱验证码已发送至 ${normalized}。演示环境已同步显示验证码。`,
     token,
     emailExists: true as const,
   };
@@ -149,4 +149,3 @@ export async function resetIntermediaryPassword(token: string, nextPassword: str
   writeStored(next);
   return { success: true, message: '新密码已设置成功，请使用新密码重新登录。' };
 }
-

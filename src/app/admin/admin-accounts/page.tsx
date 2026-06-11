@@ -31,6 +31,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ADMIN_ROLE_CONFIGS, getAdminRoleLabel } from '@/lib/admin-role-config';
 
 interface AdminAccount {
   id: string;
@@ -44,14 +45,7 @@ interface AdminAccount {
   approvedBy?: string;
 }
 
-const ROLES = [
-  { id: 'ops_specialist', label: '运营专员', permissions: ['kyc_review', 'whitelist_view'] },
-  { id: 'ops_manager', label: '运营经理', permissions: ['kyc_review', 'kyc_approve', 'whitelist_manage', 'asset_review'] },
-  { id: 'compliance_specialist', label: '合规专员', permissions: ['kyc_review', 'compliance_view', 'risk_view'] },
-  { id: 'compliance_manager', label: '合规经理', permissions: ['kyc_review', 'kyc_approve', 'compliance_manage', 'risk_manage', 'report_generate'] },
-  { id: 'cco', label: '首席合规官', permissions: ['kyc_review', 'kyc_approve', 'compliance_manage', 'risk_manage', 'report_generate', 'approval_flow'] },
-  { id: 'ceo', label: 'CEO', permissions: ['all'] },
-];
+const ROLES = ADMIN_ROLE_CONFIGS;
 
 const mockAccounts: AdminAccount[] = [
   { id: '1', name: '王建国', email: 'wang.jg@rwa-platform.com', role: 'ceo', permissions: ['all'], status: 'active', createdAt: '2024-01-01', lastLogin: '2024-08-28 14:30', approvedBy: '系统' },
@@ -155,7 +149,7 @@ export default function AdminAccountsPage() {
     });
   };
 
-  const roleLabel = (roleId: string) => ROLES.find(r => r.id === roleId)?.label || roleId;
+  const roleLabel = (roleId: string) => getAdminRoleLabel(roleId);
 
   return (
     <div className="space-y-6">

@@ -50,7 +50,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { DataPagination } from '@/components/common/data-pagination';
 import { ADMIN_ASSET_OVERVIEW, type AdminAssetOverview } from '@/lib/admin-asset-overview';
-import { getStoredProducts, updateProductStatus, type Product } from '@/lib/product-utils';
+import { getRolePrimaryProviderSummaries, getStoredProducts, updateProductStatus, type Product } from '@/lib/product-utils';
 import { updateIssuerTaskAssignmentsForAssetAndType } from '@/lib/intermediary-task-assignments';
 import { addReviewFeedback, type ReviewFeedbackAudience } from '@/lib/review-feedback';
 import { buildRwaAssetView, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_META, type RwaDisclosureCoverageItem } from '@/lib/rwa-asset-view';
@@ -244,6 +244,7 @@ interface Asset {
   mintStatus?: MintStatus;
   mintedAt?: string;
   primaryServiceProviderName?: string;
+  rolePrimaryProviderSummary?: string;
   pricingCurrency?: string;
   initialNavReportName?: string;
   serviceAgreementCount?: number;
@@ -910,6 +911,9 @@ function buildFundraisingWalletsFromProduct(product: Product): FundraisingWallet
 
 function createAdminAssetFromProduct(product: Product): Asset {
   const assetView = buildRwaAssetView(product);
+  const rolePrimaryProviderSummary = getRolePrimaryProviderSummaries(product)
+    .map((item) => `${item.label}：${item.providerName}`)
+    .join('；');
   const mappedStatus = toAdminAssetStatus(product.status);
   const issuerSubmissionStatus = toIssuerSubmissionStatus(product.status);
   const navDate = product.navDate || product.createdAt.slice(0, 10);
@@ -938,7 +942,8 @@ function createAdminAssetFromProduct(product: Product): Asset {
     navChange: '首发',
     pricingCurrency: product.currency || 'HKDR',
     serviceAgreementCount: (product.serviceProviders || []).filter((provider) => provider.agreement?.name).length,
-    primaryServiceProviderName: (product.serviceProviders || []).find((provider) => provider.isPrimary)?.name,
+    primaryServiceProviderName: rolePrimaryProviderSummary || undefined,
+    rolePrimaryProviderSummary,
     mintStatus: product.licensedEntityWalletConfig?.mintStatus || 'pending_wallet_setup',
     mintedAt: product.licensedEntityWalletConfig?.mintedAt,
     investorCount: assetView.investorCount,
@@ -2505,6 +2510,23 @@ export default function AdminAssetsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
+                <p className="text-sm font-semibold text-violet-900">三段审核边界</p>
+                <div className="mt-3 grid gap-3">
+                  <div className="rounded-lg border border-violet-100 bg-white p-3">
+                    <p className="text-sm font-semibold text-gray-900">首发审核</p>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">只判断资产真实性、资料完整性、参与方文件完整性，通过后进入待券商发起代币化。</p>
+                  </div>
+                  <div className="rounded-lg border border-purple-100 bg-white p-3">
+                    <p className="text-sm font-semibold text-gray-900">代币化审核</p>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">只处理链、代币参数、钱包权限与合约部署准备，确认完成后进入待申请上线。</p>
+                  </div>
+                  <div className="rounded-lg border border-emerald-100 bg-white p-3">
+                    <p className="text-sm font-semibold text-gray-900">上线审核</p>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">只检查投资者披露、认购准入、文件可见性和风险提示，通过后才对投资者可见。</p>
+                  </div>
+                </div>
+              </div>
               <div className="rounded-lg border bg-white p-4">
                 <p className="text-sm font-semibold text-gray-900">1. 发行方与参与机构补齐资料</p>
                 <p className="mt-1 text-sm text-gray-500">资料未齐或被驳回的项目，会持续停留在“机构上传中 / 发行方复核中”。</p>
@@ -3368,8 +3390,9 @@ function AssetReviewDetail({
                     <div key={log.id} className="rounded-lg bg-slate-50 p-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-gray-900">{log.providerName}</p>
+                        {log.providerRoleLabel && <Badge variant="outline">{log.providerRoleLabel}</Badge>}
                         <Badge className="bg-slate-100 text-slate-700">
-                          {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '主服务机构调整'}
+                          {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '角色主服务机构调整'}
                         </Badge>
                       </div>
                       <p className="mt-1 text-xs text-gray-500">{new Date(log.changedAt).toLocaleString('zh-CN', { hour12: false })} · {log.changedBy}</p>
@@ -3478,7 +3501,7 @@ function AssetReviewDetail({
               { label: '部署链', value: asset.chains.join('、') },
               { label: '分链发行量', value: asset.specificFields?.chainAllocationSummary || '未配置' },
               { label: '合约数量', value: `${asset.contractAddresses.length} 个` },
-              { label: '主服务机构', value: asset.primaryServiceProviderName || '未设置' },
+              { label: '各角色主服务机构', value: asset.rolePrimaryProviderSummary || '未设置' },
               { label: '已上传合作协议', value: `${asset.serviceAgreementCount || 0} 份` },
             ]}
             documents={getIssuerReviewDocuments(asset)}
@@ -3567,7 +3590,7 @@ function AssetReviewDetail({
             <CardContent className="p-4">
               <p className="text-sm font-semibold text-amber-900">服务机构协作</p>
               <div className="mt-3 space-y-2 text-sm text-amber-900">
-                <p>主服务机构：{asset.primaryServiceProviderName || '未设置'}</p>
+                <p>各角色主服务机构：{asset.rolePrimaryProviderSummary || '未设置'}</p>
                 <p>合作协议：{asset.serviceAgreementCount || 0} 份已上传</p>
                 <p>参与方数量：{asset.intermediaryAssignments.length} 家</p>
               </div>

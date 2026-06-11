@@ -2,6 +2,7 @@
 
 import { buildRwaAssetView, type RwaDocumentView, type RwaServiceProviderView } from '@/lib/rwa-asset-view';
 import { getRwaWorkflowState, isWorkflowInvestorVisible } from '@/lib/rwa-workflow-state';
+import { ASSIGNABLE_INTERMEDIARY_TYPES, INTERMEDIARY_TYPE_CONFIG, type AssignableIntermediaryType } from '@/lib/intermediary-utils';
 
 // 产品审核状态
 export type ProductStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended';
@@ -59,6 +60,7 @@ export interface Product {
   minSubscription?: number;
   maxSubscription?: number;
   currency?: string;
+  supportedCurrencies?: string[];
   maturity?: string;
   manager?: string;
   custodian?: string;
@@ -73,6 +75,8 @@ export interface Product {
     percentage: number;
   }>;
   primaryServiceProviderId?: string;
+  primaryServiceProviderIdsByType?: Partial<Record<AssignableIntermediaryType, string>>;
+  enabledServiceProviderTypes?: AssignableIntermediaryType[];
   navMaintainerProviderId?: string;
   serviceProviders?: Array<{
     id: string;
@@ -83,6 +87,7 @@ export interface Product {
     contactEmail?: string;
     isPrimary?: boolean;
     isNavMaintainer?: boolean;
+    isRemoved?: boolean;
     agreement?: { name: string; size?: string | number } | null;
   }>;
   compliance?: Record<string, unknown>;
@@ -90,6 +95,8 @@ export interface Product {
   availableSubscriptionSupply?: number;
   licensedEntityWalletConfig?: LicensedEntityWalletConfig;
 }
+
+export type ProductServiceProvider = NonNullable<Product['serviceProviders']>[number];
 
 // Products storage key
 const PRODUCTS_STORAGE_KEY = 'rwa_platform_products';
@@ -134,6 +141,121 @@ export function getStoredProducts(): Product[] {
 export function saveStoredProducts(products: Product[]): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+}
+
+export function getProductPrimaryProviderIdsByType(
+  product: Pick<Product, 'serviceProviders' | 'primaryServiceProviderId' | 'primaryServiceProviderIdsByType'>,
+): Partial<Record<AssignableIntermediaryType, string>> {
+  const explicit = product.primaryServiceProviderIdsByType || {};
+  const result: Partial<Record<AssignableIntermediaryType, string>> = { ...explicit };
+  const activeProviders = getProductActiveServiceProviders(product);
+
+  activeProviders.forEach((provider) => {
+    const providerType = provider.type as AssignableIntermediaryType;
+    if (provider.isPrimary && !result[providerType]) {
+      result[providerType] = provider.id;
+    }
+  });
+
+  if (product.primaryServiceProviderId && activeProviders.length) {
+    const matched = activeProviders.find((provider) => provider.id === product.primaryServiceProviderId);
+    if (matched) {
+      const providerType = matched.type as AssignableIntermediaryType;
+      if (!result[providerType]) {
+        result[providerType] = matched.id;
+      }
+    }
+  }
+
+  ASSIGNABLE_INTERMEDIARY_TYPES.forEach((providerType) => {
+    if (result[providerType]) return;
+    const providersInRole = activeProviders.filter((provider) => provider.type === providerType);
+    if (providersInRole.length === 1) {
+      result[providerType] = providersInRole[0].id;
+    }
+  });
+
+  return result;
+}
+
+export function getEnabledServiceProviderTypes(
+  product: Pick<Product, 'serviceProviders' | 'enabledServiceProviderTypes'>,
+): AssignableIntermediaryType[] {
+  if (product.enabledServiceProviderTypes?.length) {
+    return product.enabledServiceProviderTypes;
+  }
+
+  const types = new Set<AssignableIntermediaryType>();
+  (product.serviceProviders || []).forEach((provider) => {
+    types.add(provider.type as AssignableIntermediaryType);
+  });
+
+  return Array.from(types);
+}
+
+export function getProductActiveServiceProviders(
+  product: Pick<Product, 'serviceProviders'>,
+): ProductServiceProvider[] {
+  return (product.serviceProviders || []).filter((provider) => !provider.isRemoved);
+}
+
+export function isRolePrimaryServiceProvider(
+  product: Pick<Product, 'serviceProviders' | 'primaryServiceProviderId' | 'primaryServiceProviderIdsByType'>,
+  provider: Pick<ProductServiceProvider, 'id' | 'type' | 'isPrimary'>,
+): boolean {
+  const primaryIdsByType = getProductPrimaryProviderIdsByType(product);
+  const providerType = provider.type as AssignableIntermediaryType;
+  const rolePrimaryId = primaryIdsByType[providerType];
+  if (rolePrimaryId) {
+    return rolePrimaryId === provider.id;
+  }
+  return Boolean(product.primaryServiceProviderId && product.primaryServiceProviderId === provider.id) || Boolean(provider.isPrimary);
+}
+
+export function getGroupedProductServiceProviders(
+  product: Pick<Product, 'serviceProviders' | 'primaryServiceProviderId' | 'primaryServiceProviderIdsByType'>,
+): Partial<Record<AssignableIntermediaryType, ProductServiceProvider[]>> {
+  const grouped: Partial<Record<AssignableIntermediaryType, ProductServiceProvider[]>> = {};
+
+  getProductActiveServiceProviders(product).forEach((provider) => {
+    const providerType = provider.type as AssignableIntermediaryType;
+    if (!grouped[providerType]) {
+      grouped[providerType] = [];
+    }
+    grouped[providerType]!.push(provider);
+  });
+
+  ASSIGNABLE_INTERMEDIARY_TYPES.forEach((providerType) => {
+    const providers = grouped[providerType];
+    if (!providers?.length) return;
+    grouped[providerType] = [...providers].sort((left, right) => {
+      const leftPrimary = isRolePrimaryServiceProvider(product, left);
+      const rightPrimary = isRolePrimaryServiceProvider(product, right);
+      if (leftPrimary !== rightPrimary) {
+        return leftPrimary ? -1 : 1;
+      }
+      return left.name.localeCompare(right.name, 'zh-CN');
+    });
+  });
+
+  return grouped;
+}
+
+export function getRolePrimaryProviderSummaries(
+  product: Pick<Product, 'serviceProviders' | 'primaryServiceProviderId' | 'primaryServiceProviderIdsByType'>,
+): Array<{ type: AssignableIntermediaryType; label: string; providerId?: string; providerName?: string }> {
+  const activeProviders = getProductActiveServiceProviders(product);
+  return ASSIGNABLE_INTERMEDIARY_TYPES
+    .map((providerType) => {
+      const provider = activeProviders.find((item) => isRolePrimaryServiceProvider(product, item) && item.type === providerType);
+      return {
+        type: providerType,
+        label: INTERMEDIARY_TYPE_CONFIG[providerType].label,
+        providerId: provider?.id,
+        providerName: provider?.name,
+      };
+    })
+    .filter((item) => item.providerName);
 }
 
 // Get only approved products (for investor portal)
@@ -1055,6 +1177,7 @@ export function getProductsForInvestor(): Array<{
   complianceMaxInvestorCount?: number;
   complianceCustomBlacklists?: string[];
   currency: string;
+  supportedCurrencies?: string[];
   maturity: string;
   manager?: string;
   custodian?: string;
@@ -1138,6 +1261,7 @@ export function getProductsForInvestor(): Array<{
         ? product.compliance.customBlacklists as string[]
         : ['AML 高风险名单', '国际制裁名单'],
       currency: assetView.currency,
+      supportedCurrencies: product.supportedCurrencies || (assetView.currency ? [assetView.currency] : []),
       manager: assetView.manager,
       custodian: assetView.custodian,
       auditor: assetView.auditor,

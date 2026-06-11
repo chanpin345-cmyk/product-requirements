@@ -133,6 +133,7 @@ function KYCContent() {
   const targetParam = searchParams.get('target');
   const isUpgradeFlow = searchParams.get('from') === 'upgrade';
   const redirect = searchParams.get('redirect') || '/investor/assets';
+  const isSubscriptionRedirect = redirect.includes('/investor/subscribe/');
   const investorType = (targetParam === 'accredited' || targetParam === 'institutional')
     ? targetParam
     : user?.investorType || 'retail';
@@ -187,6 +188,12 @@ function KYCContent() {
       kycStatus: approvedStatus as KYCStatus,
     });
     setReviewResult('approved');
+    if (typeof window !== 'undefined' && isSubscriptionRedirect && investorType === 'accredited') {
+      const nextUrl = new URL(redirect, window.location.origin);
+      nextUrl.searchParams.set('demo', 'qualified');
+      window.location.replace(nextUrl.toString());
+      return;
+    }
     setLoading(false);
   };
 

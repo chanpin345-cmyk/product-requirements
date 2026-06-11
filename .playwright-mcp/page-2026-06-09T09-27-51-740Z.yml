@@ -1,0 +1,78 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - link "Starrysea" [ref=e8] [cursor=pointer]:
+            - /url: /investor/assets
+            - img [ref=e10]
+            - generic [ref=e14]: Starrysea
+          - navigation [ref=e15]:
+            - link "首页" [ref=e16] [cursor=pointer]:
+              - /url: /
+              - img [ref=e17]
+              - generic [ref=e21]: 首页
+            - link "投资广场" [ref=e22] [cursor=pointer]:
+              - /url: /investor/assets
+              - img [ref=e23]
+              - generic [ref=e27]: 投资广场
+            - link "智能投顾" [ref=e28] [cursor=pointer]:
+              - /url: /investor/smart-advisor
+              - img [ref=e29]
+              - generic [ref=e32]: 智能投顾
+            - link "投资者社区" [ref=e33] [cursor=pointer]:
+              - /url: /investor/community
+              - img [ref=e34]
+              - generic [ref=e37]: 投资者社区
+        - generic [ref=e38]:
+          - generic [ref=e40]:
+            - img [ref=e41]
+            - textbox "搜索..." [ref=e44]
+          - button "zh" [ref=e45]:
+            - img
+            - generic [ref=e46]: zh
+          - generic [ref=e47]:
+            - link "登录" [ref=e48] [cursor=pointer]:
+              - /url: /auth/investor/login
+              - button "登录" [ref=e49]:
+                - img
+                - generic [ref=e50]: 登录
+            - link "注册" [ref=e51] [cursor=pointer]:
+              - /url: /auth/investor/register
+              - button "注册" [ref=e52]:
+                - img
+                - generic [ref=e53]: 注册
+    - main [ref=e54]:
+      - generic [ref=e57]:
+        - generic [ref=e58]:
+          - button [ref=e59]:
+            - img
+          - generic [ref=e60]:
+            - generic [ref=e61]:
+              - heading "认购资格确认" [level=1] [ref=e62]
+              - generic [ref=e63]: 一期
+            - paragraph [ref=e64]: 欧元货币市场基金
+        - generic [ref=e66]:
+          - img [ref=e68]
+          - generic [ref=e74]:
+            - generic [ref=e75]:
+              - heading "认购前需要先完成合格投资者认证" [level=2] [ref=e76]
+              - generic [ref=e77]: 一期
+            - paragraph [ref=e78]: 认购前需要先登录投资者账户。
+          - button "查看升级提示" [ref=e79]
+    - contentinfo [ref=e80]:
+      - generic [ref=e82]:
+        - paragraph [ref=e83]: © 2026 RWA Asset Platform. All rights reserved.
+        - generic [ref=e84]:
+          - link "Terms" [ref=e85] [cursor=pointer]:
+            - /url: /terms
+          - link "Privacy" [ref=e86] [cursor=pointer]:
+            - /url: /privacy
+          - link "Compliance" [ref=e87] [cursor=pointer]:
+            - /url: /compliance
+  - region "Notifications alt+T"
+  - generic [ref=e88]:
+    - button "🏭" [ref=e89]:
+      - generic [ref=e90]: 🏭
+    - generic [ref=e92]: RWA项目方

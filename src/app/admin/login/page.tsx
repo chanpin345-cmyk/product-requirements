@@ -28,7 +28,11 @@ export default function AdminLoginPage() {
     setError(null);
     
     try {
-      await adminLogin(formData.email, formData.password);
+      const result = await adminLogin(formData.email, formData.password);
+      if (!result.success) {
+        setError(result.message || '登录失败，请检查邮箱和密码');
+        return;
+      }
       router.push('/admin');
     } catch {
       setError('登录失败');
@@ -77,7 +81,12 @@ export default function AdminLoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">密码</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">密码</Label>
+                <Link href="/auth/admin/forgot-password" className="text-sm text-purple-600 hover:underline">
+                  忘记密码？
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input 
@@ -111,8 +120,14 @@ export default function AdminLoginPage() {
             </Button>
           </form>
           
-          <div className="text-center text-sm text-gray-500 pt-2 border-t">
-            <Link href="/" className="hover:text-gray-700">
+          <div className="space-y-3 pt-2 text-center text-sm text-gray-500 border-t">
+            <p>
+              还没有管理员账户？
+              <Link href="/auth/admin/register" className="ml-1 font-medium text-purple-600 hover:underline">
+                立即注册
+              </Link>
+            </p>
+            <Link href="/" className="inline-flex hover:text-gray-700">
               返回首页
             </Link>
           </div>

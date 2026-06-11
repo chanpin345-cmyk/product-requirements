@@ -129,12 +129,12 @@ export default function InvestorHomePage() {
                 <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-5 w-5 text-red-600" />
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-red-800 text-sm">认证已过期</h3>
                   <p className="text-red-700 text-sm mt-1">
                     您的 {expiredItems.map(i => i.label).join('、')} 已过期，过期期间将无法进行认购、赎回等交易操作。
                   </p>
-                  <div className="flex gap-2 mt-3">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {expiredItems.map((item) => (
                       <Link key={item.label} href={item.href}>
                         <Button size="sm" className="bg-red-600 hover:bg-red-700 h-8 text-xs">
@@ -162,12 +162,12 @@ export default function InvestorHomePage() {
                 <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
                   <Clock className="h-5 w-5 text-amber-600" />
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-amber-800 text-sm">认证即将过期</h3>
                   <p className="text-amber-700 text-sm mt-1">
                     {expiringItems.map(i => `${i.label}（剩余 ${i.daysLeft} 天）`).join('，')}，请提前安排更新以免影响投资操作。
                   </p>
-                  <div className="flex gap-2 mt-3">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {expiringItems.map((item) => (
                       <Link key={item.label} href={item.href}>
                         <Button size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50 h-8 text-xs">
@@ -416,46 +416,55 @@ export default function InvestorHomePage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <RoleTaskCenter role="investor" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
-        <DocumentCenterPanel limit={3} viewerRole="investor" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
-      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="space-y-6">
+          <RoleTaskCenter role="investor" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
 
-      {/* Quick Actions */}
-      <Card className="border-0 shadow-sm">
-        <CardContent className="p-5">
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-gray-900">快捷操作</h3>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Link href="/investor/assets">
-              <Button variant="outline" className="w-full gap-2 h-auto py-3">
-                <ShoppingBag className="h-4 w-4" />
-                浏览产品
-              </Button>
-            </Link>
-            <Link href="/investor/settings">
-              <Button variant="outline" className="w-full gap-2 h-auto py-3">
-                <Wallet className="h-4 w-4" />
-                管理钱包
-              </Button>
-            </Link>
-            <Link href="/investor/dividends">
-              <Button variant="outline" className="w-full gap-2 h-auto py-3">
-                <CircleDollarSign className="h-4 w-4" />
-                领取分红
-              </Button>
-            </Link>
-            <Link href="/investor/subscriptions">
-              <Button variant="outline" className="w-full gap-2 h-auto py-3">
-                <FileText className="h-4 w-4" />
-                交易记录
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Quick Actions */}
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-5">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <h3 className="font-semibold text-gray-900">快捷操作</h3>
+                <PhaseGoalBadge>一期</PhaseGoalBadge>
+              </div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-2">
+                <Link href="/investor/assets" className="min-w-0">
+                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
+                    <ShoppingBag className="h-4 w-4 shrink-0" />
+                    <span className="truncate">浏览产品</span>
+                  </Button>
+                </Link>
+                <Link href="/investor/settings" className="min-w-0">
+                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
+                    <Wallet className="h-4 w-4 shrink-0" />
+                    <span className="truncate">管理钱包</span>
+                  </Button>
+                </Link>
+                <Link href="/investor/dividends" className="min-w-0">
+                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
+                    <CircleDollarSign className="h-4 w-4 shrink-0" />
+                    <span className="truncate">领取分红</span>
+                  </Button>
+                </Link>
+                <Link href="/investor/subscriptions" className="min-w-0">
+                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
+                    <FileText className="h-4 w-4 shrink-0" />
+                    <span className="truncate">交易记录</span>
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <DocumentCenterPanel
+          limit={3}
+          viewerRole="investor"
+          titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>}
+          className="xl:max-h-[640px] xl:overflow-hidden"
+          contentClassName="xl:max-h-[520px] xl:overflow-y-auto xl:pr-3"
+        />
+      </div>
     </div>
   );
 }

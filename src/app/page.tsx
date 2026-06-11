@@ -82,45 +82,6 @@ const platformMetricCards = [
   },
 ] as const;
 
-const portalSignals = {
-  investor: {
-    focus: '当前演示焦点',
-    focusValue: '登录校验 / 合格投资者认证 / 申购闭环',
-    stats: [
-      { label: '可浏览资产', value: '45' },
-      { label: '待认证步骤', value: '3' },
-      { label: '最快路径', value: '2 min' },
-    ],
-  },
-  issuer: {
-    focus: '当前演示焦点',
-    focusValue: '资产建档 / 中介协作 / 首发提审',
-    stats: [
-      { label: '待协作任务', value: '12' },
-      { label: '在途项目', value: '8' },
-      { label: '待复核资料', value: '27' },
-    ],
-  },
-  intermediary: {
-    focus: '当前演示焦点',
-    focusValue: '任务接收 / 钱包录入 / 项目审核台',
-    stats: [
-      { label: '待办任务', value: '16' },
-      { label: '代币化项目', value: '5' },
-      { label: '待上传资料', value: '21' },
-    ],
-  },
-  admin: {
-    focus: '当前演示焦点',
-    focusValue: '首发审核 / 代币化申请 / 上线审批',
-    stats: [
-      { label: '待首发审核', value: '6' },
-      { label: '待上线审核', value: '4' },
-      { label: '今日处理', value: '19' },
-    ],
-  },
-} as const;
-
 const phaseOnePillars = [
   {
     title: '发行协作主线',
@@ -200,21 +161,15 @@ export default function HomePage() {
     <div className="min-h-screen bg-[linear-gradient(180deg,#ecf5ff_0%,#eef8ff_8%,#f7f5ff_22%,#ffffff_42%,#f6fbf8_68%,#f5f8ff_100%)] text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200/50 bg-white/78 shadow-[0_12px_40px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_58%,#0f766e_100%)] text-white shadow-[0_14px_34px_rgba(30,64,175,0.18)]">
-              <Layers className="h-5 w-5" />
+          <Link href="/" className="min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold text-slate-900">Starrysea</p>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-blue-700">
+                Demo
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold text-slate-900">Starrysea</p>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-blue-700">
-                  Demo
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">RWA 资产发行平台</p>
-            </div>
+            <p className="text-xs text-slate-500">RWA 资产发行平台</p>
           </Link>
-
           <nav className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-white/88 px-2 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur md:flex">
             <a href="#portals" className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
               门户入口
@@ -232,11 +187,6 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
-            <a href="#contact" className="hidden sm:block">
-              <Button variant="outline" className="border-slate-200 bg-white/90 text-slate-700 shadow-sm hover:bg-white">
-                联系我们
-              </Button>
-            </a>
           </div>
         </div>
         <div className="border-t border-slate-100 bg-white/90 md:hidden">
@@ -261,14 +211,6 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0)_24%,rgba(4,10,24,0.18)_100%)]" />
         <div className="absolute inset-0 opacity-[0.10]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.65) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.65) 1px, transparent 1px)', backgroundSize: '34px 34px' }} />
         <div className="relative mx-auto max-w-6xl px-4 py-14 text-center sm:px-6 lg:px-8 lg:py-24">
-          <Badge variant="outline" className="mb-6 border-white/20 bg-white/10 px-4 py-1.5 text-sm text-white shadow-sm backdrop-blur">
-            Starrysea 平台入口
-          </Badge>
-          <div className="mb-5 flex justify-center">
-            <span className="inline-flex items-center rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1 text-[11px] font-medium tracking-[0.22em] text-cyan-100 uppercase">
-              Phase 1 Demo Scope
-            </span>
-          </div>
           <h1 className="mx-auto max-w-4xl text-3xl font-bold tracking-tight text-white sm:text-5xl">
             Starrysea RWA 资产发行与投资门户
           </h1>
@@ -289,62 +231,6 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-3 text-left sm:mt-10 sm:grid-cols-3">
-            {heroHighlights.map((item) => (
-              <div key={item.label} className="relative overflow-hidden rounded-2xl border border-white/12 bg-white/10 p-4 shadow-[0_18px_46px_rgba(2,6,23,0.18)] backdrop-blur-xl">
-                <div className={`absolute inset-x-0 top-0 h-16 bg-gradient-to-r ${item.tone}`} />
-                <div className="relative flex items-start justify-between gap-3">
-                  <div>
-                    <p className={`text-xs font-medium ${item.accent}`}>{item.label}</p>
-                    <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-white/45">{item.caption}</p>
-                  </div>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/10 text-xs font-semibold text-white/90 shadow-sm">
-                    {item.step}
-                  </div>
-                </div>
-                <p className="mt-3 text-sm font-semibold leading-6 text-white">{item.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4">
-            {platformMetricCards.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.label} className="relative overflow-hidden rounded-2xl border border-white/12 bg-white/12 p-4 text-left shadow-[0_18px_50px_rgba(2,6,23,0.18)] backdrop-blur-xl">
-                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-                  <div className="absolute -right-6 -top-8 h-20 w-20 rounded-full bg-white/10 blur-2xl" />
-                  <div className="flex items-center justify-between">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.bg}`}>
-                      <Icon className={`h-5 w-5 ${item.accent}`} />
-                    </div>
-                    <span className="text-[11px] text-white/55">演示数据</span>
-                  </div>
-                  <p className="mt-5 text-2xl font-semibold tracking-tight text-white">{item.value}</p>
-                  <p className="mt-1 text-sm text-white/72">{item.label}</p>
-                  <div className="mt-4 flex items-center justify-between text-[11px]">
-                    <span className="rounded-full border border-white/12 bg-white/10 px-2 py-1 font-medium text-white/88">
-                      {item.trend}
-                    </span>
-                    <span className="text-white/55">Live Signal</span>
-                  </div>
-                  <div className="mt-3 flex h-9 items-end gap-1.5">
-                    {item.bars.map((height, index) => (
-                      <div key={`${item.label}-${index}`} className="flex-1 rounded-full bg-white/8 p-[1px]">
-                        <div
-                          className="w-full rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(125,211,252,0.72)_58%,rgba(16,185,129,0.78)_100%)]"
-                          style={{ height }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-3 border-t border-white/10 pt-3 text-[11px] text-white/62">
-                    {item.status}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -417,25 +303,6 @@ export default function HomePage() {
                       </li>
                     </ul>
                     <div className="mt-5 rounded-2xl border border-blue-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(239,246,255,0.92)_100%)] p-3 shadow-sm">
-                      <div className="mb-3 rounded-2xl border border-blue-100/80 bg-white/80 p-3">
-                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-blue-500">{portalSignals.investor.focus}</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-800">{portalSignals.investor.focusValue}</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
-                          {portalSignals.investor.stats.map((item) => (
-                            <div key={item.label} className="rounded-xl border border-blue-100 bg-blue-50/60 px-2.5 py-2">
-                              <p className="text-[10px] text-slate-500">{item.label}</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900">{item.value}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="mb-3 flex items-center justify-between border-b border-blue-100/80 pb-3">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-blue-500">关键路径</p>
-                          <p className="mt-1 text-sm font-semibold text-slate-800">浏览产品 {'→'} 登录/注册 {'→'} 合格认证 {'→'} 申购</p>
-                        </div>
-                        <div className="rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[11px] text-slate-500">最快入口</div>
-                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">浏览 + 认证 + 申购</span>
@@ -516,25 +383,6 @@ export default function HomePage() {
                       </li>
                     </ul>
                     <div className="mt-5 rounded-2xl border border-indigo-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(245,243,255,0.92)_100%)] p-3 shadow-sm">
-                      <div className="mb-3 rounded-2xl border border-indigo-100/80 bg-white/80 p-3">
-                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-indigo-500">{portalSignals.issuer.focus}</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-800">{portalSignals.issuer.focusValue}</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
-                          {portalSignals.issuer.stats.map((item) => (
-                            <div key={item.label} className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-2.5 py-2">
-                              <p className="text-[10px] text-slate-500">{item.label}</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900">{item.value}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="mb-3 flex items-center justify-between border-b border-indigo-100/80 pb-3">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-indigo-500">关键路径</p>
-                          <p className="mt-1 text-sm font-semibold text-slate-800">提交资产资料 {'→'} 指派中介 {'→'} 汇总审核 {'→'} 提交首发审核</p>
-                        </div>
-                        <div className="rounded-full border border-indigo-100 bg-white px-2.5 py-1 text-[11px] text-slate-500">协作中心</div>
-                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">资产发行主线</span>
@@ -611,25 +459,6 @@ export default function HomePage() {
                       </li>
                     </ul>
                     <div className="mt-5 rounded-2xl border border-amber-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(255,247,237,0.92)_100%)] p-3 shadow-sm">
-                      <div className="mb-3 rounded-2xl border border-amber-100/80 bg-white/80 p-3">
-                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-amber-500">{portalSignals.intermediary.focus}</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-800">{portalSignals.intermediary.focusValue}</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
-                          {portalSignals.intermediary.stats.map((item) => (
-                            <div key={item.label} className="rounded-xl border border-amber-100 bg-amber-50/60 px-2.5 py-2">
-                              <p className="text-[10px] text-slate-500">{item.label}</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900">{item.value}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="mb-3 flex items-center justify-between border-b border-amber-100/80 pb-3">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-amber-500">关键路径</p>
-                          <p className="mt-1 text-sm font-semibold text-slate-800">接收任务 {'→'} 上传交付 {'→'} 待发行方复核 {'→'} 进入后续审核</p>
-                        </div>
-                        <div className="rounded-full border border-amber-100 bg-white px-2.5 py-1 text-[11px] text-slate-500">任务台</div>
-                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">任务上传 + 审核协作</span>
@@ -710,25 +539,6 @@ export default function HomePage() {
                       </li>
                     </ul>
                     <div className="mt-5 rounded-2xl border border-emerald-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(236,253,245,0.92)_100%)] p-3 shadow-sm">
-                      <div className="mb-3 rounded-2xl border border-emerald-100/80 bg-white/80 p-3">
-                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-500">{portalSignals.admin.focus}</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-800">{portalSignals.admin.focusValue}</p>
-                        <div className="mt-3 grid grid-cols-3 gap-2">
-                          {portalSignals.admin.stats.map((item) => (
-                            <div key={item.label} className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-2.5 py-2">
-                              <p className="text-[10px] text-slate-500">{item.label}</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900">{item.value}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="mb-3 flex items-center justify-between border-b border-emerald-100/80 pb-3">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-500">关键路径</p>
-                          <p className="mt-1 text-sm font-semibold text-slate-800">首发审核 {'→'} 代币化申请审核 {'→'} 上线审核</p>
-                        </div>
-                        <div className="rounded-full border border-emerald-100 bg-white px-2.5 py-1 text-[11px] text-slate-500">审核台</div>
-                      </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">首发审核 + 上线审核</span>

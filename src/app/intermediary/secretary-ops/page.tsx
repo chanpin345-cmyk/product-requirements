@@ -19,6 +19,7 @@ import {
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
 import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
 import { appendTaskOperationLog } from '@/lib/task-operation-log';
+import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
 
 type SecretaryTaskStatus = '待处理' | '进行中' | '已完成' | '需补正';
 type SecretaryTaskCategory = 'nav' | 'annual-yield' | 'dividend';
@@ -539,6 +540,7 @@ export default function IntermediarySecretaryOpsPage() {
                 <div className="space-y-2">
                   <Label>相关文件</Label>
                   <Input value={documentDraft} onChange={(e) => setDocumentDraft(e.target.value)} placeholder="示例：基金秘书_净值与分红维护说明.pdf；董事会决议.pdf" />
+                  <p className="text-xs text-muted-foreground">多个文件可用分号分隔，{INTERMEDIARY_UPLOAD_HELPER_TEXT}。</p>
                 </div>
                 <div className="space-y-2">
                   <Label>维护说明</Label>
@@ -590,6 +592,7 @@ export default function IntermediarySecretaryOpsPage() {
                 <div className="space-y-2">
                   <Label>相关文件</Label>
                   <Input value={documentDraft} onChange={(e) => setDocumentDraft(e.target.value)} placeholder="示例：基金秘书_年化收益口径说明.pdf；董事会决议.pdf" />
+                  <p className="text-xs text-muted-foreground">多个文件可用分号分隔，{INTERMEDIARY_UPLOAD_HELPER_TEXT}。</p>
                 </div>
                 <div className="space-y-2">
                   <Label>维护说明</Label>
@@ -641,6 +644,7 @@ export default function IntermediarySecretaryOpsPage() {
                 <div className="space-y-2">
                   <Label>相关文件</Label>
                   <Input value={documentDraft} onChange={(e) => setDocumentDraft(e.target.value)} placeholder="示例：基金秘书_分红方案说明.pdf；董事会决议.pdf" />
+                  <p className="text-xs text-muted-foreground">多个文件可用分号分隔，{INTERMEDIARY_UPLOAD_HELPER_TEXT}。</p>
                 </div>
                 <div className="space-y-2">
                   <Label>维护说明</Label>

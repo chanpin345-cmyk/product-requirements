@@ -41,7 +41,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
-import { getAllApprovedIntermediaries } from '@/lib/intermediary-utils';
+import {
+  getAllApprovedIntermediaries,
+  INTERMEDIARY_TYPE_CONFIG,
+  type AssignableIntermediaryType,
+} from '@/lib/intermediary-utils';
 import { upsertIssuerTaskAssignmentByAssetAndIntermediary } from '@/lib/intermediary-task-assignments';
 import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
 import type { LucideIcon } from 'lucide-react';
@@ -148,7 +152,20 @@ const SERVICE_PROVIDER_TASK_CONFIG: Record<string, { taskType: string; sourceNod
     sourceNode: '产品变更补充 · 持牌运营',
     deliverables: ['钱包报备补充文件', '白名单调整方案', '投资者公告补充说明'],
   },
+  fund_secretary: {
+    taskType: '补充基金治理与披露材料',
+    sourceNode: '产品变更补充 · 基金秘书',
+    deliverables: ['会议纪要补充', '法定申报台账', 'NAV维护说明'],
+  },
 };
+
+const PROVIDER_ROLE_ORDER: AssignableIntermediaryType[] = [
+  'licensed_entity',
+  'law_firm',
+  'accounting_firm',
+  'security_audit_firm',
+  'fund_secretary',
+];
 
 interface ProductDocument {
   id: string;
@@ -198,6 +215,7 @@ interface Product {
   minSubscription: number;
   maxSubscription: number;
   currency: string;
+  supportedCurrencies?: string[];
   maturity: string;
   manager: string;
   custodian: string;
@@ -215,6 +233,8 @@ interface Product {
   customBlacklists?: string[];
   pluggableModules?: Array<{ id: string; name: string; description: string; enabled: boolean }>;
   primaryServiceProviderId?: string | null;
+  primaryServiceProviderIdsByType?: Partial<Record<AssignableIntermediaryType, string>>;
+  enabledServiceProviderTypes?: AssignableIntermediaryType[];
   selectedServiceProviders?: Array<{
     id: string;
     name: string;
@@ -226,6 +246,44 @@ interface Product {
     agreement?: ProductDocument | null;
   }>;
   sfcRejectionReason?: string;
+}
+
+type ProductServiceProviderSelection = NonNullable<Product['selectedServiceProviders']>[number];
+
+function buildRolePrimaryIds(
+  providers: ProductServiceProviderSelection[],
+): Partial<Record<AssignableIntermediaryType, string>> {
+  const result: Partial<Record<AssignableIntermediaryType, string>> = {};
+  PROVIDER_ROLE_ORDER.forEach((providerType) => {
+    const providersInRole = providers.filter((provider) => provider.type === providerType);
+    if (!providersInRole.length) return;
+    const primary = providersInRole.find((provider) => provider.isPrimary) || providersInRole[0];
+    result[providerType] = primary.id;
+  });
+  return result;
+}
+
+function getCompatiblePrimaryProviderId(primaryIdsByType: Partial<Record<AssignableIntermediaryType, string>>) {
+  return primaryIdsByType.licensed_entity || PROVIDER_ROLE_ORDER.map((providerType) => primaryIdsByType[providerType]).find(Boolean) || null;
+}
+
+function syncRolePrimaryServiceProviders(providers: ProductServiceProviderSelection[]) {
+  const primaryIdsByType = buildRolePrimaryIds(providers);
+  const syncedProviders = providers.map((provider) => ({
+    ...provider,
+    isPrimary: primaryIdsByType[provider.type as AssignableIntermediaryType] === provider.id,
+  }));
+
+  return {
+    providers: syncedProviders,
+    primaryServiceProviderIdsByType: primaryIdsByType,
+    primaryServiceProviderId: getCompatiblePrimaryProviderId(primaryIdsByType),
+    enabledServiceProviderTypes: PROVIDER_ROLE_ORDER.filter((providerType) => syncedProviders.some((provider) => provider.type === providerType)),
+  };
+}
+
+function getRoleLabel(providerType: string) {
+  return INTERMEDIARY_TYPE_CONFIG[providerType as AssignableIntermediaryType]?.label || providerType;
 }
 
 function parseChainAllocationSummary(summary: string | undefined): ChainAllocation[] {
@@ -394,16 +452,17 @@ export default function EditAssetPage() {
         maxInvestorCount: Number(found.compliance?.maxInvestorCount || 500),
         customBlacklists: (found.compliance?.customBlacklists as string[]) || ['平台风险投资者黑名单'],
         pluggableModules: (found.compliance?.extensions as Array<{ id: string; name: string; description: string; enabled: boolean }>) || DEFAULT_PLUGGABLE_MODULES.map((item) => ({ ...item })),
+        primaryServiceProviderIdsByType: found.primaryServiceProviderIdsByType || {},
         primaryServiceProviderId: found.primaryServiceProviderId || found.serviceProviders?.find((provider) => provider.isPrimary)?.id || null,
         selectedServiceProviders: found.serviceProviders && found.serviceProviders.length > 0
-          ? found.serviceProviders.map((provider) => ({
+          ? syncRolePrimaryServiceProviders(found.serviceProviders.filter((provider) => !provider.isRemoved).map((provider) => ({
               id: provider.id,
               name: provider.name,
               type: provider.type,
               licenseNumber: provider.licenseNumber,
               contactPerson: provider.contactPerson,
               contactEmail: provider.contactEmail,
-              isPrimary: Boolean(provider.isPrimary),
+              isPrimary: Boolean(found.primaryServiceProviderIdsByType?.[provider.type as AssignableIntermediaryType] === provider.id || provider.isPrimary),
               agreement: provider.agreement
                 ? {
                     id: `agreement_${provider.id}`,
@@ -418,8 +477,8 @@ export default function EditAssetPage() {
                     required: true,
                   }
                 : null,
-            }))
-          : [
+            }))).providers
+          : syncRolePrimaryServiceProviders([
               ...getAllApprovedIntermediaries().slice(0, 4).map((org, idx) => ({
                 id: org.id,
                 name: org.name,
@@ -439,7 +498,7 @@ export default function EditAssetPage() {
                   required: true,
                 } : null,
               })),
-            ],
+            ]).providers,
       } as Product);
     }
     setLoading(false);
@@ -550,6 +609,7 @@ export default function EditAssetPage() {
     setSaving(true);
     setTimeout(() => {
       if (product) {
+        const syncedServiceProviderState = syncRolePrimaryServiceProviders(product.selectedServiceProviders || []);
         const products = getStoredProducts();
         const index = products.findIndex((p) => p.id === productId);
         if (index >= 0) {
@@ -562,15 +622,17 @@ export default function EditAssetPage() {
                 category: item.category.trim(),
                 percentage: Number(item.percentage),
               })),
-            primaryServiceProviderId: product.primaryServiceProviderId || undefined,
-            serviceProviders: (product.selectedServiceProviders || []).map((provider) => ({
+            primaryServiceProviderId: syncedServiceProviderState.primaryServiceProviderId || undefined,
+            primaryServiceProviderIdsByType: syncedServiceProviderState.primaryServiceProviderIdsByType,
+            enabledServiceProviderTypes: syncedServiceProviderState.enabledServiceProviderTypes,
+            serviceProviders: syncedServiceProviderState.providers.map((provider) => ({
               id: provider.id,
               name: provider.name,
               type: provider.type,
               licenseNumber: provider.licenseNumber,
               contactPerson: provider.contactPerson,
               contactEmail: provider.contactEmail,
-              isPrimary: provider.id === product.primaryServiceProviderId,
+              isPrimary: syncedServiceProviderState.primaryServiceProviderIdsByType[provider.type as AssignableIntermediaryType] === provider.id,
               agreement: provider.agreement
                 ? { name: provider.agreement.name, size: provider.agreement.fileSize }
                 : null,
@@ -579,7 +641,7 @@ export default function EditAssetPage() {
           saveStoredProducts(products);
         }
 
-        (product.selectedServiceProviders || []).forEach((provider) => {
+        syncedServiceProviderState.providers.forEach((provider) => {
           const taskConfig = SERVICE_PROVIDER_TASK_CONFIG[provider.type] || {
             taskType: '补充服务机构资料',
             sourceNode: '产品变更补充',
@@ -589,8 +651,8 @@ export default function EditAssetPage() {
             assetId: product.id,
             intermediaryId: provider.id,
             intermediaryName: provider.name,
-            intermediaryType: provider.type as 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'licensed_entity',
-            taskType: provider.id === product.primaryServiceProviderId ? `${taskConfig.taskType}（主服务机构）` : taskConfig.taskType,
+            intermediaryType: provider.type as 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'licensed_entity' | 'fund_secretary',
+            taskType: provider.isPrimary ? `${taskConfig.taskType}（角色主服务机构）` : taskConfig.taskType,
             sourceNode: taskConfig.sourceNode,
             description:
               provider.type === 'licensed_entity'
@@ -685,8 +747,10 @@ export default function EditAssetPage() {
             ? '会计师事务所'
             : provider.type === 'security_audit_firm'
               ? '技术审计机构'
-              : '持牌券商',
-      taskType: provider.id === product?.primaryServiceProviderId ? `${taskConfig.taskType}（主服务机构）` : taskConfig.taskType,
+              : provider.type === 'fund_secretary'
+                ? '基金秘书'
+                : '持牌券商',
+      taskType: provider.isPrimary ? `${taskConfig.taskType}（角色主服务机构）` : taskConfig.taskType,
     };
   });
   if (loading) {
@@ -937,24 +1001,47 @@ export default function EditAssetPage() {
               {/* Currency */}
               {isFieldEnabled('currency') && (
               <div className="space-y-3">
-                <Label>计价货币</Label>
+                <div className="space-y-1">
+                  <Label>计价货币</Label>
+                  <p className="text-xs text-gray-500">可多选，投资者认购时仅显示这里勾选的币种。</p>
+                </div>
                 <div className="grid grid-cols-3 gap-3">
                   {CURRENCIES.map((currency) => (
                     <button
                       key={currency.value}
-                      onClick={() => updateField('currency', currency.value)}
+                      onClick={() =>
+                        {
+                          const currentSupported = product.supportedCurrencies || (product.currency ? [product.currency] : []);
+                          const nextSupported = currentSupported.includes(currency.value)
+                            ? currentSupported.filter((item) => item !== currency.value)
+                            : [...currentSupported, currency.value];
+                          const normalizedSupported = nextSupported.length > 0 ? nextSupported : [currency.value];
+                          updateField('supportedCurrencies', normalizedSupported);
+                          if (!normalizedSupported.includes(product.currency)) {
+                            updateField('currency', normalizedSupported[0]);
+                          }
+                        }
+                      }
                       className={cn(
                         'p-3 rounded-xl border-2 text-center transition-all',
-                        product.currency === currency.value
+                        (product.supportedCurrencies || [product.currency]).includes(currency.value)
                           ? 'border-emerald-500 bg-emerald-50'
                           : 'border-gray-200 bg-white'
                       )}
                     >
+                      {(product.supportedCurrencies || [product.currency]).includes(currency.value) && (
+                        <div className="mb-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                          ✓
+                        </div>
+                      )}
                       <p className="font-bold text-gray-900">{currency.label}</p>
                       <p className="text-xs text-gray-500 mt-1">{currency.desc}</p>
                     </button>
                   ))}
                 </div>
+                <p className="text-sm text-gray-500">
+                  已选择：{(product.supportedCurrencies || [product.currency]).join('、')}
+                </p>
               </div>
               )}
 
@@ -1328,93 +1415,124 @@ export default function EditAssetPage() {
             <CardContent className="space-y-5">
               {isFieldEnabled('deliverableOverview') && (
               <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900">
-                当前资产的资料修改完成后，会同步给已选中的律师事务所、会计师事务所、技术审计机构和持牌券商继续补交或复核资料。
+                当前资产的资料修改完成后，会同步给已选中的持牌券商、律师事务所、会计师事务所、技术审计机构和基金秘书继续补交或复核资料；每个角色独立维护 1 家角色主服务机构。
               </div>
               )}
               {isFieldEnabled('selectedServiceProviders') && (
               <div className="space-y-3">
-                {(product.selectedServiceProviders || []).map((provider, index) => (
-                  <div key={provider.id} className="rounded-xl border border-gray-200 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-medium text-gray-900">{provider.name}</p>
-                          {provider.id === product.primaryServiceProviderId && (
-                            <Badge className="bg-amber-100 text-amber-700">主服务机构</Badge>
-                          )}
+                {PROVIDER_ROLE_ORDER.map((providerType) => {
+                  const providersInRole = (product.selectedServiceProviders || [])
+                    .map((provider, originalIndex) => ({ provider, originalIndex }))
+                    .filter((item) => item.provider.type === providerType)
+                    .sort((left, right) => Number(Boolean(right.provider.isPrimary)) - Number(Boolean(left.provider.isPrimary)));
+                  if (!providersInRole.length) return null;
+
+                  return (
+                    <div key={providerType} className="rounded-xl border border-gray-200 bg-white p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-gray-900">{getRoleLabel(providerType)}</p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            角色主服务机构：{providersInRole.find((item) => item.provider.isPrimary)?.provider.name || '未设置'}
+                          </p>
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {provider.type === 'law_firm' && '律师事务所'}
-                          {provider.type === 'accounting_firm' && '会计师事务所'}
-                          {provider.type === 'security_audit_firm' && '技术审计机构'}
-                          {provider.type === 'licensed_entity' && '持牌券商'}
-                          {provider.licenseNumber ? ` · 牌照 ${provider.licenseNumber}` : ''}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">{provider.contactPerson || '-'} · {provider.contactEmail || '-'}</p>
+                        <Badge variant="outline">{providersInRole.length} 家</Badge>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge className="bg-blue-100 text-blue-700">已关联</Badge>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => updateField('primaryServiceProviderId', provider.id)}
-                        >
-                          {provider.id === product.primaryServiceProviderId ? '当前主机构' : '设为主机构'}
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="mt-3 rounded-lg bg-slate-50 p-3">
-                      {provider.agreement ? (
-                        <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">{provider.agreement.name}</p>
-                            <p className="text-xs text-gray-500 mt-1">{provider.agreement.fileSize || '1.8 MB'} · {provider.agreement.uploadDate || '2026-05-01'}</p>
+                      <div className="space-y-3">
+                        {providersInRole.map(({ provider, originalIndex }) => (
+                          <div key={provider.id} className="rounded-xl border border-gray-200 p-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-medium text-gray-900">{provider.name}</p>
+                                  {provider.isPrimary && (
+                                    <Badge className="bg-amber-100 text-amber-700">角色主服务机构</Badge>
+                                  )}
+                                </div>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {getRoleLabel(provider.type)}
+                                  {provider.licenseNumber ? ` · 牌照 ${provider.licenseNumber}` : ''}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">{provider.contactPerson || '-'} · {provider.contactEmail || '-'}</p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge className="bg-blue-100 text-blue-700">已关联</Badge>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const synced = syncRolePrimaryServiceProviders(
+                                      (product.selectedServiceProviders || []).map((item) => ({
+                                        ...item,
+                                        isPrimary: item.type === provider.type ? item.id === provider.id : item.isPrimary,
+                                      })),
+                                    );
+                                    updateField('selectedServiceProviders', synced.providers);
+                                    updateField('primaryServiceProviderIdsByType', synced.primaryServiceProviderIdsByType);
+                                    updateField('primaryServiceProviderId', synced.primaryServiceProviderId);
+                                    updateField('enabledServiceProviderTypes', synced.enabledServiceProviderTypes);
+                                  }}
+                                >
+                                  {provider.isPrimary ? '当前角色主机构' : '设为该角色主机构'}
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                              {provider.agreement ? (
+                                <div className="flex items-center justify-between gap-3">
+                                  <div>
+                                    <p className="text-sm font-medium text-gray-900">{provider.agreement.name}</p>
+                                    <p className="text-xs text-gray-500 mt-1">{provider.agreement.fileSize || '1.8 MB'} · {provider.agreement.uploadDate || '2026-05-01'}</p>
+                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const providers = [...(product.selectedServiceProviders || [])];
+                                      providers[originalIndex] = { ...providers[originalIndex], agreement: null };
+                                      updateField('selectedServiceProviders', providers);
+                                    }}
+                                  >
+                                    替换
+                                  </Button>
+                                </div>
+                              ) : (
+                                <label className="flex h-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-cyan-300 text-sm text-cyan-700 hover:bg-cyan-50">
+                                  <Upload className="mr-2 h-4 w-4" />
+                                  上传委托书 / 合作协议
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    accept=".pdf,.doc,.docx"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      const providers = [...(product.selectedServiceProviders || [])];
+                                      providers[originalIndex] = {
+                                        ...providers[originalIndex],
+                                        agreement: {
+                                          id: `agreement_${provider.id}_${Date.now()}`,
+                                          type: 'service_agreement',
+                                          typeName: '服务委托书',
+                                          name: file.name,
+                                          fileSize: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+                                          status: 'uploaded',
+                                          uploadDate: new Date().toISOString().split('T')[0],
+                                          required: true,
+                                        },
+                                      };
+                                      updateField('selectedServiceProviders', providers);
+                                    }}
+                                  />
+                                </label>
+                              )}
+                            </div>
                           </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const providers = [...(product.selectedServiceProviders || [])];
-                              providers[index] = { ...providers[index], agreement: null };
-                              updateField('selectedServiceProviders', providers);
-                            }}
-                          >
-                            替换
-                          </Button>
-                        </div>
-                      ) : (
-                        <label className="flex h-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-cyan-300 text-sm text-cyan-700 hover:bg-cyan-50">
-                          <Upload className="mr-2 h-4 w-4" />
-                          上传委托书 / 合作协议
-                          <input
-                            type="file"
-                            className="hidden"
-                            accept=".pdf,.doc,.docx"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              const providers = [...(product.selectedServiceProviders || [])];
-                              providers[index] = {
-                                ...providers[index],
-                                agreement: {
-                                  id: `agreement_${provider.id}_${Date.now()}`,
-                                  type: 'service_agreement',
-                                  typeName: '服务委托书',
-                                  name: file.name,
-                                  fileSize: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
-                                  status: 'uploaded',
-                                  uploadDate: new Date().toISOString().split('T')[0],
-                                  required: true,
-                                },
-                              };
-                              updateField('selectedServiceProviders', providers);
-                            }}
-                          />
-                        </label>
-                      )}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               )}
               {isFieldEnabled('deliverableMatrix') && (

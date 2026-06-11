@@ -39,7 +39,9 @@ import { cn } from '@/lib/utils';
 import { createProduct } from '@/lib/product-utils';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 import { 
-  getAllApprovedIntermediaries, 
+  getAllApprovedIntermediaries,
+  INTERMEDIARY_TYPE_CONFIG,
+  type AssignableIntermediaryType,
 } from '@/lib/intermediary-utils';
 import {
   type AssetAttributeConfigState,
@@ -124,6 +126,7 @@ interface AssetFormData {
   totalValue: string;
   tokenSupply: string;
   currency: string;
+  supportedCurrencies: string[];
   minSubscription: string;
   maxSubscription: string;
   maturity: string;
@@ -141,6 +144,7 @@ interface AssetFormData {
   // 服务机构多选（合并律所/会计/技术审计/代币发行等）
   selectedServiceProviders: ServiceProviderSelection[];
   primaryServiceProviderId: string | null;
+  primaryServiceProviderIdsByType: Partial<Record<AssignableIntermediaryType, string>>;
   chains: string[];
   chainAllocations: ChainAllocation[];
   // 合规配置 A：投资者准入
@@ -164,6 +168,48 @@ interface AssetFormData {
 
 type ServiceRoleSelection = NonNullable<NonNullable<AssetAttributeConfigState['steps'][number]['meta']>['roleSelections']>[number];
 type ServiceRoleType = ServiceRoleSelection['role'];
+
+const PROVIDER_ROLE_ORDER: AssignableIntermediaryType[] = [
+  'licensed_entity',
+  'law_firm',
+  'accounting_firm',
+  'security_audit_firm',
+  'fund_secretary',
+];
+
+function buildRolePrimaryIds(providers: ServiceProviderSelection[]): Partial<Record<AssignableIntermediaryType, string>> {
+  const result: Partial<Record<AssignableIntermediaryType, string>> = {};
+  PROVIDER_ROLE_ORDER.forEach((providerType) => {
+    const providersInRole = providers.filter((provider) => provider.type === providerType);
+    if (!providersInRole.length) return;
+    const primary = providersInRole.find((provider) => provider.isPrimary) || providersInRole[0];
+    result[providerType] = primary.id;
+  });
+  return result;
+}
+
+function getCompatiblePrimaryProviderId(primaryIdsByType: Partial<Record<AssignableIntermediaryType, string>>) {
+  return primaryIdsByType.licensed_entity || PROVIDER_ROLE_ORDER.map((providerType) => primaryIdsByType[providerType]).find(Boolean) || null;
+}
+
+function syncRolePrimaryServiceProviders(providers: ServiceProviderSelection[]) {
+  const primaryIdsByType = buildRolePrimaryIds(providers);
+  const syncedProviders = providers.map((provider) => ({
+    ...provider,
+    isPrimary: primaryIdsByType[provider.type as AssignableIntermediaryType] === provider.id,
+  }));
+
+  return {
+    providers: syncedProviders,
+    primaryServiceProviderIdsByType: primaryIdsByType,
+    primaryServiceProviderId: getCompatiblePrimaryProviderId(primaryIdsByType),
+    enabledServiceProviderTypes: PROVIDER_ROLE_ORDER.filter((providerType) => syncedProviders.some((provider) => provider.type === providerType)),
+  };
+}
+
+function getRoleLabel(providerType: string) {
+  return INTERMEDIARY_TYPE_CONFIG[providerType as AssignableIntermediaryType]?.label || providerType;
+}
 
 const RISK_LEVELS = [
   { value: 'low', label: '低风险', color: 'bg-emerald-100 text-emerald-700', desc: '本金损失概率极低' },
@@ -244,6 +290,7 @@ export default function NewAssetPage() {
     totalValue: '',
     tokenSupply: '',
     currency: '',
+    supportedCurrencies: [],
     minSubscription: '',
     maxSubscription: '',
     maturity: '',
@@ -260,15 +307,22 @@ export default function NewAssetPage() {
       { category: '现金及回购', percentage: '15' },
     ],
     primaryServiceProviderId: 'intermediary_1',
+    primaryServiceProviderIdsByType: {
+      law_firm: 'intermediary_3',
+      accounting_firm: 'intermediary_4',
+      security_audit_firm: 'intermediary_5',
+      fund_secretary: 'intermediary_6',
+      licensed_entity: 'intermediary_1',
+    },
     selectedServiceProviders: [
-      { id: 'intermediary_3', name: '环球律师事务所', type: 'law_firm', licenseNumber: undefined, contactPerson: '王律师', contactEmail: 'partner@globallaw.com', isPrimary: false, agreement: { name: '法律服务委托书_GlobalLaw.pdf', size: '1.8 MB' } as never },
-      { id: 'intermediary_4', name: '毕马威会计事务所', type: 'accounting_firm', licenseNumber: undefined, contactPerson: '陈总监', contactEmail: 'audit@kpmg.com', isPrimary: false, agreement: { name: '审计服务委托书_KPMG.pdf', size: '2.1 MB' } as never },
-      { id: 'intermediary_5', name: '安全链审计公司', type: 'security_audit_firm', licenseNumber: undefined, contactPerson: '刘工程师', contactEmail: 'security@securechain.io', isPrimary: false, agreement: { name: '技术审计协议_SecureChain.pdf', size: '1.5 MB' } as never },
-      { id: 'intermediary_6', name: '维港基金秘书服务有限公司', type: 'fund_secretary', licenseNumber: 'FS-HK-2024-021', contactPerson: '周秘书', contactEmail: 'secretary@victoriafund.hk', isPrimary: false, agreement: { name: '基金秘书合作协议_VictoriaFund.pdf', size: '1.6 MB' } as never },
+      { id: 'intermediary_3', name: '环球律师事务所', type: 'law_firm', licenseNumber: undefined, contactPerson: '王律师', contactEmail: 'partner@globallaw.com', isPrimary: true, agreement: { name: '法律服务委托书_GlobalLaw.pdf', size: '1.8 MB' } as never },
+      { id: 'intermediary_4', name: '毕马威会计事务所', type: 'accounting_firm', licenseNumber: undefined, contactPerson: '陈总监', contactEmail: 'audit@kpmg.com', isPrimary: true, agreement: { name: '审计服务委托书_KPMG.pdf', size: '2.1 MB' } as never },
+      { id: 'intermediary_5', name: '安全链审计公司', type: 'security_audit_firm', licenseNumber: undefined, contactPerson: '刘工程师', contactEmail: 'security@securechain.io', isPrimary: true, agreement: { name: '技术审计协议_SecureChain.pdf', size: '1.5 MB' } as never },
+      { id: 'intermediary_6', name: '维港基金秘书服务有限公司', type: 'fund_secretary', licenseNumber: 'FS-HK-2024-021', contactPerson: '周秘书', contactEmail: 'secretary@victoriafund.hk', isPrimary: true, agreement: { name: '基金秘书合作协议_VictoriaFund.pdf', size: '1.6 MB' } as never },
       { id: 'intermediary_1', name: '香港虚拟资产服务有限公司', type: 'licensed_entity', licenseNumber: 'VASP-2024-001', contactPerson: '张明', contactEmail: 'contact@hkvasp.com', isPrimary: true, agreement: { name: '发行运营合作协议_HKVASP.pdf', size: '2.3 MB' } as never },
     ],
-    chains: ['ethereum'],
-    chainAllocations: [{ chain: 'ethereum', supply: '50000000' }],
+    chains: ['starrysea'],
+    chainAllocations: [{ chain: 'starrysea', supply: '50000000' }],
     // 合规配置 A：投资者准入
     kycLevel: 'L2',
     nationalityMode: 'whitelist',
@@ -434,6 +488,20 @@ export default function NewAssetPage() {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
 
+  const updateSupportedCurrencies = (currencyValue: string) => {
+    setFormData((prev) => {
+      const next = prev.supportedCurrencies.includes(currencyValue)
+        ? prev.supportedCurrencies.filter((item) => item !== currencyValue)
+        : [...prev.supportedCurrencies, currencyValue];
+      const normalized = next.length > 0 ? next : [currencyValue];
+      return {
+        ...prev,
+        supportedCurrencies: normalized,
+        currency: normalized[0] || prev.currency,
+      };
+    });
+  };
+
   useEffect(() => {
     setFormData((prev) => {
       const nextAllocations = buildChainAllocations(prev.chains, prev.chainAllocations, prev.tokenSupply);
@@ -478,26 +546,21 @@ export default function NewAssetPage() {
   };
 
   const setPrimaryServiceProvider = (providerId: string) => {
-    updateFormData(
-      'selectedServiceProviders',
+    const targetProvider = formData.selectedServiceProviders.find((provider) => provider.id === providerId);
+    if (!targetProvider) return;
+    const synced = syncRolePrimaryServiceProviders(
       formData.selectedServiceProviders.map((provider) => ({
         ...provider,
-        isPrimary: provider.id === providerId,
+        isPrimary: provider.type === targetProvider.type ? provider.id === providerId : provider.isPrimary,
       })),
     );
-    updateFormData('primaryServiceProviderId', providerId);
+    updateFormData('selectedServiceProviders', synced.providers);
+    updateFormData('primaryServiceProviderIdsByType', synced.primaryServiceProviderIdsByType);
+    updateFormData('primaryServiceProviderId', synced.primaryServiceProviderId);
   };
 
   const syncPrimaryServiceProvider = (providers: ServiceProviderSelection[]) => {
-    const explicitPrimary = providers.find((provider) => provider.isPrimary);
-    const fallbackPrimary = explicitPrimary?.id || providers[0]?.id || null;
-    return {
-      providers: providers.map((provider) => ({
-        ...provider,
-        isPrimary: fallbackPrimary ? provider.id === fallbackPrimary : false,
-      })),
-      primaryServiceProviderId: fallbackPrimary,
-    };
+    return syncRolePrimaryServiceProviders(providers);
   };
 
   const toggleChain = (chainValue: string) => {
@@ -591,7 +654,7 @@ export default function NewAssetPage() {
     const placeholder = field.placeholder || '';
     const label = field.label;
     const required = isFieldRequired(fieldId);
-    const options = field.options || [];
+    const options = (field.options || []).filter((option) => option.enabled !== false);
     const enumDisplay = field.enumDisplay || 'select';
 
     const control =
@@ -664,7 +727,7 @@ export default function NewAssetPage() {
   const configuredCurrencyOptions = useMemo(() => {
     const field = getResolvedFieldConfig(3, 'currency');
     if (field?.options?.length) {
-      return field.options.map((item) => ({
+      return field.options.filter((item) => item.enabled !== false).map((item) => ({
         value: item.value,
         label: item.label,
         desc: item.label.includes('稳定币') ? item.label : `${item.label} 计价`,
@@ -672,6 +735,29 @@ export default function NewAssetPage() {
     }
     return CURRENCIES;
   }, [getResolvedFieldConfig]);
+
+  useEffect(() => {
+    if (!configuredCurrencyOptions.length) return;
+    setFormData((prev) => {
+      const allowedValues = new Set(configuredCurrencyOptions.map((item) => item.value));
+      const filtered = prev.supportedCurrencies.filter((currency) => allowedValues.has(currency));
+      const fallbackCurrency = filtered[0] || configuredCurrencyOptions[0]?.value || 'HKDR';
+      const normalized = filtered.length > 0 ? filtered : [fallbackCurrency];
+      const nextCurrency = normalized[0] || prev.currency || fallbackCurrency;
+      if (
+        normalized.length === prev.supportedCurrencies.length &&
+        normalized.every((currency, index) => currency === prev.supportedCurrencies[index]) &&
+        nextCurrency === prev.currency
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        supportedCurrencies: normalized,
+        currency: nextCurrency,
+      };
+    });
+  }, [configuredCurrencyOptions]);
 
   const configuredRiskLevelOptions = useMemo(() => {
     const field = getResolvedFieldConfig(4, 'riskLevel');
@@ -695,6 +781,52 @@ export default function NewAssetPage() {
     }
     return RISK_LEVELS;
   }, [getResolvedFieldConfig]);
+
+  const configuredChainOptions = useMemo(() => {
+    const field = getResolvedFieldConfig(3, 'chains');
+    if (field?.options?.length) {
+      return field.options.filter((item) => item.enabled !== false).map((item) => ({
+        value: item.value,
+        label: item.label,
+      }));
+    }
+    return CHAINS;
+  }, [getResolvedFieldConfig]);
+
+  const chainLabelMap = useMemo(
+    () => new Map(configuredChainOptions.map((item) => [item.value, item.label] as const)),
+    [configuredChainOptions],
+  );
+
+  useEffect(() => {
+    if (!configuredChainOptions.length) return;
+    setFormData((prev) => {
+      const allowedValues = new Set(configuredChainOptions.map((item) => item.value));
+      const nextChains = prev.chains.filter((chain) => allowedValues.has(chain));
+      const fallbackChain = configuredChainOptions[0]?.value || 'ethereum';
+      const normalizedChains = nextChains.length > 0 ? nextChains : [fallbackChain];
+      const chainAllocations = buildChainAllocations(normalizedChains, prev.chainAllocations, prev.tokenSupply);
+      const chainsChanged =
+        normalizedChains.length !== prev.chains.length ||
+        normalizedChains.some((chain, index) => prev.chains[index] !== chain);
+      const allocationsChanged =
+        chainAllocations.length !== prev.chainAllocations.length ||
+        chainAllocations.some((item, index) => (
+          prev.chainAllocations[index]?.chain !== item.chain ||
+          prev.chainAllocations[index]?.supply !== item.supply
+        ));
+
+      if (!chainsChanged && !allocationsChanged) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        chains: normalizedChains,
+        chainAllocations,
+      };
+    });
+  }, [configuredChainOptions]);
 
   const getStepFieldOrder = (stepId: number) =>
     (assetAttributeConfig.steps.find((item) => item.id === stepId)?.fields || [])
@@ -791,7 +923,7 @@ export default function NewAssetPage() {
 
   const renderCurrencySelectionField = () => {
     if (!isFieldEnabled('currency')) return null;
-    if (getResolvedFieldConfig(3, 'currency')?.enumDisplay !== 'cards') {
+    if (getResolvedFieldConfig(3, 'currency')?.enumDisplay !== 'cards' || getResolvedFieldConfig(3, 'currency')?.selectionMode !== 'multiple') {
       return renderConfiguredScalarField({
         stepId: 3,
         fieldId: 'currency',
@@ -801,23 +933,34 @@ export default function NewAssetPage() {
     }
     return (
       <div className="space-y-2">
-        <Label>{getResolvedFieldConfig(3, 'currency')?.label || '计价货币'} {isFieldRequired('currency') && <span className="text-red-500">*</span>}</Label>
+        <div className="space-y-1">
+          <Label>{getResolvedFieldConfig(3, 'currency')?.label || '计价货币'} {isFieldRequired('currency') && <span className="text-red-500">*</span>}</Label>
+          <p className="text-xs text-gray-500">可多选，投资者门户会展示该资产支持使用哪些货币申购。</p>
+        </div>
         <div className="grid grid-cols-3 gap-3">
           {configuredCurrencyOptions.map((currency) => (
             <button
               type="button"
               key={currency.value}
-              onClick={() => updateFormData('currency', currency.value)}
+              onClick={() => updateSupportedCurrencies(currency.value)}
               className={cn(
                 'p-3 rounded-xl border-2 text-center transition-all hover:border-emerald-300',
-                formData.currency === currency.value ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white',
+                formData.supportedCurrencies.includes(currency.value) ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white',
               )}
             >
+              {formData.supportedCurrencies.includes(currency.value) && (
+                <div className="mb-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
+                  <CheckCircle className="h-3 w-3 text-white" />
+                </div>
+              )}
               <p className="font-bold text-gray-900">{currency.label}</p>
               <p className="text-xs text-gray-500 mt-1">{currency.desc}</p>
             </button>
           ))}
         </div>
+        <p className="text-sm text-gray-500">
+          已选择：{formData.supportedCurrencies.length ? formData.supportedCurrencies.join('、') : '-'}
+        </p>
       </div>
     );
   };
@@ -832,7 +975,7 @@ export default function NewAssetPage() {
           <span className="text-xs text-gray-500">（可多选）</span>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {CHAINS.map((chain) => (
+          {configuredChainOptions.map((chain) => (
             <button
               type="button"
               key={chain.value}
@@ -848,14 +991,14 @@ export default function NewAssetPage() {
                 </div>
               )}
               <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 font-bold text-gray-700">
-                {chain.icon.substring(0, 3)}
+                {chain.value === 'starrysea' ? 'STR' : chain.value === 'bitcoin' ? 'BTC' : chain.label.substring(0, 3).toUpperCase()}
               </div>
               <p className="text-sm font-medium text-gray-900">{chain.label}</p>
             </button>
           ))}
         </div>
         <p className="text-sm text-gray-500">
-          已选择：{formData.chains.map((chain) => CHAINS.find((item) => item.value === chain)?.label).join('、')}
+          已选择：{formData.chains.map((chain) => chainLabelMap.get(chain) || chain).join('、')}
         </p>
       </div>
     );
@@ -883,7 +1026,7 @@ export default function NewAssetPage() {
 
           <div className="mt-4 space-y-3">
             {formData.chainAllocations.map((item) => {
-              const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+              const chainLabel = chainLabelMap.get(item.chain) || item.chain;
               return (
                 <div key={item.chain} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 md:grid-cols-[220px_minmax(0,1fr)]">
                   <div className="flex items-center gap-2">
@@ -930,9 +1073,9 @@ export default function NewAssetPage() {
           <Users className="h-5 w-5 text-muted-foreground" />
           <Label className="text-base font-medium">{getResolvedFieldConfig(5, 'selectedServiceProviders')?.label || '可参与中介机构角色'}</Label>
           <Badge className="ml-1 bg-blue-100 text-blue-700">可多选</Badge>
-          {formData.primaryServiceProviderId && (
+          {Object.keys(formData.primaryServiceProviderIdsByType).length > 0 && (
             <Badge className="bg-amber-100 text-amber-700">
-              主服务机构：{formData.selectedServiceProviders.find((provider) => provider.id === formData.primaryServiceProviderId)?.name || '未设置'}
+              各角色主服务机构：{Object.keys(formData.primaryServiceProviderIdsByType).length} 个角色
             </Badge>
           )}
         </div>
@@ -1035,6 +1178,7 @@ export default function NewAssetPage() {
                                     const nextProviders = formData.selectedServiceProviders.filter(p => p.id !== org.id);
                                     const synced = syncPrimaryServiceProvider(nextProviders);
                                     updateFormData('selectedServiceProviders', synced.providers);
+                                    updateFormData('primaryServiceProviderIdsByType', synced.primaryServiceProviderIdsByType);
                                     updateFormData('primaryServiceProviderId', synced.primaryServiceProviderId);
                                   } else {
                                     const nextProviders = [
@@ -1052,6 +1196,7 @@ export default function NewAssetPage() {
                                     ];
                                     const synced = syncPrimaryServiceProvider(nextProviders);
                                     updateFormData('selectedServiceProviders', synced.providers);
+                                    updateFormData('primaryServiceProviderIdsByType', synced.primaryServiceProviderIdsByType);
                                     updateFormData('primaryServiceProviderId', synced.primaryServiceProviderId);
                                   }
                                 }}
@@ -1070,7 +1215,7 @@ export default function NewAssetPage() {
                                     <div className="flex items-center gap-2">
                                       <p className={cn('text-sm font-medium truncate', active ? ac.text : 'text-gray-900')}>{org.name}</p>
                                       {selectedProvider?.isPrimary && (
-                                        <Badge className="bg-amber-100 text-amber-700 text-[10px]">主服务机构</Badge>
+                                        <Badge className="bg-amber-100 text-amber-700 text-[10px]">角色主服务机构</Badge>
                                       )}
                                     </div>
                                     {org.licenseNumber && (
@@ -1105,7 +1250,7 @@ export default function NewAssetPage() {
                                         )}
                                         onClick={() => setPrimaryServiceProvider(org.id)}
                                       >
-                                        {selectedProvider?.isPrimary ? '当前主机构' : '设为主机构'}
+                                        {selectedProvider?.isPrimary ? '当前角色主机构' : '设为该角色主机构'}
                                       </Button>
                                     </div>
                                   </div>
@@ -1357,6 +1502,14 @@ export default function NewAssetPage() {
       toast.error('请至少选择一家服务机构');
       return;
     }
+    const syncedServiceProviderState = syncRolePrimaryServiceProviders(formData.selectedServiceProviders);
+    const invalidPrimaryRole = syncedServiceProviderState.enabledServiceProviderTypes.find((providerType) => (
+      syncedServiceProviderState.providers.filter((provider) => provider.type === providerType && provider.isPrimary).length !== 1
+    ));
+    if (invalidPrimaryRole) {
+      toast.error(`${getRoleLabel(invalidPrimaryRole)}必须指定 1 家角色主服务机构`);
+      return;
+    }
     const missingAgreements = formData.selectedServiceProviders.filter((provider) => !provider.agreement);
     if (missingAgreements.length > 0) {
       toast.error('仍有服务机构未上传合作协议', {
@@ -1380,14 +1533,16 @@ export default function NewAssetPage() {
       }
       specificData.chainAllocationSummary = formData.chainAllocations
         .map((item) => {
-          const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+          const chainLabel = chainLabelMap.get(item.chain) || item.chain;
           const supply = formData.chains.length > 1 ? item.supply || '0' : formData.tokenSupply || '0';
           return `${chainLabel}：${supply} 份`;
         })
         .join('；');
 
       // 调用 createProduct 创建产品
-      const accountingProvider = formData.selectedServiceProviders.find((provider) => provider.type === 'accounting_firm');
+      const selectedServiceProviders = syncedServiceProviderState.providers;
+      const primaryServiceProviderIdsByType = syncedServiceProviderState.primaryServiceProviderIdsByType;
+      const accountingProvider = selectedServiceProviders.find((provider) => provider.type === 'accounting_firm');
       const product = createProduct({
         name: formData.name,
         code: formData.ticker,
@@ -1405,7 +1560,10 @@ export default function NewAssetPage() {
         minSubscription: parseFloat(formData.minSubscription) || 100,
         maxSubscription: parseFloat(formData.maxSubscription) || 10000000,
         currency: formData.currency,
-        primaryServiceProviderId: formData.primaryServiceProviderId || undefined,
+        supportedCurrencies: formData.supportedCurrencies.length ? formData.supportedCurrencies : [formData.currency || 'HKDR'],
+        primaryServiceProviderId: syncedServiceProviderState.primaryServiceProviderId || undefined,
+        primaryServiceProviderIdsByType,
+        enabledServiceProviderTypes: syncedServiceProviderState.enabledServiceProviderTypes,
         maturity: formData.maturity,
         manager: formData.manager,
         auditor: accountingProvider?.name || formData.auditor,
@@ -1418,14 +1576,14 @@ export default function NewAssetPage() {
         specificFields: specificData,
         tokenSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
         availableSubscriptionSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
-        serviceProviders: formData.selectedServiceProviders.map((provider) => ({
+        serviceProviders: selectedServiceProviders.map((provider) => ({
           id: provider.id,
           name: provider.name,
           type: provider.type,
           licenseNumber: provider.licenseNumber,
           contactPerson: provider.contactPerson,
           contactEmail: provider.contactEmail,
-          isPrimary: provider.id === formData.primaryServiceProviderId,
+          isPrimary: primaryServiceProviderIdsByType[provider.type as AssignableIntermediaryType] === provider.id,
           agreement: provider.agreement
             ? { name: provider.agreement.name, size: provider.agreement.size }
             : null,
@@ -1457,7 +1615,7 @@ export default function NewAssetPage() {
         (assetAttributeConfig.steps.find((item) => item.id === 5)?.meta?.roleSelections || []).map((item) => [item.role, item] as const),
       );
 
-      formData.selectedServiceProviders.forEach((provider) => {
+      selectedServiceProviders.forEach((provider) => {
         const roleConfig = roleSelectionMap.get(provider.type as ServiceRoleType);
         const taskConfig = SERVICE_PROVIDER_TASK_CONFIG[provider.type] || {
           taskType: '提交服务机构资料',
@@ -1470,7 +1628,7 @@ export default function NewAssetPage() {
           intermediaryId: provider.id,
           intermediaryName: provider.name,
           intermediaryType: provider.type as 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'licensed_entity' | 'fund_secretary',
-          taskType: provider.isPrimary ? `${taskConfig.taskType}（主服务机构）` : taskConfig.taskType,
+          taskType: provider.isPrimary ? `${taskConfig.taskType}（角色主服务机构）` : taskConfig.taskType,
           sourceNode: taskConfig.sourceNode,
           description: provider.type === 'licensed_entity'
             ? `发行方已指定${provider.name}承担该 RWA 项目的持牌券商运营职责。待管理后台审核通过后，请在中介后台发起代币铸造，并维护募资钱包、备用金钱包、铸造接收钱包和运营钱包。`
@@ -1861,6 +2019,10 @@ export default function NewAssetPage() {
                       <span className="text-gray-500">计价货币</span>
                       <span className="font-medium">{formData.currency || '-'}</span>
                     </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">申购支持币种</span>
+                      <span className="font-medium">{formData.supportedCurrencies.length ? formData.supportedCurrencies.join('、') : (formData.currency || '-')}</span>
+                    </div>
                     <div className="flex justify-between items-start">
                       <span className="text-gray-500">代币展示单位</span>
                       <span className="max-w-[200px] text-right font-medium text-xs break-words">
@@ -1878,13 +2040,13 @@ export default function NewAssetPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">部署链</span>
-                      <span className="font-medium">{formData.chains.map(c => CHAINS.find(ch => ch.value === c)?.label).join('、')}</span>
+                      <span className="font-medium">{formData.chains.map((c) => chainLabelMap.get(c) || c).join('、')}</span>
                     </div>
                     <div className="flex justify-between items-start">
                       <span className="text-gray-500">分链发行量</span>
                       <span className="max-w-[220px] text-right font-medium text-xs break-words">
                         {formData.chainAllocations.map((item) => {
-                          const chainLabel = CHAINS.find((chain) => chain.value === item.chain)?.label || item.chain;
+                          const chainLabel = chainLabelMap.get(item.chain) || item.chain;
                           const supply = formData.chains.length > 1 ? item.supply || '0' : formData.tokenSupply || '0';
                           return `${chainLabel} ${supply}`;
                         }).join(' / ')}
@@ -1897,9 +2059,15 @@ export default function NewAssetPage() {
                       </span>
                     </div>
                     <div className="flex justify-between items-start">
-                      <span className="text-gray-500">主服务机构</span>
-                      <span className="max-w-[200px] text-right font-medium text-xs break-words">
-                        {formData.selectedServiceProviders.find((provider) => provider.id === formData.primaryServiceProviderId)?.name || '-'}
+                      <span className="text-gray-500">各角色主服务机构</span>
+                      <span className="max-w-[260px] text-right font-medium text-xs break-words">
+                        {PROVIDER_ROLE_ORDER
+                          .map((providerType) => {
+                            const provider = formData.selectedServiceProviders.find((item) => item.type === providerType && item.isPrimary);
+                            return provider ? `${getRoleLabel(providerType)}：${provider.name}` : '';
+                          })
+                          .filter(Boolean)
+                          .join('；') || '-'}
                       </span>
                     </div>
                   </div>
@@ -1939,7 +2107,10 @@ export default function NewAssetPage() {
                 {isFieldEnabled('deliverableMatrix') && (
                 <div className="space-y-6">
                   {SERVICE_PROVIDER_DELIVERABLES.map((category) => {
-                    const selectedProvider = formData.selectedServiceProviders.find((provider) => provider.type === category.type);
+                    const selectedProviders = formData.selectedServiceProviders
+                      .filter((provider) => provider.type === category.type)
+                      .sort((left, right) => Number(Boolean(right.isPrimary)) - Number(Boolean(left.isPrimary)));
+                    const selectedProvider = selectedProviders[0];
                     return (
                       <div key={category.type} className="rounded-xl border border-gray-200 bg-white">
                         <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 rounded-t-xl">
@@ -1956,8 +2127,7 @@ export default function NewAssetPage() {
                             <>
                               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
                                 <p className="text-sm font-medium text-emerald-900">
-                                  已指派：{selectedProvider.name}
-                                  {selectedProvider.isPrimary ? '（主服务机构）' : ''}
+                                  已指派：{selectedProviders.map((provider) => `${provider.name}${provider.isPrimary ? '（角色主服务机构）' : ''}`).join('、')}
                                 </p>
                                 <p className="mt-1 text-xs text-emerald-700">
                                   该机构将在中介后台收到任务，并由其自行上传以下资料。发行方在本页不再代传专业报告。

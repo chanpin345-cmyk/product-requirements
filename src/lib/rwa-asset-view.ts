@@ -1,5 +1,6 @@
 import { SHARED_RWA_ASSETS } from '@/lib/rwa-demo-shared';
 import type { Product } from '@/lib/product-utils';
+import { getProductPrimaryProviderIdsByType } from '@/lib/product-utils';
 
 export const PRODUCT_TYPE_LABELS: Record<string, string> = {
   money_market_fund: '货币市场基金',
@@ -39,6 +40,8 @@ export interface RwaServiceProviderView {
   contactPerson?: string;
   contactEmail?: string;
   isPrimary?: boolean;
+  isRemoved?: boolean;
+  primaryScopeLabel?: string;
   agreementName?: string;
   responsibilities: string[];
 }
@@ -175,6 +178,7 @@ export interface RwaAssetView {
   minSubscription: number;
   maxSubscription?: number;
   currency: string;
+  supportedCurrencies?: string[];
   maturity: string;
   manager: string;
   custodian: string;
@@ -504,10 +508,9 @@ export function getProviderAgreementName(
 
 export function buildDefaultServiceProviders(product: Product): RwaServiceProviderView[] {
   const providerSeed = product.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || 'RWA001';
-  const primaryId =
-    product.primaryServiceProviderId ||
-    product.serviceProviders?.find((provider) => provider.isPrimary)?.id ||
-    `${product.id}_licensed`;
+  const primaryIdsByType = getProductPrimaryProviderIdsByType(product);
+  const hasStoredProviders = Boolean(product.serviceProviders?.length);
+  const primaryId = product.primaryServiceProviderId || product.serviceProviders?.find((provider) => provider.isPrimary)?.id;
 
   const fallbackProviders: Array<Omit<RwaServiceProviderView, 'typeLabel' | 'responsibilities'>> = [
     {
@@ -557,8 +560,8 @@ export function buildDefaultServiceProviders(product: Product): RwaServiceProvid
     },
   ];
 
-  const sourceProviders = product.serviceProviders?.length
-    ? product.serviceProviders.map((provider) => ({
+  const sourceProviders = hasStoredProviders
+    ? (product.serviceProviders || []).filter((provider) => !provider.isRemoved).map((provider) => ({
         id: provider.id,
         name: provider.name,
         type: provider.type,
@@ -570,12 +573,24 @@ export function buildDefaultServiceProviders(product: Product): RwaServiceProvid
       }))
     : fallbackProviders;
 
-  return sourceProviders.map((provider) => ({
-    ...provider,
-    isPrimary: provider.isPrimary ?? provider.id === primaryId,
-    typeLabel: SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type,
-    responsibilities: SERVICE_PROVIDER_RESPONSIBILITIES[provider.type] || ['资料交付', '项目协同'],
-  }));
+  return sourceProviders.map((provider) => {
+    const rolePrimaryId = primaryIdsByType[provider.type as keyof typeof primaryIdsByType];
+    const isPrimary = rolePrimaryId
+      ? rolePrimaryId === provider.id
+      : hasStoredProviders
+        ? Boolean(provider.isPrimary || provider.id === primaryId)
+        : true;
+
+    return {
+      ...provider,
+      isPrimary,
+      primaryScopeLabel: isPrimary
+        ? `${SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type}角色主服务机构`
+        : undefined,
+      typeLabel: SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type,
+      responsibilities: SERVICE_PROVIDER_RESPONSIBILITIES[provider.type] || ['资料交付', '项目协同'],
+    };
+  });
 }
 
 function buildIssuerProfile(product: Product): RwaIssuerProfileView {
@@ -933,6 +948,7 @@ export function buildRwaAssetView(product: Product): RwaAssetView {
     minSubscription: product.minSubscription || 100,
     maxSubscription: product.maxSubscription,
     currency: product.currency || 'USD',
+    supportedCurrencies: product.supportedCurrencies || (product.currency ? [product.currency] : ['USD']),
     maturity: product.maturity || '无固定期限',
     manager: product.manager || product.issuerName,
     custodian: product.custodian || '香港虚拟资产服务有限公司',

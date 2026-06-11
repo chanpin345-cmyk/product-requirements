@@ -23,6 +23,7 @@ import {
 import { getStoredProducts, type Product } from '@/lib/product-utils';
 import { getRwaWorkflowState, getWorkflowBadgeLabel, getWorkflowStepSummary, useRwaWorkflowStateSignal } from '@/lib/rwa-workflow-state';
 import { buildRwaAssetView, getRwaDocumentGroup, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_META, type RwaDocumentView } from '@/lib/rwa-asset-view';
+import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
 import { cn } from '@/lib/utils';
 import { useIntermediaryProjectContext } from '@/hooks/use-intermediary-project-context';
 import Link from 'next/link';
@@ -1354,7 +1355,10 @@ export default function IntermediaryProjectsPage() {
                 {/* File Management - Upload & Maintain Documents */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-medium">项目文件管理</p>
+                    <div>
+                      <p className="text-sm font-medium">项目文件管理</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{INTERMEDIARY_UPLOAD_HELPER_TEXT}</p>
+                    </div>
                     <Button size="sm" variant="outline" onClick={() => {
                       const newFile = {
                         id: `f_${Date.now()}`,

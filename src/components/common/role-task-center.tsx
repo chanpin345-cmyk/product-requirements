@@ -24,10 +24,12 @@ export function RoleTaskCenter({
   role,
   title,
   titleBadge,
+  transformHref,
 }: {
   role?: RwaActor;
   title?: string;
   titleBadge?: ReactNode;
+  transformHref?: (href: string) => string;
 }) {
   const tasks = role ? ROLE_TASKS.filter((task) => task.role === role) : ROLE_TASKS;
 
@@ -65,7 +67,7 @@ export function RoleTaskCenter({
                 <div className="mt-3 flex items-center justify-between">
                   <Badge variant="outline">{ROLE_LABELS[task.role]} · {task.status}</Badge>
                   <Button asChild variant="ghost" size="sm" className="text-indigo-700">
-                    <Link href={task.href}>
+                    <Link href={transformHref ? transformHref(task.href) : task.href}>
                       处理
                       <ArrowRight className="ml-1 h-3.5 w-3.5" />
                     </Link>

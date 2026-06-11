@@ -8,6 +8,10 @@ import { Building2, Mail, MapPin, Phone, ShieldCheck, User2 } from 'lucide-react
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 
+function displayProfileValue(value?: string | null) {
+  return value && value !== '待补充' ? value : '登录后待补充';
+}
+
 export default function IssuerSettingsPage() {
   const { user } = useAuth();
   const issuerUser = user?.role === 'issuer' ? (user as IssuerUser) : null;
@@ -39,7 +43,7 @@ export default function IssuerSettingsPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">企业资料</h1>
-          <p className="mt-1 text-gray-500">展示当前注册时填写的发行方信息，以及企业材料提交状态。</p>
+          <p className="mt-1 text-gray-500">邮箱注册后先创建登录账户，发行主体资料与企业材料可在首次登录后补齐。</p>
         </div>
         <Badge className={issuerUser.approvalStatus === 'kyb_approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
           {issuerStatusLabel}
@@ -56,21 +60,21 @@ export default function IssuerSettingsPage() {
               <Building2 className="h-4 w-4" />
               企业名称
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.companyName}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.companyName)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <ShieldCheck className="h-4 w-4" />
               企业注册号
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.registrationNumber}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.registrationNumber)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <User2 className="h-4 w-4" />
               联系人
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactName}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.contactName)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -84,14 +88,18 @@ export default function IssuerSettingsPage() {
               <MapPin className="h-4 w-4" />
               注册地址
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{`${issuerUser.country} ${issuerUser.city} ${issuerUser.address}`}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">
+              {[issuerUser.country, issuerUser.city, issuerUser.address].every((item) => item && item !== '待补充')
+                ? `${issuerUser.country} ${issuerUser.city} ${issuerUser.address}`
+                : '登录后待补充'}
+            </p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Phone className="h-4 w-4" />
               联系电话
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactPhone}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.contactPhone)}</p>
           </div>
         </CardContent>
       </Card>

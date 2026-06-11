@@ -34,7 +34,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useNAVData } from '@/contexts/nav-data-context';
-import { getStoredProducts, type Product } from '@/lib/product-utils';
+import {
+  getGroupedProductServiceProviders,
+  getProductPrimaryProviderIdsByType,
+  getRolePrimaryProviderSummaries,
+  getStoredProducts,
+  type Product,
+} from '@/lib/product-utils';
 import {
   getStoredIssuerTaskAssignments,
   type IssuerTaskAssignment,
@@ -43,11 +49,18 @@ import {
 import { SHARED_RWA_ASSETS } from '@/lib/rwa-demo-shared';
 import { getReviewFeedbacks } from '@/lib/review-feedback';
 import { buildRwaAssetView, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_META } from '@/lib/rwa-asset-view';
-import { getAllApprovedIntermediaries, type Intermediary } from '@/lib/intermediary-utils';
+import {
+  ASSIGNABLE_INTERMEDIARY_TYPES,
+  getAllApprovedIntermediaries,
+  INTERMEDIARY_TYPE_CONFIG,
+  type AssignableIntermediaryType,
+  type Intermediary,
+} from '@/lib/intermediary-utils';
 import { assignTaskAndNotify, getAssetNotificationSummary, getServiceProviderChangeLogs, updateProductServiceProviders } from '@/lib/issuer-service-provider-ops';
 import { getTaskOperationBadgeClass, getTaskOperationLabel, getTaskOperationLogs } from '@/lib/task-operation-log';
 import { getRwaWorkflowState, getWorkflowBadgeLabel, getWorkflowStepSummary, upsertRwaWorkflowState, useRwaWorkflowStateSignal } from '@/lib/rwa-workflow-state';
 import { getLicensedBrokerWalletPackage, upsertLicensedBrokerWalletPackage, useLicensedBrokerWalletPackageSignal } from '@/lib/licensed-broker-wallets';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 function formatFutureDate(daysFromNow: number) {
@@ -167,9 +180,18 @@ interface Asset {
     contactEmail?: string;
     isPrimary?: boolean;
     agreementName?: string;
+    primaryScopeLabel?: string;
   }>;
   documents: AssetDocumentRecord[];
 }
+
+type ProviderSelectionState = { selected: boolean; isPrimary: boolean };
+type GroupedProviderBucket = {
+  type: AssignableIntermediaryType;
+  label: string;
+  description: string;
+  providers: Array<NonNullable<Asset['serviceProviders']>[number]>;
+};
 
 type IssuerDocumentGroupKey = 'issuer' | 'law_firm' | 'accounting_firm' | 'licensed_entity' | 'security_audit_firm' | 'other';
 
@@ -282,6 +304,8 @@ const DELIVERY_ROLE_NOTE: Record<IssuerTaskAssignment['intermediaryType'], strin
   licensed_entity: '负责代币运营、募资钱包、白名单、投资者与公告通知等运营事项。',
 };
 
+const PROVIDER_ROLE_ORDER = [...ASSIGNABLE_INTERMEDIARY_TYPES];
+
 const ISSUER_UPDATE_REVIEW_STORAGE_KEY = 'starrysea_issuer_update_reviews';
 const ISSUER_DOCUMENT_REVIEW_STORAGE_KEY = 'starrysea_issuer_document_reviews';
 
@@ -333,6 +357,21 @@ function mapIssuerDocumentSourceToIntermediaryType(source: string): IssuerTaskAs
 
 function formatProductType(type: string) {
   return PRODUCT_TYPE_LABELS[type] || type;
+}
+
+function getProviderRoleLabel(type: string) {
+  return SERVICE_PROVIDER_TYPE_LABELS[type] || INTERMEDIARY_TYPE_CONFIG[type as AssignableIntermediaryType]?.label || type;
+}
+
+function groupProvidersByRole<T extends { type: string }>(providers: T[]): Partial<Record<AssignableIntermediaryType, T[]>> {
+  return providers.reduce<Partial<Record<AssignableIntermediaryType, T[]>>>((groups, provider) => {
+    const providerType = provider.type as AssignableIntermediaryType;
+    if (!groups[providerType]) {
+      groups[providerType] = [];
+    }
+    groups[providerType]!.push(provider);
+    return groups;
+  }, {});
 }
 
 function getSharedAssetStatusConfig(assetId: string) {
@@ -535,6 +574,7 @@ function getPendingProjectUpdates(product: Product): ProjectUpdateRecord[] {
 
 function mapProductToAsset(product: Product): Asset {
   const assetView = buildRwaAssetView(product);
+  const primaryIdsByType = getProductPrimaryProviderIdsByType(product);
   const sharedConfig = getSharedAssetStatusConfig(product.id);
   const derivedNav = assetView.nav || product.initialNav || sharedConfig?.nav || 1;
   const derivedStatus =
@@ -591,6 +631,10 @@ function mapProductToAsset(product: Product): Asset {
       contactEmail: provider.contactEmail,
       isPrimary: provider.isPrimary,
       agreementName: getProviderAgreementName(provider),
+      primaryScopeLabel:
+        primaryIdsByType[provider.type as AssignableIntermediaryType] === provider.id
+          ? `${getProviderRoleLabel(provider.type)}角色主服务机构`
+          : provider.primaryScopeLabel,
     })),
     documents: assetView.documents.map((document) => ({
       id: document.id,
@@ -1335,25 +1379,112 @@ export default function IssuerAssetDetailPage() {
     item.type === 'fund_secretary' ||
     item.type === 'licensed_entity'
   ));
+  const selectableProvidersForAsset = [
+    ...availableProvidersForAsset,
+    ...((asset?.serviceProviders || [])
+      .filter((provider) => (
+        PROVIDER_ROLE_ORDER.includes(provider.type as AssignableIntermediaryType) &&
+        !availableProvidersForAsset.some((item) => (
+          item.id === provider.id || (item.type === provider.type && item.name === provider.name)
+        ))
+      ))
+      .map((provider): Intermediary => ({
+        id: provider.id,
+        name: provider.name,
+        type: provider.type as AssignableIntermediaryType,
+        licenseNumber: provider.licenseNumber,
+        contactPerson: provider.contactPerson || '待补充联系人',
+        contactEmail: provider.contactEmail || 'pending@example.com',
+        address: '当前资产历史服务机构',
+        documents: [],
+        status: 'approved',
+        registeredAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }))),
+  ];
+  const dynamicProduct = asset ? getStoredProducts().find((product) => product.id === asset.id) || null : null;
+  const enabledProviderTypes = dynamicProduct ? new Set(dynamicProduct.enabledServiceProviderTypes || []) : new Set<AssignableIntermediaryType>();
+  const activeProjectProviders = selectableProvidersForAsset.filter((provider) => asset?.serviceProviders?.some((item) => (
+    item.id === provider.id || (item.type === provider.type && item.name === provider.name)
+  )));
+  const groupedAssetProviders = groupProvidersByRole(
+    [...(asset?.serviceProviders || [])].sort((left, right) => {
+      if (left.isPrimary !== right.isPrimary) return left.isPrimary ? -1 : 1;
+      return left.name.localeCompare(right.name, 'zh-CN');
+    }),
+  );
+  const groupedAvailableProviders = PROVIDER_ROLE_ORDER.map((providerType) => {
+    const selectedIds = new Set(
+      (asset?.serviceProviders || [])
+        .filter((provider) => provider.type === providerType)
+        .map((provider) => provider.id),
+    );
+    const selectedNames = new Set(
+      (asset?.serviceProviders || [])
+        .filter((provider) => provider.type === providerType)
+        .map((provider) => provider.name),
+    );
+    const providers = selectableProvidersForAsset
+      .filter((provider) => provider.type === providerType)
+      .sort((left, right) => {
+        const leftSelected = selectedIds.has(left.id) || selectedNames.has(left.name);
+        const rightSelected = selectedIds.has(right.id) || selectedNames.has(right.name);
+        if (leftSelected !== rightSelected) return leftSelected ? -1 : 1;
+        return left.name.localeCompare(right.name, 'zh-CN');
+      })
+      .map((provider) => {
+        const matched = asset?.serviceProviders?.find((item) => (
+          item.id === provider.id || (item.type === provider.type && item.name === provider.name)
+        ));
+        return {
+          id: provider.id,
+          name: provider.name,
+          type: provider.type,
+          licenseNumber: provider.licenseNumber,
+          contactPerson: provider.contactPerson,
+          contactEmail: provider.contactEmail,
+          isPrimary: Boolean(matched?.isPrimary),
+          agreementName: matched?.agreementName,
+          primaryScopeLabel: matched?.primaryScopeLabel,
+        };
+      });
+
+    return {
+      type: providerType,
+      label: INTERMEDIARY_TYPE_CONFIG[providerType].label,
+      description: DELIVERY_ROLE_NOTE[providerType],
+      providers,
+    } satisfies GroupedProviderBucket;
+  });
+  const providerDialogSelectedCount = Object.values(providerSelectionMap).filter((item) => item.selected).length;
+  const providerDialogEnabledRoleCount = PROVIDER_ROLE_ORDER.filter((providerType) => (
+    selectableProvidersForAsset.some((provider) => provider.type === providerType && providerSelectionMap[provider.id]?.selected)
+  )).length;
+  const providerDialogMissingPrimaryRoles = PROVIDER_ROLE_ORDER.filter((providerType) => {
+    const selectedInRole = selectableProvidersForAsset.filter((provider) => provider.type === providerType && providerSelectionMap[provider.id]?.selected);
+    return selectedInRole.length > 0 && !selectedInRole.some((provider) => providerSelectionMap[provider.id]?.isPrimary);
+  }).map((providerType) => INTERMEDIARY_TYPE_CONFIG[providerType].label);
   const effectiveSelectedTaskProviderId = useMemo(() => {
-    if (selectedTaskProviderId && availableProvidersForAsset.some((provider) => provider.id === selectedTaskProviderId)) {
+    if (selectedTaskProviderId && activeProjectProviders.some((provider) => provider.id === selectedTaskProviderId)) {
       return selectedTaskProviderId;
     }
-    return asset?.serviceProviders?.[0]?.id || availableProvidersForAsset[0]?.id || '';
-  }, [asset?.serviceProviders, availableProvidersForAsset, selectedTaskProviderId]);
+    return asset?.serviceProviders?.[0]?.id || activeProjectProviders[0]?.id || '';
+  }, [activeProjectProviders, asset?.serviceProviders, selectedTaskProviderId]);
 
   useEffect(() => {
     if (!asset) return;
     const nextMap: Record<string, { selected: boolean; isPrimary: boolean }> = {};
-    availableProvidersForAsset.forEach((provider) => {
-      const matched = asset.serviceProviders?.find((item) => item.id === provider.id);
+    selectableProvidersForAsset.forEach((provider) => {
+      const matched = asset.serviceProviders?.find((item) => (
+        item.id === provider.id || (item.type === provider.type && item.name === provider.name)
+      ));
       nextMap[provider.id] = {
         selected: !!matched,
         isPrimary: !!matched?.isPrimary,
       };
     });
     setProviderSelectionMap(nextMap);
-    setSelectedTaskProviderId((prev) => prev || asset.serviceProviders?.[0]?.id || availableProvidersForAsset[0]?.id || '');
+    setSelectedTaskProviderId((prev) => prev || asset.serviceProviders?.[0]?.id || activeProjectProviders[0]?.id || '');
   }, [asset, changeLogsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -1382,7 +1513,6 @@ export default function IssuerAssetDetailPage() {
 
   const launched = isAssetLaunched(asset.status, asset.auditStatus);
   const pending = isAssetPending(asset.status, asset.auditStatus);
-  const dynamicProduct = getStoredProducts().find((product) => product.id === asset.id);
   const intermediaryDeliveries = dynamicProduct ? getDynamicIntermediaryDeliveries(dynamicProduct) : getIntermediaryDeliveries(asset.id);
   const projectUpdates = dynamicProduct ? getDynamicProjectUpdates(dynamicProduct, intermediaryDeliveries) : getProjectUpdates(asset.id);
   const completedDeliveries = intermediaryDeliveries.filter(item => item.status === 'completed').length;
@@ -1540,21 +1670,55 @@ export default function IssuerAssetDetailPage() {
       toast.error('当前资产暂不支持变更服务机构');
       return;
     }
-    const selectedProviders = availableProvidersForAsset
-      .filter((provider) => providerSelectionMap[provider.id]?.selected)
-      .map((provider) => ({
-        intermediary: provider,
-        isPrimary: !!providerSelectionMap[provider.id]?.isPrimary,
-      }));
+    const nextGroups: Partial<Record<AssignableIntermediaryType, Array<{ intermediary: Intermediary; isPrimary: boolean }>>> = {};
+    let totalSelected = 0;
+    let hasValidationError = false;
 
-    if (selectedProviders.length === 0) {
+    PROVIDER_ROLE_ORDER.forEach((providerType) => {
+      if (hasValidationError) return;
+      const selectedInRole = selectableProvidersForAsset
+        .filter((provider) => provider.type === providerType && providerSelectionMap[provider.id]?.selected)
+        .map((provider) => ({
+          intermediary: provider,
+          isPrimary: Boolean(providerSelectionMap[provider.id]?.isPrimary),
+        }));
+
+      if (selectedInRole.length === 1 && !selectedInRole[0].isPrimary) {
+        selectedInRole[0] = { ...selectedInRole[0], isPrimary: true };
+      }
+
+      const primaryCount = selectedInRole.filter((item) => item.isPrimary).length;
+      if (selectedInRole.length > 0 && primaryCount === 0) {
+        selectedInRole[0] = { ...selectedInRole[0], isPrimary: true };
+      }
+
+      if (selectedInRole.length > 0 && selectedInRole.filter((item) => item.isPrimary).length > 1) {
+        toast.error(`${INTERMEDIARY_TYPE_CONFIG[providerType].label}只能保留 1 家角色主服务机构`);
+        hasValidationError = true;
+        return;
+      }
+
+      if (enabledProviderTypes.has(providerType) && selectedInRole.length === 0) {
+        toast.error(`请至少保留 1 家${INTERMEDIARY_TYPE_CONFIG[providerType].label}`, {
+          description: '已启用过的中介角色不能被清空，请先补充新的机构再保存。',
+        });
+        hasValidationError = true;
+        return;
+      }
+
+      nextGroups[providerType] = selectedInRole;
+      totalSelected += selectedInRole.length;
+    });
+
+    if (hasValidationError) {
+      return;
+    }
+
+    if (totalSelected === 0) {
       toast.error('请至少选择一家服务机构', {
         description: '当前资产需要至少保留一个参与服务机构。',
       });
       return;
-    }
-    if (!selectedProviders.some((item) => item.isPrimary)) {
-      selectedProviders[0] = { ...selectedProviders[0], isPrimary: true };
     }
     if (!providerReason.trim()) {
       toast.error('请填写变更原因');
@@ -1563,7 +1727,7 @@ export default function IssuerAssetDetailPage() {
 
     updateProductServiceProviders({
       productId: dynamicProduct.id,
-      providers: selectedProviders,
+      providerGroups: nextGroups,
       changedBy: 'RWA项目方运营经理',
       reason: providerReason.trim(),
     });
@@ -1586,7 +1750,7 @@ export default function IssuerAssetDetailPage() {
   };
 
   const handleAssignTaskFromAsset = () => {
-    const target = availableProvidersForAsset.find((provider) => provider.id === effectiveSelectedTaskProviderId);
+    const target = activeProjectProviders.find((provider) => provider.id === effectiveSelectedTaskProviderId);
     if (!target) {
       toast.error('请先选择目标服务机构', {
         description: '当前资产下暂无可接收任务的服务机构，或目标机构未正确选中。',
@@ -2154,7 +2318,7 @@ export default function IssuerAssetDetailPage() {
                 <p className="text-xs text-gray-500">协作管理</p>
                 <p className="mt-2 text-sm font-semibold text-gray-900">服务机构与执行任务</p>
                 <p className="mt-1 text-xs text-gray-500">
-                  当项目需要新增任务、调整主服务机构或更换参与机构时，从这里发起并同步通知到中介机构后台。
+                  当项目需要新增任务、调整角色主服务机构或更换参与机构时，从这里发起并同步通知到中介机构后台。
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {dynamicProduct && (
@@ -2415,26 +2579,46 @@ export default function IssuerAssetDetailPage() {
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="font-semibold text-gray-900">已选服务机构</p>
-                          <p className="mt-1 text-sm text-gray-500">发行方已指定参与本资产的服务机构，后续资料上传与审核状态会联动展示。</p>
+                          <p className="mt-1 text-sm text-gray-500">发行方按中介角色管理当前参与机构，每个角色可配置多家机构，并指定 1 家角色主服务机构。</p>
                         </div>
                         <Badge className="bg-blue-100 text-blue-700">{asset.serviceProviders.length} 家</Badge>
                       </div>
-                      <div className="mt-4 grid gap-3 md:grid-cols-2">
-                        {asset.serviceProviders.map((provider) => (
-                          <div key={provider.id} className="rounded-lg border bg-white p-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-medium text-gray-900">{provider.name}</p>
-                              <Badge variant="outline">{SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type}</Badge>
-                              {provider.isPrimary && <Badge className="bg-amber-100 text-amber-700">主服务机构</Badge>}
+                      <div className="mt-4 space-y-4">
+                        {PROVIDER_ROLE_ORDER.filter((providerType) => (groupedAssetProviders[providerType] || []).length > 0).map((providerType) => (
+                          <div key={providerType} className="rounded-xl border bg-white p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold text-gray-900">{INTERMEDIARY_TYPE_CONFIG[providerType].label}</p>
+                                  <Badge variant="outline">{(groupedAssetProviders[providerType] || []).length} 家</Badge>
+                                </div>
+                                <p className="mt-1 text-xs text-gray-500">
+                                  角色主服务机构：{(groupedAssetProviders[providerType] || []).find((provider) => provider.isPrimary)?.name || '未设置'}
+                                </p>
+                              </div>
                             </div>
-                            <p className="mt-1 text-xs text-gray-500">
-                              {provider.licenseNumber || provider.id}
-                              {provider.contactPerson ? ` · ${provider.contactPerson}` : ''}
-                            </p>
-                            {provider.contactEmail && <p className="mt-1 text-xs text-gray-500">{provider.contactEmail}</p>}
-                            <p className="mt-2 text-sm text-gray-700">
-                              {provider.agreementName ? `合作协议：${provider.agreementName}` : '待上传合作协议'}
-                            </p>
+                            <div className="mt-3 grid gap-3 md:grid-cols-2">
+                              {(groupedAssetProviders[providerType] || []).map((provider) => (
+                                <div key={provider.id} className="rounded-lg border bg-slate-50 p-3">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-medium text-gray-900">{provider.name}</p>
+                                    {provider.isPrimary && (
+                                      <Badge className="bg-amber-100 text-amber-700">
+                                        {provider.primaryScopeLabel || '角色主服务机构'}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <p className="mt-1 text-xs text-gray-500">
+                                    {provider.licenseNumber || provider.id}
+                                    {provider.contactPerson ? ` · ${provider.contactPerson}` : ''}
+                                  </p>
+                                  {provider.contactEmail && <p className="mt-1 text-xs text-gray-500">{provider.contactEmail}</p>}
+                                  <p className="mt-2 text-sm text-gray-700">
+                                    {provider.agreementName ? `合作协议：${provider.agreementName}` : '待上传合作协议'}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -2452,8 +2636,9 @@ export default function IssuerAssetDetailPage() {
                               <div key={log.id} className="rounded-lg border bg-slate-50 p-3 text-sm">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <p className="font-medium text-gray-900">{log.providerName}</p>
+                                  {log.providerRoleLabel && <Badge variant="outline">{log.providerRoleLabel}</Badge>}
                                   <Badge className="bg-slate-100 text-slate-700">
-                                    {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '主服务机构调整'}
+                                    {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '角色主服务机构调整'}
                                   </Badge>
                                 </div>
                                 <p className="mt-1 text-xs text-gray-500">{new Date(log.changedAt).toLocaleString('zh-CN', { hour12: false })} · {log.changedBy}</p>
@@ -3509,69 +3694,209 @@ export default function IssuerAssetDetailPage() {
       </Dialog>
 
       <Dialog open={showProviderDialog} onOpenChange={setShowProviderDialog}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
+        <DialogContent className="flex h-[min(880px,calc(100vh-40px))] w-[min(1360px,calc(100vw-40px))] max-w-[calc(100vw-40px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1360px,calc(100vw-40px))]">
+          <DialogHeader className="shrink-0 border-b bg-white px-6 py-5 pr-12">
             <DialogTitle>变更服务机构</DialogTitle>
-            <DialogDescription>在当前资产下调整服务机构、指定主服务机构，并将变更同步通知到对应机构后台。</DialogDescription>
+            <DialogDescription>按中介机构角色调整当前资产的参与机构，每个角色可配置多家机构，并需保留 1 家角色主服务机构。</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-              当前资产：{asset.name} · {asset.code}
+          <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70 px-6 py-4">
+            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                <p className="font-medium text-blue-900">当前资产：{asset.name} · {asset.code}</p>
+                <p className="mt-1 text-xs text-blue-700">已选机构会同步到中介机构后台；历史移除记录、任务和文件继续保留。</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="rounded-lg border bg-white px-3 py-2">
+                  <p className="text-gray-500">已选机构</p>
+                  <p className="mt-1 text-lg font-semibold text-gray-900">{providerDialogSelectedCount}</p>
+                </div>
+                <div className="rounded-lg border bg-white px-3 py-2">
+                  <p className="text-gray-500">启用角色</p>
+                  <p className="mt-1 text-lg font-semibold text-gray-900">{providerDialogEnabledRoleCount}</p>
+                </div>
+                <div className={cn(
+                  'rounded-lg border px-3 py-2',
+                  providerDialogMissingPrimaryRoles.length > 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'bg-white text-gray-900',
+                )}>
+                  <p className="text-gray-500">主机构检查</p>
+                  <p className="mt-1 truncate text-sm font-semibold">
+                    {providerDialogMissingPrimaryRoles.length > 0 ? providerDialogMissingPrimaryRoles.join('、') : '已就绪'}
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {availableProvidersForAsset.map((provider) => {
-                const current = providerSelectionMap[provider.id] || { selected: false, isPrimary: false };
+            <div className="space-y-3">
+              {groupedAvailableProviders.map((group) => {
+                const selectedInRole = group.providers.filter((provider) => providerSelectionMap[provider.id]?.selected);
+                const rolePrimary = selectedInRole.find((provider) => providerSelectionMap[provider.id]?.isPrimary);
                 return (
-                  <div key={provider.id} className="rounded-lg border bg-white p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-medium text-gray-900">{provider.name}</p>
-                        <p className="mt-1 text-xs text-gray-500">{SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type} · {provider.licenseNumber || provider.id}</p>
-                        <p className="mt-1 text-xs text-gray-500">{provider.contactPerson} · {provider.contactEmail}</p>
+                  <div key={group.type} className="rounded-lg border bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-gray-900">{group.label}</p>
+                          <Badge variant="outline">{selectedInRole.length} 家已选</Badge>
+                          {rolePrimary && (
+                            <Badge className="max-w-full bg-amber-100 text-amber-700">
+                              <span className="truncate">主：{rolePrimary.name}</span>
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-gray-500">{group.description}</p>
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={current.selected}
-                        onChange={(event) => {
-                          const checked = event.target.checked;
-                          setProviderSelectionMap((prev) => ({
-                            ...prev,
-                            [provider.id]: {
-                              selected: checked,
-                              isPrimary: checked ? prev[provider.id]?.isPrimary || false : false,
-                            },
-                          }));
-                        }}
-                        className="mt-1 h-4 w-4"
-                      />
+                      <p className="text-xs text-gray-500">可选 {group.providers.length} 家</p>
                     </div>
-                    <div className="mt-3 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={current.isPrimary ? 'default' : 'outline'}
-                        disabled={!current.selected}
-                        onClick={() => {
-                          setProviderSelectionMap((prev) => Object.fromEntries(
-                            Object.keys(prev).map((key) => [key, { ...prev[key], isPrimary: key === provider.id }]),
-                          ));
-                        }}
-                      >
-                        设为主服务机构
-                      </Button>
-                      {current.isPrimary && <Badge className="bg-amber-100 text-amber-700">主服务机构</Badge>}
+                    <div className="mt-3 rounded-md border border-dashed border-slate-200 bg-slate-50 px-3 py-2">
+                      {selectedInRole.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-slate-600">本角色已选</span>
+                          {selectedInRole.map((provider) => (
+                            <span
+                              key={`${group.type}-${provider.id}-selected`}
+                              className={cn(
+                                'inline-flex max-w-[260px] items-center gap-1 rounded-full border px-2.5 py-1 text-xs',
+                                providerSelectionMap[provider.id]?.isPrimary
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                  : 'border-blue-100 bg-white text-blue-800',
+                              )}
+                              title={provider.name}
+                            >
+                              <span className="truncate">{provider.name}</span>
+                              {providerSelectionMap[provider.id]?.isPrimary && <span className="shrink-0 font-semibold">主</span>}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">本角色暂未选择机构。</p>
+                      )}
+                    </div>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                      {group.providers.length > 0 ? group.providers.map((provider) => {
+                        const current = providerSelectionMap[provider.id] || { selected: false, isPrimary: false };
+                        return (
+                          <div
+                            key={provider.id}
+                            className={cn(
+                              'flex min-h-[152px] min-w-0 flex-col justify-between overflow-hidden rounded-lg border p-3 transition-colors',
+                              current.isPrimary
+                                ? 'border-amber-300 bg-amber-50/60 ring-1 ring-amber-200'
+                                : current.selected
+                                  ? 'border-blue-300 bg-blue-50/60 ring-1 ring-blue-100'
+                                  : 'bg-white hover:border-gray-300',
+                            )}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex min-w-0 items-start justify-between gap-3">
+                                <label className="flex min-w-0 flex-1 items-start gap-3">
+                                  <input
+                                    type="checkbox"
+                                    checked={current.selected}
+                                    onChange={(event) => {
+                                      const checked = event.target.checked;
+                                      setProviderSelectionMap((prev) => {
+                                        const next = { ...prev };
+                                        next[provider.id] = {
+                                          selected: checked,
+                                          isPrimary: checked ? prev[provider.id]?.isPrimary || false : false,
+                                        };
+                                        const roleProviderIds = group.providers.map((item) => item.id);
+                                        const selectedRoleProviders = roleProviderIds.filter((providerId) => next[providerId]?.selected);
+                                        const primaryRoleProviders = selectedRoleProviders.filter((providerId) => next[providerId]?.isPrimary);
+
+                                        if (checked && selectedRoleProviders.length === 1) {
+                                          next[provider.id] = { selected: true, isPrimary: true };
+                                        } else if (!checked && current.isPrimary && selectedRoleProviders.length > 0) {
+                                          const fallbackId = selectedRoleProviders[0];
+                                          next[fallbackId] = { ...next[fallbackId], isPrimary: true };
+                                        } else if (checked && primaryRoleProviders.length === 0) {
+                                          next[provider.id] = { selected: true, isPrimary: true };
+                                        }
+
+                                        return next;
+                                      });
+                                    }}
+                                    className="mt-1 h-4 w-4 shrink-0"
+                                  />
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-sm font-semibold text-gray-900" title={provider.name}>
+                                      {provider.name}
+                                    </span>
+                                    <span className="mt-1 block truncate text-xs text-gray-500" title={provider.licenseNumber || provider.id}>
+                                      {provider.licenseNumber || provider.id}
+                                    </span>
+                                  </span>
+                                </label>
+                                <div className="flex shrink-0 flex-col items-end gap-1">
+                                  {current.selected && (
+                                    <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">已选</Badge>
+                                  )}
+                                  {current.isPrimary && (
+                                    <Badge className="bg-amber-100 text-amber-700">角色主机构</Badge>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="mt-3 truncate text-xs text-gray-500" title={`${provider.contactPerson || '待补充联系人'} · ${provider.contactEmail || '待补充邮箱'}`}>
+                                {provider.contactPerson || '待补充联系人'} · {provider.contactEmail || '待补充邮箱'}
+                              </p>
+                            </div>
+                            <div className="mt-3">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={current.isPrimary ? 'default' : 'outline'}
+                                disabled={!current.selected}
+                                className="h-8 w-full min-w-0 px-3 text-xs"
+                                title={current.isPrimary ? '当前角色主服务机构' : '设为该角色主服务机构'}
+                                aria-label={current.isPrimary ? `${provider.name} 是当前角色主服务机构` : `将 ${provider.name} 设为该角色主服务机构`}
+                                onClick={() => {
+                                  setProviderSelectionMap((prev) => {
+                                    const next = { ...prev };
+                                    group.providers.forEach((item) => {
+                                      if (!next[item.id]) {
+                                        next[item.id] = { selected: false, isPrimary: false };
+                                      }
+                                      if (next[item.id].selected) {
+                                        next[item.id] = {
+                                          ...next[item.id],
+                                          isPrimary: item.id === provider.id,
+                                        };
+                                      }
+                                    });
+                                    return next;
+                                  });
+                                }}
+                              >
+                                <span className="truncate">{current.isPrimary ? '当前主机构' : '设为主机构'}</span>
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      }) : (
+                        <div className="rounded-lg border border-dashed bg-white p-4 text-sm text-gray-500">
+                          当前暂无可分配的{group.label}，请先在中介机构后台完成审核入驻。
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="space-y-2">
-              <Label>变更原因</Label>
-              <Textarea value={providerReason} onChange={(event) => setProviderReason(event.target.value)} />
-            </div>
-            <div className="flex justify-end gap-3">
+          </div>
+          <div className="shrink-0 border-t bg-white px-6 py-4">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div className="space-y-2">
+                <Label>变更原因</Label>
+                <Textarea
+                  value={providerReason}
+                  onChange={(event) => setProviderReason(event.target.value)}
+                  className="min-h-20 resize-none"
+                  placeholder="例如：根据本轮资产发行阶段调整各中介角色分工，并保留历史服务记录。"
+                />
+              </div>
+              <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setShowProviderDialog(false)}>取消</Button>
               <Button onClick={handleSaveProviders} className="bg-blue-600 hover:bg-blue-700">保存变更并同步通知</Button>
+              </div>
             </div>
           </div>
         </DialogContent>
@@ -3592,9 +3917,9 @@ export default function IssuerAssetDetailPage() {
                   value={effectiveSelectedTaskProviderId}
                   onChange={(event) => setSelectedTaskProviderId(event.target.value)}
                 >
-                  {availableProvidersForAsset.map((provider) => (
+                  {activeProjectProviders.map((provider) => (
                     <option key={provider.id} value={provider.id}>
-                      {provider.name} · {SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type}
+                      {provider.name} · {getProviderRoleLabel(provider.type)}
                     </option>
                   ))}
                 </select>

@@ -10,6 +10,10 @@ import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { mapIntermediaryTypeToDemoRole } from '@/lib/intermediary-session';
 
+function displayProfileValue(value?: string | null) {
+  return value && value !== '待补充' ? value : '登录后待补充';
+}
+
 export default function IntermediaryProfilePage() {
   const intermediary = getCurrentIntermediaryRecord();
 
@@ -36,7 +40,7 @@ export default function IntermediaryProfilePage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">我的资料</h1>
-          <p className="mt-1 text-gray-500">展示当前注册时填写的机构信息，以及企业材料提交状态。</p>
+          <p className="mt-1 text-gray-500">邮箱注册后先创建登录账户，机构类型、联系人和企业材料可在登录后补齐。</p>
         </div>
         <Badge className={intermediary.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
           {intermediary.status === 'approved' ? '已生效' : '待生效'}
@@ -53,7 +57,7 @@ export default function IntermediaryProfilePage() {
               <Building2 className="h-4 w-4" />
               机构名称
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{intermediary.name}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(intermediary.name)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -67,7 +71,7 @@ export default function IntermediaryProfilePage() {
               <User2 className="h-4 w-4" />
               联系人
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{intermediary.contactPerson}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(intermediary.contactPerson)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -81,14 +85,14 @@ export default function IntermediaryProfilePage() {
               <MapPin className="h-4 w-4" />
               注册地址
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{intermediary.address}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(intermediary.address)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Phone className="h-4 w-4" />
               联系电话
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{intermediary.contactPhone || '注册时未填写'}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(intermediary.contactPhone)}</p>
           </div>
         </CardContent>
       </Card>
