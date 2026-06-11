@@ -40,7 +40,7 @@ export default function IntermediaryProfilePage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">我的资料</h1>
-          <p className="mt-1 text-gray-500">邮箱注册后先创建登录账户，机构类型、联系人和企业材料可在登录后补齐。</p>
+          <p className="mt-1 text-gray-500">邮箱注册时已选择机构类型，登录后可继续补齐机构资料和企业材料。</p>
         </div>
         <Badge className={intermediary.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
           {intermediary.status === 'approved' ? '已生效' : '待生效'}

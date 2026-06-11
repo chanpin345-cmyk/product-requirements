@@ -14,7 +14,7 @@ import { useDemoMode } from '@/contexts/demo-mode-context';
 import { saveEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { getIntermediaryCredentialByEmail } from '@/lib/intermediary-auth';
 import type { DemoRole } from '@/contexts/demo-mode-context';
-import { upsertIntermediaryEnterpriseDocument } from '@/lib/intermediary-utils';
+import { getIntermediaryByEmail, INTERMEDIARY_TYPE_CONFIG, upsertIntermediaryEnterpriseDocument } from '@/lib/intermediary-utils';
 
 const INTERMEDIARY_ROLE_LABEL_MAP: Record<DemoRole, string> = {
   investor_retail: '普通投资者',
@@ -47,7 +47,10 @@ export default function IntermediaryOnboardingPage() {
   const roleParam = useMemo(() => searchParams.get('role') as DemoRole | null, [searchParams]);
   const role: DemoRole =
     roleParam && roleParam in INTERMEDIARY_ROLE_LABEL_MAP ? roleParam : 'intermediary_licensed';
-  const roleLabel = INTERMEDIARY_ROLE_LABEL_MAP[role];
+  const registeredIntermediary = useMemo(() => (email ? getIntermediaryByEmail(email) : null), [email]);
+  const roleLabel = registeredIntermediary
+    ? INTERMEDIARY_TYPE_CONFIG[registeredIntermediary.type].label
+    : INTERMEDIARY_ROLE_LABEL_MAP[role];
 
   const fillDemoMaterials = () => {
     setCompanyCertificateFileName(docType === 'domestic_business_license' ? '营业执照_示例.pdf' : 'CR_注册证书_示例.pdf');

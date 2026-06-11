@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,6 +32,8 @@ interface EmailCodeRegisterFormProps {
   successTitle: string;
   successDescription: string;
   onRegister: (data: { email: string; password: string }) => Promise<void> | void;
+  additionalFields?: ReactNode;
+  additionalFieldsPlacement?: 'beforeEmail' | 'afterEmail';
   className?: string;
 }
 
@@ -46,6 +49,8 @@ export function EmailCodeRegisterForm({
   successTitle,
   successDescription,
   onRegister,
+  additionalFields,
+  additionalFieldsPlacement = 'afterEmail',
   className,
 }: EmailCodeRegisterFormProps) {
   const [email, setEmail] = useState(defaultEmail);
@@ -169,6 +174,8 @@ export function EmailCodeRegisterForm({
       </CardHeader>
       <CardContent className="space-y-5">
         <form onSubmit={handleSubmit} className="space-y-4">
+          {additionalFieldsPlacement === 'beforeEmail' && additionalFields}
+
           <div className="space-y-2">
             <Label htmlFor={`${source}-email`}>邮箱</Label>
             <div className="relative">
@@ -187,6 +194,8 @@ export function EmailCodeRegisterForm({
               />
             </div>
           </div>
+
+          {additionalFieldsPlacement === 'afterEmail' && additionalFields}
 
           <div className="space-y-2">
             <Label htmlFor={`${source}-code`}>邮箱验证码</Label>
