@@ -19,12 +19,14 @@ export type AssetTypeStepFieldOverride = {
   enabled?: boolean;
   required?: boolean;
   investorVisible?: boolean;
+  issuerReadOnly?: boolean;
 };
 
 export type IssuanceStepFieldOption = {
   label: string;
   value: string;
   enabled?: boolean;
+  description?: string;
 };
 
 export type IssuanceStepFieldEnumDisplay = 'select' | 'cards';
@@ -57,6 +59,7 @@ export type IssuanceStepFieldConfig = {
   required: boolean;
   enabled: boolean;
   investorVisible: boolean;
+  issuerReadOnly: boolean;
   dataType: IssuanceStepFieldDataType;
   unit?: string;
   description?: string;
@@ -65,6 +68,17 @@ export type IssuanceStepFieldConfig = {
   options?: IssuanceStepFieldOption[];
   enumDisplay?: IssuanceStepFieldEnumDisplay;
   selectionMode?: IssuanceStepFieldSelectionMode;
+};
+
+export type ComplianceModuleConfig = {
+  id: string;
+  title: string;
+  description: string;
+  iconKey: string;
+  color: string;
+  borderColor: string;
+  displayMode: 'readonly' | 'editable';
+  fieldIds: string[];
 };
 
 export type IssuanceStepConfig = {
@@ -81,6 +95,7 @@ export type IssuanceStepConfig = {
       enabled: boolean;
       taskItems?: string[];
     }>;
+    complianceModules?: ComplianceModuleConfig[];
   };
 };
 
@@ -139,6 +154,7 @@ const makeField = (
   description?: string,
   dataType: IssuanceStepFieldDataType = 'text',
   unit?: string,
+  issuerReadOnly = false,
   meta?: {
     placeholder?: string;
     defaultValue?: string;
@@ -152,6 +168,7 @@ const makeField = (
   required,
   enabled,
   investorVisible,
+  issuerReadOnly,
   description,
   dataType,
   unit,
@@ -363,7 +380,7 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
       iconKey: 'Building2',
       fields: [
         makeField('assetType', '资产类型', true, true, true, '控制发行方可选择的RWA产品类型'),
-        makeField('name', '资产名称', true, true, true, undefined, 'text', undefined, {
+        makeField('name', '资产名称', true, true, true, undefined, 'text', undefined, false, {
           placeholder: '例如：全球美元货币市场基金',
           defaultValue: '亚太美元货币市场基金 2026',
         }),
@@ -375,31 +392,31 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
       description: '把底层资产、属地、资产规模和资产配置集中放在一起',
       iconKey: 'Coins',
       fields: [
-        makeField('underlyingAsset', '底层资产', true, true, true, undefined, 'textarea', undefined, {
+        makeField('underlyingAsset', '底层资产', true, true, true, undefined, 'textarea', undefined, false, {
           placeholder: '例如：亚太地区投资级短期商业票据、国债与银行存单组合',
           defaultValue: '亚太地区投资级短期商业票据、国债与银行存单组合',
         }),
-        makeField('underlyingAssetJurisdiction', '底层资产法律属地', true, true, true, undefined, 'text', undefined, {
+        makeField('underlyingAssetJurisdiction', '底层资产法律属地', true, true, true, undefined, 'text', undefined, false, {
           placeholder: '例如：香港',
           defaultValue: '香港',
         }),
-        makeField('totalValue', '底层资产总规模', true, true, true, undefined, 'currency', 'USD', {
+        makeField('totalValue', '底层资产总规模', true, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：50000000',
           defaultValue: '50000000',
         }),
-        makeField('manager', '基金管理人', false, true, false, undefined, 'text', undefined, {
+        makeField('manager', '基金管理人', false, true, false, undefined, 'text', undefined, false, {
           placeholder: '基金管理人名称',
           defaultValue: '环球资产管理有限公司',
         }),
-        makeField('custodian', '资产托管方', false, true, false, undefined, 'text', undefined, {
+        makeField('custodian', '资产托管方', false, true, false, undefined, 'text', undefined, false, {
           placeholder: '资产托管机构名称',
         }),
-        makeField('auditor', '审计机构', false, true, false, undefined, 'text', undefined, {
+        makeField('auditor', '审计机构', false, true, false, undefined, 'text', undefined, false, {
           placeholder: '审计机构名称',
           defaultValue: '普华永道会计师事务所',
         }),
         makeField('assetAllocation', '资产配置明细', false, true, true),
-        makeField('maturity', '封闭期/到期期限', false, true, true, undefined, 'date', undefined, {
+        makeField('maturity', '封闭期/到期期限', false, true, true, undefined, 'date', undefined, false, {
           placeholder: '选择到期日',
           defaultValue: '2027-12-31',
         }),
@@ -412,39 +429,39 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
       description: '把代币符号、发行总量、部署链、分链发行量、计价货币和认购参数集中放在一起',
       iconKey: 'Shield',
       fields: [
-        makeField('ticker', '代币符号', true, true, false, undefined, 'text', undefined, {
+        makeField('ticker', '代币符号', true, true, false, undefined, 'text', undefined, false, {
           placeholder: '例如：ybUSDC',
           defaultValue: 'APMMF26',
         }),
-        makeField('tokenSupply', '代币发行总量', true, true, true, undefined, 'number', '份', {
+        makeField('tokenSupply', '代币发行总量', true, true, true, undefined, 'number', '份', false, {
           placeholder: '如：50000000',
           defaultValue: '50000000',
         }),
-        makeField('tokenUnitDescription', '代币展示单位说明', false, true, true, undefined, 'text', undefined, {
+        makeField('tokenUnitDescription', '代币展示单位说明', false, true, true, undefined, 'text', undefined, false, {
           placeholder: '例如：每份代表 1 份基金单位',
         }),
-        makeField('currency', '计价货币', true, true, true, undefined, 'text', undefined, {
+        makeField('currency', '计价货币', true, true, true, undefined, 'text', undefined, false, {
           defaultValue: 'HKDR',
           options: DEFAULT_TOKEN_CURRENCY_OPTIONS,
           enumDisplay: 'cards',
           selectionMode: 'multiple',
         }),
-        makeField('chains', '部署链', true, true, true, undefined, 'text', undefined, {
+        makeField('chains', '部署链', true, true, true, undefined, 'text', undefined, false, {
           defaultValue: 'ethereum',
           options: DEFAULT_TOKEN_CHAIN_OPTIONS,
         }),
-        makeField('chainAllocationSummary', '分链发行量配置', false, true, true, undefined, 'textarea', undefined, {
+        makeField('chainAllocationSummary', '分链发行量配置', false, true, true, undefined, 'textarea', undefined, false, {
           placeholder: '多链部署时，按链填写各自发行量',
         }),
-        makeField('minSubscription', '最低申购', false, true, true, undefined, 'currency', 'USD', {
+        makeField('minSubscription', '最低申购', false, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：1000',
           defaultValue: '1000',
         }),
-        makeField('maxSubscription', '最高申购', false, true, true, undefined, 'currency', 'USD', {
+        makeField('maxSubscription', '最高申购', false, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：5000000',
           defaultValue: '5000000',
         }),
-        makeField('description', '资产描述', false, true, true, undefined, 'textarea', undefined, {
+        makeField('description', '资产描述', false, true, true, undefined, 'textarea', undefined, false, {
           placeholder: '描述该资产的对外展示信息、投资逻辑、发行目标等...',
           defaultValue: '聚焦亚太地区高评级短期债务工具,提供稳定收益与高流动性,适合机构与合格个人投资者配置流动性头寸。',
         }),
@@ -455,38 +472,118 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
       title: '合规配置',
       description: '配置投资者准入、持仓限制、黑名单等合规规则',
       iconKey: 'ShieldCheck',
+      meta: {
+        complianceModules: [
+          {
+            id: 'module_a',
+            title: '模块 A · 投资者准入',
+            description: '配置投资者的 KYC 等级、国籍准入、类型和风险承受等级',
+            iconKey: 'Users',
+            color: 'bg-blue-500',
+            borderColor: 'border-blue-200',
+            displayMode: 'editable',
+            fieldIds: ['riskLevel', 'kycLevel', 'nationalityList', 'investorTypes', 'minInvestorRiskTolerance'],
+          },
+          {
+            id: 'module_b',
+            title: '模块 B · 持仓 / 申购数量限制',
+            description: '配置发行方在投资者准入、申购数量、持仓数量上的限制项',
+            iconKey: 'TrendingUp',
+            color: 'bg-emerald-500',
+            borderColor: 'border-emerald-200',
+            displayMode: 'editable',
+            fieldIds: ['holdingLimits', 'complianceMinSubscription', 'complianceMaxSubscription', 'complianceMaxHoldingPerInvestor', 'complianceMaxInvestorCount'],
+          },
+          {
+            id: 'module_c',
+            title: '模块 C · 黑名单列表',
+            description: '系统强制接入 AML / 制裁名单，仅展示，不在发行方流程中修改',
+            iconKey: 'AlertTriangle',
+            color: 'bg-rose-500',
+            borderColor: 'border-rose-200',
+            displayMode: 'readonly',
+            fieldIds: ['blacklists'],
+          },
+        ],
+      },
       fields: [
-        makeField('riskLevel', '风险等级', true, true, false, undefined, 'text', undefined, {
+        makeField('riskLevel', '风险等级', true, true, false, undefined, 'text', undefined, false, {
           defaultValue: 'low',
           options: [
-            { label: '低风险', value: 'low' },
-            { label: '中风险', value: 'medium' },
-            { label: '高风险', value: 'high' },
+            { label: '低风险', value: 'low', description: '本金损失概率极低，适合保守型投资者' },
+            { label: '中风险', value: 'medium', description: '有一定波动但可控，适合稳健型投资者' },
+            { label: '高风险', value: 'high', description: '本金可能发生较大损失，适合进取型投资者' },
           ],
           enumDisplay: 'cards',
         }),
-        makeField('kycLevel', 'KYC等级要求', true, true, false),
-        makeField('nationalityList', '国籍准入策略', false, true, false),
-        makeField('investorTypes', '允许的投资者类型', true, true, false),
-        makeField('minInvestorRiskTolerance', '投资者最低风险承受等级', true, true, false),
+        makeField('kycLevel', 'KYC 等级要求', true, true, false, undefined, 'text', undefined, false, {
+          defaultValue: 'L2',
+          options: [
+            { label: 'L1 · 基础认证', value: 'L1', description: '仅需身份基本信息验证，适合低门槛认购' },
+            { label: 'L2 · 增强认证', value: 'L2', description: '需提交身份证明及地址证明，适合中等额度认购' },
+            { label: 'L3 · 全面认证', value: 'L3', description: '需面签及完整尽职调查，适合大额及机构认购' },
+          ],
+          enumDisplay: 'cards',
+        }),
+        makeField('nationalityList', '国籍准入策略', false, true, false, undefined, 'text', undefined, false, {
+          defaultValue: 'HK,SG,AE',
+          selectionMode: 'multiple',
+          options: [
+            { label: '香港', value: 'HK', description: '中国香港特别行政区' },
+            { label: '新加坡', value: 'SG', description: '新加坡共和国' },
+            { label: '瑞士', value: 'CH', description: '瑞士联邦' },
+            { label: '阿联酋', value: 'AE', description: '阿拉伯联合酋长国' },
+            { label: '英国', value: 'GB', description: '英国' },
+            { label: '日本', value: 'JP', description: '日本' },
+            { label: '美国', value: 'US', description: '美利坚合众国' },
+            { label: '德国', value: 'DE', description: '德国' },
+            { label: '法国', value: 'FR', description: '法国' },
+            { label: '卢森堡', value: 'LU', description: '卢森堡大公国' },
+            { label: '开曼群岛', value: 'KY', description: '开曼群岛' },
+            { label: '澳大利亚', value: 'AU', description: '澳大利亚联邦' },
+            { label: '韩国', value: 'KR', description: '大韩民国' },
+            { label: '沙特阿拉伯', value: 'SA', description: '沙特阿拉伯王国' },
+          ],
+          enumDisplay: 'cards',
+        }),
+        makeField('investorTypes', '允许的投资者类型', true, true, false, undefined, 'text', undefined, false, {
+          selectionMode: 'multiple',
+          options: [
+            { label: '零售投资者', value: 'retail', description: '个人散户投资者，认购额度通常较低' },
+            { label: '合格投资者', value: 'accredited', description: '满足资产/收入门槛的个人投资者，认购额度较高' },
+            { label: '机构投资者', value: 'institutional', description: '基金、信托、企业等法人机构，无额度限制' },
+          ],
+          enumDisplay: 'cards',
+        }),
+        makeField('minInvestorRiskTolerance', '投资者最低风险承受等级', true, true, false, undefined, 'text', undefined, false, {
+          defaultValue: '3',
+          options: [
+            { label: '1 · 保守型', value: '1', description: '本金安全优先，仅接受极低波动' },
+            { label: '2 · 稳健型', value: '2', description: '偏好低波动资产，可接受小幅回撤' },
+            { label: '3 · 平衡型', value: '3', description: '收益与风险平衡，接受中等波动' },
+            { label: '4 · 成长型', value: '4', description: '追求较高收益，接受较大波动' },
+            { label: '5 · 进取型', value: '5', description: '追求最高收益，接受本金大幅波动' },
+          ],
+          enumDisplay: 'cards',
+        }),
         makeField('holdingLimits', '持仓/申购数量限制', false, true, false),
-        makeField('complianceMinSubscription', '单次最小购买量', false, true, true, undefined, 'currency', 'USD', {
+        makeField('complianceMinSubscription', '单次最小购买量', false, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：1000',
           defaultValue: '1000',
         }),
-        makeField('complianceMaxSubscription', '单次最大购买量', false, true, true, undefined, 'currency', 'USD', {
+        makeField('complianceMaxSubscription', '单次最大购买量', false, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：5000000',
           defaultValue: '5000000',
         }),
-        makeField('complianceMaxHoldingPerInvestor', '单投资者最大持仓', false, true, true, undefined, 'currency', 'USD', {
+        makeField('complianceMaxHoldingPerInvestor', '单投资者最大持仓', false, true, true, undefined, 'currency', 'USD', false, {
           placeholder: '如：5000000',
           defaultValue: '5000000',
         }),
-        makeField('complianceMaxInvestorCount', '最大投资者数量', false, true, true, undefined, 'number', '人', {
+        makeField('complianceMaxInvestorCount', '最大投资者数量', false, true, true, undefined, 'number', '人', false, {
           placeholder: '如：500',
           defaultValue: '500',
         }),
-        makeField('blacklists', '黑名单模块', false, true, false),
+        makeField('blacklists', '黑名单模块', false, true, false, undefined, 'text', undefined, true),
       ],
     },
     {
@@ -549,6 +646,7 @@ function normalizeField(
     ...(fallback ?? {}),
     ...field,
     investorVisible,
+    issuerReadOnly: field.issuerReadOnly ?? fallback?.issuerReadOnly ?? false,
     placeholder: field.placeholder ?? fallback?.placeholder ?? '',
     defaultValue: field.defaultValue ?? fallback?.defaultValue ?? '',
     options: (Array.isArray(field.options) && field.options.length > 0
@@ -652,6 +750,17 @@ function normalizeStepMeta(step: IssuanceStepConfig, fallback: IssuanceStepConfi
           : defaultRole;
       }),
     };
+  }
+
+  if (step.id === 4) {
+    const fallbackModules = fallback.meta?.complianceModules || [];
+    const currentModules = step.meta?.complianceModules || [];
+    if (fallbackModules.length > 0 && !currentModules.length) {
+      next.meta = {
+        ...(next.meta || {}),
+        complianceModules: fallbackModules,
+      };
+    }
   }
 
   return next;

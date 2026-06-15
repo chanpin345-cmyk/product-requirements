@@ -38,6 +38,7 @@ import {
   type IssuanceStepFieldEnumDisplay,
   type IssuanceStepFieldSelectionMode,
   type IssuanceStepConfig,
+  type ComplianceModuleConfig,
   useAssetAttributeConfig,
 } from '@/lib/asset-attribute-config';
 import { toast } from 'sonner';
@@ -61,10 +62,11 @@ function parseFieldOptions(value: string): IssuanceStepFieldOption[] {
     .map((item) => item.trim())
     .filter(Boolean)
     .map((item) => {
-      const [valueRaw, labelRaw] = item.includes('|') ? item.split('|') : [item, item];
+      const parts = item.split('|').map((s) => s.trim());
       return {
-        value: valueRaw.trim(),
-        label: (labelRaw || valueRaw).trim(),
+        value: parts[0] || item,
+        label: parts[1] || parts[0] || item,
+        description: parts[2] || undefined,
         enabled: true,
       };
     });
@@ -72,7 +74,10 @@ function parseFieldOptions(value: string): IssuanceStepFieldOption[] {
 
 function stringifyFieldOptions(options: IssuanceStepFieldOption[] | undefined) {
   if (!options?.length) return '';
-  return options.map((item) => `${item.value}|${item.label}`).join('\n');
+  return options.map((item) => {
+    const base = `${item.value}|${item.label}`;
+    return item.description ? `${base}|${item.description}` : base;
+  }).join('\n');
 }
 
 function getSelectionModeLabel(mode: IssuanceStepFieldSelectionMode) {
@@ -100,15 +105,6 @@ function getStepFieldDataTypeLabel(dataType: IssuanceStepFieldDataType) {
   return STEP_FIELD_DATA_TYPE_OPTIONS.find((item) => item.value === dataType)?.label || dataType;
 }
 
-const COMPLIANCE_MODULE_A_FIELD_IDS = ['riskLevel', 'kycLevel', 'nationalityList', 'investorTypes', 'minInvestorRiskTolerance'];
-const COMPLIANCE_MODULE_B_FIELD_IDS = [
-  'holdingLimits',
-  'complianceMinSubscription',
-  'complianceMaxSubscription',
-  'complianceMaxHoldingPerInvestor',
-  'complianceMaxInvestorCount',
-];
-const COMPLIANCE_MODULE_C_FIELD_IDS = ['blacklists'];
 const DEFAULT_CHAIN_OPTION_ITEMS: IssuanceStepFieldOption[] = [
   { label: 'Starrysea', value: 'starrysea', enabled: true },
   { label: 'ETH', value: 'ethereum', enabled: true },
@@ -146,6 +142,7 @@ export default function AdminAssetAttributesPage() {
     required: false,
     enabled: true,
     investorVisible: false,
+    issuerReadOnly: false,
     dataType: 'text' as IssuanceStepFieldDataType,
     unit: '',
     placeholder: '',
@@ -153,6 +150,16 @@ export default function AdminAssetAttributesPage() {
     optionsText: '',
     enumDisplay: 'select' as IssuanceStepFieldEnumDisplay,
     selectionMode: 'single' as IssuanceStepFieldSelectionMode,
+  });
+  const [complianceModuleDialogOpen, setComplianceModuleDialogOpen] = useState(false);
+  const [newComplianceModuleForm, setNewComplianceModuleForm] = useState({
+    id: '',
+    title: '',
+    description: '',
+    iconKey: 'Shield',
+    color: 'bg-blue-500',
+    borderColor: 'border-blue-200',
+    displayMode: 'editable' as 'readonly' | 'editable',
   });
 
   const working = draft ?? config;
@@ -189,9 +196,6 @@ export default function AdminAssetAttributesPage() {
       steps: prev.steps.map((step) => (step.id === stepId ? updater(step) : step)),
     }));
   };
-
-  const getComplianceFieldsByIds = (ids: string[]) =>
-    (selectedStep?.fields ?? []).filter((field) => ids.includes(field.id));
 
   const getVisibleFieldOptions = (field: IssuanceStepFieldOption[] | undefined, fieldId: string) => {
     const normalized = normalizeFieldOptions(field);
@@ -339,6 +343,7 @@ export default function AdminAssetAttributesPage() {
           required: newStepFieldForm.required,
           enabled: newStepFieldForm.enabled,
           investorVisible: newStepFieldForm.investorVisible,
+          issuerReadOnly: newStepFieldForm.issuerReadOnly,
           dataType: newStepFieldForm.dataType,
           unit: newStepFieldForm.unit.trim(),
           placeholder: newStepFieldForm.placeholder.trim(),
@@ -357,6 +362,7 @@ export default function AdminAssetAttributesPage() {
       required: false,
       enabled: true,
       investorVisible: false,
+      issuerReadOnly: false,
       dataType: 'text',
       unit: '',
       placeholder: '',
@@ -436,6 +442,80 @@ export default function AdminAssetAttributesPage() {
     toast.success('已删除流程字段', {
       description: '对应资产类型的字段覆盖规则也已同步移除。',
     });
+  };
+
+  const complianceModules = selectedStep?.meta?.complianceModules ?? [];
+
+  const addComplianceModule = () => {
+    const timestamp = Date.now();
+    const nextId = slugifyValue(newComplianceModuleForm.id || newComplianceModuleForm.title || `module_${timestamp}`) || `module_${timestamp}`;
+    if (!newComplianceModuleForm.title.trim()) {
+      toast.error('请先填写模块名称');
+      return;
+    }
+    if (complianceModules.some((m) => m.id === nextId)) {
+      toast.error('模块标识已存在，请更换后重试');
+      return;
+    }
+    const newModule: ComplianceModuleConfig = {
+      id: nextId,
+      title: newComplianceModuleForm.title.trim(),
+      description: newComplianceModuleForm.description.trim() || '请补充该模块说明',
+      iconKey: newComplianceModuleForm.iconKey,
+      color: newComplianceModuleForm.color,
+      borderColor: newComplianceModuleForm.borderColor,
+      displayMode: newComplianceModuleForm.displayMode,
+      fieldIds: [],
+    };
+    updateStep(4, (step) => ({
+      ...step,
+      meta: {
+        ...(step.meta || {}),
+        complianceModules: [...(step.meta?.complianceModules || []), newModule],
+      },
+    }));
+    setComplianceModuleDialogOpen(false);
+    setNewComplianceModuleForm({
+      id: '', title: '', description: '', iconKey: 'Shield', color: 'bg-blue-500', borderColor: 'border-blue-200', displayMode: 'editable',
+    });
+    toast.success('已新增合规模块草稿');
+  };
+
+  const updateComplianceModule = (moduleId: string, updater: (m: ComplianceModuleConfig) => ComplianceModuleConfig) => {
+    updateStep(4, (step) => ({
+      ...step,
+      meta: {
+        ...(step.meta || {}),
+        complianceModules: (step.meta?.complianceModules || []).map((m) =>
+          m.id === moduleId ? updater(m) : m,
+        ),
+      },
+    }));
+  };
+
+  const deleteComplianceModule = (moduleId: string) => {
+    updateStep(4, (step) => ({
+      ...step,
+      meta: {
+        ...(step.meta || {}),
+        complianceModules: (step.meta?.complianceModules || []).filter((m) => m.id !== moduleId),
+      },
+    }));
+    toast.success('已删除合规模块草稿');
+  };
+
+  const addFieldToComplianceModule = (moduleId: string, fieldId: string) => {
+    updateComplianceModule(moduleId, (m) => ({
+      ...m,
+      fieldIds: m.fieldIds.includes(fieldId) ? m.fieldIds : [...m.fieldIds, fieldId],
+    }));
+  };
+
+  const removeFieldFromComplianceModule = (moduleId: string, fieldId: string) => {
+    updateComplianceModule(moduleId, (m) => ({
+      ...m,
+      fieldIds: m.fieldIds.filter((id) => id !== fieldId),
+    }));
   };
 
   const saveChanges = () => {
@@ -813,310 +893,385 @@ export default function AdminAssetAttributesPage() {
                 <div className="space-y-3">
                   {isComplianceStep ? (
                     <div className="space-y-4">
-                      <div className="rounded-2xl border border-gray-200 p-4">
-                        <div className="mb-4 flex items-center justify-between gap-3">
-                          <div>
-                            <h3 className="text-sm font-semibold text-gray-900">模块 A · 投资者准入</h3>
-                            <p className="mt-1 text-xs text-gray-500">对应发行方发行流程中的投资者准入模块，仅展示，不支持后台修改。</p>
-                          </div>
-                          <Badge className="bg-slate-100 text-slate-700">只读展示</Badge>
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold text-gray-900">合规模块管理</h3>
+                          <p className="mt-1 text-xs text-gray-500">在此新增、编辑或删除合规模块，每个模块包含一组合规字段。</p>
                         </div>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          {getComplianceFieldsByIds(COMPLIANCE_MODULE_A_FIELD_IDS).map((field) => (
-                            <div key={field.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-900">{field.label}</span>
-                                <Badge className="bg-white text-slate-700">{getStepFieldDataTypeLabel(field.dataType)}</Badge>
-                              </div>
-                              <div className="mt-2 space-y-1 text-xs text-slate-600">
-                                <p>字段标识：{field.id}</p>
-                                <p>字段说明：{field.description || '未配置'}</p>
-                                <p>默认值：{field.defaultValue || '未配置'}</p>
-                                <p>占位提示：{field.placeholder || '未配置'}</p>
-                              </div>
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.enabled ? '发行流程显示' : '发行流程隐藏'}
-                                </Badge>
-                                <Badge className={field.investorVisible ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.investorVisible ? '投资者门户展示' : '投资者门户隐藏'}
-                                </Badge>
-                                <Badge className={field.required ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.required ? '必填字段' : '非必填'}
-                                </Badge>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                        <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setComplianceModuleDialogOpen(true)}>
+                          <Plus className="h-4 w-4" />
+                          新增合规模块
+                        </Button>
                       </div>
 
-                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
-                        <div className="mb-4 flex items-center justify-between gap-3">
-                          <div>
-                            <h3 className="text-sm font-semibold text-gray-900">模块 B · 持仓 / 申购数量限制</h3>
-                            <p className="mt-1 text-xs text-gray-500">该模块用于配置发行方在投资者准入、申购数量、持仓数量上的限制项。</p>
-                          </div>
-                          <Badge className="bg-emerald-100 text-emerald-700">可配置</Badge>
+                      {complianceModules.length === 0 && (
+                        <div className="rounded-2xl border border-dashed border-gray-300 bg-slate-50 p-8 text-center text-sm text-gray-500">
+                          尚未配置任何合规模块。点击"新增合规模块"开始配置。
                         </div>
-                        {getComplianceFieldsByIds(COMPLIANCE_MODULE_B_FIELD_IDS).map((field) => (
-                          <div key={field.id} className="rounded-2xl border border-emerald-200 bg-white p-4">
-                            <div className="grid gap-4 md:grid-cols-2">
-                              <div className="space-y-2">
-                              <Label>字段名称</Label>
-                              <Input
-                                value={field.label}
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, label: event.target.value } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>字段说明</Label>
-                                <Input
-                                  value={field.description || ''}
-                                  placeholder="选填，用于后台说明这项字段的用途"
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, description: event.target.value } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>字段标识</Label>
-                                <Input
-                                  value={field.id}
-                                  onChange={(event) => renameStepFieldId(selectedStep.id, field.id, event.target.value)}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>数据类型</Label>
-                                <select
-                                  value={field.dataType}
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id
-                                          ? { ...current, dataType: event.target.value as IssuanceStepFieldDataType }
-                                          : current,
-                                      ),
-                                    }))
-                                  }
-                                  className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                                >
-                                  {STEP_FIELD_DATA_TYPE_OPTIONS.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                      {option.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div className="space-y-2">
-                                <Label>单位</Label>
-                                <Input
-                                  value={field.unit || ''}
-                                  placeholder="例如：USD、份、%、天"
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, unit: event.target.value } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2 md:col-span-2">
-                                <Label>占位提示</Label>
-                                <Input
-                                  value={field.placeholder || ''}
-                                  placeholder="例如：请输入单个投资者最大持仓上限"
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, placeholder: event.target.value } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2 md:col-span-2">
-                                <Label>默认值</Label>
-                                <Input
-                                  value={field.defaultValue || ''}
-                                  placeholder="例如：5000000"
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2 md:col-span-2">
-                                <Label>枚举选项</Label>
-                                <Textarea
-                                  value={stringifyFieldOptions(field.options)}
-                                  placeholder={'每行一项，支持 value|label 格式，例如：\nperInvestor|单投资者持仓限制\nperOrder|单笔申购限制'}
-                                  className="min-h-24"
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id
-                                          ? { ...current, options: parseFieldOptions(event.target.value) }
-                                          : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label>枚举展示方式</Label>
-                                <select
-                                  value={field.enumDisplay || 'select'}
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id
-                                          ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
-                                          : current,
-                                      ),
-                                    }))
-                                  }
-                                  className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                                >
-                                  <option value="select">下拉选择</option>
-                                  <option value="cards">卡片选项</option>
-                                </select>
-                              </div>
-                              <div className="space-y-2">
-                                <Label>选择方式</Label>
-                                <select
-                                  value={field.selectionMode || 'single'}
-                                  onChange={(event) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id
-                                          ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
-                                          : current,
-                                      ),
-                                    }))
-                                  }
-                                  className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                                >
-                                  <option value="single">单选</option>
-                                  <option value="multiple">多选</option>
-                                </select>
-                              </div>
-                            </div>
-                            <div className="mt-4 flex flex-wrap gap-4">
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={field.enabled}
-                                  onCheckedChange={(checked) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, enabled: checked } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <span className="text-sm text-gray-700">显示字段</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={field.investorVisible}
-                                  onCheckedChange={(checked) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, investorVisible: checked } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <span className="text-sm text-gray-700">在投资者门户展示</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={field.required}
-                                  onCheckedChange={(checked) =>
-                                    updateStep(selectedStep.id, (step) => ({
-                                      ...step,
-                                      fields: step.fields.map((current) =>
-                                        current.id === field.id ? { ...current, required: checked } : current,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <span className="text-sm text-gray-700">必填字段</span>
-                              </div>
-                              <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
-                                {field.enabled ? '发行流程显示' : '发行流程隐藏'}
-                              </Badge>
-                              <Badge className="bg-violet-100 text-violet-700">
-                                {getStepFieldDataTypeLabel(field.dataType)}
-                              </Badge>
-                              <Badge className={field.investorVisible ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}>
-                                {field.investorVisible ? '投资者门户展示' : '投资者门户隐藏'}
-                              </Badge>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      )}
 
-                      <div className="rounded-2xl border border-gray-200 p-4">
-                        <div className="mb-4 flex items-center justify-between gap-3">
-                          <div>
-                            <h3 className="text-sm font-semibold text-gray-900">模块 C · 黑名单列表</h3>
-                            <p className="mt-1 text-xs text-gray-500">对应发行方发行流程中的黑名单模块，仅展示，不支持后台修改。</p>
-                          </div>
-                          <Badge className="bg-slate-100 text-slate-700">只读展示</Badge>
-                        </div>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          {getComplianceFieldsByIds(COMPLIANCE_MODULE_C_FIELD_IDS).map((field) => (
-                            <div key={field.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-slate-900">{field.label}</span>
-                                <Badge className="bg-white text-slate-700">{getStepFieldDataTypeLabel(field.dataType)}</Badge>
+                      {complianceModules.map((module) => {
+                        const moduleFields = (selectedStep?.fields ?? []).filter((f) => module.fieldIds.includes(f.id));
+                        const unassignedFields = (selectedStep?.fields ?? []).filter((f) => !module.fieldIds.includes(f.id));
+                        const isReadonly = module.displayMode === 'readonly';
+                        return (
+                          <div key={module.id} className={cn('rounded-2xl border-2 p-4', isReadonly ? 'border-gray-200' : 'border-emerald-200 bg-emerald-50/40')}>
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <Input
+                                    value={module.title}
+                                    onChange={(event) => updateComplianceModule(module.id, (m) => ({ ...m, title: event.target.value }))}
+                                    className="h-9 border-0 bg-transparent px-0 text-sm font-semibold text-gray-900 shadow-none focus-visible:ring-0"
+                                  />
+                                  <Badge className={isReadonly ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-700'}>
+                                    {isReadonly ? '只读展示' : '可配置'}
+                                  </Badge>
+                                </div>
+                                <Input
+                                  value={module.description}
+                                  onChange={(event) => updateComplianceModule(module.id, (m) => ({ ...m, description: event.target.value }))}
+                                  className="mt-1 h-8 border-0 bg-transparent px-0 text-xs text-gray-500 shadow-none focus-visible:ring-0"
+                                />
                               </div>
-                              <div className="mt-2 space-y-1 text-xs text-slate-600">
-                                <p>字段标识：{field.id}</p>
-                                <p>字段说明：{field.description || '未配置'}</p>
-                                <p>默认值：{field.defaultValue || '未配置'}</p>
-                                <p>占位提示：{field.placeholder || '未配置'}</p>
-                              </div>
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.enabled ? '发行流程显示' : '发行流程隐藏'}
-                                </Badge>
-                                <Badge className={field.investorVisible ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.investorVisible ? '投资者门户展示' : '投资者门户隐藏'}
-                                </Badge>
-                                <Badge className={field.required ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}>
-                                  {field.required ? '必填字段' : '非必填'}
-                                </Badge>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <select
+                                  value={module.displayMode}
+                                  onChange={(event) => updateComplianceModule(module.id, (m) => ({ ...m, displayMode: event.target.value as 'readonly' | 'editable' }))}
+                                  className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs"
+                                >
+                                  <option value="editable">可配置</option>
+                                  <option value="readonly">只读展示</option>
+                                </select>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                  onClick={() => deleteComplianceModule(module.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
                               </div>
                             </div>
-                          ))}
-                        </div>
-                      </div>
+
+                            {isReadonly ? (
+                              <div className="grid gap-3 md:grid-cols-2">
+                                {moduleFields.map((field) => (
+                                  <div key={field.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-sm font-medium text-slate-900">{field.label}</span>
+                                      <Badge className="bg-white text-slate-700">{getStepFieldDataTypeLabel(field.dataType)}</Badge>
+                                    </div>
+                                    <div className="mt-2 space-y-1 text-xs text-slate-600">
+                                      <p>字段标识：{field.id}</p>
+                                      <p>字段说明：{field.description || '未配置'}</p>
+                                      <p>默认值：{field.defaultValue || '未配置'}</p>
+                                      <p>占位提示：{field.placeholder || '未配置'}</p>
+                                    </div>
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                      <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}>
+                                        {field.enabled ? '发行流程显示' : '发行流程隐藏'}
+                                      </Badge>
+                                      <Badge className={field.investorVisible ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}>
+                                        {field.investorVisible ? '投资者门户展示' : '投资者门户隐藏'}
+                                      </Badge>
+                                      <Badge className={field.required ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}>
+                                        {field.required ? '必填字段' : '非必填'}
+                                      </Badge>
+                                      <Badge className={field.issuerReadOnly ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'}>
+                                        {field.issuerReadOnly ? '发行方不可编辑' : '发行方可编辑'}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                ))}
+                                {moduleFields.length === 0 && (
+                                  <p className="col-span-full text-xs text-gray-500 italic py-2">该模块尚未分配字段</p>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="space-y-3">
+                                {moduleFields.length === 0 && (
+                                  <p className="text-xs text-gray-500 italic py-2">该模块尚未分配字段</p>
+                                )}
+                                {moduleFields.map((field) => (
+                                  <div key={field.id} className="rounded-2xl border border-emerald-200 bg-white p-4">
+                                    <div className="grid gap-4 md:grid-cols-2">
+                                      <div className="space-y-2">
+                                        <Label>字段名称</Label>
+                                        <Input
+                                          value={field.label}
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, label: event.target.value } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>字段说明</Label>
+                                        <Input
+                                          value={field.description || ''}
+                                          placeholder="选填，用于后台说明这项字段的用途"
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, description: event.target.value } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>字段标识</Label>
+                                        <Input
+                                          value={field.id}
+                                          onChange={(event) => renameStepFieldId(selectedStep.id, field.id, event.target.value)}
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>数据类型</Label>
+                                        <select
+                                          value={field.dataType}
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id
+                                                  ? { ...current, dataType: event.target.value as IssuanceStepFieldDataType }
+                                                  : current,
+                                              ),
+                                            }))
+                                          }
+                                          className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                        >
+                                          {STEP_FIELD_DATA_TYPE_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                              {option.label}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>单位</Label>
+                                        <Input
+                                          value={field.unit || ''}
+                                          placeholder="例如：USD、份、%、天"
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, unit: event.target.value } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>移除出模块</Label>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
+                                          onClick={() => removeFieldFromComplianceModule(module.id, field.id)}
+                                        >
+                                          从该模块移除
+                                        </Button>
+                                      </div>
+                                      <div className="space-y-2 md:col-span-2">
+                                        <Label>占位提示</Label>
+                                        <Input
+                                          value={field.placeholder || ''}
+                                          placeholder="例如：请输入单个投资者最大持仓上限"
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, placeholder: event.target.value } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2 md:col-span-2">
+                                        <Label>默认值</Label>
+                                        <Input
+                                          value={field.defaultValue || ''}
+                                          placeholder="例如：5000000"
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2 md:col-span-2">
+                                        <Label>枚举选项</Label>
+                                        <Textarea
+                                          value={stringifyFieldOptions(field.options)}
+                                          placeholder={'每行一项，支持 value|label|描述 格式，例如：\nperInvestor|单投资者持仓限制|每位投资者最多持有 5,000,000 USD\nperOrder|单笔申购限制|每笔订单最高 1,000,000 USD'}
+                                          className="min-h-24"
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id
+                                                  ? { ...current, options: parseFieldOptions(event.target.value) }
+                                                  : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>枚举展示方式</Label>
+                                        <select
+                                          value={field.enumDisplay || 'select'}
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id
+                                                  ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
+                                                  : current,
+                                              ),
+                                            }))
+                                          }
+                                          className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                        >
+                                          <option value="select">下拉选择</option>
+                                          <option value="cards">卡片选项</option>
+                                        </select>
+                                      </div>
+                                      <div className="space-y-2">
+                                        <Label>选择方式</Label>
+                                        <select
+                                          value={field.selectionMode || 'single'}
+                                          onChange={(event) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id
+                                                  ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
+                                                  : current,
+                                              ),
+                                            }))
+                                          }
+                                          className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                        >
+                                          <option value="single">单选</option>
+                                          <option value="multiple">多选</option>
+                                        </select>
+                                      </div>
+                                    </div>
+                                    <div className="mt-4 flex flex-wrap gap-4">
+                                      <div className="flex items-center gap-2">
+                                        <Switch
+                                          checked={field.enabled}
+                                          onCheckedChange={(checked) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, enabled: checked } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                        <span className="text-sm text-gray-700">显示字段</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Switch
+                                          checked={field.investorVisible}
+                                          onCheckedChange={(checked) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, investorVisible: checked } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                        <span className="text-sm text-gray-700">在投资者门户展示</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Switch
+                                          checked={field.issuerReadOnly}
+                                          onCheckedChange={(checked) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, issuerReadOnly: checked } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                        <span className="text-sm text-gray-700">发行方不可编辑</span>
+                                      </div>
+                                      <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
+                                        {field.enabled ? '发行流程显示' : '发行流程隐藏'}
+                                      </Badge>
+                                      <Badge className="bg-violet-100 text-violet-700">
+                                        {getStepFieldDataTypeLabel(field.dataType)}
+                                      </Badge>
+                                      <Badge className={field.investorVisible ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}>
+                                        {field.investorVisible ? '投资者门户展示' : '投资者门户隐藏'}
+                                      </Badge>
+                                    </div>
+                                    <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="gap-2 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            type: 'stepField',
+                                            stepId: selectedStep.id,
+                                            fieldId: field.id,
+                                            label: '删除流程字段',
+                                            detail: `将删除"${field.label}"字段，并同步移除所有资产类型对该字段的覆盖规则。`,
+                                          })
+                                        }
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                        删除字段
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ))}
+                                {unassignedFields.length > 0 && (
+                                  <div className="rounded-xl border border-dashed border-emerald-200 bg-white/60 p-3">
+                                    <p className="text-xs font-medium text-gray-600 mb-2">将其他字段添加至此模块：</p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {unassignedFields.map((f) => (
+                                        <Button
+                                          key={f.id}
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="gap-1 text-xs"
+                                          onClick={() => addFieldToComplianceModule(module.id, f.id)}
+                                        >
+                                          <Plus className="h-3 w-3" />
+                                          {f.label}
+                                        </Button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     selectedStep.fields.map((field) => (
@@ -1612,6 +1767,13 @@ export default function AdminAssetAttributesPage() {
                 />
                 <span className="text-sm text-gray-700">默认设为必填</span>
               </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={newStepFieldForm.issuerReadOnly}
+                  onCheckedChange={(checked) => setNewStepFieldForm((prev) => ({ ...prev, issuerReadOnly: checked }))}
+                />
+                <span className="text-sm text-gray-700">默认发行方不可编辑</span>
+              </div>
             </div>
           </div>
           <DialogFooter>
@@ -1619,6 +1781,67 @@ export default function AdminAssetAttributesPage() {
               取消
             </Button>
             <Button onClick={() => addStepField(selectedStep?.id ?? 1)} className="bg-emerald-600 hover:bg-emerald-700">
+              确认新增
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={complianceModuleDialogOpen} onOpenChange={setComplianceModuleDialogOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>新增合规模块</DialogTitle>
+            <DialogDescription>
+              为合规配置步骤新增一个合规模块，包含模块名称、说明和字段分配。</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="newModuleTitle">模块名称</Label>
+              <Input
+                id="newModuleTitle"
+                value={newComplianceModuleForm.title}
+                onChange={(event) => setNewComplianceModuleForm((prev) => ({ ...prev, title: event.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="newModuleId">模块标识</Label>
+              <Input
+                id="newModuleId"
+                value={newComplianceModuleForm.id}
+                placeholder="留空则按名称自动生成"
+                onChange={(event) => setNewComplianceModuleForm((prev) => ({ ...prev, id: event.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="newModuleDescription">模块说明</Label>
+              <Input
+                id="newModuleDescription"
+                value={newComplianceModuleForm.description}
+                placeholder="简要说明该模块的功能"
+                onChange={(event) => setNewComplianceModuleForm((prev) => ({ ...prev, description: event.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>展示模式</Label>
+              <select
+                value={newComplianceModuleForm.displayMode}
+                onChange={(event) => setNewComplianceModuleForm((prev) => ({ ...prev, displayMode: event.target.value as 'readonly' | 'editable' }))}
+                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+              >
+                <option value="editable">可配置 - 发行方可编辑模块内的字段</option>
+                <option value="readonly">只读 - 仅向发行方展示模块内容</option>
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setComplianceModuleDialogOpen(false)}>
+              取消
+            </Button>
+            <Button
+              onClick={addComplianceModule}
+              className="bg-emerald-600 hover:bg-emerald-700"
+              disabled={!newComplianceModuleForm.title.trim()}
+            >
               确认新增
             </Button>
           </DialogFooter>

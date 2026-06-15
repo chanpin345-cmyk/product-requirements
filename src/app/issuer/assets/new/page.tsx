@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -15,6 +15,7 @@ import {
   Loader2,
   Plus,
   CheckCircle,
+  Lock,
   Upload,
   Trash2,
   File,
@@ -46,6 +47,7 @@ import {
 import {
   type AssetAttributeConfigState,
   type IssuanceStepFieldConfig,
+  type ComplianceModuleConfig,
   useAssetAttributeConfig,
 } from '@/lib/asset-attribute-config';
 import { toast } from 'sonner';
@@ -633,6 +635,16 @@ export default function NewAssetPage() {
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   };
 
+  const OPTION_COLOR_SCHEMES = [
+    { bg: 'bg-indigo-50', activeBg: 'bg-indigo-500', text: 'text-indigo-600', dot: 'bg-indigo-500' },
+    { bg: 'bg-emerald-50', activeBg: 'bg-emerald-500', text: 'text-emerald-600', dot: 'bg-emerald-500' },
+    { bg: 'bg-amber-50', activeBg: 'bg-amber-500', text: 'text-amber-600', dot: 'bg-amber-500' },
+    { bg: 'bg-violet-50', activeBg: 'bg-violet-500', text: 'text-violet-600', dot: 'bg-violet-500' },
+    { bg: 'bg-rose-50', activeBg: 'bg-rose-500', text: 'text-rose-600', dot: 'bg-rose-500' },
+    { bg: 'bg-cyan-50', activeBg: 'bg-cyan-500', text: 'text-cyan-600', dot: 'bg-cyan-500' },
+    { bg: 'bg-orange-50', activeBg: 'bg-orange-500', text: 'text-orange-600', dot: 'bg-orange-500' },
+  ];
+
   const renderConfiguredScalarField = ({
     stepId,
     fieldId,
@@ -658,7 +670,89 @@ export default function NewAssetPage() {
     const enumDisplay = field.enumDisplay || 'select';
 
     const control =
-      options.length > 0 && enumDisplay === 'select' ? (
+      options.length > 0 && enumDisplay === 'cards' ? (
+        <div className={cn(
+          'grid gap-2',
+          options.length <= 2 ? 'sm:grid-cols-2' : options.length <= 4 ? 'sm:grid-cols-2 lg:grid-cols-2' : options.length <= 8 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4',
+        )}>
+          {options.map((option, index) => {
+            const isSelected = field.selectionMode === 'multiple'
+              ? displayValue.split(',').includes(option.value)
+              : displayValue === option.value;
+            const scheme = OPTION_COLOR_SCHEMES[index % OPTION_COLOR_SCHEMES.length];
+            return (
+              <button
+                key={`${field.id}-${option.value}`}
+                type="button"
+                onClick={() => {
+                  if (field.selectionMode === 'multiple') {
+                    const currentValues = displayValue ? displayValue.split(',') : [];
+                    const next = currentValues.includes(option.value)
+                      ? currentValues.filter((v) => v !== option.value)
+                      : [...currentValues, option.value];
+                    onChange(next.join(','));
+                  } else {
+                    onChange(transform ? transform(option.value) : option.value);
+                  }
+                }}
+                className={cn(
+                  'group relative flex items-start gap-3 rounded-xl border-2 p-3 text-left transition-all duration-200',
+                  isSelected
+                    ? 'border-emerald-400 bg-emerald-50/90 shadow-sm shadow-emerald-100/40 ring-1 ring-emerald-200'
+                    : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50/50',
+                )}
+              >
+                {/* Colored dot indicator */}
+                <div className="relative flex-shrink-0">
+                  <div className={cn(
+                    'flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold shadow-sm transition-all duration-200',
+                    isSelected ? scheme.activeBg + ' text-white ring-2 ring-emerald-400 ring-offset-1' : scheme.bg + ' ' + scheme.text,
+                  )}>
+                    {field.selectionMode === 'multiple' ? (
+                      <div className={cn(
+                        'flex h-4 w-4 items-center justify-center rounded border-2 transition-all',
+                        isSelected ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300 bg-white',
+                      )}>
+                        {isSelected && <Check className="h-2.5 w-2.5 text-white" />}
+                      </div>
+                    ) : (
+                      <div className={cn(
+                        'h-2.5 w-2.5 rounded-full transition-all duration-200',
+                        isSelected ? scheme.dot + ' scale-110' : scheme.dot + ' opacity-40',
+                      )} />
+                    )}
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={cn(
+                      'text-xs font-semibold leading-snug',
+                      isSelected ? 'text-emerald-900' : 'text-gray-900',
+                    )}>
+                      {option.label}
+                    </p>
+                    {isSelected && (
+                      <div className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500">
+                        <Check className="h-2.5 w-2.5 text-white" />
+                      </div>
+                    )}
+                  </div>
+                  {option.description && (
+                    <p className={cn(
+                      'mt-1 text-[11px] leading-relaxed',
+                      isSelected ? 'text-emerald-700' : 'text-gray-500',
+                    )}>
+                      {option.description}
+                    </p>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : options.length > 0 && enumDisplay === 'select' ? (
         <select
           value={displayValue}
           className="h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
@@ -1353,6 +1447,7 @@ export default function NewAssetPage() {
           fieldId: 'auditor',
           value: formData.auditor,
           onChange: (value) => updateFormData('auditor', value),
+          className: 'lg:col-span-2',
         });
       case 'assetAllocation':
         return renderAssetAllocationSection();
@@ -1658,7 +1753,7 @@ export default function NewAssetPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <Link href="/issuer/assets">
@@ -1721,6 +1816,7 @@ export default function NewAssetPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            <React.Fragment key="step-wrapper">
             {/* Step 1: Asset Type Selection */}
             {step === 1 && (
               <>
@@ -1767,18 +1863,23 @@ export default function NewAssetPage() {
             {/* Step 2: Underlying Asset */}
             {step === 2 && (
               <>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-slate-900">底层资产基础信息</p>
                     <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">这里填写的是资产本体，不包含代币发行参数。</p>
+                  <p className="mt-0.5 text-xs text-slate-500">这里填写的是资产本体，不包含代币发行参数。</p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  {getStepFieldOrder(2).map((fieldId) => (
-                    <div key={fieldId}>{renderStep2Field(fieldId)}</div>
-                  ))}
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {getStepFieldOrder(2).filter((fieldId) => fieldId !== 'assetSpecificFields').map((fieldId) => {
+                    const colSpanFields = ['underlyingAsset', 'auditor', 'assetAllocation', 'maturity'];
+                    return (
+                      <div key={fieldId} className={colSpanFields.includes(fieldId) ? 'lg:col-span-2' : ''}>
+                        {renderStep2Field(fieldId)}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {renderSpecificFieldsSection()}
@@ -1808,178 +1909,189 @@ export default function NewAssetPage() {
             {/* Step 4: Compliance Configuration */}
             {step === 4 && (
               <>
-                {/* ----- 模块 A：投资者准入 ----- */}
-                <div className="rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white p-5 space-y-5">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-                      <ShieldCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-base font-semibold text-gray-900">模块 A · 投资者准入</p>
-                      <p className="text-xs text-gray-500">平台预设准入规则，仅展示，不在发行方流程中修改。</p>
-                    </div>
-                    <Badge className="ml-auto bg-slate-100 text-slate-700">只读展示</Badge>
-                  </div>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {isFieldEnabled('riskLevel') && (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
-                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'riskLevel')?.label || '风险等级'}</p>
-                        <div className="mt-2 flex items-center gap-2">
-                          <Badge className={cn('text-xs', configuredRiskLevelOptions.find((level) => level.value === formData.riskLevel)?.color || 'bg-slate-100 text-slate-700')}>
-                            {complianceDisplay.riskLabel}
-                          </Badge>
+                {(() => {
+                const step4Meta = assetAttributeConfig.steps.find((s: { id: number }) => s.id === 4)?.meta;
+                const complianceModulesFromConfig = step4Meta?.complianceModules || [];
+                if (complianceModulesFromConfig.length === 0) {
+                  return <p className="text-sm text-gray-500">未配置合规模块</p>;
+                }
+                const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
+                  Users: <Users className="h-5 w-5" />,
+                  ShieldCheck: <ShieldCheck className="h-5 w-5" />,
+                  AlertTriangle: <AlertTriangle className="h-5 w-5" />,
+                  TrendingUp: <TrendingUp className="h-5 w-5" />,
+                  Calculator: <Calculator className="h-5 w-5" />,
+                  Globe: <Globe className="h-5 w-5" />,
+                  Shield: <Shield className="h-5 w-5" />,
+                  Lock: <Lock className="h-5 w-5" />,
+                  FileText: <FileText className="h-5 w-5" />,
+                  Building2: <Building2 className="h-5 w-5" />,
+                };
+                const defaultIcon = <ShieldCheck className="h-5 w-5" />;
+                const step4Fields = assetAttributeConfig.steps.find((s: { id: number }) => s.id === 4)?.fields || [];
+                const formDataAny = formData as unknown as Record<string, unknown>;
+
+                return complianceModulesFromConfig.map((module: ComplianceModuleConfig) => {
+                  const isReadonly = module.displayMode === 'readonly';
+                  const moduleFields = step4Fields.filter((f: IssuanceStepFieldConfig) => module.fieldIds.includes(f.id));
+
+                  return (
+                    <div key={module.id} className={cn(
+                      'rounded-2xl border-2 p-5 space-y-4',
+                      isReadonly ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white' : 'border-amber-200 bg-gradient-to-br from-amber-50/60 to-white',
+                    )}>
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          'h-10 w-10 rounded-xl text-white flex items-center justify-center shadow-sm',
+                          isReadonly ? 'bg-emerald-500' : 'bg-amber-500',
+                        )}>
+                          {MODULE_ICON_MAP[module.iconKey] || defaultIcon}
                         </div>
+                        <div>
+                          <p className="text-base font-semibold text-gray-900">{module.title}</p>
+                          <p className="text-xs text-gray-500">{module.description}</p>
+                        </div>
+                        <Badge className={cn('ml-auto', isReadonly ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-700')}>
+                          {isReadonly ? '只读展示' : '可配置'}
+                        </Badge>
                       </div>
-                    )}
-                    {isFieldEnabled('kycLevel') && (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
-                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'kycLevel')?.label || 'KYC等级要求'}</p>
-                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.kycLabel}</p>
-                      </div>
-                    )}
-                    {isFieldEnabled('nationalityList') && (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
-                        <p className="flex items-center gap-2 text-xs font-medium text-gray-500">
-                          <Globe className="h-4 w-4 text-gray-400" />
-                          {getResolvedFieldConfig(4, 'nationalityList')?.label || '国籍准入策略'}
-                        </p>
-                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.nationalityLabel}</p>
-                      </div>
-                    )}
-                    {isFieldEnabled('investorTypes') && (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4">
-                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'investorTypes')?.label || '允许的投资者类型'}</p>
-                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.investorTypesLabel}</p>
-                      </div>
-                    )}
-                    {isFieldEnabled('minInvestorRiskTolerance') && (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-4 md:col-span-2">
-                        <p className="text-xs font-medium text-gray-500">{getResolvedFieldConfig(4, 'minInvestorRiskTolerance')?.label || '投资者最低风险承受等级'}</p>
-                        <p className="mt-2 text-sm font-medium text-gray-900">{complianceDisplay.minRiskToleranceLabel}</p>
-                        <p className="mt-1 text-xs text-gray-500">该阈值由平台合规配置预设，发行方在此页仅查看结果。</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
-                {/* ----- 模块 B：持仓 / 申购数量限制 ----- */}
-                {isFieldEnabled('holdingLimits') && (
-                <div className="rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50/60 to-white p-5 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
-                      <Calculator className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-base font-semibold text-gray-900">模块 B · 持仓 / 申购数量限制</p>
-                      <p className="text-xs text-gray-500">单笔最小/最大购买、单投资者最大持仓、最大投资者数</p>
-                    </div>
-                  </div>
+                      {moduleFields.length === 0 && (
+                        <p className="text-sm text-gray-400 italic">该模块暂无配置字段</p>
+                      )}
 
-                  <div className="grid grid-cols-2 gap-3">
-                    {isFieldEnabled('complianceMinSubscription') && (
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-600">
-                        {getResolvedFieldConfig(4, 'complianceMinSubscription')?.label || '单次最小购买量'} ({getResolvedFieldConfig(4, 'complianceMinSubscription')?.unit || formData.currency})
-                      </Label>
-                      <Input
-                        value={formData.minSubscription}
-                        onChange={e => updateFormData('minSubscription', e.target.value)}
-                        placeholder={getResolvedFieldConfig(4, 'complianceMinSubscription')?.placeholder || '1000'}
-                      />
-                    </div>
-                    )}
-                    {isFieldEnabled('complianceMaxSubscription') && (
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-600">
-                        {getResolvedFieldConfig(4, 'complianceMaxSubscription')?.label || '单次最大购买量'} ({getResolvedFieldConfig(4, 'complianceMaxSubscription')?.unit || formData.currency})
-                      </Label>
-                      <Input
-                        value={formData.maxSubscription}
-                        onChange={e => updateFormData('maxSubscription', e.target.value)}
-                        placeholder={getResolvedFieldConfig(4, 'complianceMaxSubscription')?.placeholder || '5000000'}
-                      />
-                    </div>
-                    )}
-                    {isFieldEnabled('complianceMaxHoldingPerInvestor') && (
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-600">
-                        {getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.label || '单投资者最大持仓'} ({getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.unit || formData.currency})
-                      </Label>
-                      <Input
-                        value={formData.maxHoldingPerInvestor}
-                        onChange={e => updateFormData('maxHoldingPerInvestor', e.target.value)}
-                        placeholder={getResolvedFieldConfig(4, 'complianceMaxHoldingPerInvestor')?.placeholder || '5000000'}
-                      />
-                    </div>
-                    )}
-                    {isFieldEnabled('complianceMaxInvestorCount') && (
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-600">
-                        {getResolvedFieldConfig(4, 'complianceMaxInvestorCount')?.label || '最大投资者数量'}
-                      </Label>
-                      <Input
-                        value={formData.maxInvestorCount}
-                        onChange={e => updateFormData('maxInvestorCount', e.target.value)}
-                        placeholder={getResolvedFieldConfig(4, 'complianceMaxInvestorCount')?.placeholder || '500'}
-                      />
-                    </div>
-                    )}
-                  </div>
+                      {isReadonly ? (
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {moduleFields.map((field: IssuanceStepFieldConfig) => {
+                            const fieldConfig = getResolvedFieldConfig(4, field.id);
+                            return (
+                              <div key={field.id} className="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                                <p className="text-xs font-medium text-gray-500">{fieldConfig?.label || field.label}</p>
+                                {field.id === 'blacklists' ? (
+                                  <div className="mt-2 space-y-1.5">
+                                    <p className="text-sm font-medium text-gray-900">
+                                      AML 黑名单：{formData.enableAmlBlacklist ? '已启用' : '未启用'}
+                                    </p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                      制裁名单：{formData.enableSanctionsBlacklist ? '已启用' : '未启用'}
+                                    </p>
+                                    {formData.customBlacklists.length > 0 && (
+                                      <div>
+                                        <p className="text-sm font-medium text-gray-900">自定义黑名单：</p>
+                                        <ul className="mt-1 space-y-0.5">
+                                          {formData.customBlacklists.map((item, idx) => (
+                                            <li key={idx} className="text-sm text-gray-700">· {item}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <p className="mt-2 text-sm font-medium text-gray-900">
+                                    {formDataAny[field.id] as string || fieldConfig?.defaultValue || '-'}
+                                  </p>
+                                )}
+                                {field.issuerReadOnly && (
+                                  <p className="mt-1 text-[10px] text-rose-500">系统预设，发行方不可修改</p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="space-y-5">
+                          {moduleFields.map((field: IssuanceStepFieldConfig) => {
+                            const fieldConfig = getResolvedFieldConfig(4, field.id);
+                            const isIssuerReadOnly = field.issuerReadOnly;
 
-                  <div className="bg-white/70 rounded-lg border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
-                    <p className="font-medium mb-1">合约自动执行</p>
-                    上述阈值将编码至 ERC-3643 合规模块，违规交易将在链上被自动拒绝；变更需通过治理流程，会触发链上事件供监管追溯。
-                  </div>
-                </div>
-                )}
+                            if (!isFieldEnabled(field.id)) return null;
 
-                {/* ----- 模块 C：黑名单 ----- */}
-                {isFieldEnabled('blacklists') && (
-                <div className="rounded-2xl border-2 border-rose-200 bg-gradient-to-br from-rose-50/60 to-white p-5 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-sm">
-                      <AlertTriangle className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-base font-semibold text-gray-900">模块 C · 黑名单列表</p>
-                      <p className="text-xs text-gray-500">系统强制接入 AML / 制裁名单，仅展示，不在发行方流程中修改。</p>
-                    </div>
-                    <Badge className="ml-auto bg-slate-100 text-slate-700">只读展示</Badge>
-                  </div>
+                            // Map the config field ID to formData key
+                            const formDataKeyMap: Record<string, keyof AssetFormData> = {
+                              riskLevel: 'riskLevel',
+                              kycLevel: 'kycLevel',
+                              nationalityList: 'nationalityList',
+                              investorTypes: 'investorTypes',
+                              minInvestorRiskTolerance: 'minInvestorRiskTolerance',
+                              complianceMinSubscription: 'minSubscription',
+                              complianceMaxSubscription: 'maxSubscription',
+                              complianceMaxHoldingPerInvestor: 'maxHoldingPerInvestor',
+                              complianceMaxInvestorCount: 'maxInvestorCount',
+                            };
+                            const mappedKey = formDataKeyMap[field.id];
 
-                  <div className="flex items-start gap-3 p-3 rounded-xl border-2 border-rose-200 bg-white opacity-95">
-                    <input
-                      type="checkbox"
-                      checked
-                      disabled
-                      className="mt-1 h-4 w-4 accent-rose-500 cursor-not-allowed"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm">反洗钱（AML）黑名单</p>
-                        <Badge className="bg-rose-100 text-rose-700 text-[10px]">系统强制</Badge>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-0.5">来源：FATF、各司法管辖区监管机构同步更新</p>
-                    </div>
-                  </div>
+                            // holdingLimits 作为段内标题展示
+                            if (field.id === 'holdingLimits') {
+                              return (
+                                <div key={field.id} className="col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                                  <p className="text-sm font-semibold text-gray-900">{fieldConfig?.label || field.label}</p>
+                                  {fieldConfig?.description && (
+                                    <p className="mt-1 text-xs text-gray-500">{fieldConfig.description}</p>
+                                  )}
+                                </div>
+                              );
+                            }
 
-                  <div className="flex items-start gap-3 p-3 rounded-xl border-2 border-rose-200 bg-white opacity-95">
-                    <input
-                      type="checkbox"
-                      checked
-                      disabled
-                      className="mt-1 h-4 w-4 accent-rose-500 cursor-not-allowed"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm">制裁名单（Sanctions）</p>
-                        <Badge className="bg-rose-100 text-rose-700 text-[10px]">系统强制</Badge>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-0.5">来源：OFAC SDN、UN、EU、HMT 等制裁名单实时同步</p>
+                            if (isIssuerReadOnly) {
+                              return (
+                                <div key={field.id} className="space-y-1.5">
+                                  <Label className="text-xs text-gray-600">
+                                    {fieldConfig?.label || field.label}{fieldConfig?.unit ? ` (${fieldConfig.unit})` : formData.currency ? ` (${formData.currency})` : ''}
+                                  </Label>
+                                  <Input
+                                    value={mappedKey ? String(formData[mappedKey] ?? '') : (formDataAny[field.id] as string || '')}
+                                    disabled
+                                    className="bg-slate-100 cursor-not-allowed"
+                                  />
+                                  <p className="text-[10px] text-rose-500">系统预设，不可编辑</p>
+                                </div>
+                              );
+                            }
+
+                            // mapped 字段使用 renderConfiguredScalarField 支持 select/textarea/currency 等类型
+                            if (mappedKey) {
+                              const rawVal = formData[mappedKey];
+                              const isArrayVal = Array.isArray(rawVal);
+                              return (
+                                <div key={field.id}>
+                                  {renderConfiguredScalarField({
+                                    stepId: 4,
+                                    fieldId: field.id,
+                                    value: isArrayVal ? (rawVal as string[]).join(',') : String(rawVal ?? ''),
+                                    onChange: (value) => {
+                                      if (isArrayVal) {
+                                        updateFormData(mappedKey, (value ? value.split(',').filter(Boolean) : []) as typeof rawVal);
+                                      } else {
+                                        updateFormData(mappedKey, value as typeof rawVal);
+                                      }
+                                    },
+                                  })}
+                                </div>
+                              );
+                            }
+
+                            // 未映射字段回退到裸 Input
+                            return (
+                              <div key={field.id} className="space-y-1.5">
+                                <Label className="text-xs text-gray-600">
+                                  {fieldConfig?.label || field.label}{fieldConfig?.unit ? ` (${fieldConfig.unit})` : formData.currency ? ` (${formData.currency})` : ''}
+                                </Label>
+                                <Input
+                                  value={formDataAny[field.id] as string || ''}
+                                  onChange={e => {
+                                    // 未映射字段不做更新
+                                  }}
+                                  placeholder={fieldConfig?.placeholder || ''}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </div>
-                )}
+                  );
+                });
+              })()}
               </>
             )}
 
@@ -2025,7 +2137,7 @@ export default function NewAssetPage() {
                     </div>
                     <div className="flex justify-between items-start">
                       <span className="text-gray-500">代币展示单位</span>
-                      <span className="max-w-[200px] text-right font-medium text-xs break-words">
+                      <span className="max-w-[280px] text-right font-medium text-xs break-words">
                         {formData.specificFields.tokenUnitDescription || '按份额展示'}
                       </span>
                     </div>
@@ -2044,7 +2156,7 @@ export default function NewAssetPage() {
                     </div>
                     <div className="flex justify-between items-start">
                       <span className="text-gray-500">分链发行量</span>
-                      <span className="max-w-[220px] text-right font-medium text-xs break-words">
+                      <span className="max-w-[320px] text-right font-medium text-xs break-words">
                         {formData.chainAllocations.map((item) => {
                           const chainLabel = chainLabelMap.get(item.chain) || item.chain;
                           const supply = formData.chains.length > 1 ? item.supply || '0' : formData.tokenSupply || '0';
@@ -2060,7 +2172,7 @@ export default function NewAssetPage() {
                     </div>
                     <div className="flex justify-between items-start">
                       <span className="text-gray-500">各角色主服务机构</span>
-                      <span className="max-w-[260px] text-right font-medium text-xs break-words">
+                      <span className="max-w-[360px] text-right font-medium text-xs break-words">
                         {PROVIDER_ROLE_ORDER
                           .map((providerType) => {
                             const provider = formData.selectedServiceProviders.find((item) => item.type === providerType && item.isPrimary);
@@ -2230,6 +2342,7 @@ export default function NewAssetPage() {
                 提交后会自动通知中介服务机构执行被指派的任务
               </p>
             )}
+            </React.Fragment>
           </CardContent>
         </Card>
 

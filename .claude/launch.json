@@ -5,8 +5,7 @@
       "name": "dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
-      "port": 5000,
-      "autoPort": true
+      "port": 5001
     }
   ]
 }
