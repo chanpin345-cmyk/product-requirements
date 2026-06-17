@@ -431,6 +431,7 @@ export default function IntermediaryWorkbenchPage() {
     : null;
 
   if (isCustomIntermediary) {
+    const isRejected = registeredIntermediary.status === 'rejected';
     return (
       <div className="space-y-6">
         <div>
@@ -438,13 +439,22 @@ export default function IntermediaryWorkbenchPage() {
           <p className="mt-1 text-gray-500">新注册机构默认不带演示业务数据，请先补齐企业材料并等待管理员审核。</p>
         </div>
 
-        <Card className="border-amber-200 bg-amber-50/70">
+        <Card className={isRejected ? 'border-red-200 bg-red-50/70' : 'border-amber-200 bg-amber-50/70'}>
           <CardContent className="p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="space-y-2">
-                <p className="text-base font-semibold text-amber-900">当前账户状态：{onboardingStatus?.label || '待提交材料'}</p>
-                <p className="text-sm text-amber-800">{onboardingStatus?.description || '请先补齐企业材料。'}</p>
-                <div className="grid gap-2 pt-2 text-sm text-amber-900">
+                <p className={isRejected ? 'text-base font-semibold text-red-900' : 'text-base font-semibold text-amber-900'}>
+                  当前账户状态：{isRejected ? '管理后台审核未通过' : onboardingStatus?.label || '待提交材料'}
+                </p>
+                <p className={isRejected ? 'text-sm text-red-800' : 'text-sm text-amber-800'}>
+                  {isRejected ? '请根据驳回原因补正企业材料，并重新提交管理后台审核。' : onboardingStatus?.description || '请先补齐企业材料。'}
+                </p>
+                {isRejected && (
+                  <p className="rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
+                    <span className="font-semibold">驳回原因：</span>{registeredIntermediary.rejectionReason || '企业资质文件不完整，请补充营业执照、专业资质文件或授权材料后重新提交。'}
+                  </p>
+                )}
+                <div className={isRejected ? 'grid gap-2 pt-2 text-sm text-red-900' : 'grid gap-2 pt-2 text-sm text-amber-900'}>
                   <p>机构名称：{registeredIntermediary.name}</p>
                   <p>机构类型：{currentIntermediary.type}</p>
                   <p>登录邮箱：{registeredIntermediary.contactEmail}</p>
@@ -452,17 +462,19 @@ export default function IntermediaryWorkbenchPage() {
                 </div>
               </div>
               <div className="flex flex-col items-start gap-3 lg:items-end">
-                <Badge className="w-fit bg-white text-amber-700">{registeredIntermediary.status === 'approved' ? '已生效' : '待生效'}</Badge>
+                <Badge className={isRejected ? 'w-fit bg-white text-red-700' : 'w-fit bg-white text-amber-700'}>
+                  {registeredIntermediary.status === 'approved' ? '已生效' : isRejected ? '已驳回' : '待生效'}
+                </Badge>
                 <Button
                   size="sm"
-                  className="bg-amber-600 text-white hover:bg-amber-700"
+                  className={isRejected ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-amber-600 text-white hover:bg-amber-700'}
                   onClick={() =>
                     router.push(
                       `/auth/intermediary/onboarding?email=${encodeURIComponent(registeredIntermediary.contactEmail)}&role=${currentRole}&redirect=${encodeURIComponent(withRoleParam('/intermediary/workbench', myType))}`,
                     )
                   }
                 >
-                  去补齐企业材料
+                  {isRejected ? '重新提交企业材料' : '去补齐企业材料'}
                 </Button>
               </div>
             </div>

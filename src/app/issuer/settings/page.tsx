@@ -34,9 +34,12 @@ export default function IssuerSettingsPage() {
   const issuerStatusLabel =
     issuerUser.approvalStatus === 'kyb_approved'
       ? '已生效'
+      : issuerUser.approvalStatus === 'kyb_rejected'
+        ? '已驳回'
       : issuerUser.approvalStatus === 'kyb_pending_review'
         ? '待后台审核'
         : '待生效';
+  const isRejected = issuerUser.approvalStatus === 'kyb_rejected';
 
   return (
     <div className="space-y-6">
@@ -45,7 +48,7 @@ export default function IssuerSettingsPage() {
           <h1 className="text-2xl font-bold text-gray-900">企业资料</h1>
           <p className="mt-1 text-gray-500">邮箱注册后先创建登录账户，发行主体资料与企业材料可在首次登录后补齐。</p>
         </div>
-        <Badge className={issuerUser.approvalStatus === 'kyb_approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
+        <Badge className={issuerUser.approvalStatus === 'kyb_approved' ? 'bg-emerald-100 text-emerald-700' : isRejected ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
           {issuerStatusLabel}
         </Badge>
       </div>
@@ -109,14 +112,23 @@ export default function IssuerSettingsPage() {
           <CardTitle className="text-base">企业材料状态</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className={`flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between ${isRejected ? 'border border-red-200 bg-red-50' : 'border border-amber-200 bg-amber-50'}`}>
             <div>
-              <p className="text-sm font-medium text-amber-900">{onboardingStatus.label}</p>
-              <p className="mt-1 text-sm text-amber-800">{onboardingStatus.description}</p>
+              <p className={isRejected ? 'text-sm font-medium text-red-900' : 'text-sm font-medium text-amber-900'}>
+                {isRejected ? '管理后台审核未通过' : onboardingStatus.label}
+              </p>
+              <p className={isRejected ? 'mt-1 text-sm text-red-800' : 'mt-1 text-sm text-amber-800'}>
+                {isRejected ? '请根据驳回原因更新企业材料后重新提交审核。' : onboardingStatus.description}
+              </p>
+              {isRejected && (
+                <p className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
+                  <span className="font-semibold">驳回原因：</span>{issuerUser.rejectionReason || '企业认证材料未通过，请补充公司授权书、被授权人身份证或企业证照后重新提交。'}
+                </p>
+              )}
             </div>
             {issuerUser.approvalStatus !== 'kyb_approved' && (
-              <Button asChild size="sm" className="bg-amber-600 text-white hover:bg-amber-700">
-                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">去补齐企业材料</Link>
+              <Button asChild size="sm" className={isRejected ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-amber-600 text-white hover:bg-amber-700'}>
+                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">{isRejected ? '重新提交企业材料' : '去补齐企业材料'}</Link>
               </Button>
             )}
           </div>

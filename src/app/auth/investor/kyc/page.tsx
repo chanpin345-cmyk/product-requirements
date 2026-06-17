@@ -11,8 +11,9 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { useAuth } from '@/contexts/auth-context';
+import { getDefaultInvestorKycReviewSteps, useAuth } from '@/contexts/auth-context';
 import type { KYCStatus } from '@/contexts/auth-context';
+import { normalizeInvestorKycStep } from '@/lib/investor-certification-flow';
 import { cn } from '@/lib/utils';
 
 // 投资者类型对应的KYC流程说明
@@ -90,13 +91,28 @@ interface KycStepFormProps {
   loading?: boolean;
 }
 
-type ReviewResult = 'approved' | 'rejected' | null;
+type ReviewResult = 'submitted' | 'approved' | 'rejected' | null;
+
+type AuthStep = { id: string; label: string; icon: typeof User };
+
+function getTodayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getNextYearIsoDate() {
+  const nextYear = new Date();
+  nextYear.setFullYear(nextYear.getFullYear() + 1);
+  return nextYear.toISOString().slice(0, 10);
+}
 
 function KYCContent() {
   const searchParams = useSearchParams();
   const { user, updateUser } = useAuth();
+  const status = searchParams.get('status');
+  const stepParam = searchParams.get('step');
+  const shouldOpenTargetedForm = Boolean(stepParam || status === 'expired');
   
-  const [step, setStep] = useState(0); // 0: 流程说明, 1: 认证表单
+  const [step, setStep] = useState(shouldOpenTargetedForm ? 1 : 0); // 0: 流程说明, 1: 认证表单
   const [currentFormStep, setCurrentFormStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [reviewResult, setReviewResult] = useState<ReviewResult>(null);
@@ -129,7 +145,6 @@ function KYCContent() {
     investmentGoal: 'wealth_growth',
   });
 
-  const status = searchParams.get('status');
   const targetParam = searchParams.get('target');
   const isUpgradeFlow = searchParams.get('from') === 'upgrade';
   const redirect = searchParams.get('redirect') || '/investor/assets';
@@ -141,8 +156,8 @@ function KYCContent() {
   const FlowIcon = flowInfo.icon;
 
   // 计算认证步骤
-  const getAuthSteps = () => {
-    const steps = [];
+  const getAuthSteps = (): AuthStep[] => {
+    const steps: AuthStep[] = [];
     
     if (investorType === 'retail') {
       steps.push({ id: 'basic', label: '基础身份认证', icon: User });
@@ -166,13 +181,31 @@ function KYCContent() {
     return steps;
   };
 
-  const authSteps = getAuthSteps();
-  const progressPercent = ((currentFormStep) / authSteps.length) * 100;
+  const allAuthSteps = getAuthSteps();
   const isInstitutional = investorType === 'institutional';
-  const approvedStatus = isInstitutional ? 'kyb_verified' : investorType === 'accredited' ? 'accredited_verified' : 'basic_verified';
+  const normalizedStepParam = normalizeInvestorKycStep(stepParam);
+  const rejectedReviewStep = user?.kycReviewSteps?.find((item) => item.status === 'rejected');
+  const rejectedFormStep = normalizeInvestorKycStep(rejectedReviewStep?.key);
+  const isExpiredUpdate = status === 'expired';
+  const expiredFormStep = normalizedStepParam || (
+    isExpiredUpdate
+      ? isInstitutional
+        ? 'company'
+        : 'basic'
+      : null
+  );
+  const requestedFormStep = normalizedStepParam || (status === 'rejected' || user?.kycStatus === 'rejected' ? rejectedFormStep : null) || expiredFormStep;
+  const isTargetedUpdate = Boolean(requestedFormStep);
+  const authSteps = isTargetedUpdate
+    ? allAuthSteps.filter((item) => item.id === requestedFormStep)
+    : allAuthSteps;
+  const progressPercent = ((currentFormStep) / authSteps.length) * 100;
+  const pendingStatus = isInstitutional ? 'kyb_pending' : investorType === 'accredited' ? 'accredited_pending' : 'basic_pending';
   const qualifiedLabel = isInstitutional ? '合格机构投资者' : investorType === 'accredited' ? '合格个人投资者' : '普通投资者';
-  const failedStepIndex = isInstitutional ? 3 : 1;
-  const failedStepLabel = authSteps[failedStepIndex]?.label || '资产验证';
+  const requestedStepIndex = requestedFormStep ? allAuthSteps.findIndex((item) => item.id === requestedFormStep || item.label.includes(requestedFormStep)) : -1;
+  const failedStepIndex = requestedStepIndex >= 0 ? requestedStepIndex : isInstitutional ? 3 : 1;
+  const failedStepLabel = allAuthSteps[failedStepIndex]?.label || authSteps[0]?.label || '资产验证';
+  const activeStepId = authSteps[currentFormStep]?.id || authSteps[0]?.id;
   const canSubscribeAfterApproval = investorType === 'accredited' || investorType === 'institutional';
   const rejectionReason = isInstitutional
     ? '审计财务报表或投资授权文件不完整，请补充可核验的机构资产证明。'
@@ -185,35 +218,59 @@ function KYCContent() {
 
     updateUser({
       investorType,
-      kycStatus: approvedStatus as KYCStatus,
+      kycStatus: pendingStatus as KYCStatus,
+      kycRejectedStep: undefined,
+      kycRejectionReason: undefined,
+      kycVerifiedAt: requestedFormStep === 'basic' || (!isTargetedUpdate && !isInstitutional) ? getTodayIsoDate() : user?.kycVerifiedAt,
+      kycExpiresAt: requestedFormStep === 'basic' || (!isTargetedUpdate && !isInstitutional) ? getNextYearIsoDate() : user?.kycExpiresAt,
+      kybVerifiedAt: requestedFormStep === 'company' || (!isTargetedUpdate && isInstitutional) ? getTodayIsoDate() : user?.kybVerifiedAt,
+      kybExpiresAt: requestedFormStep === 'company' || (!isTargetedUpdate && isInstitutional) ? getNextYearIsoDate() : user?.kybExpiresAt,
+      kycReviewSteps: (user?.kycReviewSteps?.length ? user.kycReviewSteps : getDefaultInvestorKycReviewSteps({ investorType, kycStatus: pendingStatus as KYCStatus })).map((item) => {
+        const formStepId = normalizeInvestorKycStep(item.key) || item.key;
+        if (!isTargetedUpdate || formStepId === requestedFormStep) {
+          return {
+            ...item,
+            status: 'pending' as const,
+            submittedAt: new Date().toISOString(),
+            comment: undefined,
+          };
+        }
+        return item.status === 'rejected' ? { ...item, status: 'needs_review' as const } : item;
+      }),
     });
-    setReviewResult('approved');
-    if (typeof window !== 'undefined' && isSubscriptionRedirect && investorType === 'accredited') {
-      const nextUrl = new URL(redirect, window.location.origin);
-      nextUrl.searchParams.set('demo', 'qualified');
-      window.location.replace(nextUrl.toString());
-      return;
-    }
+    setReviewResult('submitted');
     setLoading(false);
   };
 
   const showRejectedExample = () => {
+    updateUser({
+      investorType,
+      kycStatus: 'rejected',
+      kycRejectedStep: failedStepLabel,
+      kycRejectionReason: rejectionReason,
+      kycReviewSteps: getDefaultInvestorKycReviewSteps({ investorType, kycStatus: 'rejected' }).map((item) =>
+        item.key === 'asset' ? { ...item, status: 'rejected', comment: rejectionReason } : item
+      ),
+    });
     setReviewResult('rejected');
   };
 
   const retryFailedStep = () => {
     setReviewResult(null);
     setStep(1);
-    setCurrentFormStep(failedStepIndex);
+    setCurrentFormStep(0);
     setFormData((current) => ({
       ...current,
-      assetProof: false,
-      incomeProof: false,
+      assetProof: requestedFormStep === 'financial' ? false : current.assetProof,
+      incomeProof: requestedFormStep === 'financial' ? false : current.incomeProof,
+      companyAddressProof: requestedFormStep === 'company' ? false : current.companyAddressProof,
+      shareholdingChart: requestedFormStep === 'company' ? false : current.shareholdingChart,
     }));
   };
 
   if (reviewResult) {
     const isApproved = reviewResult === 'approved';
+    const isSubmitted = reviewResult === 'submitted';
 
     return (
       <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
@@ -227,18 +284,20 @@ function KYCContent() {
 
           <Card className={cn(
             'overflow-hidden',
-            isApproved ? 'border-emerald-200' : 'border-red-200'
+            isApproved ? 'border-emerald-200' : isSubmitted ? 'border-amber-200' : 'border-red-200'
           )}>
             <CardHeader className={cn(
-              isApproved ? 'bg-emerald-50' : 'bg-red-50'
+              isApproved ? 'bg-emerald-50' : isSubmitted ? 'bg-amber-50' : 'bg-red-50'
             )}>
               <div className="flex items-start gap-4">
                 <div className={cn(
                   'h-12 w-12 rounded-full flex items-center justify-center shrink-0',
-                  isApproved ? 'bg-emerald-100' : 'bg-red-100'
+                  isApproved ? 'bg-emerald-100' : isSubmitted ? 'bg-amber-100' : 'bg-red-100'
                 )}>
                   {isApproved ? (
                     <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                  ) : isSubmitted ? (
+                    <Clock className="h-6 w-6 text-amber-600" />
                   ) : (
                     <XCircle className="h-6 w-6 text-red-600" />
                   )}
@@ -246,18 +305,20 @@ function KYCContent() {
                 <div>
                   <CardTitle className={cn(
                     'text-xl',
-                    isApproved ? 'text-emerald-950' : 'text-red-950'
+                    isApproved ? 'text-emerald-950' : isSubmitted ? 'text-amber-950' : 'text-red-950'
                   )}>
-                    {isApproved ? '升级认证已通过' : '升级认证未通过'}
+                    {isApproved ? '升级认证已通过' : isSubmitted ? '升级认证已提交' : '升级认证未通过'}
                   </CardTitle>
                   <CardDescription className={cn(
                     'mt-2',
-                    isApproved ? 'text-emerald-700' : 'text-red-700'
+                    isApproved ? 'text-emerald-700' : isSubmitted ? 'text-amber-700' : 'text-red-700'
                   )}>
                     {isApproved
                       ? canSubscribeAfterApproval
                         ? `您已完成${qualifiedLabel}认证，可以发起 RWA 产品认购。`
                         : `您已完成${qualifiedLabel}基础认证，发起认购前仍需升级为合格投资者。`
+                      : isSubmitted
+                        ? `您的${qualifiedLabel}资料已提交管理后台审核，审核结果会同步回投资者门户。`
                       : `平台审核发现「${failedStepLabel}」需补充材料，请按原因重新提交。`}
                   </CardDescription>
                 </div>
@@ -265,18 +326,24 @@ function KYCContent() {
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="grid grid-cols-3 gap-3">
-                {['资料提交', '平台审核', isApproved ? '认证通过' : '认证退回'].map((item, index) => (
+                {['资料提交', '平台审核', isApproved ? '认证通过' : isSubmitted ? '等待结果' : '认证退回'].map((item, index) => (
                   <div
                     key={item}
                     className={cn(
                       'rounded-lg border p-3 text-center text-sm',
-                      index < 2 || isApproved
+                      isSubmitted
+                        ? index === 0
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-amber-200 bg-amber-50 text-amber-800'
+                      : index < 2 || isApproved
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : 'border-red-200 bg-red-50 text-red-800'
                     )}
                   >
                     <div className="mb-1 flex justify-center">
-                      {index < 2 || isApproved ? (
+                      {isSubmitted && index > 0 ? (
+                        <Clock className="h-4 w-4" />
+                      ) : index < 2 || isApproved ? (
                         <CheckCircle2 className="h-4 w-4" />
                       ) : (
                         <XCircle className="h-4 w-4" />
@@ -294,6 +361,13 @@ function KYCContent() {
                     {canSubscribeAfterApproval
                       ? `当前身份已更新为「${qualifiedLabel}」，可进入投资广场选择 RWA 资产并发起认购。`
                       : '当前仅完成基础认证。普通投资者可浏览产品，认购前需要继续完成合格投资者升级认证。'}
+                  </p>
+                </div>
+              ) : isSubmitted ? (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                  <p className="font-medium text-amber-950">等待管理后台审核</p>
+                  <p className="mt-1 text-sm text-amber-700">
+                    管理员可在“管理后台 / 合格投资者审核”中搜索 {user?.email || '当前投资者邮箱'}，查看 KYC/KYB、资产认证和测评资料，并执行通过或驳回。
                   </p>
                 </div>
               ) : (
@@ -325,6 +399,15 @@ function KYCContent() {
                       查看未通过示例
                     </Button>
                   </>
+                ) : isSubmitted ? (
+                  <>
+                    <Button asChild className="flex-1">
+                      <Link href="/investor">查看我的仪表盘</Link>
+                    </Button>
+                    <Button asChild variant="outline" className="flex-1">
+                      <Link href="/investor/settings?tab=certification">查看认证状态</Link>
+                    </Button>
+                  </>
                 ) : (
                   <>
                     <Button className="flex-1" onClick={retryFailedStep}>
@@ -344,7 +427,7 @@ function KYCContent() {
   }
 
   // 显示被拒绝状态
-  if (status === 'rejected' || user?.kycStatus === 'rejected') {
+  if ((status === 'rejected' || user?.kycStatus === 'rejected') && !requestedFormStep) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
         <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -364,11 +447,12 @@ function KYCContent() {
               <p className="text-red-700 mb-4">
                 很抱歉，您的{flowInfo.title}审核未通过
               </p>
-              <p className="text-sm text-red-600 mb-6">
-                请检查提交的材料是否完整、准确后重新申请
-              </p>
-              <Button onClick={() => { setStep(0); setCurrentFormStep(0); }} className="w-full">
-                重新申请
+              <div className="mb-6 rounded-lg border border-red-200 bg-white p-3 text-left text-sm text-red-700">
+                <p><span className="font-semibold">驳回原因：</span>{user?.kycRejectionReason || rejectionReason}</p>
+                <p className="mt-2 text-xs">请点击下方按钮更新对应材料，重新提交后会回到管理后台审核队列。</p>
+              </div>
+              <Button onClick={retryFailedStep} className="w-full">
+                重新提交{user?.kycRejectedStep || failedStepLabel}
               </Button>
             </CardContent>
           </Card>
@@ -568,46 +652,46 @@ function KYCContent() {
         {/* 表单内容 */}
         <Card className="mb-6">
           <CardContent className="pt-6">
-            {currentFormStep === 0 && investorType === 'retail' && (
-              <BasicKYCFormRetail formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(1)} />
+            {activeStepId === 'basic' && investorType === 'retail' && (
+              <BasicKYCFormRetail formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(1)} />
             )}
-            {currentFormStep === 0 && investorType === 'accredited' && (
-              <BasicKYCFormAccredited formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(1)} />
+            {activeStepId === 'basic' && investorType === 'accredited' && (
+              <BasicKYCFormAccredited formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(1)} />
             )}
-            {currentFormStep === 0 && investorType === 'institutional' && (
-              <CompanyKYBForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(1)} />
+            {activeStepId === 'company' && investorType === 'institutional' && (
+              <CompanyKYBForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(1)} />
             )}
-            {currentFormStep === 1 && investorType === 'retail' && (
+            {activeStepId === 'risk' && investorType === 'retail' && (
               <RiskAssessmentForm formData={formData} setFormData={setFormData} onComplete={handleSubmitKyc} loading={loading} />
             )}
-            {currentFormStep === 1 && investorType === 'accredited' && (
-              <FinancialKYCForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(2)} />
+            {activeStepId === 'financial' && investorType === 'accredited' && (
+              <FinancialKYCForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(2)} />
             )}
-            {currentFormStep === 1 && investorType === 'institutional' && (
-              <DirectorKYCForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(2)} />
+            {activeStepId === 'director' && investorType === 'institutional' && (
+              <DirectorKYCForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(2)} />
             )}
-            {currentFormStep === 2 && investorType === 'accredited' && (
-              <RiskAssessmentForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(3)} loading={loading} />
+            {activeStepId === 'risk' && investorType === 'accredited' && (
+              <RiskAssessmentForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(3)} loading={loading} />
             )}
-            {currentFormStep === 2 && investorType === 'institutional' && (
-              <UBOKYCForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(3)} />
+            {activeStepId === 'ubo' && investorType === 'institutional' && (
+              <UBOKYCForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(3)} />
             )}
-            {currentFormStep === 3 && investorType === 'institutional' && (
-              <InstitutionalAssetVerificationForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(4)} />
+            {activeStepId === 'financial' && investorType === 'institutional' && (
+              <InstitutionalAssetVerificationForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(4)} />
             )}
-            {currentFormStep === 3 && investorType === 'accredited' && (
-              <RWAAssessmentForm onComplete={() => setCurrentFormStep(4)} />
+            {activeStepId === 'rwa' && investorType === 'accredited' && (
+              <RWAAssessmentForm onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(4)} />
             )}
-            {currentFormStep === 4 && investorType === 'institutional' && (
-              <RiskAssessmentForm formData={formData} setFormData={setFormData} onComplete={() => setCurrentFormStep(5)} loading={loading} />
+            {activeStepId === 'risk' && investorType === 'institutional' && (
+              <RiskAssessmentForm formData={formData} setFormData={setFormData} onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(5)} loading={loading} />
             )}
-            {currentFormStep === 4 && investorType === 'accredited' && (
+            {activeStepId === 'disclaimer' && investorType === 'accredited' && (
               <DisclaimerForm onComplete={handleSubmitKyc} loading={loading} investorType={investorType} />
             )}
-            {currentFormStep === 5 && investorType === 'institutional' && (
-              <RWAAssessmentForm onComplete={() => setCurrentFormStep(6)} />
+            {activeStepId === 'rwa' && investorType === 'institutional' && (
+              <RWAAssessmentForm onComplete={isTargetedUpdate ? handleSubmitKyc : () => setCurrentFormStep(6)} />
             )}
-            {currentFormStep === 6 && investorType === 'institutional' && (
+            {activeStepId === 'disclaimer' && investorType === 'institutional' && (
               <DisclaimerForm onComplete={handleSubmitKyc} loading={loading} investorType={investorType} />
             )}
           </CardContent>

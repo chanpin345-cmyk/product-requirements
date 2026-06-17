@@ -49,7 +49,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
       { label: '中介项目协作', href: '/intermediary/projects?role=law-firm', description: '查看同一资产在中介侧的任务、资料和补正状态。' },
       { label: '中介资料交付', href: '/intermediary/files?role=accounting-firm', description: '统一文件上传、版本说明、审核与补正演示。' },
       { label: '持牌券商工作台', href: '/intermediary/workbench?role=licensed-broker', description: '项目复核、钱包维护、代币化与上线申请。' },
-      { label: '持牌券商项目管理', href: '/intermediary/operations/fundraising-wallets?role=licensed-broker', description: '6 类钱包、RWA 代币化和上线申请。' },
+      { label: '持牌券商项目管理', href: '/intermediary/operations/fundraising-wallets?role=licensed-broker', description: '待提交首次代币化钱包、主副募资/备用金钱包、共用报备文件、RWA 代币化和上线申请。' },
       { label: '管理后台资产中心', href: '/admin/assets?tab=initial-review', description: '首发审核、代币化审核与上线审核。' },
       { label: '管理后台审核工作台', href: '/admin/reviews', description: '跨门户审核队列和待办汇总。' },
       { label: '投资广场', href: '/investor/assets', description: '投资者浏览产品与进入认购路径。' },

@@ -60,10 +60,17 @@ import {
 } from '@/lib/mock-data';
 import { getProductsForInvestor } from '@/lib/product-utils';
 import type { InvestorUser, Wallet as InvestorWallet } from '@/types';
-import { useAuth, type User as AuthUser, type WalletInfo } from '@/contexts/auth-context';
+import {
+  getDefaultInvestorKycReviewSteps,
+  useAuth,
+  type InvestorKycReviewStep,
+  type User as AuthUser,
+  type WalletInfo,
+} from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
 import { getInvestorDocumentItems } from '@/lib/rwa-ops-data';
+import { buildInvestorKycHref, getInvestorKycTarget } from '@/lib/investor-certification-flow';
 
 import { cn } from '@/lib/utils';
 
@@ -195,6 +202,28 @@ function buildSettingsUserFromAuth(authUser: AuthUser): InvestorUser {
     country: authUser.companyName ? undefined : '',
     profileCompleted: Boolean(authUser.name && authUser.email),
   };
+}
+
+const reviewStepStatusMeta: Record<InvestorKycReviewStep['status'], { label: string; className: string; icon: typeof Clock }> = {
+  pending: { label: '待后台审核', className: 'bg-amber-100 text-amber-700', icon: Clock },
+  approved: { label: '已通过', className: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
+  rejected: { label: '已驳回', className: 'bg-red-100 text-red-700', icon: XCircle },
+  needs_review: { label: '需复核', className: 'bg-orange-100 text-orange-700', icon: AlertTriangle },
+};
+
+function buildCertificationSteps(authUser: AuthUser | null | undefined, fallbackUser: InvestorUser): InvestorKycReviewStep[] {
+  if (authUser?.role === 'investor') {
+    if (authUser.kycReviewSteps?.length) return authUser.kycReviewSteps;
+    return getDefaultInvestorKycReviewSteps(authUser);
+  }
+  return getDefaultInvestorKycReviewSteps({
+    investorType: fallbackUser.investorType,
+    kycStatus: fallbackUser.kycStatus === 'approved' ? 'accredited_verified' : fallbackUser.kycStatus === 'rejected' ? 'rejected' : 'accredited_pending',
+  });
+}
+
+function getInvestorDate(authUser: AuthUser | null | undefined, field: keyof Pick<AuthUser, 'kycVerifiedAt' | 'kycExpiresAt' | 'kybVerifiedAt' | 'kybExpiresAt' | 'riskAssessmentVerifiedAt' | 'riskAssessmentExpiresAt'>, fallback: string) {
+  return authUser?.role === 'investor' && authUser[field] ? String(authUser[field]) : fallback;
 }
 
 // 会话设备数据
@@ -388,6 +417,14 @@ export default function SettingsPage() {
   ];
 
   const currentNav = navItems.find(n => n.id === activeNav);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && navItems.some((item) => item.id === tab)) {
+      setActiveNav(tab);
+    }
+  }, []);
 
   if (loading) {
     return (
@@ -679,9 +716,9 @@ export default function SettingsPage() {
                 {/* Overview Alert */}
                 {(() => {
                   const now = new Date();
-                  const kycExpiry = new Date('2025-08-15');
-                  const riskExpiry = new Date('2025-07-01');
-                  const kybExpiry = user.investorType === 'institutional' ? new Date('2025-06-01') : null;
+                  const kycExpiry = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kycExpiresAt', '2025-08-15'));
+                  const riskExpiry = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'riskAssessmentExpiresAt', '2025-07-01'));
+                  const kybExpiry = user.investorType === 'institutional' ? new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kybExpiresAt', '2025-06-01')) : null;
                   const hasExpired = kycExpiry < now || riskExpiry < now || (kybExpiry && kybExpiry < now);
                   const hasExpiring = !hasExpired && (
                     (kycExpiry.getTime() - now.getTime()) < 30 * 24 * 60 * 60 * 1000 ||
@@ -718,6 +755,73 @@ export default function SettingsPage() {
                   );
                 })()}
 
+                <Card className="border-0 shadow-lg">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <FileCheck2 className="h-5 w-5 text-blue-600" />
+                      认证步骤审核状态
+                    </CardTitle>
+                    <CardDescription>管理后台逐项审核 KYC/KYB、资产证明、风险测评、RWA 测评和签署文件；被驳回步骤可单独补正。</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {buildCertificationSteps(authUser?.role === 'investor' ? authUser : null, user).map((step) => {
+                      const meta = reviewStepStatusMeta[step.status];
+                      const StatusIcon = meta.icon;
+                      const isRejected = step.status === 'rejected';
+                      const stepHref = buildInvestorKycHref({
+                        target: getInvestorKycTarget(user.investorType),
+                        status: isRejected ? 'rejected' : 'expired',
+                        step: step.key,
+                        redirect: '/investor/settings?tab=certification',
+                      });
+                      return (
+                        <div key={step.key} className={cn(
+                          'rounded-xl border p-4',
+                          isRejected ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white'
+                        )}>
+                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                            <div className="flex gap-3">
+                              <div className={cn(
+                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                                isRejected ? 'bg-red-100' : step.status === 'approved' ? 'bg-emerald-100' : 'bg-amber-100'
+                              )}>
+                                <StatusIcon className={cn(
+                                  'h-5 w-5',
+                                  isRejected ? 'text-red-600' : step.status === 'approved' ? 'text-emerald-600' : 'text-amber-600'
+                                )} />
+                              </div>
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-semibold text-gray-900">{step.label}</p>
+                                  <Badge className={meta.className}>{meta.label}</Badge>
+                                </div>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  提交时间：{step.submittedAt ? new Date(step.submittedAt).toLocaleString('zh-CN') : '待提交'}
+                                  {step.reviewedAt ? ` · 审核时间：${new Date(step.reviewedAt).toLocaleString('zh-CN')}` : ''}
+                                  {step.reviewer ? ` · 审核人：${step.reviewer}` : ''}
+                                </p>
+                                {step.comment && (
+                                  <p className={cn('mt-2 rounded-lg p-3 text-sm', isRejected ? 'bg-white text-red-700' : 'bg-slate-50 text-slate-700')}>
+                                    <span className="font-semibold">审核意见：</span>{step.comment}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            {isRejected && (
+                              <Button asChild size="sm" className="bg-red-600 hover:bg-red-700">
+                                <Link href={stepHref}>
+                                  <RefreshCw className="mr-2 h-4 w-4" />
+                                  更新{step.label}
+                                </Link>
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+
                 {/* KYC Certification Card */}
                 <Card className="border-0 shadow-lg">
                   <CardHeader>
@@ -730,12 +834,12 @@ export default function SettingsPage() {
                   <CardContent className="space-y-5">
                     {(() => {
                       const now = new Date();
-                      const kycExpiry = new Date('2025-08-15');
+                      const kycExpiry = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kycExpiresAt', '2025-08-15'));
                       const isExpired = kycExpiry < now;
                       const daysLeft = Math.ceil((kycExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                       const isExpiring = !isExpired && daysLeft <= 30;
                       const totalDays = 365; // KYC有效期1年
-                      const kycVerifiedAt = new Date('2024-08-15');
+                      const kycVerifiedAt = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kycVerifiedAt', '2024-08-15'));
                       const elapsedDays = Math.max(0, Math.ceil((now.getTime() - kycVerifiedAt.getTime()) / (1000 * 60 * 60 * 24)));
                       const progressValue = isExpired ? 100 : Math.min(100, Math.round((elapsedDays / totalDays) * 100));
 
@@ -805,11 +909,11 @@ export default function SettingsPage() {
                             </div>
                             <div>
                               <span className="text-xs text-gray-500">认证时间</span>
-                              <p className="font-medium text-sm mt-1">2024-08-15</p>
+                              <p className="font-medium text-sm mt-1">{getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kycVerifiedAt', '2024-08-15')}</p>
                             </div>
                             <div>
                               <span className="text-xs text-gray-500">有效期至</span>
-                              <p className={cn("font-medium text-sm mt-1", isExpired ? "text-red-600" : isExpiring ? "text-amber-600" : "")}>2025-08-15</p>
+                              <p className={cn("font-medium text-sm mt-1", isExpired ? "text-red-600" : isExpiring ? "text-amber-600" : "")}>{getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kycExpiresAt', '2025-08-15')}</p>
                             </div>
                           </div>
 
@@ -872,7 +976,7 @@ export default function SettingsPage() {
                           </div>
 
                           {isExpired && (
-                            <Link href="/auth/investor/kyc" className="block">
+                            <Link href={buildInvestorKycHref({ target: 'accredited', status: 'expired', step: 'kyc', redirect: '/investor/settings?tab=certification' })} className="block">
                               <Button className="w-full bg-red-600 hover:bg-red-700">
                                 <RefreshCw className="h-4 w-4 mr-2" />
                                 KYC 认证已过期，点击重新认证
@@ -880,7 +984,7 @@ export default function SettingsPage() {
                             </Link>
                           )}
                           {isExpiring && (
-                            <Link href="/auth/investor/kyc" className="block">
+                            <Link href={buildInvestorKycHref({ target: 'accredited', status: 'expired', step: 'kyc', redirect: '/investor/settings?tab=certification' })} className="block">
                               <Button variant="outline" className="w-full border-amber-300 text-amber-700 hover:bg-amber-50">
                                 <RefreshCw className="h-4 w-4 mr-2" />
                                 KYC 认证即将过期，提前更新
@@ -908,12 +1012,12 @@ export default function SettingsPage() {
                     <CardContent className="space-y-5">
                       {(() => {
                         const now = new Date();
-                        const kybExpiry = new Date('2025-06-01');
+                        const kybExpiry = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kybExpiresAt', '2025-06-01'));
                         const isExpired = kybExpiry < now;
                         const daysLeft = Math.ceil((kybExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                         const isExpiring = !isExpired && daysLeft <= 30;
                         const totalDays = 365;
-                        const kybVerifiedAt = new Date('2024-06-01');
+                        const kybVerifiedAt = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kybVerifiedAt', '2024-06-01'));
                         const elapsedDays = Math.max(0, Math.ceil((now.getTime() - kybVerifiedAt.getTime()) / (1000 * 60 * 60 * 24)));
                         const progressValue = isExpired ? 100 : Math.min(100, Math.round((elapsedDays / totalDays) * 100));
 
@@ -975,11 +1079,11 @@ export default function SettingsPage() {
                               </div>
                               <div>
                                 <span className="text-xs text-gray-500">认证时间</span>
-                                <p className="font-medium text-sm mt-1">2024-06-01</p>
+                                <p className="font-medium text-sm mt-1">{getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kybVerifiedAt', '2024-06-01')}</p>
                               </div>
                               <div>
                                 <span className="text-xs text-gray-500">有效期至</span>
-                                <p className={cn("font-medium text-sm mt-1", isExpired ? "text-red-600" : isExpiring ? "text-amber-600" : "")}>2025-06-01</p>
+                                <p className={cn("font-medium text-sm mt-1", isExpired ? "text-red-600" : isExpiring ? "text-amber-600" : "")}>{getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'kybExpiresAt', '2025-06-01')}</p>
                               </div>
                               <div>
                                 <span className="text-xs text-gray-500">认证编号</span>
@@ -999,8 +1103,33 @@ export default function SettingsPage() {
                               </div>
                             </div>
 
+                            <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-semibold text-blue-900">机构投资者更新演示样例</p>
+                                  <p className="mt-1 text-xs text-blue-700">
+                                    KYB 过期后重新提交企业资料，适用于公司地址、UBO 持股结构、董事或授权签字人发生变化的场景。
+                                  </p>
+                                </div>
+                                <Badge className="shrink-0 bg-blue-100 text-blue-700">待重新提交</Badge>
+                              </div>
+                              <div className="mt-3 grid gap-2 text-sm text-blue-900 md:grid-cols-2">
+                                {[
+                                  '2026 公司地址证明.pdf',
+                                  'UBO 持股结构更新版.pdf',
+                                  '新任董事 KYC 包.zip',
+                                  '授权签字人董事会决议.pdf',
+                                ].map((doc) => (
+                                  <div key={doc} className="flex items-center gap-2 rounded-lg bg-white/75 p-2">
+                                    <FileCheck2 className="h-4 w-4 shrink-0 text-blue-600" />
+                                    <span>{doc}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
                             {isExpired && (
-                              <Link href="/auth/investor/kyc" className="block">
+                              <Link href={buildInvestorKycHref({ target: 'institutional', status: 'expired', step: 'kyb', redirect: '/investor/settings?tab=certification' })} className="block">
                                 <Button className="w-full bg-red-600 hover:bg-red-700">
                                   <RefreshCw className="h-4 w-4 mr-2" />
                                   KYB 认证已过期，点击重新认证
@@ -1008,7 +1137,7 @@ export default function SettingsPage() {
                               </Link>
                             )}
                             {isExpiring && (
-                              <Link href="/auth/investor/kyc" className="block">
+                              <Link href={buildInvestorKycHref({ target: 'institutional', status: 'expired', step: 'kyb', redirect: '/investor/settings?tab=certification' })} className="block">
                                 <Button variant="outline" className="w-full border-amber-300 text-amber-700 hover:bg-amber-50">
                                   <RefreshCw className="h-4 w-4 mr-2" />
                                   KYB 认证即将过期，提前更新
@@ -1036,12 +1165,12 @@ export default function SettingsPage() {
                   <CardContent className="space-y-5">
                     {(() => {
                       const now = new Date();
-                      const riskExpiry = new Date('2025-07-01');
+                      const riskExpiry = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'riskAssessmentExpiresAt', '2025-07-01'));
                       const isExpired = riskExpiry < now;
                       const daysLeft = Math.ceil((riskExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                       const isExpiring = !isExpired && daysLeft <= 30;
                       const totalDays = 730; // 风险测评有效期2年
-                      const riskVerifiedAt = new Date('2023-07-01');
+                      const riskVerifiedAt = new Date(getInvestorDate(authUser?.role === 'investor' ? authUser : null, 'riskAssessmentVerifiedAt', '2023-07-01'));
                       const elapsedDays = Math.max(0, Math.ceil((now.getTime() - riskVerifiedAt.getTime()) / (1000 * 60 * 60 * 24)));
                       const progressValue = isExpired ? 100 : Math.min(100, Math.round((elapsedDays / totalDays) * 100));
 

@@ -25,10 +25,55 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useInvestorData } from '@/contexts/investor-data-context';
+import { useAuth } from '@/contexts/auth-context';
 import { formatCurrency } from '@/lib/mock-data';
 import { RoleTaskCenter } from '@/components/common/role-task-center';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
+import { buildInvestorKycHref } from '@/lib/investor-certification-flow';
+
+function getInvestorReviewState(user: ReturnType<typeof useAuth>['user']) {
+  if (!user || user.role !== 'investor') return null;
+  if (user.kycStatus === 'rejected') {
+    return {
+      tone: 'red',
+      title: '合格投资者认证已驳回',
+      statusLabel: '已驳回',
+      description: '管理后台已退回您的升级认证申请。当前个人持仓、认购、赎回和分红数据保持为空，补正通过后才会开放交易能力。',
+      reason: user.kycRejectionReason || '资产认证不通过：资产证明文件不完整或账户归属无法确认，请更新银行资产或投资账户证明后重新提交。',
+      actionLabel: `更新${user.kycRejectedStep || '资产认证'}材料`,
+      actionHref: buildInvestorKycHref({ target: 'accredited', status: 'rejected', step: 'asset', redirect: '/investor' }),
+    };
+  }
+  if (user.kycStatus === 'accredited_pending' || user.kycStatus === 'kyb_pending' || user.kycStatus === 'basic_pending') {
+    return {
+      tone: 'amber',
+      title: '认证审核中',
+      statusLabel: '待后台审核',
+      description: '您的认证资料已提交管理后台审核。审核完成前，个人持仓、认购、赎回和分红数据保持为空。',
+      reason: null,
+      actionLabel: '查看认证状态',
+      actionHref: '/investor/settings?tab=certification',
+    };
+  }
+  if (user.kycStatus === 'none') {
+    return {
+      tone: 'blue',
+      title: '尚未完成合格投资者认证',
+      statusLabel: '未认证',
+      description: '新注册账户默认不带演示个人资产数据。您可以浏览产品，发起认购前需要升级为合格个人或机构投资者。',
+      reason: null,
+      actionLabel: '去升级认证',
+      actionHref: '/auth/investor/upgrade?redirect=%2Finvestor',
+    };
+  }
+  return null;
+}
+
+function hasActiveQualifiedCertification(user: ReturnType<typeof useAuth>['user']) {
+  if (!user || user.role !== 'investor') return false;
+  return user.kycStatus === 'accredited_verified' || user.kycStatus === 'kyb_verified';
+}
 
 export default function InvestorHomePage() {
   const {
@@ -42,6 +87,7 @@ export default function InvestorHomePage() {
     returnRate,
     refresh,
   } = useInvestorData();
+  const { user } = useAuth();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
@@ -51,6 +97,7 @@ export default function InvestorHomePage() {
   const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
   const pendingRedemptions = redemptions.filter(r => ['submitted', 'reviewing', 'approved'].includes(r.status));
   const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
+  const investorReviewState = getInvestorReviewState(user);
 
   const recentTransactions = [
     ...subscriptions.slice(0, 3).map(s => ({
@@ -102,18 +149,101 @@ export default function InvestorHomePage() {
         </Button>
       </div>
 
+      {investorReviewState && (
+        <div className={
+          investorReviewState.tone === 'red'
+            ? 'rounded-xl border border-red-200 bg-red-50 p-4'
+            : investorReviewState.tone === 'amber'
+              ? 'rounded-xl border border-amber-200 bg-amber-50 p-4'
+              : 'rounded-xl border border-blue-200 bg-blue-50 p-4'
+        }>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex gap-3">
+              <div className={
+                investorReviewState.tone === 'red'
+                  ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-100'
+                  : investorReviewState.tone === 'amber'
+                    ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100'
+                    : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100'
+              }>
+                {investorReviewState.tone === 'red' ? (
+                  <AlertTriangle className="h-5 w-5 text-red-600" />
+                ) : investorReviewState.tone === 'amber' ? (
+                  <Clock className="h-5 w-5 text-amber-600" />
+                ) : (
+                  <ShieldAlert className="h-5 w-5 text-blue-600" />
+                )}
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className={
+                    investorReviewState.tone === 'red'
+                      ? 'font-semibold text-red-900'
+                      : investorReviewState.tone === 'amber'
+                        ? 'font-semibold text-amber-900'
+                        : 'font-semibold text-blue-900'
+                  }>{investorReviewState.title}</h3>
+                  <Badge className={
+                    investorReviewState.tone === 'red'
+                      ? 'bg-white text-red-700'
+                      : investorReviewState.tone === 'amber'
+                        ? 'bg-white text-amber-700'
+                        : 'bg-white text-blue-700'
+                  }>{investorReviewState.statusLabel}</Badge>
+                </div>
+                <p className={
+                  investorReviewState.tone === 'red'
+                    ? 'mt-1 text-sm text-red-700'
+                    : investorReviewState.tone === 'amber'
+                      ? 'mt-1 text-sm text-amber-700'
+                      : 'mt-1 text-sm text-blue-700'
+                }>{investorReviewState.description}</p>
+                {investorReviewState.reason && (
+                  <p className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
+                    <span className="font-semibold">驳回原因：</span>{investorReviewState.reason}
+                  </p>
+                )}
+              </div>
+            </div>
+            <Button asChild size="sm" className={
+              investorReviewState.tone === 'red'
+                ? 'bg-red-600 text-white hover:bg-red-700'
+                : investorReviewState.tone === 'amber'
+                  ? 'bg-amber-600 text-white hover:bg-amber-700'
+                  : 'bg-blue-600 text-white hover:bg-blue-700'
+            }>
+              <Link href={investorReviewState.actionHref}>{investorReviewState.actionLabel}</Link>
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Certification Expiry Alert */}
       {(() => {
+        if (investorReviewState) return null;
+
+        if (!hasActiveQualifiedCertification(user)) return null;
+
+        const isVerifiedAccredited = user?.kycStatus === 'accredited_verified';
+        const isVerifiedInstitutional = user?.kycStatus === 'kyb_verified';
+
         const now = new Date();
-        const kycExpiry = new Date('2025-08-15');
-        const riskExpiry = new Date('2025-07-01');
+        const kycExpiry = isVerifiedAccredited ? new Date(user?.kycExpiresAt || '2025-08-15') : null;
+        const kybExpiry = isVerifiedInstitutional ? new Date(user?.kybExpiresAt || '2025-06-01') : null;
+        const riskExpiry = new Date(user?.riskAssessmentExpiresAt || '2025-07-01');
         const expiredItems: { label: string; expiry: Date; href: string }[] = [];
         const expiringItems: { label: string; expiry: Date; daysLeft: number; href: string }[] = [];
 
-        if (kycExpiry < now) {
-          expiredItems.push({ label: 'KYC 认证', expiry: kycExpiry, href: '/auth/investor/kyc' });
-        } else if ((kycExpiry.getTime() - now.getTime()) < 30 * 24 * 60 * 60 * 1000) {
-          expiringItems.push({ label: 'KYC 认证', expiry: kycExpiry, daysLeft: Math.ceil((kycExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)), href: '/auth/investor/kyc' });
+        if (kycExpiry && kycExpiry < now) {
+          expiredItems.push({ label: 'KYC 认证', expiry: kycExpiry, href: buildInvestorKycHref({ target: 'accredited', status: 'expired', step: 'kyc', redirect: '/investor' }) });
+        } else if (kycExpiry && (kycExpiry.getTime() - now.getTime()) < 30 * 24 * 60 * 60 * 1000) {
+          expiringItems.push({ label: 'KYC 认证', expiry: kycExpiry, daysLeft: Math.ceil((kycExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)), href: buildInvestorKycHref({ target: 'accredited', status: 'expired', step: 'kyc', redirect: '/investor' }) });
+        }
+
+        if (kybExpiry && kybExpiry < now) {
+          expiredItems.push({ label: 'KYB 企业认证', expiry: kybExpiry, href: buildInvestorKycHref({ target: 'institutional', status: 'expired', step: 'kyb', redirect: '/investor' }) });
+        } else if (kybExpiry && (kybExpiry.getTime() - now.getTime()) < 30 * 24 * 60 * 60 * 1000) {
+          expiringItems.push({ label: 'KYB 企业认证', expiry: kybExpiry, daysLeft: Math.ceil((kybExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)), href: buildInvestorKycHref({ target: 'institutional', status: 'expired', step: 'kyb', redirect: '/investor' }) });
         }
 
         if (riskExpiry < now) {

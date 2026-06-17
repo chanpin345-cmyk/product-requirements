@@ -137,12 +137,15 @@ function IssuerDashboardContent() {
   }
 
   if (issuerUser && issuerUser.approvalStatus !== 'kyb_approved') {
+    const isRejected = issuerUser.approvalStatus === 'kyb_rejected';
     return (
       <PendingActivationEmptyState
         title="发行方仪表盘"
-        description="待生效账号默认不展示演示业务数据。请先完成企业材料提交并等待管理员审核。"
-        statusLabel={issuerUser.approvalStatus === 'kyb_pending_review' ? '待后台审核' : '待生效'}
+        description="待生效或被驳回账号默认不展示演示业务数据。请先完成企业材料提交并等待管理员审核。"
+        statusLabel={isRejected ? '已驳回' : issuerUser.approvalStatus === 'kyb_pending_review' ? '待后台审核' : '待生效'}
         actionHref="/auth/issuer/onboarding?redirect=%2Fissuer%2Fdashboard"
+        actionLabel={isRejected ? '按原因重新提交材料' : '去补齐企业材料'}
+        rejectionReason={isRejected ? issuerUser.rejectionReason || '企业认证材料未通过，请补充公司授权书、被授权人身份证或企业证照后重新提交。' : undefined}
         steps={[
           '登录后先补齐企业证照、公司授权书、被授权人身份证。',
           '材料提交后等待管理后台审核通过。',

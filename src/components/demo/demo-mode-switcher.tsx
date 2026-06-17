@@ -19,7 +19,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/auth-context';
 
 interface FlowStep {
   label: string;
@@ -167,7 +166,6 @@ function getCurrentStepIndex(role: string): number {
 }
 
 export function DemoModeSwitcher() {
-  const { isAuthenticated } = useAuth();
   const {
     currentRole,
     roleConfig,
@@ -183,10 +181,6 @@ export function DemoModeSwitcher() {
 
   const [panelOpen, setPanelOpen] = useState(false);
   const router = useRouter();
-
-  if (isAuthenticated) {
-    return null;
-  }
 
   // Role-based default routes
   const ROLE_DEFAULT_ROUTES: Record<DemoRole, string> = {

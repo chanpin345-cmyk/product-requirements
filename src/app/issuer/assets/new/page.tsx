@@ -1928,33 +1928,109 @@ export default function NewAssetPage() {
                   Building2: <Building2 className="h-5 w-5" />,
                 };
                 const defaultIcon = <ShieldCheck className="h-5 w-5" />;
+                const MODULE_STYLES: Record<string, { gradient: string; iconBg: string; iconColor: string; border: string; badge: string; shadow: string }> = {
+                  module_a: { gradient: 'from-blue-50/50', iconBg: 'bg-blue-100', iconColor: 'text-blue-600', border: 'border-blue-200', badge: 'bg-blue-100 text-blue-700', shadow: 'shadow-blue-200/30' },
+                  module_b: { gradient: 'from-amber-50/50', iconBg: 'bg-amber-100', iconColor: 'text-amber-600', border: 'border-amber-200', badge: 'bg-amber-100 text-amber-700', shadow: 'shadow-amber-200/30' },
+                  module_c: { gradient: 'from-rose-50/50', iconBg: 'bg-rose-100', iconColor: 'text-rose-600', border: 'border-rose-200', badge: 'bg-rose-100 text-rose-700', shadow: 'shadow-rose-200/30' },
+                };
+                const getModuleStyle = (id: string) => MODULE_STYLES[id] || { gradient: 'from-slate-50/50', iconBg: 'bg-slate-100', iconColor: 'text-slate-600', border: 'border-slate-200', badge: 'bg-slate-100 text-slate-700', shadow: 'shadow-slate-200/30' };
                 const step4Fields = assetAttributeConfig.steps.find((s: { id: number }) => s.id === 4)?.fields || [];
                 const formDataAny = formData as unknown as Record<string, unknown>;
 
-                return complianceModulesFromConfig.map((module: ComplianceModuleConfig) => {
+                // 完成度统计
+                const configuredCount = complianceModulesFromConfig.filter((m: ComplianceModuleConfig) => {
+                  if (m.displayMode === 'readonly') return true;
+                  const fields = step4Fields.filter((f: IssuanceStepFieldConfig) => m.fieldIds.includes(f.id));
+                  return fields.every((f: IssuanceStepFieldConfig) => {
+                    if (f.issuerReadOnly) return true;
+                    const formMap: Record<string, string> = {
+                      kycLevel: formData.kycLevel,
+                      investorTypes: formData.investorTypes.length > 0 ? 'set' : '',
+                      minInvestorRiskTolerance: formData.minInvestorRiskTolerance,
+                      nationalityList: formData.nationalityList.length > 0 ? 'set' : '',
+                      complianceMinSubscription: formData.minSubscription,
+                      complianceMaxSubscription: formData.maxSubscription,
+                      complianceMaxHoldingPerInvestor: formData.maxHoldingPerInvestor,
+                      complianceMaxInvestorCount: formData.maxInvestorCount,
+                    };
+                    const mapped = formMap[f.id];
+                    return mapped !== undefined && mapped !== '' && mapped !== '0';
+                  });
+                }).length;
+
+                const overviewBar = (
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-4 mb-2">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-100">
+                        <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">合规模块配置状态</p>
+                        <p className="text-xs text-slate-500">共 {complianceModulesFromConfig.length} 个模块，{configuredCount} 个已配置完成</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {complianceModulesFromConfig.map((m: ComplianceModuleConfig, idx: number) => {
+                        const isReadonly = m.displayMode === 'readonly';
+                        const fields = step4Fields.filter((f: IssuanceStepFieldConfig) => m.fieldIds.includes(f.id));
+                        const configured = isReadonly || fields.every((f: IssuanceStepFieldConfig) => {
+                          if (f.issuerReadOnly) return true;
+                          const formMap: Record<string, string> = {
+                            kycLevel: formData.kycLevel,
+                            investorTypes: formData.investorTypes.length > 0 ? 'set' : '',
+                            minInvestorRiskTolerance: formData.minInvestorRiskTolerance,
+                            nationalityList: formData.nationalityList.length > 0 ? 'set' : '',
+                            complianceMinSubscription: formData.minSubscription,
+                            complianceMaxSubscription: formData.maxSubscription,
+                            complianceMaxHoldingPerInvestor: formData.maxHoldingPerInvestor,
+                            complianceMaxInvestorCount: formData.maxInvestorCount,
+                          };
+                          const mapped = formMap[f.id];
+                          return mapped !== undefined && mapped !== '' && mapped !== '0';
+                        });
+                        return (
+                          <div key={m.id} className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium"
+                            style={{ backgroundColor: configured ? '#ecfdf5' : '#fef3c7', color: configured ? '#047857' : '#b45309' }}>
+                            {configured ? <CheckCircle2 className="w-3.5 h-3.5" /> : <div className="w-3.5 h-3.5 rounded-full border-2 border-amber-500" />}
+                            <span>{m.title.length > 6 ? m.title.slice(0, 6) + '…' : m.title}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+
+                return [overviewBar, ...complianceModulesFromConfig.map((module: ComplianceModuleConfig) => {
                   const isReadonly = module.displayMode === 'readonly';
                   const moduleFields = step4Fields.filter((f: IssuanceStepFieldConfig) => module.fieldIds.includes(f.id));
+                  const mc = getModuleStyle(module.id);
 
                   return (
                     <div key={module.id} className={cn(
-                      'rounded-2xl border-2 p-5 space-y-4',
-                      isReadonly ? 'border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white' : 'border-amber-200 bg-gradient-to-br from-amber-50/60 to-white',
+                      'rounded-2xl border-2 overflow-hidden shadow-sm',
+                      mc.border,
                     )}>
-                      <div className="flex items-center gap-3">
-                        <div className={cn(
-                          'h-10 w-10 rounded-xl text-white flex items-center justify-center shadow-sm',
-                          isReadonly ? 'bg-emerald-500' : 'bg-amber-500',
-                        )}>
-                          {MODULE_ICON_MAP[module.iconKey] || defaultIcon}
+                      <div className={cn(
+                        "border-b border-slate-100 px-5 py-4",
+                        `bg-gradient-to-r ${mc.gradient} to-transparent`,
+                      )}>
+                        <div className="flex items-center gap-3">
+                          <div className={cn(
+                            'w-9 h-9 rounded-lg flex items-center justify-center',
+                            mc.iconBg, mc.iconColor,
+                          )}>
+                            {MODULE_ICON_MAP[module.iconKey] || defaultIcon}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-base font-semibold text-gray-900">{module.title}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">{module.description}</p>
+                          </div>
+                          <Badge className={cn('shrink-0', isReadonly ? 'bg-slate-100 text-slate-700' : mc.badge)}>
+                            {isReadonly ? '只读展示' : '可配置'}
+                          </Badge>
                         </div>
-                        <div>
-                          <p className="text-base font-semibold text-gray-900">{module.title}</p>
-                          <p className="text-xs text-gray-500">{module.description}</p>
-                        </div>
-                        <Badge className={cn('ml-auto', isReadonly ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-700')}>
-                          {isReadonly ? '只读展示' : '可配置'}
-                        </Badge>
                       </div>
+                      <div className="p-5 space-y-4">
 
                       {moduleFields.length === 0 && (
                         <p className="text-sm text-gray-400 italic">该模块暂无配置字段</p>
@@ -1968,21 +2044,44 @@ export default function NewAssetPage() {
                               <div key={field.id} className="rounded-xl border border-emerald-100 bg-white/80 p-4">
                                 <p className="text-xs font-medium text-gray-500">{fieldConfig?.label || field.label}</p>
                                 {field.id === 'blacklists' ? (
-                                  <div className="mt-2 space-y-1.5">
-                                    <p className="text-sm font-medium text-gray-900">
-                                      AML 黑名单：{formData.enableAmlBlacklist ? '已启用' : '未启用'}
-                                    </p>
-                                    <p className="text-sm font-medium text-gray-900">
-                                      制裁名单：{formData.enableSanctionsBlacklist ? '已启用' : '未启用'}
-                                    </p>
+                                  <div className="mt-3 space-y-3">
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div className={cn(
+                                        "flex items-center justify-between p-3 rounded-lg border",
+                                        formData.enableAmlBlacklist ? "border-emerald-200 bg-emerald-50/50" : "border-gray-200 bg-gray-50/50"
+                                      )}>
+                                        <div className="flex items-center gap-2">
+                                          <div className={cn("w-2 h-2 rounded-full", formData.enableAmlBlacklist ? "bg-emerald-500" : "bg-gray-300")} />
+                                          <span className="text-sm font-medium text-gray-900">AML 反洗钱筛查</span>
+                                        </div>
+                                        <Badge className={formData.enableAmlBlacklist ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-500"}>
+                                          {formData.enableAmlBlacklist ? '已启用' : '未启用'}
+                                        </Badge>
+                                      </div>
+                                      <div className={cn(
+                                        "flex items-center justify-between p-3 rounded-lg border",
+                                        formData.enableSanctionsBlacklist ? "border-emerald-200 bg-emerald-50/50" : "border-gray-200 bg-gray-50/50"
+                                      )}>
+                                        <div className="flex items-center gap-2">
+                                          <div className={cn("w-2 h-2 rounded-full", formData.enableSanctionsBlacklist ? "bg-emerald-500" : "bg-gray-300")} />
+                                          <span className="text-sm font-medium text-gray-900">OFAC 制裁名单筛查</span>
+                                        </div>
+                                        <Badge className={formData.enableSanctionsBlacklist ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-500"}>
+                                          {formData.enableSanctionsBlacklist ? '已启用' : '未启用'}
+                                        </Badge>
+                                      </div>
+                                    </div>
                                     {formData.customBlacklists.length > 0 && (
                                       <div>
-                                        <p className="text-sm font-medium text-gray-900">自定义黑名单：</p>
-                                        <ul className="mt-1 space-y-0.5">
+                                        <p className="text-xs font-medium text-gray-500 mb-1.5">自定义黑名单（{formData.customBlacklists.length} 项）</p>
+                                        <div className="space-y-0.5">
                                           {formData.customBlacklists.map((item, idx) => (
-                                            <li key={idx} className="text-sm text-gray-700">· {item}</li>
+                                            <div key={idx} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-100 bg-gray-50 text-sm text-gray-700">
+                                              <div className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+                                              {item}
+                                            </div>
                                           ))}
-                                        </ul>
+                                        </div>
                                       </div>
                                     )}
                                   </div>
@@ -2088,9 +2187,10 @@ export default function NewAssetPage() {
                           })}
                         </div>
                       )}
+                      </div>
                     </div>
                   );
-                });
+                })];
               })()}
               </>
             )}

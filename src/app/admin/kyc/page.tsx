@@ -37,6 +37,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { DataPagination } from '@/components/common/data-pagination';
+import { getAllInvestors, getDefaultInvestorKycReviewSteps, reviewInvestorKyc, type User as AuthUser } from '@/contexts/auth-context';
 
 type InvestorIdentityType = 'retail' | 'accredited' | 'institutional';
 type ReviewStatus = 'pending' | 'approved' | 'rejected' | 'needs_review';
@@ -254,6 +255,90 @@ const INITIAL_PROFILES: InvestorFullProfile[] = [
   },
 ];
 
+function mapInvestorToReviewProfile(investor: AuthUser): InvestorFullProfile {
+  const nowLabel = new Date().toLocaleString('zh-CN');
+  const isInstitutional = investor.investorType === 'institutional';
+  const isPending = investor.kycStatus.endsWith('_pending');
+  const isVerified = investor.kycStatus.endsWith('_verified');
+  const isRejected = investor.kycStatus === 'rejected';
+  const reviewStatus: ReviewStatus = isRejected ? 'rejected' : isVerified ? 'approved' : isPending ? 'pending' : 'needs_review';
+  const identityType: InvestorIdentityType = investor.investorType === 'institutional'
+    ? 'institutional'
+    : investor.investorType === 'accredited'
+      ? 'accredited'
+      : 'retail';
+  const rejectedReason = investor.kycRejectionReason || '资产认证材料需补充。';
+  const submittedAt = isPending || isRejected || isVerified ? nowLabel : '尚未提交';
+  const displayName = investor.companyName || investor.name;
+
+  return {
+    displayName,
+    email: investor.email,
+    phone: '-',
+    region: '-',
+    walletAddress: investor.walletAddress || investor.whitelistWallets?.[0]?.address || '-',
+    registeredAt: investor.id.startsWith('investor_') ? investor.id.replace('investor_', '') : '-',
+    identityType,
+    riskLevel: isInstitutional ? 'medium' : 'low',
+    reviewStatus,
+    submittedAt,
+    lastReviewedAt: isRejected || isVerified ? nowLabel : '-',
+    accountId: investor.id,
+    uid: `UID-${identityType === 'institutional' ? 'INS' : identityType === 'accredited' ? 'ACCR' : 'RET'}-${investor.id.slice(-6).toUpperCase()}`,
+    basicInfo: [
+      { label: isInstitutional ? '机构名称' : '姓名', value: displayName },
+      { label: '邮箱', value: investor.email },
+      { label: '当前身份', value: identityType === 'institutional' ? '合格机构投资者申请' : identityType === 'accredited' ? '合格个人投资者申请' : '普通投资者' },
+      { label: '认证状态', value: investor.kycStatus },
+    ],
+    identityInfo: [
+      { label: '账户ID', value: investor.id },
+      { label: '主钱包地址', value: investor.walletAddress || '-' },
+      { label: '白名单钱包数', value: String(investor.whitelistWallets?.length || 0) },
+      { label: '认证文件', value: investor.accreditationDoc || (isInstitutional ? '机构 KYB 材料待审核' : '资产证明材料待审核') },
+    ],
+    kycSummary: isInstitutional ? '机构 KYB、董事 KYC、UBO 穿透和授权签字资料待审核。' : '基础 KYC 与合格个人升级资料待审核。',
+    assetCertificationSummary: isRejected ? `审核驳回：${rejectedReason}` : '资产证明、收入证明或机构资产证明等待管理员核验。',
+    assessmentSummary: '风险测评、RWA 知识测评和风险认知书使用演示默认结果，管理员可结合文件复核。',
+    riskStatementSummary: '风险认知书/免责条款提交状态随认证申请一并归档。',
+    verificationSteps: (investor.kycReviewSteps?.length ? investor.kycReviewSteps : getDefaultInvestorKycReviewSteps(investor, submittedAt)).map((step) => ({
+      key: step.key,
+      label: step.label,
+      status: step.status,
+      submittedAt: step.submittedAt || submittedAt,
+      reviewedAt: step.reviewedAt,
+      reviewer: step.reviewer,
+      comment: step.comment || (isRejected && step.key === 'asset' ? rejectedReason : undefined),
+    })),
+    files: [
+      {
+        id: `${investor.id}_asset`,
+        name: investor.accreditationDoc || (isInstitutional ? '机构资产证明_待审核.pdf' : '资产证明_待审核.pdf'),
+        category: isInstitutional ? '机构资产认证' : '资产认证',
+        uploadedAt: submittedAt,
+        status: reviewStatus === 'rejected' ? 'rejected' : reviewStatus === 'approved' ? 'approved' : 'pending',
+        source: '投资者门户',
+        note: isRejected ? rejectedReason : '来自投资者门户升级认证提交',
+      },
+    ],
+  };
+}
+
+function mergeProfilesWithStoredInvestors(storedInvestors: AuthUser[]) {
+  const profileMap = new Map<string, InvestorFullProfile>();
+  INITIAL_PROFILES.forEach((profile) => profileMap.set(profile.email.trim().toLowerCase(), profile));
+  storedInvestors.forEach((investor) => {
+    if (investor.role !== 'investor') return;
+    const shouldShowInAdmin =
+      investor.kycStatus !== 'none' ||
+      investor.investorType !== 'retail' ||
+      investor.email.includes('demo-new-investor');
+    if (!shouldShowInAdmin) return;
+    profileMap.set(investor.email.trim().toLowerCase(), mapInvestorToReviewProfile(investor));
+  });
+  return Array.from(profileMap.values());
+}
+
 export default function AdminQualifiedInvestorReviewPage() {
   const [profiles, setProfiles] = useState<InvestorFullProfile[]>(INITIAL_PROFILES);
   const [searchQuery, setSearchQuery] = useState('');
@@ -263,7 +348,16 @@ export default function AdminQualifiedInvestorReviewPage() {
   const pageSize = 8;
   const [detailDialog, setDetailDialog] = useState<{ open: boolean; profile: InvestorFullProfile | null }>({ open: false, profile: null });
   const [fileDialog, setFileDialog] = useState<{ open: boolean; profile: InvestorFullProfile | null }>({ open: false, profile: null });
-  const [rejectDialog, setRejectDialog] = useState<{ open: boolean; profile: InvestorFullProfile | null; reason: string }>({ open: false, profile: null, reason: '' });
+  const [rejectDialog, setRejectDialog] = useState<{ open: boolean; profile: InvestorFullProfile | null; reason: string; stepKey: string }>({ open: false, profile: null, reason: '', stepKey: 'asset' });
+
+  const loadInvestorProfiles = async () => {
+    const investors = await getAllInvestors();
+    setProfiles(mergeProfilesWithStoredInvestors(investors));
+  };
+
+  useEffect(() => {
+    loadInvestorProfiles();
+  }, []);
 
   const filteredProfiles = useMemo(() => {
     return profiles.filter((profile) => {
@@ -300,7 +394,11 @@ export default function AdminQualifiedInvestorReviewPage() {
     [profiles],
   );
 
-  const updateReviewStatus = (target: InvestorFullProfile, status: ReviewStatus, reason?: string) => {
+  const updateReviewStatus = async (target: InvestorFullProfile, status: ReviewStatus, reason?: string, rejectedStepKey = 'asset') => {
+    const rejectedStep = target.verificationSteps.find((step) => step.key === rejectedStepKey);
+    if (status === 'approved' || status === 'rejected') {
+      await reviewInvestorKyc(target.email, status === 'approved', reason, rejectedStepKey, rejectedStep?.label || '资产认证');
+    }
     setProfiles((prev) =>
       prev.map((profile) => {
         if (profile.uid !== target.uid) return profile;
@@ -308,7 +406,7 @@ export default function AdminQualifiedInvestorReviewPage() {
           if (status === 'approved' && step.status !== 'approved') {
             return { ...step, status: 'approved' as const, reviewedAt: new Date().toISOString().slice(0, 10), reviewer: '管理员' };
           }
-          if (status === 'rejected' && step.key === 'asset') {
+          if (status === 'rejected' && step.key === rejectedStepKey) {
             return { ...step, status: 'rejected' as const, reviewedAt: new Date().toISOString().slice(0, 10), reviewer: '管理员', comment: reason || step.comment };
           }
           return step;
@@ -480,7 +578,12 @@ export default function AdminQualifiedInvestorReviewPage() {
                                 size="sm"
                                 variant="outline"
                                 className="gap-1 text-red-600 hover:bg-red-50 hover:text-red-700"
-                                onClick={() => setRejectDialog({ open: true, profile, reason: '' })}
+                                onClick={() => setRejectDialog({
+                                  open: true,
+                                  profile,
+                                  reason: '',
+                                  stepKey: profile.verificationSteps.find((step) => step.status !== 'approved')?.key || 'asset',
+                                })}
                               >
                                 <XCircle className="h-3.5 w-3.5" />
                                 拒绝
@@ -648,7 +751,7 @@ export default function AdminQualifiedInvestorReviewPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, profile: open ? rejectDialog.profile : null, reason: open ? rejectDialog.reason : '' })}>
+      <Dialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, profile: open ? rejectDialog.profile : null, reason: open ? rejectDialog.reason : '', stepKey: open ? rejectDialog.stepKey : 'asset' })}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>拒绝合格投资者认证</DialogTitle>
@@ -658,6 +761,18 @@ export default function AdminQualifiedInvestorReviewPage() {
             <div className="flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
               <p className="text-sm text-red-700">驳回后，投资者可在对应步骤补充资料并重新提交审核。</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">驳回步骤 *</label>
+              <select
+                className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                value={rejectDialog.stepKey}
+                onChange={(e) => setRejectDialog((prev) => ({ ...prev, stepKey: e.target.value }))}
+              >
+                {(rejectDialog.profile?.verificationSteps || []).map((step) => (
+                  <option key={step.key} value={step.key}>{step.label}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-700">驳回原因 *</label>
@@ -670,7 +785,7 @@ export default function AdminQualifiedInvestorReviewPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDialog({ open: false, profile: null, reason: '' })}>
+            <Button variant="outline" onClick={() => setRejectDialog({ open: false, profile: null, reason: '', stepKey: 'asset' })}>
               取消
             </Button>
             <Button
@@ -682,9 +797,10 @@ export default function AdminQualifiedInvestorReviewPage() {
                   toast.error('请填写驳回原因');
                   return;
                 }
-                updateReviewStatus(rejectDialog.profile, 'rejected', reason);
-                toast.error('认证已驳回', { description: `${rejectDialog.profile.displayName} 可补充资料后重新提交。` });
-                setRejectDialog({ open: false, profile: null, reason: '' });
+                const rejectedStepLabel = rejectDialog.profile.verificationSteps.find((step) => step.key === rejectDialog.stepKey)?.label || '指定步骤';
+                updateReviewStatus(rejectDialog.profile, 'rejected', reason, rejectDialog.stepKey);
+                toast.error('认证已驳回', { description: `${rejectDialog.profile.displayName} 的「${rejectedStepLabel}」需补正。` });
+                setRejectDialog({ open: false, profile: null, reason: '', stepKey: 'asset' });
               }}
             >
               确认驳回

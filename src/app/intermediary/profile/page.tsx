@@ -34,6 +34,7 @@ export default function IntermediaryProfilePage() {
   const role = mapIntermediaryTypeToDemoRole(intermediary.type);
   const onboardingRecord = getEnterpriseOnboardingRecord('intermediary', intermediary.contactEmail);
   const onboardingStatus = getEnterpriseOnboardingCleanupStatus(onboardingRecord, intermediary.registeredAt);
+  const isRejected = intermediary.status === 'rejected';
 
   return (
     <div className="space-y-6">
@@ -42,8 +43,8 @@ export default function IntermediaryProfilePage() {
           <h1 className="text-2xl font-bold text-gray-900">我的资料</h1>
           <p className="mt-1 text-gray-500">邮箱注册时已选择机构类型，登录后可继续补齐机构资料和企业材料。</p>
         </div>
-        <Badge className={intermediary.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
-          {intermediary.status === 'approved' ? '已生效' : '待生效'}
+        <Badge className={intermediary.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : isRejected ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+          {intermediary.status === 'approved' ? '已生效' : isRejected ? '已驳回' : '待生效'}
         </Badge>
       </div>
 
@@ -102,17 +103,26 @@ export default function IntermediaryProfilePage() {
           <CardTitle className="text-base">企业材料状态</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className={`flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between ${isRejected ? 'border border-red-200 bg-red-50' : 'border border-amber-200 bg-amber-50'}`}>
             <div>
-              <p className="text-sm font-medium text-amber-900">{onboardingStatus.label}</p>
-              <p className="mt-1 text-sm text-amber-800">{onboardingStatus.description}</p>
+              <p className={isRejected ? 'text-sm font-medium text-red-900' : 'text-sm font-medium text-amber-900'}>
+                {isRejected ? '管理后台审核未通过' : onboardingStatus.label}
+              </p>
+              <p className={isRejected ? 'mt-1 text-sm text-red-800' : 'mt-1 text-sm text-amber-800'}>
+                {isRejected ? '请根据驳回原因补正企业材料，并重新提交管理后台审核。' : onboardingStatus.description}
+              </p>
+              {isRejected && (
+                <p className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
+                  <span className="font-semibold">驳回原因：</span>{intermediary.rejectionReason || '企业资质文件不完整，请补充营业执照、专业资质文件或授权材料后重新提交。'}
+                </p>
+              )}
             </div>
             {intermediary.status !== 'approved' && (
-              <Button asChild size="sm" className="bg-amber-600 text-white hover:bg-amber-700">
+              <Button asChild size="sm" className={isRejected ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-amber-600 text-white hover:bg-amber-700'}>
                 <Link
                   href={`/auth/intermediary/onboarding?email=${encodeURIComponent(intermediary.contactEmail)}&role=${role}&redirect=%2Fintermediary%2Fprofile`}
                 >
-                  去补齐企业材料
+                  {isRejected ? '重新提交企业材料' : '去补齐企业材料'}
                 </Link>
               </Button>
             )}

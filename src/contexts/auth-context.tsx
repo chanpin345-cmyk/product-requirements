@@ -26,6 +26,18 @@ export interface WalletInfo {
   rejectedReason?: string;
 }
 
+export type InvestorKycReviewStepStatus = 'pending' | 'approved' | 'rejected' | 'needs_review';
+
+export interface InvestorKycReviewStep {
+  key: string;
+  label: string;
+  status: InvestorKycReviewStepStatus;
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewer?: string;
+  comment?: string;
+}
+
 // 用户接口
 export interface User {
   id: string;
@@ -39,6 +51,15 @@ export interface User {
   whitelistWallets?: WalletInfo[]; // 白名单钱包列表
   companyName?: string; // 机构投资者公司名称
   accreditationDoc?: string; // 合格投资者认证文件
+  kycVerifiedAt?: string;
+  kycExpiresAt?: string;
+  kybVerifiedAt?: string;
+  kybExpiresAt?: string;
+  riskAssessmentVerifiedAt?: string;
+  riskAssessmentExpiresAt?: string;
+  kycRejectionReason?: string;
+  kycRejectedStep?: string;
+  kycReviewSteps?: InvestorKycReviewStep[];
   resetToken?: string;
   resetTokenExpiresAt?: string;
   passwordResetRequestedAt?: string;
@@ -70,6 +91,8 @@ export interface IssuerUser extends User {
   createdAt: string;
   approvedAt?: string;
   approvedBy?: string;
+  rejectionReason?: string;
+  rejectedAt?: string;
 }
 
 // 认证上下文类型
@@ -208,6 +231,10 @@ function getSeedInvestors(): User[] {
       investorType: 'accredited',
       kycStatus: 'accredited_verified',
       password: 'Demo@2026',
+      kycVerifiedAt: '2026-01-16',
+      kycExpiresAt: '2027-01-16',
+      riskAssessmentVerifiedAt: '2026-01-16',
+      riskAssessmentExpiresAt: '2027-01-16',
       whitelistWallets: [
         {
           id: 'wallet_demo_investor_eth',
@@ -236,6 +263,10 @@ function getSeedInvestors(): User[] {
       investorType: 'accredited',
       kycStatus: 'accredited_verified',
       password: 'Demo@2026',
+      kycVerifiedAt: '2026-02-01',
+      kycExpiresAt: '2027-02-01',
+      riskAssessmentVerifiedAt: '2026-02-01',
+      riskAssessmentExpiresAt: '2027-02-01',
       whitelistWallets: [],
       accreditationDoc: '合格个人投资者资产证明.pdf',
     },
@@ -248,7 +279,93 @@ function getSeedInvestors(): User[] {
       kycStatus: 'kyb_verified',
       password: 'Demo@2026',
       companyName: 'Starrysea Institutional Capital Ltd.',
+      kybVerifiedAt: '2026-02-15',
+      kybExpiresAt: '2027-02-15',
+      riskAssessmentVerifiedAt: '2026-02-15',
+      riskAssessmentExpiresAt: '2027-02-15',
       whitelistWallets: [],
+    },
+    {
+      id: 'investor_demo_active_qualified',
+      email: 'demo-qualified-active@starrysea.com',
+      name: '许明澈',
+      role: 'investor',
+      investorType: 'accredited',
+      kycStatus: 'accredited_verified',
+      password: 'Demo@2026',
+      kycVerifiedAt: '2026-06-01',
+      kycExpiresAt: '2027-06-01',
+      riskAssessmentVerifiedAt: '2026-06-01',
+      riskAssessmentExpiresAt: '2027-06-01',
+      whitelistWallets: [],
+      accreditationDoc: '许明澈-合格个人投资者资产证明.pdf',
+      kycReviewSteps: [
+        { key: 'kyc', label: 'KYC 实名认证', status: 'approved', submittedAt: '2026-06-01', reviewedAt: '2026-06-01', reviewer: '管理员' },
+        { key: 'asset', label: '资产认证', status: 'approved', submittedAt: '2026-06-01', reviewedAt: '2026-06-01', reviewer: '管理员' },
+        { key: 'risk-level', label: '风险承受能力测评', status: 'approved', submittedAt: '2026-06-01', reviewedAt: '2026-06-01', reviewer: '系统自动' },
+        { key: 'rwa-exam', label: 'RWA 知识测评', status: 'approved', submittedAt: '2026-06-01', reviewedAt: '2026-06-01', reviewer: '系统自动' },
+        { key: 'disclaimer', label: '风险认知书/免责条款', status: 'approved', submittedAt: '2026-06-01', reviewedAt: '2026-06-01', reviewer: '系统自动' },
+      ],
+    },
+    {
+      id: 'investor_demo_kyc_expired',
+      email: 'demo-kyc-expired@starrysea.com',
+      name: '韩景行',
+      role: 'investor',
+      investorType: 'accredited',
+      kycStatus: 'accredited_verified',
+      password: 'Demo@2026',
+      kycVerifiedAt: '2024-08-15',
+      kycExpiresAt: '2025-08-15',
+      riskAssessmentVerifiedAt: '2026-01-01',
+      riskAssessmentExpiresAt: '2027-01-01',
+      whitelistWallets: [],
+      accreditationDoc: '韩景行-合格个人投资者资产证明.pdf',
+    },
+    {
+      id: 'investor_demo_kyb_expired',
+      email: 'demo-kyb-expired@starrysea.com',
+      name: '沈机构',
+      role: 'investor',
+      investorType: 'institutional',
+      kycStatus: 'kyb_verified',
+      password: 'Demo@2026',
+      companyName: 'Harbor Institutional Fund SPC',
+      kybVerifiedAt: '2024-06-01',
+      kybExpiresAt: '2025-06-01',
+      riskAssessmentVerifiedAt: '2026-01-01',
+      riskAssessmentExpiresAt: '2027-01-01',
+      whitelistWallets: [],
+    },
+    {
+      id: 'investor_demo_unverified',
+      email: 'demo-unverified-investor@starrysea.com',
+      name: '未认证演示投资者',
+      role: 'investor',
+      investorType: 'retail',
+      kycStatus: 'none',
+      password: 'Demo@2026',
+      whitelistWallets: [],
+    },
+    {
+      id: 'investor_demo_rejected_asset',
+      email: 'demo-rejected-investor@starrysea.com',
+      name: '赵补正',
+      role: 'investor',
+      investorType: 'accredited',
+      kycStatus: 'rejected',
+      password: 'Demo@2026',
+      whitelistWallets: [],
+      accreditationDoc: '赵补正-资产证明待补正.pdf',
+      kycRejectedStep: '资产认证',
+      kycRejectionReason: '资产证明过期，收入证明缺少签章页。请更新银行资产或投资账户证明后重新提交。',
+      kycReviewSteps: [
+        { key: 'kyc', label: 'KYC 实名认证', status: 'approved', submittedAt: '2026-05-25', reviewedAt: '2026-05-25', reviewer: '管理员' },
+        { key: 'asset', label: '资产认证', status: 'rejected', submittedAt: '2026-05-27', reviewedAt: '2026-05-28', reviewer: '管理员', comment: '资产证明过期，收入证明缺少签章页。请更新银行资产或投资账户证明后重新提交。' },
+        { key: 'risk-level', label: '风险承受能力测评', status: 'approved', submittedAt: '2026-05-27', reviewedAt: '2026-05-27', reviewer: '系统自动' },
+        { key: 'rwa-exam', label: 'RWA 知识测评', status: 'approved', submittedAt: '2026-05-27', reviewedAt: '2026-05-27', reviewer: '系统自动' },
+        { key: 'disclaimer', label: '风险认知书/免责条款', status: 'approved', submittedAt: '2026-05-27', reviewedAt: '2026-05-27', reviewer: '系统自动' },
+      ],
     },
   ];
 }
@@ -633,11 +750,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, message: '邮箱或密码不正确，请重试' };
       }
       
-      // 检查审批状态
-      if (storedIssuer.approvalStatus === 'kyb_rejected') {
-        return { success: false, message: '您的企业认证未通过审核，请重新提交认证材料', status: 'kyb_rejected' };
-      }
-      
       if (storedIssuer.approvalStatus === 'suspended') {
         return { success: false, message: '您的账户已被停用，请联系客服', status: 'suspended' };
       }
@@ -986,6 +1098,8 @@ export async function submitIssuerKYB(email: string, kybDocuments: IssuerUser['k
     issuers[index].kybDocuments = kybDocuments;
     issuers[index].approvalStatus = 'kyb_pending_review';
     issuers[index].kycStatus = 'kyb_pending';
+    issuers[index].rejectionReason = undefined;
+    issuers[index].rejectedAt = undefined;
     
     localStorage.setItem(ISSUER_STORAGE_KEY, JSON.stringify(issuers));
     return { success: true };
@@ -1010,8 +1124,10 @@ export async function reviewIssuer(email: string, approved: boolean, _adminNote?
     
     issuers[index].approvalStatus = approved ? 'kyb_approved' : 'kyb_rejected';
     issuers[index].kycStatus = approved ? 'kyb_verified' : 'rejected';
-    issuers[index].approvedAt = new Date().toISOString();
+    issuers[index].approvedAt = approved ? new Date().toISOString() : issuers[index].approvedAt;
+    issuers[index].rejectedAt = approved ? undefined : new Date().toISOString();
     issuers[index].approvedBy = 'admin';
+    issuers[index].rejectionReason = approved ? undefined : (_adminNote || '企业材料未通过审核，请按管理后台意见补正后重新提交。');
     
     localStorage.setItem(ISSUER_STORAGE_KEY, JSON.stringify(issuers));
     return { success: true };
@@ -1030,4 +1146,110 @@ export async function getPendingIssuers(): Promise<IssuerUser[]> {
 export async function getAllIssuers(): Promise<IssuerUser[]> {
   if (typeof window === 'undefined') return [];
   return getStoredIssuers();
+}
+
+// 获取所有投资者（管理员用）
+export async function getAllInvestors(): Promise<User[]> {
+  if (typeof window === 'undefined') return [];
+  return getStoredInvestors();
+}
+
+// 管理员审核投资者 KYC/KYB / 合格投资者升级
+export async function reviewInvestorKyc(
+  email: string,
+  approved: boolean,
+  adminNote?: string,
+  rejectedStepKey = 'asset',
+  rejectedStepLabel = '资产认证',
+): Promise<{ success: boolean; message?: string }> {
+  if (typeof window === 'undefined') return { success: false, message: 'SSR环境无法操作' };
+
+  const investor = getStoredInvestorByEmail(email);
+  if (!investor) return { success: false, message: '账户不存在' };
+
+  const submittedAt = new Date().toISOString();
+  const baseSteps = investor.kycReviewSteps?.length
+    ? investor.kycReviewSteps
+    : getDefaultInvestorKycReviewSteps(investor, submittedAt);
+  const nextSteps = baseSteps.map((step) => {
+    if (approved) {
+      return {
+        ...step,
+        status: 'approved' as const,
+        reviewedAt: submittedAt,
+        reviewer: '管理员',
+        comment: undefined,
+      };
+    }
+    if (step.key === rejectedStepKey) {
+      return {
+        ...step,
+        status: 'rejected' as const,
+        reviewedAt: submittedAt,
+        reviewer: '管理员',
+        comment: adminNote || `${rejectedStepLabel}材料需补充。`,
+      };
+    }
+    return step.status === 'rejected' ? { ...step, status: 'needs_review' as const } : step;
+  });
+
+  const nextInvestor: User = {
+    ...investor,
+    kycStatus: approved
+      ? investor.investorType === 'institutional'
+        ? 'kyb_verified'
+        : investor.investorType === 'accredited'
+          ? 'accredited_verified'
+          : 'basic_verified'
+      : 'rejected',
+    kycRejectedStep: approved ? undefined : rejectedStepLabel,
+    kycRejectionReason: approved
+      ? undefined
+      : adminNote || `${rejectedStepLabel}材料需补充，请更新后重新提交。`,
+    kycReviewSteps: nextSteps,
+  };
+
+  saveStoredInvestor(nextInvestor);
+
+  const currentAuthRaw = localStorage.getItem(AUTH_STORAGE_KEY);
+  if (currentAuthRaw) {
+    try {
+      const currentAuth = JSON.parse(currentAuthRaw) as User | IssuerUser;
+      if (currentAuth.role === 'investor' && currentAuth.email.trim().toLowerCase() === email.trim().toLowerCase()) {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextInvestor));
+      }
+    } catch {
+      // Ignore malformed auth cache; next login will resolve from investor storage.
+    }
+  }
+
+  return { success: true };
+}
+
+export function getDefaultInvestorKycReviewSteps(investor: Pick<User, 'investorType' | 'kycStatus'>, submittedAt = new Date().toISOString()): InvestorKycReviewStep[] {
+  const initialStatus: InvestorKycReviewStepStatus = investor.kycStatus.endsWith('_verified')
+    ? 'approved'
+    : investor.kycStatus === 'rejected'
+      ? 'needs_review'
+      : investor.kycStatus.endsWith('_pending')
+        ? 'pending'
+        : 'pending';
+  const common: InvestorKycReviewStep[] = [
+    { key: 'asset', label: investor.investorType === 'institutional' ? '机构资产认证' : '资产认证', status: initialStatus, submittedAt },
+    { key: 'risk-level', label: '风险承受能力测评', status: initialStatus, submittedAt },
+    { key: 'rwa-exam', label: 'RWA 知识测评', status: initialStatus, submittedAt },
+    { key: 'disclaimer', label: '风险认知书/免责条款', status: initialStatus, submittedAt },
+  ];
+  if (investor.investorType === 'institutional') {
+    return [
+      { key: 'kyb', label: 'KYB 企业认证', status: initialStatus, submittedAt },
+      { key: 'director', label: '董事 KYC', status: initialStatus, submittedAt },
+      { key: 'ubo', label: 'UBO 实控人 KYC', status: initialStatus, submittedAt },
+      ...common,
+    ];
+  }
+  return [
+    { key: 'kyc', label: 'KYC 实名认证', status: initialStatus, submittedAt },
+    ...common,
+  ];
 }

@@ -26,6 +26,7 @@ description: 用于持续迭代 RWA 资产发行多门户演示平台。只要�
 | 需求场景 | 自动激活的技能 | 说明 |
 |----------|---------------|------|
 | 需要先摸清代码架构、找某个功能在哪、追踪调用链 | `codegraph-expert` / `explore` | 先理解再动手 |
+| 需要快速生成设计稿、原型图、演示 PPT 或图片素材 | `open-design` | 接入 Open Design 设计引擎，多格式输出 |
 | 涉及新的 UI 设计、页面布局、视觉定调 | `frontend-design` | 出设计规范后再实现 |
 | 涉及组件复用、设计系统规范、shadcn/Radix | `ui-design-system` | 保证组件一致性 |
 | 涉及发布页、产品官网页、品牌展示页 | `awwwards-landing` | Awwwards 级落地页标准 |

@@ -81,6 +81,26 @@ const WALLET_TASK_TYPES: WalletType[] = [
   'agent_broker',
 ];
 
+function supportsPrimarySecondary(walletType: WalletType) {
+  return walletType === 'fundraising_primary' || walletType === 'reserve_issuer';
+}
+
+function getWalletRoleLabel(wallet: LicensedWallet) {
+  if (wallet.type === 'fundraising_primary') return wallet.isPrimary ? '主募资钱包' : '副募资钱包';
+  if (wallet.type === 'reserve_issuer') return wallet.isPrimary ? '主备用金钱包' : '副备用金钱包';
+  return wallet.isActive ? '当前使用' : '未启用';
+}
+
+function getNewWalletLabel(type: WalletType, existingWallets: LicensedWallet[]) {
+  if (type === 'fundraising_primary') {
+    return existingWallets.some((wallet) => wallet.isPrimary) ? '副募资钱包（项目方）' : '主募资钱包（项目方）';
+  }
+  if (type === 'reserve_issuer') {
+    return existingWallets.some((wallet) => wallet.isPrimary) ? '副备用金钱包（项目方）' : '主备用金钱包（项目方）';
+  }
+  return WALLET_TYPE_META[type].label;
+}
+
 function readBrokerReviewStatusMap(assetId: string): Record<string, 'pending' | 'approved' | 'rejected'> {
   if (typeof window === 'undefined') return {};
   const stored = localStorage.getItem(BROKER_REVIEW_STATUS_STORAGE_KEY);
@@ -202,6 +222,7 @@ export default function FundraisingWalletsPage() {
   const workflowSignal = useRwaWorkflowStateSignal();
 
   const selectedProject = projects.find(project => project.id === selectedProjectId) || projects[0];
+  const walletPackageApprovalFile = selectedProject.walletPackageApprovalFile || selectedProject.wallets.find(wallet => wallet.approvalFile)?.approvalFile || '';
   const linkedProduct = getStoredProducts().find((product) => product.id === selectedProject.assetId);
   const linkedAssetView = useMemo(() => (linkedProduct ? buildRwaAssetView(linkedProduct) : null), [linkedProduct]);
   const reviewProviders = useMemo(
@@ -593,10 +614,12 @@ export default function FundraisingWalletsPage() {
 
   const addWallet = (type: WalletType) => {
     const meta = WALLET_TYPE_META[type];
+    const sameTypeWallets = selectedProject.wallets.filter((wallet) => wallet.type === type);
+    const label = getNewWalletLabel(type, sameTypeWallets);
     const nextWallet: LicensedWallet = {
       id: `w-${Date.now()}`,
       type,
-      label: meta.label,
+      label,
       chain: 'Ethereum',
       address: '',
       currency: type === 'mint_receipt_broker' || type === 'operation_broker'
@@ -606,10 +629,11 @@ export default function FundraisingWalletsPage() {
           : type === 'agent_broker'
             ? 'Agent Role'
             : 'USDC',
-      purpose: `${meta.label}待维护，请补充用途说明并上传对应审批文件。`,
+      purpose: `${label}待维护，请补充用途说明并上传对应审批文件。`,
       status: 'draft',
       updatedAt: '刚刚',
       isActive: true,
+      isPrimary: supportsPrimarySecondary(type) ? sameTypeWallets.length === 0 : undefined,
     };
     updateProject(project => ({ ...project, wallets: [...project.wallets, nextWallet] }));
   };
@@ -618,17 +642,30 @@ export default function FundraisingWalletsPage() {
     updateProject(project => ({ ...project, wallets: project.wallets.filter(wallet => wallet.id !== walletId) }));
   };
 
-  const activateWallet = (walletId: string) => {
+  const setPrimarySecondaryWallet = (type: Extract<WalletType, 'fundraising_primary' | 'reserve_issuer'>, walletId: string, primary: boolean) => {
     updateProject(project => ({
       ...project,
       wallets: project.wallets.map(wallet => {
-        if (wallet.type !== 'fundraising_primary') return wallet;
+        if (wallet.type !== type) return wallet;
+        if (primary) {
+          return wallet.id === walletId
+            ? { ...wallet, isActive: true, isPrimary: true, updatedAt: '刚刚' }
+            : { ...wallet, isActive: true, isPrimary: false, updatedAt: '刚刚' };
+        }
+        if (!primary && wallet.type === type && wallet.id !== walletId) {
+          const targetWallet = project.wallets.find((candidate) => candidate.id === walletId);
+          const hasOtherPrimary = project.wallets.some((candidate) => candidate.type === type && candidate.id !== walletId && candidate.isPrimary);
+          if (!hasOtherPrimary && targetWallet) {
+            const firstOtherWallet = project.wallets.find((candidate) => candidate.type === type && candidate.id !== walletId);
+            if (firstOtherWallet?.id === wallet.id) return { ...wallet, isActive: true, isPrimary: true, updatedAt: '刚刚' };
+          }
+        }
         return wallet.id === walletId
-          ? { ...wallet, isActive: true, isPrimary: true, updatedAt: '刚刚' }
-          : { ...wallet, isActive: false, isPrimary: false, updatedAt: '刚刚' };
+          ? { ...wallet, isActive: true, isPrimary: false, updatedAt: '刚刚' }
+          : wallet;
       }),
     }));
-    setSavedAt('已切换当前主募资钱包');
+    setSavedAt(primary ? '已切换主钱包' : '已设置副钱包');
   };
 
   const setSingleWalletActive = (type: Exclude<WalletType, 'fundraising_primary'>, walletId: string) => {
@@ -665,10 +702,16 @@ export default function FundraisingWalletsPage() {
       toast.error('请先填写钱包用途说明');
       return;
     }
+    if (!walletPackageApprovalFile) {
+      toast.error('请先上传共用审批/报备文件', {
+        description: '首次代币化钱包任务包只需上传一份文件，所有钱包共用该附件提交给发行方审核。',
+      });
+      return;
+    }
     updateWallet(walletId, { status: 'pending' });
     setSavedAt('已提交发行方审核');
     toast.success('钱包任务已提交给发行方审核', {
-      description: `${WALLET_TYPE_META[targetWallet.type].label} 已提交给发行方统一复核。`,
+      description: `${WALLET_TYPE_META[targetWallet.type].label} 将与共用审批/报备文件一并提交给发行方统一复核。`,
     });
   };
 
@@ -1277,7 +1320,8 @@ export default function FundraisingWalletsPage() {
                   mintConfig.label,
                 );
                 const active = project.id === selectedProject.id;
-                const incomplete = project.wallets.some(wallet => !wallet.address || !wallet.approvalFile);
+                const hasPackageFile = Boolean(project.walletPackageApprovalFile || project.wallets.some(wallet => wallet.approvalFile));
+                const incomplete = project.wallets.some(wallet => !wallet.address) || !hasPackageFile;
                 return (
                   <button
                     key={project.id}
@@ -1417,9 +1461,42 @@ export default function FundraisingWalletsPage() {
                 <div className="rounded-lg border bg-white p-4">
                   <p className="text-sm font-semibold text-gray-900">任务说明</p>
                   <p className="mt-2 text-sm text-gray-700">
-                    主募资钱包、备用金钱包、RWA代币铸币接收钱包、RWA代币运营钱包、Owner 权限钱包、Agent 权限钱包，均属于首次代币化任务包的一部分。
-                    持牌券商完成录入并提交后，由发行方在发行方后台统一审核；审核通过后，本页下方的项目管理相关流程才会正式开启。
+                    募资钱包与备用金钱包均支持多地址维护，并可指定主募资钱包/副募资钱包、主备用金钱包/副备用金钱包。
+                    RWA代币铸币接收钱包、RWA代币运营钱包、Owner 权限钱包、Agent 权限钱包也属于首次代币化任务包的一部分。
+                    所有钱包共用一份审批/报备文件。持牌券商完成录入并提交后，由发行方在发行方后台统一审核；审核通过后，本页下方的项目管理相关流程才会正式开启。
                   </p>
+                </div>
+                <div className="rounded-lg border bg-white p-4">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex items-start gap-3">
+                      <FileCheck2 className={cn('mt-0.5 h-5 w-5', walletPackageApprovalFile ? 'text-emerald-600' : 'text-amber-600')} />
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">共用审批/报备文件</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          首次代币化钱包任务包只需上传一份文件，覆盖主/副募资钱包、主/副备用金钱包、铸币接收钱包、运营钱包和权限钱包。
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">{INTERMEDIARY_UPLOAD_HELPER_TEXT}</p>
+                        <p className="mt-2 text-sm">
+                          {walletPackageApprovalFile ? (
+                            <span className="font-medium text-emerald-700">{walletPackageApprovalFile}</span>
+                          ) : (
+                            <span className="text-amber-700">尚未上传共用审批/报备文件</span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={() => updateProject(project => ({
+                        ...project,
+                        walletPackageApprovalFile: `${project.assetCode}_首次代币化钱包任务包审批报备文件.pdf`,
+                      }))}
+                    >
+                      <FileUp className="h-4 w-4" />
+                      {walletPackageApprovalFile ? '替换文件' : '上传文件'}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -1624,8 +1701,10 @@ export default function FundraisingWalletsPage() {
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-                    <ReadOnlyItem label="主募资钱包">{groupedWallets.fundraising_primary.find(wallet => wallet.isActive)?.label || '未指定'}</ReadOnlyItem>
-                    <ReadOnlyItem label="备用金钱包">{groupedWallets.reserve_issuer.find(wallet => wallet.isActive)?.label || '未指定'}</ReadOnlyItem>
+                    <ReadOnlyItem label="主募资钱包">{groupedWallets.fundraising_primary.find(wallet => wallet.isPrimary)?.label || '未指定'}</ReadOnlyItem>
+                    <ReadOnlyItem label="副募资钱包">{groupedWallets.fundraising_primary.filter(wallet => !wallet.isPrimary).length} 个</ReadOnlyItem>
+                    <ReadOnlyItem label="主备用金钱包">{groupedWallets.reserve_issuer.find(wallet => wallet.isPrimary)?.label || '未指定'}</ReadOnlyItem>
+                    <ReadOnlyItem label="副备用金钱包">{groupedWallets.reserve_issuer.filter(wallet => !wallet.isPrimary).length} 个</ReadOnlyItem>
                     <ReadOnlyItem label="铸币接收钱包">{groupedWallets.mint_receipt_broker.find(wallet => wallet.isActive)?.label || '未指定'}</ReadOnlyItem>
                     <ReadOnlyItem label="运营钱包">{groupedWallets.operation_broker.find(wallet => wallet.isActive)?.label || '未指定'}</ReadOnlyItem>
                     <ReadOnlyItem label="Owner权限钱包">{groupedWallets.owner_issuer.find(wallet => wallet.isActive)?.label || '未指定'}</ReadOnlyItem>
@@ -1737,8 +1816,7 @@ export default function FundraisingWalletsPage() {
                     const status = STATUS_CONFIG[wallet.status];
                     const StatusIcon = status.icon;
                     const addressReady = isValidEvmAddress(wallet.address);
-                    const fileReady = Boolean(wallet.approvalFile);
-                    const canSubmit = addressReady && fileReady;
+                    const canSubmit = addressReady && Boolean(walletPackageApprovalFile);
                     const isApproved = wallet.status === 'approved';
                     const isPending = wallet.status === 'pending';
                     const isReadOnly = isApproved || isPending;
@@ -1756,7 +1834,13 @@ export default function FundraisingWalletsPage() {
                                   <StatusIcon className="mr-1 h-3 w-3" />
                                   {status.label}
                                 </Badge>
-                                {wallet.isActive && <Badge className="bg-blue-100 text-blue-700">当前使用</Badge>}
+                                {supportsPrimarySecondary(walletType) ? (
+                                  <Badge className={wallet.isPrimary ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}>
+                                    {getWalletRoleLabel(wallet)}
+                                  </Badge>
+                                ) : (
+                                  wallet.isActive && <Badge className="bg-blue-100 text-blue-700">当前使用</Badge>
+                                )}
                               </CardTitle>
                               <CardDescription className="mt-1">
                                 {isApproved
@@ -1767,13 +1851,19 @@ export default function FundraisingWalletsPage() {
                               </CardDescription>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                              {wallet.status === 'approved' && walletType === 'fundraising_primary' && !wallet.isActive && (
-                                <Button size="sm" variant="outline" onClick={() => activateWallet(wallet.id)} className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+                              {wallet.status === 'approved' && supportsPrimarySecondary(walletType) && !wallet.isPrimary && (
+                                <Button size="sm" variant="outline" onClick={() => setPrimarySecondaryWallet(walletType as Extract<WalletType, 'fundraising_primary' | 'reserve_issuer'>, wallet.id, true)} className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
                                   <ShieldCheck className="h-4 w-4" />
-                                  设为当前主募资钱包
+                                  设为主钱包
                                 </Button>
                               )}
-                              {wallet.status === 'approved' && walletType !== 'fundraising_primary' && !wallet.isActive && (
+                              {wallet.status === 'approved' && supportsPrimarySecondary(walletType) && wallet.isPrimary && groupedWallets[walletType].length > 1 && (
+                                <Button size="sm" variant="outline" onClick={() => setPrimarySecondaryWallet(walletType as Extract<WalletType, 'fundraising_primary' | 'reserve_issuer'>, wallet.id, false)} className="gap-1">
+                                  <ShieldCheck className="h-4 w-4" />
+                                  设为副钱包
+                                </Button>
+                              )}
+                              {wallet.status === 'approved' && !supportsPrimarySecondary(walletType) && !wallet.isActive && (
                                 <Button size="sm" variant="outline" onClick={() => setSingleWalletActive(walletType as Exclude<WalletType, 'fundraising_primary'>, wallet.id)} className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50">
                                   <ShieldCheck className="h-4 w-4" />
                                   设为当前使用
@@ -1825,7 +1915,7 @@ export default function FundraisingWalletsPage() {
                             </div>
                           ) : (
                             <>
-                              <div className="grid gap-4 md:grid-cols-3">
+                              <div className={cn('grid gap-4', supportsPrimarySecondary(walletType) ? 'md:grid-cols-2' : 'md:grid-cols-3')}>
                                 <div className="space-y-2">
                                   <Label>部署链</Label>
                                   <Select value={wallet.chain} onValueChange={value => updateWallet(wallet.id, { chain: value })}>
@@ -1839,18 +1929,20 @@ export default function FundraisingWalletsPage() {
                                     </SelectContent>
                                   </Select>
                                 </div>
-                                <div className="space-y-2">
-                                  <Label>币种/资产</Label>
-                                  <Select value={wallet.currency} onValueChange={value => updateWallet(wallet.id, { currency: value })}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="USDC">USDC</SelectItem>
-                                      <SelectItem value="USDT">USDT</SelectItem>
-                                      <SelectItem value="HKDR">HKDR</SelectItem>
-                                      <SelectItem value="RWA Token">RWA Token</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
+                                {!supportsPrimarySecondary(walletType) && (
+                                  <div className="space-y-2">
+                                    <Label>币种/资产</Label>
+                                    <Select value={wallet.currency} onValueChange={value => updateWallet(wallet.id, { currency: value })}>
+                                      <SelectTrigger><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="USDC">USDC</SelectItem>
+                                        <SelectItem value="USDT">USDT</SelectItem>
+                                        <SelectItem value="HKDR">HKDR</SelectItem>
+                                        <SelectItem value="RWA Token">RWA Token</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                )}
                                 <div className="space-y-2">
                                   <Label>校验状态</Label>
                                   <div className={cn(
@@ -1893,39 +1985,6 @@ export default function FundraisingWalletsPage() {
                               </div>
                             </>
                           )}
-
-                          <div className={cn('rounded-lg border p-4', isReadOnly ? 'bg-white' : 'bg-slate-50')}>
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                              <div className="flex items-start gap-3">
-                                <FileCheck2 className={cn('mt-0.5 h-5 w-5', fileReady ? 'text-emerald-600' : 'text-amber-600')} />
-                                <div>
-                                  <p className="text-sm font-semibold text-gray-900">审批/报备文件</p>
-                                  <p className="mt-1 text-xs text-muted-foreground">
-                                    支持上传监管报备回执、董事会审批、运营授权、托管补充协议或内部合规审批单。
-                                  </p>
-                                  <p className="mt-1 text-xs text-muted-foreground">{INTERMEDIARY_UPLOAD_HELPER_TEXT}</p>
-                                  <p className="mt-2 text-sm">
-                                    {fileReady ? (
-                                      <span className="font-medium text-emerald-700">{wallet.approvalFile}</span>
-                                    ) : (
-                                      <span className="text-amber-700">尚未上传审批文件</span>
-                                    )}
-                                  </p>
-                                </div>
-                              </div>
-                              <Button
-                                variant="outline"
-                                className="gap-2"
-                                disabled={isReadOnly}
-                                onClick={() => updateWallet(wallet.id, {
-                                  approvalFile: `${selectedProject.assetCode}_${wallet.label}_审批文件.pdf`,
-                                })}
-                              >
-                                <FileUp className="h-4 w-4" />
-                                {isReadOnly ? '文件已锁定' : fileReady ? '替换文件' : '上传文件'}
-                              </Button>
-                            </div>
-                          </div>
 
                           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-xs text-muted-foreground">最后维护：{wallet.updatedAt}</p>
