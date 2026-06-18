@@ -72,7 +72,6 @@ function getFlowSteps(role: string): FlowStep[] {
         { label: '项目管理', path: withIntermediaryRole('/intermediary/operations/fundraising-wallets', 'intermediary_licensed') },
         { label: '资料交付', path: withIntermediaryRole('/intermediary/files', 'intermediary_licensed') },
         { label: '白名单管理', path: withIntermediaryRole('/intermediary/operations/whitelist', 'intermediary_licensed') },
-        { label: '投资者管理', path: withIntermediaryRole('/intermediary/operations/investors', 'intermediary_licensed') },
       ];
     case 'intermediary_law':
       return [

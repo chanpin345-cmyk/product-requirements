@@ -33,7 +33,6 @@ import {
   Landmark,
   FileText,
   Wallet,
-  Users,
   Snowflake,
   ClipboardList,
   LineChart,
@@ -198,7 +197,6 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
       { label: '运营数据', href: '/intermediary/operations/operations-dashboard', icon: Wallet },
       { label: '项目管理', href: '/intermediary/operations/fundraising-wallets', icon: Landmark },
       { label: '白名单管理', href: '/intermediary/operations/whitelist', icon: Snowflake },
-      { label: '投资者管理', href: '/intermediary/operations/investors', icon: Users },
     ],
   },
 };

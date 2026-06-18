@@ -224,7 +224,6 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
       { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3 },
       { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase1: true },
       { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase1: true },
-      { href: '/intermediary/operations/investors', label: '投资者管理', icon: Users, phase1: true },
       { href: '/intermediary/operations/communications', label: '投资者沟通', icon: Megaphone },
       { href: '/intermediary/operations/compliance-reminders', label: '合规提醒', icon: CalendarClock },
       { href: '/intermediary/operations/batch', label: '批量操作', icon: ListChecks },
@@ -592,7 +591,6 @@ export function AppShell({ children }: AppShellProps) {
       if (isLicensedIntermediary(currentRole)) {
         base.add('/intermediary/operations/operations-dashboard');
         base.add('/intermediary/operations/fundraising-wallets');
-        base.add('/intermediary/operations/investors');
         base.add('/intermediary/operations/compliance-reminders');
         base.add('/intermediary/operations/risk-alerts');
       }

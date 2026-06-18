@@ -17,6 +17,8 @@ import {
   FileUp,
   X,
   TrendingUp,
+  PlugZap,
+  QrCode,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,6 +85,14 @@ interface WhitelistWalletEntry {
   approvedBy?: string;
 }
 
+interface AgentWalletConnection {
+  address: string;
+  method: 'plugin' | 'walletconnect';
+  connectedAt: string;
+  assetCode: string;
+  assetName: string;
+}
+
 const CHAIN_CONFIG: Record<string, { color: string; bg: string }> = {
   Ethereum: { color: 'text-blue-700', bg: 'bg-blue-100' },
   Polygon: { color: 'text-purple-700', bg: 'bg-purple-100' },
@@ -121,8 +131,35 @@ export default function WhitelistManagementPage() {
   const [manualWalletInvestorName, setManualWalletInvestorName] = useState('');
   const [manualWalletInvestorEmail, setManualWalletInvestorEmail] = useState('');
   const [manualWalletChain, setManualWalletChain] = useState('Ethereum');
+  const [agentWalletConnections, setAgentWalletConnections] = useState<Record<string, AgentWalletConnection>>({});
+  const [agentWalletDemo, setAgentWalletDemo] = useState<{ open: boolean; method: AgentWalletConnection['method'] }>({ open: false, method: 'plugin' });
 
   const currentAsset = MOCK_ASSETS.find(a => a.id === selectedAsset);
+  const currentAgentConnection = currentAsset ? agentWalletConnections[currentAsset.id] : undefined;
+  const previewAgentAddress = currentAsset?.id === '1'
+    ? '0x7c7D8e8F9a9B0011223344556677889900AaBbCc'
+    : `0x${String(currentAsset?.id || '0').padStart(2, '0')}AA0011223344556677889900AaBbCcDdEeFf`;
+  const getQrCellClassName = (idx: number) => {
+    const isAnchor = idx === 0 || idx === 4 || idx === 20 || idx === 24;
+    const isPattern = (idx + selectedAsset.length) % 3 === 0;
+    return `${isAnchor || isPattern ? 'bg-cyan-800' : 'bg-cyan-100'} rounded-sm`;
+  };
+
+  const connectAgentWallet = (method: AgentWalletConnection['method']) => {
+    if (!currentAsset) return;
+    const connection: AgentWalletConnection = {
+      address: previewAgentAddress,
+      method,
+      connectedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      assetCode: currentAsset.code,
+      assetName: currentAsset.name,
+    };
+    setAgentWalletConnections(prev => ({ ...prev, [currentAsset.id]: connection }));
+    setAgentWalletDemo({ open: false, method });
+    toast.success(method === 'plugin' ? '插件钱包连接成功' : 'WalletConnect 连接成功', {
+      description: `${currentAsset.name} 的 Agent 权限钱包已登录，可执行冻结操作。`,
+    });
+  };
 
   // Filter wallets by selected asset
   const assetWallets = wallets.filter(w => {
@@ -157,6 +194,13 @@ export default function WhitelistManagementPage() {
     const isFreeze = freezeDialog.action === 'freeze';
     const holdingIdx = freezeDialog.holdingIdx;
 
+    if (isLicensedBrokerView && isFreeze && !currentAgentConnection) {
+      toast.error('请先连接该 RWA 资产的 Agent 权限钱包', {
+        description: '冻结白名单钱包属于链上权限操作，需券商登录当前资产对应的 Agent 钱包后继续。',
+      });
+      return;
+    }
+
     setWallets(prev => prev.map(w => {
       if (w.id !== freezeDialog.wallet!.id) return w;
       if (holdingIdx !== undefined) {
@@ -187,7 +231,9 @@ export default function WhitelistManagementPage() {
     toast.success(isFreeze ? '白名单钱包状态已冻结' : '白名单钱包状态已解冻', {
       description: holdingIdx !== undefined
         ? `已更新 ${freezeDialog.wallet.holdings[holdingIdx]?.assetName || '指定资产'} 的交易状态。`
-        : '该钱包在当前项目下的可操作状态已同步更新。',
+        : isLicensedBrokerView && isFreeze && currentAgentConnection
+          ? `该钱包在当前项目下的可操作状态已同步更新，操作钱包：${currentAgentConnection.address.slice(0, 10)}...${currentAgentConnection.address.slice(-6)}。`
+          : '该钱包在当前项目下的可操作状态已同步更新。',
     });
   };
 
@@ -378,6 +424,48 @@ export default function WhitelistManagementPage() {
           </div>
         </CardContent>
       </Card>
+
+      {isLicensedBrokerView && currentAsset && (
+        <Card className="border-cyan-200 bg-cyan-50/60">
+          <CardContent className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cyan-100">
+                <Wallet className="h-5 w-5 text-cyan-700" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-cyan-950">Agent 钱包连接状态</p>
+                  <PhaseGoalBadge>一期</PhaseGoalBadge>
+                  <Badge className={currentAgentConnection ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}>
+                    {currentAgentConnection ? '已连接' : '未连接'}
+                  </Badge>
+                </div>
+                {currentAgentConnection ? (
+                  <div className="mt-1 space-y-1 text-sm text-cyan-800">
+                    <p>当前资产：{currentAgentConnection.assetName} ({currentAgentConnection.assetCode})</p>
+                    <p className="break-all">连接钱包：<span className="font-mono">{currentAgentConnection.address}</span></p>
+                    <p>连接方式：{currentAgentConnection.method === 'plugin' ? '插件钱包' : 'WalletConnect'} · 登录时间：{currentAgentConnection.connectedAt}</p>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-cyan-800">
+                    冻结白名单钱包前，券商需登录该 RWA 资产的 Agent 权限钱包；连接成功后后台会展示钱包地址、方式和登录时间。
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="bg-cyan-700 hover:bg-cyan-800" onClick={() => setAgentWalletDemo({ open: true, method: 'plugin' })}>
+                <PlugZap className="mr-2 h-4 w-4" />
+                插件钱包
+              </Button>
+              <Button size="sm" variant="outline" className="border-cyan-300 text-cyan-800 hover:bg-cyan-100" onClick={() => setAgentWalletDemo({ open: true, method: 'walletconnect' })}>
+                <QrCode className="mr-2 h-4 w-4" />
+                WalletConnect
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -891,9 +979,93 @@ export default function WhitelistManagementPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Agent Wallet Demo Dialog */}
+      <Dialog open={agentWalletDemo.open} onOpenChange={(open) => setAgentWalletDemo((prev) => ({ ...prev, open }))}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{agentWalletDemo.method === 'plugin' ? '连接插件钱包' : 'WalletConnect 授权'}</DialogTitle>
+            <DialogDescription>
+              登录当前 RWA 资产的 Agent 权限钱包，用于演示冻结白名单钱包前的链上权限校验。
+            </DialogDescription>
+          </DialogHeader>
+          {currentAsset && (
+            <div className="space-y-4">
+              <div className="rounded-lg border bg-slate-50 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
+                    {agentWalletDemo.method === 'plugin' ? (
+                      <PlugZap className="h-5 w-5 text-cyan-700" />
+                    ) : (
+                      <QrCode className="h-5 w-5 text-cyan-700" />
+                    )}
+                  </div>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium text-slate-950">
+                      {agentWalletDemo.method === 'plugin' ? 'Starrysea Agent Wallet' : 'WalletConnect Session'}
+                    </p>
+                    <p className="mt-1 text-slate-600">资产：{currentAsset.name} ({currentAsset.code})</p>
+                    <p className="mt-1 break-all font-mono text-xs text-slate-700">{previewAgentAddress}</p>
+                  </div>
+                </div>
+              </div>
+
+              {agentWalletDemo.method === 'plugin' ? (
+                <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+                  <div className="space-y-3 text-sm text-cyan-900">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-700 text-xs font-semibold text-white">1</span>
+                      <span>检测到浏览器插件钱包，并切换至 {currentAsset.chain} 网络。</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-700 text-xs font-semibold text-white">2</span>
+                      <span>校验该地址是否为当前项目备案的 Agent 权限钱包。</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-700 text-xs font-semibold text-white">3</span>
+                      <span>模拟签名授权：WhitelistFreezePermission。</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+                  <div className="flex aspect-square items-center justify-center rounded-lg border border-cyan-200 bg-white p-3">
+                    <div className="grid h-full w-full grid-cols-5 grid-rows-5 gap-1">
+                      {Array.from({ length: 25 }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={getQrCellClassName(idx)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900">
+                    <p className="font-medium">扫码或复制会话连接</p>
+                    <p className="mt-2 text-cyan-800">演示移动端钱包扫码后，选择 Agent 钱包地址并确认签名授权。</p>
+                    <p className="mt-3 break-all rounded-md bg-white px-2 py-1 font-mono text-xs text-cyan-800">
+                      wc:starrysea-agent-{currentAsset.code.toLowerCase()}@2
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                连接成功后，后台将记录钱包地址、连接方式、登录时间和当前 RWA 资产，用于后续冻结操作审计展示。
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAgentWalletDemo((prev) => ({ ...prev, open: false }))}>取消</Button>
+            <Button className="bg-cyan-700 hover:bg-cyan-800" onClick={() => connectAgentWallet(agentWalletDemo.method)}>
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              确认连接
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Freeze/Unfreeze Confirmation Dialog */}
       <Dialog open={freezeDialog.open} onOpenChange={(open) => { if (!open) setFreezeDialog({ open: false, wallet: null, action: 'freeze' }); }}>
-        <DialogContent>
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{freezeDialog.action === 'freeze' ? (freezeDialog.holdingIdx !== undefined ? '冻结指定RWA资产持仓' : '冻结白名单钱包') : (freezeDialog.holdingIdx !== undefined ? '解冻指定RWA资产持仓' : '解冻白名单钱包')}</DialogTitle>
             <DialogDescription>
@@ -918,8 +1090,36 @@ export default function WhitelistManagementPage() {
                 {freezeDialog.holdingIdx !== undefined ? (
                   <p className="mt-1">冻结该白名单钱包中的指定RWA资产持仓后，该投资者将无法通过此钱包对该RWA资产进行申购、赎回操作。其他RWA资产不受影响。</p>
                 ) : (
-                  <p className="mt-1">冻结此白名单钱包后，该投资者将无法通过此钱包进行所有RWA资产的申购、赎回等操作。如需冻结该投资者在所有RWA资产中的钱包，请前往投资者管理页面冻结该投资者。</p>
+                  <p className="mt-1">冻结此白名单钱包后，该投资者将无法通过此钱包进行当前 RWA 项目的申购、赎回等操作。</p>
                 )}
+              </div>
+            </div>
+          )}
+          {isLicensedBrokerView && freezeDialog.action === 'freeze' && currentAsset && (
+            <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+              <div className="flex flex-col gap-4">
+                <div className="min-w-0 text-sm text-cyan-800">
+                  <p className="font-medium text-cyan-950">冻结需登录 Agent 权限钱包</p>
+                  {currentAgentConnection ? (
+                    <div className="mt-1 space-y-1">
+                      <p>当前资产：{currentAgentConnection.assetName} ({currentAgentConnection.assetCode})</p>
+                      <p className="break-all">已连接：<span className="font-mono">{currentAgentConnection.address}</span></p>
+                      <p>方式：{currentAgentConnection.method === 'plugin' ? '插件钱包' : 'WalletConnect'} · {currentAgentConnection.connectedAt}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-1">请先用插件钱包或 WalletConnect 登录 {currentAsset.name} 的 Agent 钱包，再确认冻结。</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" className="bg-cyan-700 hover:bg-cyan-800" onClick={() => setAgentWalletDemo({ open: true, method: 'plugin' })}>
+                    <PlugZap className="mr-2 h-4 w-4" />
+                    插件钱包
+                  </Button>
+                  <Button size="sm" variant="outline" className="border-cyan-300 text-cyan-800 hover:bg-cyan-100" onClick={() => setAgentWalletDemo({ open: true, method: 'walletconnect' })}>
+                    <QrCode className="mr-2 h-4 w-4" />
+                    WalletConnect
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -934,7 +1134,11 @@ export default function WhitelistManagementPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setFreezeDialog({ open: false, wallet: null, action: 'freeze' })}>取消</Button>
-            <Button variant={freezeDialog.action === 'freeze' ? 'destructive' : 'default'} onClick={handleFreezeConfirm}>
+            <Button
+              variant={freezeDialog.action === 'freeze' ? 'destructive' : 'default'}
+              onClick={handleFreezeConfirm}
+              disabled={isLicensedBrokerView && freezeDialog.action === 'freeze' && !currentAgentConnection}
+            >
               {freezeDialog.action === 'freeze' ? '确认冻结' : '确认解冻'}
             </Button>
           </DialogFooter>
