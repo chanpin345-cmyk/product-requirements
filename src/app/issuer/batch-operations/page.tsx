@@ -282,7 +282,7 @@ export default function IssuerBatchOperationsPage() {
               <p className="text-sm text-gray-500">点击或拖拽CSV文件至此处</p>
               <p className="text-xs text-gray-400 mt-1">格式：每行一个钱包地址，或 CSV 含 address 列</p>
             </div>
-            <Button className="w-full" onClick={handleMockCsvUpload}>模拟上传CSV</Button>
+            <Button className="w-full" onClick={handleMockCsvUpload}>上传CSV</Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -732,7 +732,7 @@ function InvestorList({ investors, typeConfig, statusConfig, setInvestors }: {
 	                  ))}
                     {getInvestorAgreementRecords(detailInvestor).length === 0 && (
                       <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">
-                        该投资者在当前演示数据中暂无认购记录或份额协议书
+                        该投资者当前暂无认购记录或份额协议书
                       </div>
                     )}
 	                </div>
@@ -856,11 +856,11 @@ export default function IssuerInvestorsPage() {
             <div>
               <p className="font-medium text-amber-900">发行方侧已不再维护投资者管理</p>
               <p className="mt-1 text-sm text-amber-800">
-                投资者准入、白名单与账户运营已统一由持牌券商后台负责；发行方请改在项目协作页跟进资料状态与审核进度。
+投资者准入、白名单与账户运营已统一由持牌券商后台负责；发行方请在资产管理中跟进资料状态与审核进度。
               </p>
             </div>
             <Button asChild className="bg-amber-600 hover:bg-amber-700">
-              <a href="/issuer/intermediaries">查看项目协作状态</a>
+<a href="/issuer/assets">查看资产审核进度</a>
             </Button>
           </CardContent>
         </Card>

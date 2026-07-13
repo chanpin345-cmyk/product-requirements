@@ -141,14 +141,14 @@ function IssuerDashboardContent() {
     return (
       <PendingActivationEmptyState
         title="发行方仪表盘"
-        description="待生效或被驳回账号默认不展示演示业务数据。请先完成企业材料提交并等待管理员审核。"
-        statusLabel={isRejected ? '已驳回' : issuerUser.approvalStatus === 'kyb_pending_review' ? '待后台审核' : '待生效'}
+        description="待生效或被驳回账号默认不展示业务数据。请先完成企业材料提交并进入审核中状态。"
+        statusLabel={isRejected ? '已驳回' : issuerUser.approvalStatus === 'kyb_pending_review' ? '审核中' : '待生效'}
         actionHref="/auth/issuer/onboarding?redirect=%2Fissuer%2Fdashboard"
         actionLabel={isRejected ? '按原因重新提交材料' : '去补齐企业材料'}
         rejectionReason={isRejected ? issuerUser.rejectionReason || '企业认证材料未通过，请补充公司授权书、被授权人身份证或企业证照后重新提交。' : undefined}
         steps={[
-          '登录后先补齐企业证照、公司授权书、被授权人身份证。',
-          '材料提交后等待管理后台审核通过。',
+          '登录后先补齐企业证照、公司授权书、被授权人身份证正反面照。',
+          '材料提交后状态为审核中，审核将在 3 个工作日内完成。',
           '审核通过后，这里会展示你的资产、协作任务与发行进度。',
         ]}
       />

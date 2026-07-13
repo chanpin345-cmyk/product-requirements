@@ -1550,7 +1550,7 @@ export default function EditAssetPage() {
               )}
               {isFieldEnabled('workflowNotice') && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                {'修改后的资料重新提交后，会继续进入“中介补交/复核 -> 发行方复核 -> 持牌券商复核 -> 管理后台首发审核”的统一流程。'}
+                {'修改后的资料重新提交后，会继续进入“中介补交/复核 -> 持牌券商复核 -> 管理后台首发审核”的统一流程。'}
               </div>
               )}
             </CardContent>

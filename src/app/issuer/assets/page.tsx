@@ -124,7 +124,7 @@ export default function IssuerAssetsPage() {
 
   const auditStatusConfig: Record<string, { label: string; color: string }> = {
     draft: { label: '草稿', color: 'bg-gray-100 text-gray-700' },
-    pending_platform_review: { label: '待发行方复核', color: 'bg-blue-100 text-blue-700' },
+    pending_platform_review: { label: '待持牌券商复核', color: 'bg-blue-100 text-blue-700' },
     platform_approved: { label: '待持牌券商复核', color: 'bg-cyan-100 text-cyan-700' },
     platform_rejected: { label: '发行方退回补正', color: 'bg-orange-100 text-orange-700' },
     pending_sfc_review: { label: '持牌券商复核中', color: 'bg-indigo-100 text-indigo-700' },
@@ -212,8 +212,8 @@ export default function IssuerAssetsPage() {
     return (
       <PendingActivationEmptyState
         title="资产管理"
-        description="待生效发行方账号暂不展示演示资产列表。审核通过后，你在平台内创建和参与的 RWA 资产会展示在这里。"
-        statusLabel={issuerUser.approvalStatus === 'kyb_pending_review' ? '待后台审核' : '待生效'}
+        description="待生效发行方账号暂不展示资产列表。审核通过后，你在平台内创建和参与的 RWA 资产会展示在这里。"
+        statusLabel={issuerUser.approvalStatus === 'kyb_pending_review' ? '审核中' : '待生效'}
         actionHref="/auth/issuer/onboarding?redirect=%2Fissuer%2Fassets"
         steps={[
           '先补齐企业材料并提交审核。',
@@ -230,7 +230,7 @@ export default function IssuerAssetsPage() {
     workflow: getRwaWorkflowState(asset.id),
   }));
   const assetsWaitingIssuerSubmission = workflowStates.filter(({ workflow }) =>
-    workflow.collaborationStatus === 'materials_in_progress' || workflow.collaborationStatus === 'issuer_reviewing',
+    workflow.collaborationStatus === 'materials_in_progress' || workflow.collaborationStatus === 'broker_review_pending',
   ).length;
   const assetsWaitingBrokerReview = workflowStates.filter(({ workflow }) =>
     workflow.issuerSubmissionStage === 'submitted_to_broker',

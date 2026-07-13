@@ -38,8 +38,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { createProduct } from '@/lib/product-utils';
-import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
-import { 
+import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
+import {
+  getEnabledIssuanceTaskTemplatesForAssetType,
+  applyIssuanceTemplateVariables,
+} from '@/lib/issuance-task-template-config';
+import {
   getAllApprovedIntermediaries,
   INTERMEDIARY_TYPE_CONFIG,
   type AssignableIntermediaryType,
@@ -122,6 +126,7 @@ interface AssetFormData {
   // 基础信息
   assetType: string;
   name: string;
+  bannerImage: string;
   ticker: string;
   description: string;
   // 底层资产信息
@@ -142,6 +147,7 @@ interface AssetFormData {
   assetAllocation: Array<{
     category: string;
     percentage: string;
+    supportingFile?: UploadedFile;
   }>;
   // 服务机构多选（合并律所/会计/技术审计/代币发行等）
   selectedServiceProviders: ServiceProviderSelection[];
@@ -287,6 +293,7 @@ export default function NewAssetPage() {
   const [formData, setFormData] = useState<AssetFormData>({
     assetType: 'money_market_fund',
     name: '',
+    bannerImage: '',
     ticker: '',
     description: '',
     totalValue: '',
@@ -303,10 +310,10 @@ export default function NewAssetPage() {
     custodian: '',
     auditor: '',
     assetAllocation: [
-      { category: '亚太主权短债', percentage: '40' },
-      { category: '银行大额存单', percentage: '25' },
-      { category: '高评级商业票据', percentage: '20' },
-      { category: '现金及回购', percentage: '15' },
+      { category: '亚太主权短债', percentage: '40', supportingFile: undefined },
+      { category: '银行大额存单', percentage: '25', supportingFile: undefined },
+      { category: '高评级商业票据', percentage: '20', supportingFile: undefined },
+      { category: '现金及回购', percentage: '15', supportingFile: undefined },
     ],
     primaryServiceProviderId: 'intermediary_1',
     primaryServiceProviderIdsByType: {
@@ -538,13 +545,19 @@ export default function NewAssetPage() {
     updateFormData('assetAllocation', next);
   };
 
+  const updateAssetAllocationFile = (index: number, file: UploadedFile | undefined) => {
+    const next = [...formData.assetAllocation];
+    next[index] = { ...next[index], supportingFile: file };
+    updateFormData('assetAllocation', next);
+  };
+
   const addAssetAllocationItem = () => {
-    updateFormData('assetAllocation', [...formData.assetAllocation, { category: '', percentage: '' }]);
+    updateFormData('assetAllocation', [...formData.assetAllocation, { category: '', percentage: '', supportingFile: undefined }]);
   };
 
   const removeAssetAllocationItem = (index: number) => {
     const next = formData.assetAllocation.filter((_, itemIndex) => itemIndex !== index);
-    updateFormData('assetAllocation', next.length > 0 ? next : [{ category: '', percentage: '' }]);
+    updateFormData('assetAllocation', next.length > 0 ? next : [{ category: '', percentage: '', supportingFile: undefined }]);
   };
 
   const setPrimaryServiceProvider = (providerId: string) => {
@@ -777,7 +790,7 @@ export default function NewAssetPage() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-gray-900">{displayValue || placeholder || '请选择并上传文件'}</p>
-              <p className="mt-1 text-xs text-gray-500">演示环境下以文件名称形式录入，后续可接入真实上传组件。</p>
+              <p className="mt-1 text-xs text-gray-500">请填写文件名称；接入上传服务后可在此选择并上传原始文件。</p>
             </div>
             <Input
               type="text"
@@ -927,50 +940,120 @@ export default function NewAssetPage() {
       .map((field) => field.id)
       .filter((fieldId) => getResolvedFieldConfig(stepId, fieldId)?.enabled !== false);
 
+  const handleAssetAllocationFileUpload = (index: number, files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('仅支持上传 PDF、Word 或 Excel 文件');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('文件超过 50MB 限制');
+      return;
+    }
+    updateAssetAllocationFile(index, {
+      id: `aa_file_${Date.now()}_${index}`,
+      type: 'supporting_document',
+      name: file.name,
+      size: file.size,
+      file,
+    });
+  };
+
   const renderAssetAllocationSection = () => {
     if (!isFieldEnabled('assetAllocation')) return null;
     return (
       <div className="space-y-3 lg:col-span-2">
         <div className="space-y-2">
           <Label className="text-sm font-medium text-gray-900">{getResolvedFieldConfig(2, 'assetAllocation')?.label || '资产配置明细'}</Label>
-          <p className="text-xs text-gray-500">这份配置会同步展示到投资者门户产品详情和管理后台审核详情。</p>
+          <p className="text-xs text-gray-500">这份配置会同步展示到投资者门户产品详情和管理后台审核详情。每个配置项需上传对应的支持文件（如资产证明、估值报告等）。</p>
         </div>
         <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <Label className="text-sm font-medium text-gray-900">{getResolvedFieldConfig(2, 'assetAllocation')?.label || '资产配置明细'}</Label>
-              <p className="mt-1 text-xs text-gray-500">按底层资产拆分配置，前后端会展示同一组数据。</p>
+              <p className="mt-1 text-xs text-gray-500">按底层资产拆分配置，前后端会展示同一组数据。每项需上传支持文件。</p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addAssetAllocationItem}>
               <Plus className="mr-1 h-4 w-4" />
               新增配置
             </Button>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {formData.assetAllocation.map((item, index) => (
-              <div key={`${index}-${item.category}`} className="grid grid-cols-[minmax(0,1fr)_140px_40px] gap-3">
-                <Input
-                  placeholder="配置名称，例如：亚太主权短债"
-                  value={item.category}
-                  onChange={(e) => updateAssetAllocationItem(index, 'category', e.target.value)}
-                  className="h-12"
-                />
-                <Input
-                  placeholder="%"
-                  type="number"
-                  value={item.percentage}
-                  onChange={(e) => updateAssetAllocationItem(index, 'percentage', e.target.value)}
-                  className="h-12"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeAssetAllocationItem(index)}
-                  className="h-12 w-12 text-red-500 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+              <div key={`${index}-${item.category}`} className="rounded-lg border border-emerald-100 bg-white p-4">
+                <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_40px]">
+                  <Input
+                    placeholder="配置名称，例如：亚太主权短债"
+                    value={item.category}
+                    onChange={(e) => updateAssetAllocationItem(index, 'category', e.target.value)}
+                    className="h-12"
+                  />
+                  <Input
+                    placeholder="%"
+                    type="number"
+                    value={item.percentage}
+                    onChange={(e) => updateAssetAllocationItem(index, 'percentage', e.target.value)}
+                    className="h-12"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeAssetAllocationItem(index)}
+                    className="h-12 w-12 text-red-500 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="mt-3">
+                  <Label className="text-xs text-gray-600 mb-1.5 block">支持文件</Label>
+                  {item.supportingFile ? (
+                    <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-emerald-800">{item.supportingFile.name}</p>
+                        <p className="text-xs text-emerald-700">{formatFileSize(item.supportingFile.size)}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <label className="cursor-pointer">
+                          <Button variant="ghost" size="sm" className="text-emerald-700">替换</Button>
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx"
+                            onChange={(e) => handleAssetAllocationFileUpload(index, e.target.files)}
+                          />
+                        </label>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-red-500 hover:bg-red-50"
+                          onClick={() => updateAssetAllocationFile(index, undefined)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="flex h-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-50/40 text-sm text-emerald-700 transition-colors hover:bg-emerald-50">
+                      <Upload className="mr-2 h-4 w-4" />
+                      上传支持文件（资产证明/估值报告等）
+                      <input
+                        type="file"
+                        className="hidden"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx"
+                        onChange={(e) => handleAssetAllocationFileUpload(index, e.target.files)}
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -1642,6 +1725,7 @@ export default function NewAssetPage() {
         name: formData.name,
         code: formData.ticker,
         ticker: formData.ticker,
+        bannerImage: formData.bannerImage || undefined,
         issuerName: '当前发行方', // 实际应从登录状态获取
         issuerEmail: 'issuer@example.com', // 实际应从登录状态获取
         type: formData.assetType,
@@ -1667,6 +1751,9 @@ export default function NewAssetPage() {
           .map((item) => ({
             category: item.category.trim(),
             percentage: Number(item.percentage),
+            supportingFile: item.supportingFile
+              ? { name: item.supportingFile.name, size: item.supportingFile.size }
+              : null,
         })),
         specificFields: specificData,
         tokenSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
@@ -1706,41 +1793,49 @@ export default function NewAssetPage() {
         },
       });
 
-      const roleSelectionMap = new Map<ServiceRoleType, ServiceRoleSelection>(
-        (assetAttributeConfig.steps.find((item) => item.id === 5)?.meta?.roleSelections || []).map((item) => [item.role, item] as const),
-      );
+      console.log('Product created:', product);
 
-      selectedServiceProviders.forEach((provider) => {
-        const roleConfig = roleSelectionMap.get(provider.type as ServiceRoleType);
-        const taskConfig = SERVICE_PROVIDER_TASK_CONFIG[provider.type] || {
-          taskType: '提交服务机构资料',
-          sourceNode: '首发申请 · 机构交付',
-          deliverables: ['任务回执', '角色资料', '处理结果说明'],
-        };
-        const deliverables = roleConfig?.taskItems?.length ? roleConfig.taskItems : taskConfig.deliverables;
-        createIssuerTaskAssignment({
-          assetId: product.id,
-          intermediaryId: provider.id,
-          intermediaryName: provider.name,
-          intermediaryType: provider.type as 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'licensed_entity' | 'fund_secretary',
-          taskType: provider.isPrimary ? `${taskConfig.taskType}（角色主服务机构）` : taskConfig.taskType,
-          sourceNode: taskConfig.sourceNode,
-          description: provider.type === 'licensed_entity'
-            ? `发行方已指定${provider.name}承担该 RWA 项目的持牌券商运营职责。待管理后台审核通过后，请在中介后台发起代币铸造，并维护募资钱包、备用金钱包、铸造接收钱包和运营钱包。`
-            : `发行方已将 ${product.name} 指派给 ${provider.name}，请在中介后台自行上传本角色负责的专业资料并同步管理后台审核。`,
-          dueDate: new Date().toISOString().slice(0, 10),
-          assignedBy: '当前发行方管理员',
-          status: 'assigned',
-          deliverables,
+      // 按首发任务模板，向发行方选中的各中介角色自动派发首发任务（派到中介机构任务中心）
+      const approvedIntermediaries = getAllApprovedIntermediaries();
+      const selectedProviderIds = new Set(selectedServiceProviders.map((p) => p.id));
+      const matchedTemplates = getEnabledIssuanceTaskTemplatesForAssetType(product.type);
+      const todayStr = new Date().toISOString().split('T')[0];
+      let dispatchedTaskCount = 0;
+      const dispatchedRoleSet = new Set<string>();
+      matchedTemplates.forEach((tpl) => {
+        const matched = approvedIntermediaries.filter(
+          (i) => selectedProviderIds.has(i.id) && i.type === tpl.intermediaryType,
+        );
+        matched.forEach((intermediary) => {
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + tpl.dueDateOffsetDays);
+          const dueDateStr = dueDate.toISOString().split('T')[0];
+          const applied = applyIssuanceTemplateVariables(tpl, {
+            projectName: product.name,
+            issuerName: product.issuerName,
+            dueDate: dueDateStr,
+            currentDate: todayStr,
+          });
+          assignTaskAndNotify({
+            productId: product.id,
+            intermediary,
+            taskType: applied.taskType,
+            description: applied.description,
+            dueDate: dueDateStr,
+            assignedBy: '发行方首发提交',
+            deliverables: applied.deliverables,
+          });
+          dispatchedTaskCount += 1;
+          dispatchedRoleSet.add(tpl.intermediaryType);
         });
       });
 
-      console.log('Product created:', product);
-      
       // 模拟提交
       await new Promise(resolve => setTimeout(resolve, 1500));
       toast.success('RWA 资产发行申请已提交', {
-        description: '系统已自动通知各中介服务机构进入各自后台处理被指派任务。',
+        description: dispatchedTaskCount > 0
+          ? `资产资料已提交，并已自动派发 ${dispatchedTaskCount} 项首发任务到 ${dispatchedRoleSet.size} 家参与中介机构任务中心。`
+          : '资产资料和服务机构清单已提交；后续运营任务由持牌券商后台统一指派。',
       });
       router.push('/issuer/assets');
     } catch (error) {
@@ -1856,6 +1951,20 @@ export default function NewAssetPage() {
                     onChange: (value) => updateFormData('name', value),
                   })
                 )}
+
+                {/* Other Step 1 Fields (except assetType and name which are handled above) */}
+                {getStepFieldOrder(1)
+                  .filter((fieldId) => fieldId !== 'assetType' && fieldId !== 'name')
+                  .map((fieldId) => (
+                    <div key={fieldId}>
+                      {renderConfiguredScalarField({
+                        stepId: 1,
+                        fieldId,
+                        value: (formData as Record<string, any>)[fieldId] ?? '',
+                        onChange: (value) => updateFormData(fieldId as keyof AssetFormData, value),
+                      })}
+                    </div>
+                  ))}
 
               </>
             )}
@@ -2380,7 +2489,7 @@ export default function NewAssetPage() {
                       <FileText className="h-5 w-5 text-emerald-600" />
                     </div>
                     <div>
-                      <p className="font-medium text-emerald-900">发行方提交后将进入“中介协作 + 发行方复核 + 持牌券商复核 + 管理后台首发审核”流程</p>
+                      <p className="font-medium text-emerald-900">发行方提交并指派中介后，将进入“中介协作 + 持牌券商复核 + 管理后台首发审核”流程</p>
                       <p className="text-sm text-emerald-700">
                         管理后台审核通过后，代币铸造与运营钱包维护将由持牌券商在中介后台发起，发行方门户不提供代币铸造能力。
                       </p>
@@ -2448,7 +2557,7 @@ export default function NewAssetPage() {
 
         {/* Help Text */}
         <div className="mt-6 text-center text-sm text-gray-500">
-          <p>提交后会依次进入中介协作、发行方复核、持牌券商复核和管理后台首发审核，演示周期通常为 3-5 个工作日</p>
+          <p>提交后会依次进入中介协作、持牌券商复核和管理后台首发审核，预计处理周期通常为 3-5 个工作日</p>
         </div>
       </div>
     </div>

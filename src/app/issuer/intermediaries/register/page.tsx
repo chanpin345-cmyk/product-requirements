@@ -206,7 +206,7 @@ export default function IntermediariesRegisterPage() {
               </div>
               <div className="space-y-3">
                 <Button asChild className="w-full bg-blue-600 hover:bg-blue-700">
-                  <Link href="/issuer/intermediaries">查看我的机构</Link>
+<Link href="/issuer/assets">查看资产服务机构清单</Link>
                 </Button>
                 <Button asChild variant="outline" className="w-full">
                   <Link href="/issuer/dashboard">返回控制台</Link>
@@ -225,10 +225,10 @@ export default function IntermediariesRegisterPage() {
       <div className="bg-white border-b border-gray-200">
         <div className="container mx-auto px-4 py-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/issuer/intermediaries">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              返回列表
-            </Link>
+<Link href="/issuer/assets">
+<ArrowLeft className="h-4 w-4 mr-2" />
+返回资产管理
+</Link>
           </Button>
         </div>
       </div>

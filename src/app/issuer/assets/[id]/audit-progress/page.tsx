@@ -333,7 +333,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_operator',
         result: 'approved',
-        comment: '发行方复核通过，项目进入持牌券商复核',
+        comment: '协作资料齐备，系统自动流转至持牌券商复核',
         createdAt: '2024-02-12T10:00:00Z',
       },
       {
@@ -433,7 +433,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_operator',
         result: 'approved',
-        comment: '发行方复核通过，已流转持牌券商复核',
+        comment: '协作资料齐备，已自动流转持牌券商复核',
         createdAt: '2024-04-20T10:00:00Z',
       },
       {
@@ -476,7 +476,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_operator',
         result: 'approved',
-        comment: '发行方复核通过，项目进入持牌券商复核',
+        comment: '协作资料齐备，系统自动流转至持牌券商复核',
         createdAt: '2024-04-16T09:00:00Z',
       },
       {
@@ -550,7 +550,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_operator',
         result: 'approved',
-        comment: '发行方复核通过，项目进入持牌券商复核',
+        comment: '协作资料齐备，系统自动流转至持牌券商复核',
         createdAt: '2024-04-19T09:00:00Z',
       },
       {
@@ -594,7 +594,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_operator',
         result: 'approved',
-        comment: '发行方复核通过，项目进入持牌券商复核',
+        comment: '协作资料齐备，系统自动流转至持牌券商复核',
         createdAt: '2024-04-21T09:00:00Z',
       },
       {
@@ -938,7 +938,7 @@ export default function AuditProgressPage() {
 
             <div className="flex items-center justify-between pt-4 border-t border-red-200">
               <p className="text-sm text-red-800">
-                请根据持牌券商反馈完善资料后，重新提交发行方审核与后续流转
+                请根据持牌券商反馈完善资料后，重新提交并继续后续流转
               </p>
               <Button asChild className="bg-red-600 hover:bg-red-700">
                 <Link href={`/issuer/assets/${product.id}/edit`}>
@@ -1076,7 +1076,7 @@ export default function AuditProgressPage() {
           <ul className="text-sm text-gray-600 space-y-1">
             <li>1. <strong>发行方提交项目资料</strong>：发行方录入基础信息并指派参与的中介机构。</li>
             <li>2. <strong>中介机构协作交付</strong>：律师、会计、基金秘书、持牌券商分别在各自后台完成文件与任务提交。</li>
-            <li>3. <strong>发行方复核并流转</strong>：发行方确认所有参与方交付内容无误后，提交给持牌券商后台复核。</li>
+            <li>3. <strong>自动流转持牌券商复核</strong>：参与方交付内容齐备后，系统自动流转到持牌券商后台复核。</li>
             <li>4. <strong>持牌券商复核</strong>：持牌券商统一复核发行方及各中介机构的资料，并向管理后台提交首发审核。</li>
             <li>5. <strong>管理后台首发审核</strong>：管理后台完成首发审核后，项目进入待持牌券商发起 RWA代币化申请阶段。</li>
             <li>6. <strong>RWA代币化与合约部署</strong>：持牌券商发起 RWA代币化申请，由管理后台执行合约部署。</li>

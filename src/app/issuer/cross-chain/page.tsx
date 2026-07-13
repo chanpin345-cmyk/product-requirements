@@ -52,7 +52,7 @@ export default function CrossChainPage() {
       setDeploying(false);
       setShowDeploy(false);
       toast.success('部署请求已提交', {
-        description: '演示环境已进入跨链部署队列，预计 5-10 分钟内完成。',
+        description: '跨链部署请求已进入处理队列，预计 5-10 分钟内完成。',
       });
     }, 2000);
   };
