@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -17,16 +18,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import {
   Briefcase,
-  Clock,
-  CheckCircle2,
   AlertCircle,
   ArrowRight,
   Calendar,
-  Copy,
-  ShieldCheck,
-  Info,
   Scale,
   Calculator,
   Shield,
@@ -35,12 +33,11 @@ import {
   Wallet,
   Snowflake,
   ClipboardList,
+  Upload,
   LineChart,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
-import { RoleTaskCenter } from '@/components/common/role-task-center';
-import { DocumentCenterPanel } from '@/components/common/document-center-panel';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import {
   getReviewFeedbacksForAudience,
@@ -52,71 +49,161 @@ import {
   updateIssuerTaskAssignmentById,
   updateIssuerTaskAssignmentsForAssetAndType,
 } from '@/lib/intermediary-task-assignments';
-import { getIntermediaryNotifications, markIntermediaryNotificationsRead } from '@/lib/issuer-service-provider-ops';
 import {
-  getTaskOperationBadgeClass,
-  getTaskOperationLabel,
   appendTaskOperationLog,
-  getTaskOperationLogs,
-  type TaskOperationLog,
 } from '@/lib/task-operation-log';
 import { getCurrentIntermediaryRecord, isCustomRegisteredIntermediary } from '@/lib/intermediary-session';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
-import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
+import { INTERMEDIARY_TYPE_CONFIG, getAllApprovedIntermediaries, type AssignableIntermediaryType } from '@/lib/intermediary-utils';
+import {
+  INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS,
+  INTERMEDIARY_UPLOAD_MAX_SIZE_MB,
+} from '@/lib/intermediary-upload-rules';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { cn } from '@/lib/utils';
+import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
+import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
+import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
+import { buildRwaAssetView } from '@/lib/rwa-asset-view';
+import { toast } from 'sonner';
+
+type BrokerAssignableType = Exclude<AssignableIntermediaryType, 'licensed_entity'>;
 
 interface Task {
   id: string;
   project: string;
+  taskName?: string;
   intermediaryType: IntermediaryType;
   type: 'audit' | 'legal_opinion' | 'valuation' | 'compliance' | 'security_audit' | 'operation' | 'whitelist' | 'investor_management' | 'fundraising_wallet';
-  status: 'pending' | 'in_progress' | 'review' | 'completed';
+  status: 'pending' | 'review' | 'rejected' | 'submitted' | 'completed';
   priority: 'high' | 'medium' | 'low';
   deadline: string;
   client: string;
   description: string;
+  rejectReason?: string;
 }
 
-interface Project {
-  id: string;
-  name: string;
-  client: string;
-  intermediaryType: IntermediaryType;
-  status: 'active' | 'completed' | 'on_hold';
-  progress: number;
-  startDate: string;
-  endDate?: string;
-  tasks: number;
-  completedTasks: number;
+interface TaskAttachment {
+taskId: string;
+fileName: string;
+size: string;
+note?: string;
+uploadedAt: string;
+status: 'submitted';
+}
+
+type WalletMaintenanceKey =
+  | 'fundraisingPrimary'
+  | 'reserveIssuer'
+  | 'mintReceipt'
+  | 'operation'
+  | 'owner'
+  | 'agent';
+
+type WalletMaintenanceForm = Record<WalletMaintenanceKey, string[]>;
+
+type SecretaryTaskCategory = 'nav' | 'annual-yield' | 'dividend' | 'general';
+
+interface SecretaryMaintenanceForm {
+  nav: string;
+  annualYield: string;
+  dividend: string;
+  documents: string;
+  note: string;
+}
+
+const FIRST_LAUNCH_WALLET_FIELDS: Array<{
+  key: WalletMaintenanceKey;
+  label: string;
+  helper: string;
+  allowMultiple: boolean;
+}> = [
+  { key: 'fundraisingPrimary', label: '募资钱包（项目方）', helper: '项目方募资入口，可维护多个钱包，并指定主募资钱包与副募资钱包用于收款、分账和容灾对账。', allowMultiple: true },
+  { key: 'reserveIssuer', label: '备用金钱包（项目方）', helper: '项目方备用金与应急资金钱包，可维护多个钱包，并指定主备用金钱包与副备用金钱包用于手续费、垫资和应急流动性。', allowMultiple: true },
+  { key: 'mintReceipt', label: 'RWA代币铸币接收钱包（持牌券商）', helper: '由持牌券商维护，RWA 代币化完成后首先接收份额代币。', allowMultiple: false },
+  { key: 'operation', label: 'RWA代币运营钱包（持牌券商）', helper: '由持牌券商维护，负责白名单、公告通知、分红发放与后续运营调度。', allowMultiple: false },
+  { key: 'owner', label: 'Owner权限钱包（项目方）', helper: '项目方 Owner 权限钱包，用于保留核心治理权限与关键参数确认。', allowMultiple: false },
+  { key: 'agent', label: 'Agent权限钱包（持牌券商）', helper: '持牌券商 Agent 权限钱包，用于执行白名单、投资者运营与链上运营动作。', allowMultiple: false },
+];
+
+const DEFAULT_FIRST_LAUNCH_WALLET_FORM: WalletMaintenanceForm = {
+  fundraisingPrimary: [
+    '0xA15F3c92D6a8e7F10B5A6f3C9E2b4d1F7cB90101',
+    '0xB27E4a03C9f2D8A11F6b3C2e0A7d5E9b4cF81202',
+  ],
+  reserveIssuer: [
+    '0xC39A5b14E0d3F9B22A7c4D3f1B8e6F0c5dA72303',
+    '0xD41B6c25F1e4A0C33B8d5E4a2C9f7A1d6eB63404',
+  ],
+  mintReceipt: ['0xE52C7d36A2f5B1D44C9e6F5b3D0a8B2e7fC74505'],
+  operation: ['0xF63D8e47B3a6C2E55D0f7A6c4E1b9C3f8aD85606'],
+  owner: ['0xA74E9f58C4b7D3F66E1a8B7d5F2c0D4a9bE96707'],
+  agent: ['0xB85F0a69D5c8E4A77F2b9C8e6A3d1E5b0cF07808'],
+};
+
+const DEFAULT_SECRETARY_FORM: SecretaryMaintenanceForm = {
+  nav: '1.0000',
+  annualYield: '0.0%',
+  dividend: '季度分红 4.2%',
+  documents: '基金秘书_净值与分红维护说明.pdf',
+  note: '根据董事会审议结果更新净值与收益披露口径。',
+};
+
+function resolveSecretaryTaskCategory(taskTitle: string, taskType: string): SecretaryTaskCategory {
+  const text = `${taskTitle} ${taskType}`.toLowerCase();
+  if (text.includes('nav') || text.includes('净值')) return 'nav';
+  if (text.includes('年化') || text.includes('收益') || text.includes('yield')) return 'annual-yield';
+  if (text.includes('分红') || text.includes('dividend')) return 'dividend';
+  return 'general';
+}
+
+const TASK_ATTACHMENT_STORAGE_KEY = 'rwa_platform_intermediary_task_attachments';
+
+function readTaskAttachments() {
+  if (typeof window === 'undefined') return [] as TaskAttachment[];
+  const stored = localStorage.getItem(TASK_ATTACHMENT_STORAGE_KEY);
+  if (!stored) return [];
+  try {
+    return JSON.parse(stored) as TaskAttachment[];
+  } catch {
+    return [];
+  }
+}
+
+function saveTaskAttachments(attachments: TaskAttachment[]) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(TASK_ATTACHMENT_STORAGE_KEY, JSON.stringify(attachments));
 }
 
 const mockTasks: Task[] = [
-  { id: '1', intermediaryType: 'accounting_firm', project: '亚太绿色债券基金审计', type: 'audit', status: 'in_progress', priority: 'high', deadline: '2026-06-15', client: 'Green Finance Ltd.', description: '2026年Q2财务审计与底层资产抽样核验' },
+  { id: '1', intermediaryType: 'accounting_firm', project: '亚太绿色债券基金审计', type: 'audit', status: 'pending', priority: 'high', deadline: '2026-06-15', client: 'Green Finance Ltd.', description: '2026年Q2财务审计与底层资产抽样核验' },
   { id: '2', intermediaryType: 'law_firm', project: '全球货币市场基金合规审查', type: 'legal_opinion', status: 'pending', priority: 'medium', deadline: '2026-06-20', client: 'Global Asset Management', description: 'SFC合规法律意见书与销售辖区限制确认' },
-  { id: '3', intermediaryType: 'accounting_firm', project: '科技创新股权基金估值', type: 'valuation', status: 'review', priority: 'high', deadline: '2026-06-10', client: 'TechVenture Capital', description: '基金资产独立估值报告复核' },
+ { id: '3', intermediaryType: 'accounting_firm', project: '科技创新股权基金估值', type: 'valuation', status: 'rejected', priority: 'high', deadline: '2026-06-10', client: 'TechVenture Capital', description: '基金资产独立估值报告复核', rejectReason: '估值模型缺少最近一期底层资产现金流假设，请补充估值依据后重新提交。' },
   { id: '4', intermediaryType: 'law_firm', project: '绿色能源基础设施基金', type: 'compliance', status: 'completed', priority: 'low', deadline: '2026-05-30', client: 'Green Finance Ltd.', description: '发行文件合规条款与风险揭示检查' },
   { id: '5', intermediaryType: 'accounting_firm', project: '亚太投资级债券基金', type: 'audit', status: 'pending', priority: 'medium', deadline: '2026-07-01', client: 'Asia Bond Partners', description: '半年度审计报告' },
-  { id: '6', intermediaryType: 'security_audit_firm', project: '全球美元货币市场基金', type: 'security_audit', status: 'in_progress', priority: 'high', deadline: '2026-06-12', client: '富通资管', description: '申购合约与白名单合约安全审计' },
+  { id: '6', intermediaryType: 'security_audit_firm', project: '全球美元货币市场基金', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-06-12', client: '富通资管', description: '申购合约与白名单合约安全审计' },
   { id: '7', intermediaryType: 'security_audit_firm', project: '亚太投资级债券基金', type: 'security_audit', status: 'pending', priority: 'medium', deadline: '2026-06-26', client: '环球资本', description: '跨链部署脚本与管理员权限复测' },
-  { id: '8', intermediaryType: 'licensed_entity', project: '绿色能源基础设施基金', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-05', client: '绿源资本', description: '上线前维护主副募资钱包并上传报备审批文件' },
-  { id: '9', intermediaryType: 'licensed_entity', project: '全球美元货币市场基金', type: 'investor_management', status: 'in_progress', priority: 'medium', deadline: '2026-06-18', client: '富通资管', description: '机构投资者额度调整与异常交易复核' },
-  { id: '10', intermediaryType: 'licensed_entity', project: '标普500指数ETF', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-06-22', client: 'Index Fund Partners', description: '月度运营报告和投资者沟通公告' },
-  { id: '11', intermediaryType: 'fund_secretary', project: '全球不动产收益基金秘书治理', type: 'operation', status: 'in_progress', priority: 'high', deadline: '2026-06-09', client: '环球资产管理有限公司', description: '更新 NAV 披露、董事会纪要与周年申报日历' },
-  { id: '12', intermediaryType: 'fund_secretary', project: '亚太科技股权基金秘书档案', type: 'compliance', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '科创投资管理有限公司', description: '整理股东决议、SCR 与项目披露档案' },
-];
+{ id: '8', intermediaryType: 'licensed_entity', project: '绿色能源基础设施基金', taskName: '首发任务 - 维护RWA资产6类钱包', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-05', client: '绿源资本', description: '在首发任务中维护当前 RWA 资产的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图等资料。' },
+{ id: '8-wallet-demo-unsubmitted', intermediaryType: 'licensed_entity', project: '亚太投资级债券基金', taskName: '首发任务 - 未提交6类钱包维护', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-28', client: '环球资本', description: '持牌券商需维护该 RWA 资产的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图后提交审核。' },
 
-const mockProjects: Project[] = [
-  { id: '1', intermediaryType: 'accounting_firm', name: '亚太绿色债券基金审计', client: 'Green Finance Ltd.', status: 'active', progress: 65, startDate: '2026-04-01', tasks: 8, completedTasks: 5 },
-  { id: '2', intermediaryType: 'law_firm', name: '全球货币市场基金合规审查', client: 'Global Asset Management', status: 'active', progress: 30, startDate: '2026-05-15', tasks: 6, completedTasks: 2 },
-  { id: '3', intermediaryType: 'accounting_firm', name: '科技创新股权基金估值', client: 'TechVenture Capital', status: 'active', progress: 85, startDate: '2026-03-01', tasks: 5, completedTasks: 4 },
-  { id: '4', intermediaryType: 'law_firm', name: '绿色能源基础设施基金发行文件审查', client: 'Green Finance Ltd.', status: 'completed', progress: 100, startDate: '2026-02-01', endDate: '2026-05-30', tasks: 4, completedTasks: 4 },
-  { id: '5', intermediaryType: 'security_audit_firm', name: '全球美元货币市场基金合约审计', client: '富通资管', status: 'active', progress: 58, startDate: '2026-05-12', tasks: 9, completedTasks: 5 },
-  { id: '6', intermediaryType: 'security_audit_firm', name: '亚太投资级债券基金跨链复测', client: '环球资本', status: 'on_hold', progress: 20, startDate: '2026-05-20', tasks: 5, completedTasks: 1 },
-  { id: '7', intermediaryType: 'licensed_entity', name: '绿色能源基础设施基金运营托管', client: '绿源资本', status: 'active', progress: 72, startDate: '2026-04-10', tasks: 12, completedTasks: 8 },
-  { id: '8', intermediaryType: 'licensed_entity', name: '全球美元货币市场基金投资者运营', client: '富通资管', status: 'active', progress: 46, startDate: '2026-05-01', tasks: 10, completedTasks: 4 },
-  { id: '9', intermediaryType: 'fund_secretary', name: '全球不动产收益基金秘书治理', client: '环球资产管理有限公司', status: 'active', progress: 78, startDate: '2026-04-20', tasks: 9, completedTasks: 7 },
-  { id: '10', intermediaryType: 'fund_secretary', name: '亚太科技股权基金法定申报', client: '科创投资管理有限公司', status: 'active', progress: 54, startDate: '2026-05-08', tasks: 8, completedTasks: 4 },
+{ id: '9', intermediaryType: 'licensed_entity', project: '全球美元货币市场基金', type: 'investor_management', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '富通资管', description: '机构投资者额度调整与异常交易复核' },
+  { id: '10', intermediaryType: 'licensed_entity', project: '标普500指数ETF', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-06-22', client: 'Index Fund Partners', description: '月度运营报告和投资者沟通公告' },
+  { id: '11', intermediaryType: 'fund_secretary', project: '全球不动产收益基金秘书治理', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-06-09', client: '环球资产管理有限公司', description: '更新 NAV 披露、董事会纪要与周年申报日历' },
+  { id: '12', intermediaryType: 'fund_secretary', project: '亚太科技股权基金秘书档案', type: 'compliance', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '科创投资管理有限公司', description: '整理股东决议、SCR 与项目披露档案' },
+  { id: '13', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-15', client: 'Green Finance Ltd.', description: 'Q2 基金净值更新报告', rejectReason: '管理后台后置审核认为审计确认函缺少签字页，持牌券商已驳回，请补充完整签字页后重新提交。' },
+  { id: '14', intermediaryType: 'accounting_firm', project: '亚太绿色债券基金', type: 'audit', status: 'rejected', priority: 'high', deadline: '2026-07-20', client: 'Green Finance Ltd.', description: '2026 年度中期审计报告补充版', rejectReason: '管理后台后置审核认为仍有两项关联方交易未披露，持牌券商已驳回，请进一步补充关联方交易披露内容。' },
+  { id: '15', intermediaryType: 'law_firm', project: '亚太绿色债券基金', type: 'legal_opinion', status: 'rejected', priority: 'high', deadline: '2026-07-22', client: 'Green Finance Ltd.', description: '法律意见书更新版', rejectReason: '管理后台后置审核认为政策引用不完整，缺少最新发布的两项细则，持牌券商已驳回，请补充政策引用依据。' },
+  { id: '16', intermediaryType: 'fund_secretary', project: '科技创新股权基金', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-18', client: 'TechVenture Capital', description: 'Q2 NAV 净值更新', rejectReason: '估值依据不充分，缺少底层资产公允价值评估报告，请补充后重新提交。' },
+  { id: '17', intermediaryType: 'security_audit_firm', project: '全球不动产收益基金', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-16', client: '环球资产管理有限公司', description: '智能合约安全审计报告', rejectReason: '存在高危漏洞 CVE-2026-12345，请修复后重新提交复测报告。' },
+  { id: '18', intermediaryType: 'accounting_firm', project: '全球美元货币市场基金', type: 'audit', status: 'pending', priority: 'high', deadline: '2026-07-25', client: '富通资管', description: 'Q3 财务审计报告（待审核）' },
+  { id: '19', intermediaryType: 'law_firm', project: '全球不动产收益基金', type: 'legal_opinion', status: 'pending', priority: 'medium', deadline: '2026-07-28', client: '环球资产管理有限公司', description: '年度合规法律意见书（待审核）' },
+  { id: '20', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '富通资管', description: 'Q3 NAV 净值更新（待审核）' },
+  { id: '21', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: 'Q2 预估年化收益更新', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-12', client: 'Green Finance Ltd.', description: '根据最新市场利率和底层资产收益情况，更新 Q2 预估年化收益率，并上传收益测算说明和董事会确认函。' },
+  { id: '22', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: '季度分红方案维护', type: 'operation', status: 'in_progress', priority: 'high', deadline: '2026-07-18', client: 'Green Finance Ltd.', description: '提交 2026 年 Q2 季度分红方案，包括分红比例、除息日、派息日等信息，并上传董事会决议和分红测算说明。' },
+  { id: '23', intermediaryType: 'fund_secretary', project: '全球不动产收益基金', taskName: '月度 NAV 净值披露', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-15', client: '环球资产管理有限公司', description: '更新 6 月末 NAV 净值，上传估值底稿和托管行确认函，同步到投资者披露页。' },
+  { id: '24', intermediaryType: 'fund_secretary', project: '科技创新股权基金', taskName: '年化收益口径更新', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-20', client: 'TechVenture Capital', description: '根据最新项目退出预期调整预估年化收益口径，更新收益测算模型说明文件并上传。' },
+  { id: '25', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', taskName: '半年分红公告维护', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '富通资管', description: '2026 年上半年分红公告已完成维护并同步披露，包括分红金额、到账时间和税务说明。' },
+  { id: '26', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: 'Q2 NAV 净值更新', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-08', client: '环球资本', description: 'Q2 末 NAV 净值更新', rejectReason: '净值波动较大（超过 3%），请补充底层资产估值变动说明及外部审计师确认函后重新提交。' },
+  { id: '27', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: '分红政策更新', type: 'compliance', status: 'pending', priority: 'low', deadline: '2026-07-25', client: '环球资本', description: '更新基金分红政策说明文档，明确分红频率、分红比例和分红条件，并上传合规审核确认。' },
 ];
 
 const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
@@ -166,9 +253,9 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
     accent: 'from-violet-500 via-purple-500 to-fuchsia-600',
     icon: Shield,
     quickNav: [
-      { label: '项目协作', href: '/intermediary/projects', icon: Briefcase },
+ { label: '资料中心', href: '/intermediary/files', icon: FileText },
       { label: '合约审计', href: '/intermediary/reports', icon: Shield },
-      { label: '资料中心', href: '/intermediary/files', icon: FileText },
+ { label: '合约资料', href: '/intermediary/files', icon: FileText },
     ],
   },
   fund_secretary: {
@@ -180,9 +267,9 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
     accent: 'from-cyan-500 via-sky-500 to-blue-600',
     icon: ClipboardList,
     quickNav: [
-      { label: '秘书总览', href: '/intermediary/secretary-ops', icon: ClipboardList },
-      { label: '项目全景', href: '/intermediary/projects', icon: Briefcase },
-      { label: '档案中心', href: '/intermediary/files', icon: FileText },
+      { label: '任务中心', href: '/intermediary/workbench', icon: ClipboardList },
+      { label: '秘书总览', href: '/intermediary/secretary-ops', icon: FileText },
+ { label: '资料中心', href: '/intermediary/files', icon: FileText },
     ],
   },
   licensed_entity: {
@@ -207,39 +294,6 @@ const INTERMEDIARY_ROLE_LINK_SLUG: Record<IntermediaryType, string> = {
   accounting_firm: 'accounting-firm',
   security_audit_firm: 'security-audit',
   fund_secretary: 'fund-secretary',
-};
-
-const ROLE_METRIC_LABELS: Record<IntermediaryType, Array<{ label: string; hint: string; icon: typeof FileText; tone: string }>> = {
-  licensed_entity: [
-    { label: '管理市值', hint: '覆盖当前负责项目的估算管理规模', icon: LineChart, tone: 'bg-emerald-100 text-emerald-700' },
-    { label: '白名单钱包', hint: '已纳入产品准入的投资者钱包', icon: Wallet, tone: 'bg-blue-100 text-blue-700' },
-    { label: '钱包待维护', hint: '待补齐或待复核的钱包任务', icon: Snowflake, tone: 'bg-amber-100 text-amber-700' },
-    { label: '上线/代币化项目', hint: '处于代币化、上线申请或上线后的项目', icon: Landmark, tone: 'bg-purple-100 text-purple-700' },
-  ],
-  law_firm: [
-    { label: '法律意见书待处理', hint: '待起草、补正或终稿提交的法律文件', icon: Scale, tone: 'bg-blue-100 text-blue-700' },
-    { label: '合规审查', hint: '发行文件和销售辖区合规任务', icon: ShieldCheck, tone: 'bg-indigo-100 text-indigo-700' },
-    { label: '驳回补正', hint: '需按审核意见重新提交的资料', icon: AlertCircle, tone: 'bg-red-100 text-red-700' },
-    { label: '即将到期任务', hint: '7 日内需要处理的协作任务', icon: Clock, tone: 'bg-amber-100 text-amber-700' },
-  ],
-  accounting_firm: [
-    { label: '审计报告', hint: '审计报告与底稿交付任务', icon: FileText, tone: 'bg-amber-100 text-amber-700' },
-    { label: '估值复核', hint: '资产估值、NAV 与复核说明', icon: Calculator, tone: 'bg-orange-100 text-orange-700' },
-    { label: '财务鉴证', hint: '财务证明和专项鉴证材料', icon: ClipboardList, tone: 'bg-blue-100 text-blue-700' },
-    { label: '待补正文件', hint: '已被驳回、需重新提交的文件', icon: AlertCircle, tone: 'bg-red-100 text-red-700' },
-  ],
-  security_audit_firm: [
-    { label: '合约审计', hint: '智能合约、白名单合约审计任务', icon: Shield, tone: 'bg-violet-100 text-violet-700' },
-    { label: '漏洞复测', hint: '整改后的漏洞复测与验证', icon: ShieldCheck, tone: 'bg-purple-100 text-purple-700' },
-    { label: '权限检查', hint: 'Owner/Agent 权限和部署脚本检查', icon: Landmark, tone: 'bg-blue-100 text-blue-700' },
-    { label: '待复核任务', hint: '待确认或待平台反馈的技术任务', icon: Clock, tone: 'bg-amber-100 text-amber-700' },
-  ],
-  fund_secretary: [
-    { label: 'NAV 最近更新', hint: '最近完成或待完成的 NAV 维护', icon: LineChart, tone: 'bg-cyan-100 text-cyan-700' },
-    { label: '法定申报', hint: 'SCR、周年申报、监管日历事项', icon: ClipboardList, tone: 'bg-blue-100 text-blue-700' },
-    { label: '会议纪要', hint: '董事会、治理会议与决议归档', icon: FileText, tone: 'bg-indigo-100 text-indigo-700' },
-    { label: '分红维护', hint: '分红方案、披露和投资者同步事项', icon: Wallet, tone: 'bg-emerald-100 text-emerald-700' },
-  ],
 };
 
 function withRoleParam(href: string, type: IntermediaryType) {
@@ -271,15 +325,18 @@ export default function IntermediaryWorkbenchPage() {
         contactPerson: registeredIntermediary.contactPerson,
       }
     : INTERMEDIARY_PROFILE[myType];
-  const ProfileIcon = currentIntermediary.icon;
   const [assignmentRefreshKey, setAssignmentRefreshKey] = useState(0);
   const dynamicAssignments = useMemo(
-    () => getStoredIssuerTaskAssignments().filter((assignment) => assignment.intermediaryType === myType),
+    () => {
+      void assignmentRefreshKey;
+      return getStoredIssuerTaskAssignments().filter((assignment) => assignment.intermediaryType === myType);
+    },
     [myType, assignmentRefreshKey],
   );
   const dynamicTasks: Task[] = dynamicAssignments.map((assignment) => ({
     id: assignment.id,
-    project: `${assignment.assetName} · ${assignment.taskType}`,
+    project: assignment.assetName,
+    taskName: assignment.taskType,
     intermediaryType: myType,
     type:
       myType === 'law_firm'
@@ -295,104 +352,349 @@ export default function IntermediaryWorkbenchPage() {
               : 'operation',
     status:
       assignment.status === 'completed'
-        ? 'completed'
+        ? 'submitted'
         : assignment.status === 'blocked'
-          ? 'review'
-          : assignment.status === 'in_progress'
-            ? 'in_progress'
-            : 'pending',
+        ? 'rejected'
+        : 'pending',
     priority: assignment.status === 'blocked' ? 'high' : assignment.status === 'assigned' ? 'medium' : 'high',
     deadline: assignment.dueDate,
     client: assignment.assignedBy,
-    description: assignment.rejectReason || assignment.description,
+ description: assignment.description,
+ rejectReason: assignment.rejectReason,
   }));
-  const tasks = isCustomIntermediary ? dynamicTasks : [...dynamicTasks, ...mockTasks.filter(task => task.intermediaryType === myType)];
-  const projects = isCustomIntermediary ? [] : mockProjects.filter(project => project.intermediaryType === myType);
+  const [taskStatusOverrides, setTaskStatusOverrides] = useState<Record<string, Task['status']>>({});
+  const rawTasks = isCustomIntermediary ? dynamicTasks : [...dynamicTasks, ...mockTasks.filter(task => task.intermediaryType === myType)];
+  const tasks = rawTasks.map((task) => ({
+    ...task,
+    status: taskStatusOverrides[task.id] || task.status,
+  }));
   const [statusFilter, setStatusFilter] = useState('all');
   const [showTaskDialog, setShowTaskDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [copied, setCopied] = useState(false);
   const [reviewFeedbacks, setReviewFeedbacks] = useState<ReviewFeedback[]>([]);
-  const [notifications, setNotifications] = useState(() => getIntermediaryNotifications(myType));
-  const [taskOperations, setTaskOperations] = useState<TaskOperationLog[]>([]);
+const [taskAttachments, setTaskAttachments] = useState<TaskAttachment[]>(() => readTaskAttachments());
+const [uploadFile, setUploadFile] = useState<File | null>(null);
+const [uploadNote, setUploadNote] = useState('');
+const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
+  const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
 
-  useEffect(() => {
-    setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
-    setNotifications(getIntermediaryNotifications(myType));
-    setTaskOperations(getTaskOperationLogs({ intermediaryType: myType }));
-  }, [myType, assignmentRefreshKey]);
+ useEffect(() => {
+ setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
+ setTaskAttachments(readTaskAttachments());
+ }, [myType, assignmentRefreshKey]);
 
-  const goToTaskWorkspace = (assignment: { assetName: string; taskType: string }) => {
-    const contextProject = encodeURIComponent(assignment.assetName);
-    const toReports = /审计|审查|复核|评估|报告|法律|意见/.test(assignment.taskType);
-    router.push(
-      toReports
-        ? withRoleParam(`/intermediary/reports?project=${contextProject}`, myType)
-        : withRoleParam(`/intermediary/files?project=${contextProject}`, myType),
+ const brokerManagedAssignments = useMemo(() => {
+ void assignmentRefreshKey;
+ return getStoredIssuerTaskAssignments().filter((assignment) => assignment.intermediaryType !== 'licensed_entity');
+ }, [assignmentRefreshKey]);
+ const brokerManagedProducts = useMemo(
+ () => getStoredProducts().filter((product) => (product.serviceProviders || []).some((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)),
+ [assignmentRefreshKey],
+ );
+ const brokerProviderDirectory = useMemo(() => getAllApprovedIntermediaries(), [assignmentRefreshKey]);
+ const [brokerTaskProductId, setBrokerTaskProductId] = useState('');
+ const [brokerTaskIntermediaryId, setBrokerTaskIntermediaryId] = useState('');
+ const [brokerTaskType, setBrokerTaskType] = useState('补充运营交付材料');
+ const [brokerTaskDescription, setBrokerTaskDescription] = useState('请根据持牌券商运营复核要求补充当前 RWA 项目的专业交付材料。');
+ const [brokerTaskDueDate, setBrokerTaskDueDate] = useState(() => {
+ const date = new Date();
+ date.setDate(date.getDate() + 7);
+ return date.toISOString().slice(0, 10);
+ });
+ const effectiveBrokerProductId = brokerTaskProductId || brokerManagedProducts[0]?.id || '';
+ const selectedBrokerProduct = brokerManagedProducts.find((product) => product.id === effectiveBrokerProductId);
+ const brokerAssignableProviders = useMemo(() => {
+ const providerIds = new Set((selectedBrokerProduct?.serviceProviders || [])
+ .filter((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)
+ .map((provider) => provider.id));
+ return brokerProviderDirectory.filter((provider) => providerIds.has(provider.id) && provider.type !== 'licensed_entity');
+ }, [brokerProviderDirectory, selectedBrokerProduct]);
+ const effectiveBrokerIntermediaryId = brokerTaskIntermediaryId || brokerAssignableProviders[0]?.id || '';
+ const brokerProjectSummaries = useMemo(() => {
+ const grouped = new Map<string, { assetId: string; assetName: string; total: number; completed: number; inProgress: number; blocked: number; assigned: number; intermediaries: Map<string, { name: string; type: BrokerAssignableType; total: number; completed: number; blocked: number; assigned: number; inProgress: number }> }>();
+ brokerManagedAssignments.forEach((assignment) => {
+ const project = grouped.get(assignment.assetId) || {
+ assetId: assignment.assetId,
+ assetName: assignment.assetName,
+ total: 0,
+ completed: 0,
+ inProgress: 0,
+ blocked: 0,
+ assigned: 0,
+ intermediaries: new Map(),
+ };
+ project.total += 1;
+ if (assignment.status === 'completed') project.completed += 1;
+ if (assignment.status === 'in_progress') project.inProgress += 1;
+ if (assignment.status === 'blocked') project.blocked += 1;
+ if (assignment.status === 'assigned') project.assigned += 1;
+ const provider = project.intermediaries.get(assignment.intermediaryId) || {
+ name: assignment.intermediaryName,
+ type: assignment.intermediaryType as BrokerAssignableType,
+ total: 0,
+ completed: 0,
+ blocked: 0,
+ assigned: 0,
+ inProgress: 0,
+ };
+ provider.total += 1;
+ if (assignment.status === 'completed') provider.completed += 1;
+ if (assignment.status === 'in_progress') provider.inProgress += 1;
+ if (assignment.status === 'blocked') provider.blocked += 1;
+ if (assignment.status === 'assigned') provider.assigned += 1;
+ project.intermediaries.set(assignment.intermediaryId, provider);
+ grouped.set(assignment.assetId, project);
+ });
+ return Array.from(grouped.values()).map((project) => ({
+ ...project,
+ completionRate: project.total ? Math.round((project.completed / project.total) * 100) : 0,
+ intermediaries: Array.from(project.intermediaries.values()),
+ }));
+ }, [brokerManagedAssignments]);
+
+ const publishBrokerOperationalTask = () => {
+ const target = brokerProviderDirectory.find((provider) => provider.id === effectiveBrokerIntermediaryId);
+ if (!selectedBrokerProduct || !target) {
+ toast.error('请先选择项目和目标中介机构');
+ return;
+ }
+ if (!brokerTaskType.trim() || !brokerTaskDescription.trim() || !brokerTaskDueDate.trim()) {
+ toast.error('请填写完整任务信息');
+ return;
+ }
+ const created = assignTaskAndNotify({
+ productId: selectedBrokerProduct.id,
+ intermediary: target,
+ taskType: brokerTaskType.trim(),
+ description: brokerTaskDescription.trim(),
+ dueDate: brokerTaskDueDate,
+ assignedBy: currentIntermediary.name,
+ deliverables: ['任务交付材料', '专业机构确认说明'],
+ });
+ if (!created) {
+ toast.error('该机构类型暂不支持任务指派');
+ return;
+ }
+ setAssignmentRefreshKey((prev) => prev + 1);
+ setBrokerTaskIntermediaryId('');
+ toast.success('运营任务已发布', {
+ description: `${target.name} 将在中介机构任务中心收到「${brokerTaskType.trim()}」。`,
+ });
+ };
+
+const getAssignmentByTaskId = (taskId: string) =>
+dynamicAssignments.find((assignment) => assignment.id === taskId);
+
+const isFirstLaunchWalletTask = (task: Task) =>
+  myType === 'licensed_entity' && task.type === 'fundraising_wallet';
+
+const isSecretaryTask = (task: Task) =>
+  myType === 'fund_secretary' && (task.type === 'operation' || task.type === 'compliance');
+
+const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
+  return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
+};
+
+const updateWalletMaintenanceField = (key: WalletMaintenanceKey, index: number, value: string) => {
+  setWalletMaintenanceForm((prev) => ({
+    ...prev,
+    [key]: prev[key].map((item, itemIndex) => (itemIndex === index ? value : item)),
+  }));
+};
+
+const addWalletMaintenanceAddress = (key: WalletMaintenanceKey) => {
+  setWalletMaintenanceForm((prev) => ({
+    ...prev,
+    [key]: [...prev[key], ''],
+  }));
+};
+
+const handleWalletMaintenanceSubmit = (task: Task, file: File, note: string) => {
+  const missingWallet = FIRST_LAUNCH_WALLET_FIELDS.find((field) => !walletMaintenanceForm[field.key].some((address) => address.trim()));
+  if (missingWallet) {
+    toast.error(`请先维护${missingWallet.label}`);
+    return;
+  }
+
+  const walletLines = FIRST_LAUNCH_WALLET_FIELDS.map(
+    (field) => `${field.label}：${walletMaintenanceForm[field.key].filter((address) => address.trim()).map((address, index) => `${index + 1}. ${address.trim()}`).join('；')}`,
+  );
+  const mergedNote = [
+    '首发任务钱包地址维护完成',
+    ...walletLines,
+    note.trim() ? `资料说明：${note.trim()}` : '',
+  ].filter(Boolean).join('\n');
+
+  handleTaskSubmit(task, file, mergedNote);
+};
+
+const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) => {
+  const category = getSecretaryTaskCategory(task);
+  const navValue = Number.parseFloat(secretaryForm.nav);
+  const annualYieldValue = Number.parseFloat(secretaryForm.annualYield.replace('%', ''));
+
+  if (category === 'nav' && (Number.isNaN(navValue) || navValue <= 0)) {
+    toast.error('请填写有效 NAV 数值');
+    return;
+  }
+  if (category === 'annual-yield' && Number.isNaN(annualYieldValue)) {
+    toast.error('请填写有效年化收益');
+    return;
+  }
+
+  const assignment = getAssignmentByTaskId(task.id);
+  if (assignment) {
+    const products = getStoredProducts();
+    const productIndex = products.findIndex((p) => p.id === assignment.assetId);
+    if (productIndex >= 0) {
+      if (category === 'nav' || category === 'general') {
+        products[productIndex].initialNav = navValue > 0 ? navValue : products[productIndex].initialNav;
+      }
+      if (category === 'annual-yield' || category === 'general') {
+        products[productIndex].expectedReturn = !Number.isNaN(annualYieldValue) ? annualYieldValue : products[productIndex].expectedReturn;
+      }
+      products[productIndex].updatedAt = new Date().toISOString();
+      saveStoredProducts(products);
+    }
+
+    upsertRwaWorkflowState(
+      assignment.assetId,
+      {
+        lastUpdatedBy: '基金秘书',
+        latestStatusNote: '基金秘书已更新净值、预估年化、分红安排并上传相关说明文件。',
+        secretaryMaintenance: {
+          nav: navValue > 0 ? navValue : undefined,
+          annualYield: !Number.isNaN(annualYieldValue) ? annualYieldValue : undefined,
+          dividendRate: secretaryForm.dividend,
+          notes: secretaryForm.note || note,
+          documentNames: secretaryForm.documents
+            .split(/[；;\n]/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+          updatedAt: new Date().toISOString(),
+          updatedBy: '基金秘书',
+        },
+      },
+      products[productIndex] || undefined,
     );
+  }
+
+  const maintenanceLines: string[] = [];
+  if (category === 'nav' || category === 'general') {
+    maintenanceLines.push(`NAV净值：${secretaryForm.nav}`);
+  }
+  if (category === 'annual-yield' || category === 'general') {
+    maintenanceLines.push(`预估年化：${secretaryForm.annualYield}`);
+  }
+  if (category === 'dividend' || category === 'general') {
+    maintenanceLines.push(`分红安排：${secretaryForm.dividend}`);
+  }
+  maintenanceLines.push(`相关文件：${secretaryForm.documents}`);
+
+  const mergedNote = [
+    '基金秘书数据维护完成',
+    ...maintenanceLines,
+    note.trim() ? `补充说明：${note.trim()}` : '',
+    secretaryForm.note ? `维护说明：${secretaryForm.note}` : '',
+  ].filter(Boolean).join('\n');
+
+  handleTaskSubmit(task, file, mergedNote);
+};
+
+  const openTaskDialog = (task: Task) => {
+    setSelectedTask(task);
+    setUploadFile(null);
+    setUploadNote(getTaskAttachment(task.id)?.note || '');
+    if (isSecretaryTask(task)) {
+      const assignment = getAssignmentByTaskId(task.id);
+      let nav = '1.0000';
+      let annualYield = '0.0%';
+      let dividend = '季度分红 4.2%';
+      let documents = '基金秘书_净值与分红维护说明.pdf';
+      let note = '根据董事会审议结果更新净值与收益披露口径。';
+      if (assignment) {
+        const products = getStoredProducts();
+        const product = products.find((p) => p.id === assignment.assetId);
+        if (product) {
+          nav = (product.initialNav || 1).toFixed(4);
+          annualYield = `${product.expectedReturn.toFixed(1)}%`;
+        }
+        const workflow = getRwaWorkflowState(assignment.assetId);
+        if (workflow.secretaryMaintenance) {
+          if (workflow.secretaryMaintenance.nav) nav = workflow.secretaryMaintenance.nav.toFixed(4);
+          if (workflow.secretaryMaintenance.annualYield) annualYield = `${workflow.secretaryMaintenance.annualYield.toFixed(1)}%`;
+          if (workflow.secretaryMaintenance.dividendRate) dividend = workflow.secretaryMaintenance.dividendRate;
+          if (workflow.secretaryMaintenance.documentNames?.length) documents = workflow.secretaryMaintenance.documentNames.join('；');
+          if (workflow.secretaryMaintenance.notes) note = workflow.secretaryMaintenance.notes;
+        }
+      }
+      setSecretaryForm({ nav, annualYield, dividend, documents, note });
+    }
+    setShowTaskDialog(true);
   };
 
-  const handleQuickAssignment = (
-    assignment: {
-      id: string;
-      assetId: string;
-      assetName: string;
-      taskType: string;
-      status: 'assigned' | 'in_progress' | 'completed' | 'blocked';
-      intermediaryId: string;
-      intermediaryName: string;
-    },
-    nextStatus: 'in_progress' | 'completed',
-  ) => {
-    updateIssuerTaskAssignmentById(assignment.id, { status: nextStatus });
-    appendTaskOperationLog({
-      assignmentId: assignment.id,
-      assetId: assignment.assetId,
-      assetName: assignment.assetName,
-      intermediaryId: assignment.intermediaryId,
-      intermediaryName: assignment.intermediaryName,
-      intermediaryType: myType,
-      taskType: assignment.taskType,
-      operation: nextStatus === 'completed' ? 'submitted' : 'started',
-      operator: currentIntermediary.contactPerson,
-      detail: nextStatus === 'completed' ? '中介机构已完成任务并提交结果。' : '中介机构已开始处理任务。',
-    });
-    setAssignmentRefreshKey((prev) => prev + 1);
-  };
+  const handleTaskSubmit = (task: Task, file: File, note: string) => {
+    const sizeMb = file.size / 1024 / 1024;
+    if (sizeMb > INTERMEDIARY_UPLOAD_MAX_SIZE_MB) {
+      toast.error(`单文件不能超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB`);
+      return;
+    }
 
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(currentIntermediary.institutionCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  };
+    const assignment = getAssignmentByTaskId(task.id);
 
-  const filtered = statusFilter === 'all' ? tasks : tasks.filter(t => t.status === statusFilter);
-  const roleMetrics = ROLE_METRIC_LABELS[myType].map((metric, index) => {
-    const baseValue =
-      myType === 'licensed_entity'
-        ? [projects.length > 0 ? `$${(projects.length * 128).toFixed(0)}M` : '$0M', 86 + dynamicAssignments.length * 4, tasks.filter(t => t.type === 'fundraising_wallet' && t.status !== 'completed').length, projects.filter(project => project.status === 'active').length][index]
-        : myType === 'law_firm'
-          ? [tasks.filter(t => t.type === 'legal_opinion' && t.status !== 'completed').length, tasks.filter(t => t.type === 'compliance').length, reviewFeedbacks.length, tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length][index]
-          : myType === 'accounting_firm'
-            ? [tasks.filter(t => t.type === 'audit').length, tasks.filter(t => t.type === 'valuation').length, tasks.filter(t => t.description.includes('鉴证') || t.description.includes('财务')).length || 2, reviewFeedbacks.length][index]
-            : myType === 'security_audit_firm'
-              ? [tasks.filter(t => t.type === 'security_audit').length, tasks.filter(t => t.description.includes('复测')).length || 1, tasks.filter(t => t.description.includes('权限')).length || 2, tasks.filter(t => t.status === 'review' || t.status === 'pending').length][index]
-              : [`${new Date().toLocaleDateString('zh-CN')}`, tasks.filter(t => t.type === 'compliance').length || 2, tasks.filter(t => t.description.includes('纪要')).length || 1, tasks.filter(t => t.description.includes('分红') || t.type === 'operation').length][index];
+    if (assignment) {
+      updateIssuerTaskAssignmentById(assignment.id, { status: 'completed' });
+      appendTaskOperationLog({
+        assignmentId: assignment.id,
+        assetId: assignment.assetId,
+        assetName: assignment.assetName,
+        intermediaryId: assignment.intermediaryId,
+        intermediaryName: assignment.intermediaryName,
+        intermediaryType: myType,
+        taskType: assignment.taskType,
+        operation: 'submitted',
+        operator: currentIntermediary.contactPerson,
+        detail: '中介机构已在任务中心处理任务并提交，等待审核。',
+      });
+      setAssignmentRefreshKey((prev) => prev + 1);
+    }
 
-    return {
-      ...metric,
-      value: baseValue,
+    const attachment: TaskAttachment = {
+      taskId: task.id,
+      fileName: file.name,
+      size: `${sizeMb.toFixed(1)} MB`,
+      note: note.trim() || undefined,
+      uploadedAt: new Date().toISOString(),
+      status: 'submitted',
     };
-  });
+    const nextAttachments = [attachment, ...taskAttachments.filter((item) => item.taskId !== task.id)];
+    setTaskAttachments(nextAttachments);
+    saveTaskAttachments(nextAttachments);
+    setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'submitted' }));
+    setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'submitted' } : prev));
+    setUploadFile(null);
+    toast.success('任务文件已上传', {
+      description: `${task.project} 已处理并提交，当前状态为“已处理请等待审核”。`,
+    });
+  };
 
+  const getTaskAttachment = (taskId: string) =>
+    taskAttachments.find((attachment) => attachment.taskId === taskId);
+
+  const filtered = tasks.filter((task) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'todo') return task.status !== 'completed' && task.status !== 'submitted';
+    if (statusFilter === 'processed') return task.status === 'completed' || task.status === 'submitted';
+    return task.status === statusFilter;
+  });
+  const todoCount = tasks.filter((task) => task.status !== 'completed' && task.status !== 'submitted').length;
+  const processedCount = tasks.filter((task) => task.status === 'completed' || task.status === 'submitted').length;
   const handleResubmitFeedback = (feedback: ReviewFeedback) => {
     markReviewFeedbackResubmitted(feedback.id);
     updateIssuerTaskAssignmentsForAssetAndType(
       feedback.assetId,
       myType,
-      { status: 'in_progress' },
+      { status: 'assigned' },
     );
     setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
   };
@@ -420,8 +722,105 @@ export default function IntermediaryWorkbenchPage() {
     }
   };
 
+const taskCenterCard = (
+<Card>
+      <CardHeader>
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-lg">任务中心</CardTitle>
+              <PhaseGoalBadge>一期</PhaseGoalBadge>
+            </div>
+            <p className="mt-1 text-sm text-gray-500">
+              当前{currentIntermediary.type}被指派的任务在此统一处理，待处理和已处理记录都可在这里查看。
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Badge variant="outline">待处理 {todoCount}</Badge>
+              <Badge variant="outline">已处理 {processedCount}</Badge>
+            </div>
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-full md:w-[160px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部任务</SelectItem>
+              <SelectItem value="todo">待处理</SelectItem>
+              <SelectItem value="processed">已处理</SelectItem>
+              <SelectItem value="pending">待接收</SelectItem>
+              <SelectItem value="review">待补正/审核中</SelectItem>
+              <SelectItem value="submitted">已处理请等待审核</SelectItem>
+              <SelectItem value="completed">已完成</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {filtered.map(task => (
+            <div
+              key={task.id}
+              className="flex flex-col gap-3 rounded-lg border p-3 hover:bg-gray-50 md:flex-row md:items-center md:justify-between"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <div className={`w-2 h-2 rounded-full ${task.priority === 'high' ? 'bg-red-500' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-sm">
+                      {task.project}{task.taskName ? ` · ${task.taskName}` : ''}
+                    </p>
+                    <Badge variant="outline" className="text-xs">{typeLabel(task.type)}</Badge>
+                  </div>
+                  <p className="text-xs text-gray-500">{task.description} | 客户: {task.client}</p>
+                  {task.status === 'rejected' && task.rejectReason && (
+                    <p className="mt-1 rounded-md border border-red-100 bg-red-50 px-2 py-1 text-xs text-red-700">
+                      驳回原因：{task.rejectReason}
+                    </p>
+                  )}
+                  {getTaskAttachment(task.id) && (
+                    <p className="mt-1 text-xs text-emerald-700">
+                      已上传：{getTaskAttachment(task.id)?.fileName} · {getTaskAttachment(task.id)?.size}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                <Badge className={statusColor(task.status)}>{statusLabel(task.status)}</Badge>
+                <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <Calendar className="h-3 w-3" />{task.deadline}
+                </div>
+                {task.status === 'rejected' && (
+                  <Button size="sm" variant="destructive" onClick={() => openTaskDialog(task)}>
+                    <Upload className="mr-1 h-4 w-4" />
+                    重新处理并提交
+                  </Button>
+                )}
+                {task.status !== 'completed' && task.status !== 'submitted' && task.status !== 'review' && task.status !== 'rejected' && (
+                  <Button size="sm" onClick={() => openTaskDialog(task)}>
+                    <Upload className="mr-1 h-4 w-4" />
+                    上传并提交审核
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openTaskDialog(task)}
+                >
+                  详情
+                  <ArrowRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div className="rounded-lg border border-dashed bg-white p-6 text-center text-sm text-gray-500">
+              当前筛选条件下暂无任务。
+            </div>
+          )}
+        </div>
+      </CardContent>
+</Card>
+);
 
-  const onboardingRecord = registeredIntermediary
+const onboardingRecord = registeredIntermediary
     ? getEnterpriseOnboardingRecord('intermediary', registeredIntermediary.contactEmail)
     : null;
   const onboardingStatus = registeredIntermediary
@@ -433,8 +832,8 @@ export default function IntermediaryWorkbenchPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">中介机构工作台</h1>
-          <p className="mt-1 text-gray-500">新注册机构默认不带演示业务数据，请先补齐企业材料并等待管理员审核。</p>
+          <h1 className="text-2xl font-bold text-gray-900">中介机构任务中心</h1>
+          <p className="mt-1 text-gray-500">新注册机构默认暂无业务数据，请先补齐企业材料并提交审核，状态将更新为审核中。</p>
         </div>
 
         <Card className={isRejected ? 'border-red-200 bg-red-50/70' : 'border-amber-200 bg-amber-50/70'}>
@@ -479,18 +878,10 @@ export default function IntermediaryWorkbenchPage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-1">
           <Card>
-            <CardHeader><CardTitle className="text-base">待办任务</CardTitle></CardHeader>
-            <CardContent><p className="text-sm text-muted-foreground">当前暂无项目协作任务。发行方指派任务后会在这里展示。</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">项目列表</CardTitle></CardHeader>
-            <CardContent><p className="text-sm text-muted-foreground">当前暂无参与中的 RWA 项目。审核生效后即可参与协作。</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">资料状态</CardTitle></CardHeader>
-            <CardContent><p className="text-sm text-muted-foreground">企业材料、授权书、被授权人身份证提交后，会在管理后台进入审核流程。</p></CardContent>
+            <CardHeader><CardTitle className="text-base">任务中心</CardTitle></CardHeader>
+            <CardContent><p className="text-sm text-muted-foreground">当前暂无任务。发行方指派后，待处理和已处理任务都会在这里展示。</p></CardContent>
           </Card>
         </div>
       </div>
@@ -501,10 +892,10 @@ export default function IntermediaryWorkbenchPage() {
     <div className="space-y-6">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold text-gray-900">中介机构工作台</h1>
+          <h1 className="text-2xl font-bold text-gray-900">中介机构任务中心</h1>
           <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
-        <p className="text-gray-500 mt-1">{currentIntermediary.type}后台 · 围绕同一条 RWA 发行协作主线查看任务、交付物、审核反馈与项目进度</p>
+        <p className="text-gray-500 mt-1">{currentIntermediary.type}后台 · 在这里集中查看待处理和已处理任务，并直接完成被指派事项</p>
       </div>
 
       {reviewFeedbacks.length > 0 && (
@@ -515,7 +906,7 @@ export default function IntermediaryWorkbenchPage() {
                 <AlertCircle className="h-5 w-5 text-red-600" />
                 <div>
                   <p className="font-semibold text-red-900">平台审核驳回待补正</p>
-                  <p className="text-xs text-red-700">管理后台驳回的资料会出现在本机构工作台，可重新提交审核。</p>
+                  <p className="text-xs text-red-700">管理后台驳回的资料会出现在本机构任务中心，可重新提交审核。</p>
                 </div>
               </div>
               <Badge className="bg-red-100 text-red-700">{reviewFeedbacks.length} 项待处理</Badge>
@@ -539,391 +930,213 @@ export default function IntermediaryWorkbenchPage() {
         </Card>
       )}
 
-      {dynamicAssignments.length > 0 && (
-        <Card className="border-emerald-100 bg-emerald-50/40">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">发行方指派任务</CardTitle>
-              <Badge className="bg-emerald-100 text-emerald-700">{dynamicAssignments.filter(item => item.status !== 'completed').length} 项待处理</Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {dynamicAssignments.slice(0, 6).map((assignment) => (
-                <div key={assignment.id} className="rounded-lg border bg-white p-3">
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{assignment.assetName} · {assignment.taskType}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        来源：{assignment.assignedBy} · 截止：{assignment.dueDate}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {assignment.status === 'assigned' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={() => handleQuickAssignment(assignment, 'in_progress')}
-                        >
-                          开始处理
-                        </Button>
-                      )}
-                      {assignment.status !== 'completed' && (
-                        <Button
-                          size="sm"
-                          className="h-7 bg-emerald-600 text-xs hover:bg-emerald-700"
-                          onClick={() => handleQuickAssignment(assignment, 'completed')}
-                        >
-                          完成并提交
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        onClick={() => goToTaskWorkspace(assignment)}
-                      >
-                        去处理任务
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 平台机构码 - 顶部置顶展示 */}
-      <Card className="relative overflow-hidden border-0 shadow-md">
-        <div className={`absolute inset-0 bg-gradient-to-br ${currentIntermediary.accent}`} />
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: 'radial-gradient(circle at 20% 30%, white 1px, transparent 1px), radial-gradient(circle at 80% 70%, white 1px, transparent 1px)',
-          backgroundSize: '40px 40px'
-        }} />
-        <CardContent className="relative p-6">
-          <div className="flex items-center justify-between gap-6 flex-wrap">
-            <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/30">
-                <ProfileIcon className="h-7 w-7 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs uppercase tracking-widest text-emerald-50 font-medium">平台机构码</span>
-                  <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
-                    <ShieldCheck className="h-3 w-3 mr-1" />已认证
-                  </Badge>
-                </div>
-                <div className="font-mono text-3xl font-bold text-white tracking-wider">
-                  {currentIntermediary.institutionCode}
-                </div>
-                <div className="text-xs text-emerald-50/80 mt-1">
-                  {currentIntermediary.name} · {currentIntermediary.type} · 审核通过于 {currentIntermediary.approvedAt}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              {currentIntermediary.quickNav.map((item) => {
-                const QuickIcon = item.icon;
-                return (
-                  <Button
-                    key={item.label}
-                    size="sm"
-                    variant="outline"
-                    onClick={() => router.push(withRoleParam(item.href, myType))}
-                    className="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border-white/30"
-                  >
-                    <QuickIcon className="h-4 w-4 mr-1.5" /> {item.label}
-                  </Button>
-                );
-              })}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={copyCode}
-                className="bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white border-white/30"
-              >
-                {copied ? (
-                  <><CheckCircle2 className="h-4 w-4 mr-1.5" /> 已复制</>
-                ) : (
-                  <><Copy className="h-4 w-4 mr-1.5" /> 复制机构码</>
-                )}
-              </Button>
-            </div>
-          </div>
-          <div className="mt-4 flex items-start gap-2 text-xs text-white/80 bg-white/10 rounded-lg p-2.5 backdrop-blur-sm">
-            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-            <span>该机构码是您在 RWA 平台的唯一身份标识,用于资产发行项目对接、合同签署、对外协作等场景。请妥善保管并向您的客户提供此机构码以便建立合作关系。</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <RoleTaskCenter
-          role="intermediary"
-          titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>}
-          transformHref={(href) => withRoleParam(href, myType)}
-        />
-        <DocumentCenterPanel limit={3} viewerRole="intermediary" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
-      </div>
-
-      <Card className="border-slate-200 bg-white">
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-lg">{currentIntermediary.type}首屏指标</CardTitle>
-              <p className="mt-1 text-sm text-gray-500">当前工作台按中介角色展示不同业务指标，便于演示一眼区分角色职责。</p>
-            </div>
-            <Badge variant="outline">{INTERMEDIARY_TYPE_CONFIG[myType].label}</Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {roleMetrics.map((metric) => {
-              const MetricIcon = metric.icon;
-              return (
-                <div key={metric.label} className="rounded-xl border bg-slate-50 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{metric.label}</p>
-                      <p className="mt-1 text-xs leading-5 text-gray-500">{metric.hint}</p>
-                      <p className="mt-3 text-2xl font-bold text-gray-950">{metric.value}</p>
-                    </div>
-                    <div className={cn('rounded-lg p-2', metric.tone)}>
-                      <MetricIcon className="h-5 w-5" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 bg-amber-100 rounded-lg"><Clock className="h-5 w-5 text-amber-600" /></div>
-            <div><div className="flex flex-wrap items-center gap-2"><p className="text-sm text-gray-500">待处理</p><PhaseGoalBadge>一期</PhaseGoalBadge></div><p className="text-xl font-bold">{tasks.filter(t => t.status === 'pending').length}</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 bg-blue-100 rounded-lg"><Briefcase className="h-5 w-5 text-blue-600" /></div>
-            <div><div className="flex flex-wrap items-center gap-2"><p className="text-sm text-gray-500">进行中</p><PhaseGoalBadge>一期</PhaseGoalBadge></div><p className="text-xl font-bold">{tasks.filter(t => t.status === 'in_progress').length}</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 bg-amber-100 rounded-lg"><AlertCircle className="h-5 w-5 text-amber-600" /></div>
-            <div><div className="flex flex-wrap items-center gap-2"><p className="text-sm text-gray-500">审核中</p><PhaseGoalBadge>一期</PhaseGoalBadge></div><p className="text-xl font-bold">{tasks.filter(t => t.status === 'review').length}</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 bg-emerald-100 rounded-lg"><CheckCircle2 className="h-5 w-5 text-emerald-600" /></div>
-            <div><div className="flex flex-wrap items-center gap-2"><p className="text-sm text-gray-500">已完成</p><PhaseGoalBadge>一期</PhaseGoalBadge></div><p className="text-xl font-bold">{tasks.filter(t => t.status === 'completed').length}</p></div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="border-blue-100 bg-blue-50/60">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-lg">协作通知</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
-            </div>
-            {notifications.some((item) => !item.read) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setNotifications(markIntermediaryNotificationsRead(myType).filter((item) => item.intermediaryType === myType))}
-              >
-                全部标记已读
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {notifications.length > 0 ? notifications.slice(0, 4).map((item) => (
-              <div key={item.id} className="rounded-lg border bg-white p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-sm text-gray-900">{item.title}</p>
-                      {!item.read && <Badge className="bg-red-100 text-red-700">未读</Badge>}
-                    </div>
-                    <p className="mt-1 text-sm text-gray-600">{item.message}</p>
-                    <p className="mt-2 text-xs text-gray-500">{item.assetName} · {new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })}</p>
-                  </div>
-                  <Badge variant="outline">{item.kind === 'task' ? '任务' : '机构变更'}</Badge>
-                </div>
-              </div>
-            )) : (
-              <div className="rounded-lg border border-dashed bg-white p-4 text-sm text-gray-500">
-                当前没有新的协作通知。
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-amber-100 bg-amber-50/50">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-lg">任务动态</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
-            </div>
-            <Badge className="bg-amber-100 text-amber-700">{taskOperations.length} 条</Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {taskOperations.length > 0 ? taskOperations.slice(0, 6).map((item) => (
-              <div key={item.id} className="rounded-lg border bg-white p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-sm text-gray-900">{item.assetName} · {item.taskType}</p>
-                      <Badge className={getTaskOperationBadgeClass(item.operation)}>{getTaskOperationLabel(item.operation)}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-gray-600">{item.detail}</p>
-                    <p className="mt-2 text-xs text-gray-500">
-                      {new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })}
-                      {item.dueDate ? ` · 截止 ${item.dueDate}` : ''}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )) : (
-              <div className="rounded-lg border border-dashed bg-white p-4 text-sm text-gray-500">
-                当前没有新的任务操作动态。
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Task List */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-lg">待处理任务</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">全部状态</SelectItem>
-                <SelectItem value="pending">待处理</SelectItem>
-                <SelectItem value="in_progress">进行中</SelectItem>
-                <SelectItem value="review">审核中</SelectItem>
-                <SelectItem value="completed">已完成</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {filtered.map(task => (
-              <div key={task.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer" onClick={() => { setSelectedTask(task); setShowTaskDialog(true); }}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full ${task.priority === 'high' ? 'bg-red-500' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium text-sm">{task.project}</p>
-                      <Badge variant="outline" className="text-xs">{typeLabel(task.type)}</Badge>
-                    </div>
-                    <p className="text-xs text-gray-500">{task.description} | 客户: {task.client}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge className={statusColor(task.status)}>{statusLabel(task.status)}</Badge>
-                  <div className="flex items-center gap-1 text-xs text-gray-400">
-                    <Calendar className="h-3 w-3" />{task.deadline}
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-gray-300" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Project Progress */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-lg">项目进度</CardTitle>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {projects.map(project => (
-              <div key={project.id} className="p-3 border rounded-lg">
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium text-sm">{project.name}</p>
-                      <Badge variant="outline" className="text-xs">{project.client}</Badge>
-                    </div>
-                  </div>
-                  <Badge className={project.status === 'active' ? 'bg-blue-100 text-blue-700' : project.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700'}>
-                    {project.status === 'active' ? '进行中' : project.status === 'completed' ? '已完成' : '暂停'}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1">
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="h-2 rounded-full bg-blue-500" style={{ width: `${project.progress}%` }} />
-                    </div>
-                  </div>
-                  <span className="text-sm text-gray-600 w-12 text-right">{project.progress}%</span>
-                </div>
-                <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
-                  <span>开始: {project.startDate}</span>
-                  {project.endDate && <span>完成: {project.endDate}</span>}
-                  <span>任务: {project.completedTasks}/{project.tasks}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+{taskCenterCard}
 
       {/* Task Detail Dialog */}
       <Dialog open={showTaskDialog} onOpenChange={setShowTaskDialog}>
-        <DialogContent>
+<DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>任务详情</DialogTitle>
           </DialogHeader>
           {selectedTask && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-gray-400">项目</p><p className="font-medium">{selectedTask.project}</p></div>
-                <div><p className="text-xs text-gray-400">类型</p><p className="font-medium">{typeLabel(selectedTask.type)}</p></div>
-                <div><p className="text-xs text-gray-400">客户</p><p className="font-medium">{selectedTask.client}</p></div>
-                <div><p className="text-xs text-gray-400">优先级</p><p className="font-medium">{selectedTask.priority === 'high' ? '高' : selectedTask.priority === 'medium' ? '中' : '低'}</p></div>
-                <div><p className="text-xs text-gray-400">截止日期</p><p className="font-medium">{selectedTask.deadline}</p></div>
-                <div><p className="text-xs text-gray-400">状态</p><Badge className={statusColor(selectedTask.status)}>{statusLabel(selectedTask.status)}</Badge></div>
+              <div className="rounded-lg border bg-gray-50/70 p-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <p className="text-xs text-gray-500">任务所属项目</p>
+                    <p className="mt-1 text-base font-semibold text-gray-900">{selectedTask.project}</p>
+                  </div>
+                  <Badge className={statusColor(selectedTask.status)}>{statusLabel(selectedTask.status)}</Badge>
+                </div>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <div><p className="text-xs text-gray-400">任务名称</p><p className="font-medium">{selectedTask.taskName || typeLabel(selectedTask.type)}</p></div>
+                  <div><p className="text-xs text-gray-400">客户/指派方</p><p className="font-medium">{selectedTask.client}</p></div>
+                  <div><p className="text-xs text-gray-400">优先级</p><p className="font-medium">{selectedTask.priority === 'high' ? '高' : selectedTask.priority === 'medium' ? '中' : '低'}</p></div>
+                  <div><p className="text-xs text-gray-400">截止日期</p><p className="font-medium">{selectedTask.deadline}</p></div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-xs text-gray-400">任务描述</p>
+                  <p className="mt-1 text-sm leading-6 text-gray-700">{selectedTask.description}</p>
+                </div>
               </div>
-              <div><p className="text-xs text-gray-400">描述</p><p>{selectedTask.description}</p></div>
-              {selectedTask.status === 'review' && (
+              {getTaskAttachment(selectedTask.id) && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                  <p className="text-xs font-semibold text-emerald-700">已提交文件</p>
+                  <p className="mt-1 text-sm text-emerald-800">
+                    {getTaskAttachment(selectedTask.id)?.fileName} · {getTaskAttachment(selectedTask.id)?.size}
+                  </p>
+                  {getTaskAttachment(selectedTask.id)?.note && (
+                    <p className="mt-1 text-xs text-emerald-700">交付说明：{getTaskAttachment(selectedTask.id)?.note}</p>
+                  )}
+                  <p className="mt-1 text-xs text-emerald-700">任务已处理，请等待审核。</p>
+                </div>
+              )}
+              {selectedTask.status === 'rejected' && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-                  <p className="text-xs font-semibold text-red-700">文件级驳回提示</p>
-                  <p className="mt-1 text-sm text-red-800">{selectedTask.description}</p>
+                  <p className="text-xs font-semibold text-red-700">任务资料被驳回</p>
+                  <p className="mt-1 text-sm text-red-800">{selectedTask.rejectReason || '审核方要求补正后重新提交。'}</p>
                   {reviewFeedbacks.find((feedback) => feedback.assetName && selectedTask.project.includes(feedback.assetName))?.fileName && (
                     <p className="mt-2 text-xs text-red-700">
                       对应文件：{reviewFeedbacks.find((feedback) => feedback.assetName && selectedTask.project.includes(feedback.assetName))?.fileName}
                     </p>
                   )}
+                </div>
+              )}
+	              {selectedTask.status !== 'completed' && selectedTask.status !== 'submitted' && selectedTask.status !== 'review' && (
+	                <div className="space-y-3 rounded-lg border p-4">
+	                  <div>
+	                    <p className="text-sm font-semibold text-gray-900">
+	                      {isFirstLaunchWalletTask(selectedTask) ? '维护首发任务钱包地址并上传资料' : isSecretaryTask(selectedTask) ? '维护基金秘书数据并上传资料' : '上传任务交付材料'}
+	                    </p>
+	                    <p className="mt-1 text-xs text-gray-500">
+	                      {isFirstLaunchWalletTask(selectedTask)
+? `请维护当前 RWA 资产首发任务所需的 6 类钱包地址，并上传钱包地址确认表、审批文件或链上截图。单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。`
+                        : isSecretaryTask(selectedTask)
+                          ? `请填写上方的维护数据，并上传对应的说明文件或审批材料。支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`
+	                        : `支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`}
+	                    </p>
+	                  </div>
+                  {isFirstLaunchWalletTask(selectedTask) && (
+                    <div className="space-y-3">
+                      {FIRST_LAUNCH_WALLET_FIELDS.map((field) => (
+                        <div key={field.key} className="rounded-lg border bg-gray-50/60 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-semibold text-gray-700">{field.label}</p>
+                              <p className="mt-1 text-xs leading-5 text-gray-500">{field.helper}</p>
+                            </div>
+                            {field.allowMultiple && (
+<Button type="button" size="sm" variant="outline" onClick={() => addWalletMaintenanceAddress(field.key)}>
+                                新增钱包
+                              </Button>
+                            )}
+                          </div>
+                          <div className="mt-3 space-y-2">
+                            {walletMaintenanceForm[field.key].map((address, index) => (
+                              <div key={`${field.key}-${index}`} className="flex items-center gap-2">
+                                <Badge variant="outline" className="shrink-0">
+                                  {field.allowMultiple ? (index === 0 ? '主钱包' : `副钱包 ${index}`) : '钱包'}
+                                </Badge>
+                                <Input
+                                  value={address}
+                                  onChange={(event) => updateWalletMaintenanceField(field.key, index, event.target.value)}
+                                  placeholder="请输入链上钱包地址"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {isSecretaryTask(selectedTask) && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 p-3">
+                        <LineChart className="h-5 w-5 text-cyan-600" />
+                        <div>
+                          <p className="text-sm font-semibold text-cyan-900">基金秘书数据维护</p>
+                          <p className="text-xs text-cyan-700">
+                            任务类别：{getSecretaryTaskCategory(selectedTask) === 'nav' ? 'NAV净值维护' : getSecretaryTaskCategory(selectedTask) === 'annual-yield' ? '预估年化收益' : getSecretaryTaskCategory(selectedTask) === 'dividend' ? '分红维护' : '综合维护'}
+                          </p>
+                        </div>
+                      </div>
+                      {(getSecretaryTaskCategory(selectedTask) === 'nav' || getSecretaryTaskCategory(selectedTask) === 'general') && (
+                        <div className="space-y-2">
+                          <Label>NAV 净值</Label>
+                          <Input
+                            value={secretaryForm.nav}
+                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, nav: e.target.value }))}
+                            placeholder="请输入 NAV 净值，如 1.0000"
+                          />
+                        </div>
+                      )}
+                      {(getSecretaryTaskCategory(selectedTask) === 'annual-yield' || getSecretaryTaskCategory(selectedTask) === 'general') && (
+                        <div className="space-y-2">
+                          <Label>预估年化收益</Label>
+                          <Input
+                            value={secretaryForm.annualYield}
+                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, annualYield: e.target.value }))}
+                            placeholder="请输入年化收益，如 4.2%"
+                          />
+                        </div>
+                      )}
+                      {(getSecretaryTaskCategory(selectedTask) === 'dividend' || getSecretaryTaskCategory(selectedTask) === 'general') && (
+                        <div className="space-y-2">
+                          <Label>分红安排</Label>
+                          <Input
+                            value={secretaryForm.dividend}
+                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, dividend: e.target.value }))}
+                            placeholder="请输入分红安排，如 季度分红 4.2%"
+                          />
+                        </div>
+                      )}
+                      <div className="space-y-2">
+                        <Label>相关文件</Label>
+                        <Input
+                          value={secretaryForm.documents}
+                          onChange={(e) => setSecretaryForm((prev) => ({ ...prev, documents: e.target.value }))}
+                          placeholder="示例：基金秘书_净值与分红维护说明.pdf；董事会决议.pdf"
+                        />
+                        <p className="text-xs text-muted-foreground">多个文件可用分号分隔，单文件不超过 {INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>维护说明</Label>
+                        <Textarea
+                          value={secretaryForm.note}
+                          onChange={(e) => setSecretaryForm((prev) => ({ ...prev, note: e.target.value }))}
+                          placeholder="填写维护说明，例如数据来源、审批编号、需审核人关注的事项"
+                          className="min-h-20"
+                        />
+                      </div>
+                      <div className="rounded-lg border bg-slate-50 p-3 text-xs text-gray-600">
+                        当前维护结果会同步到基金秘书后台摘要、发行方协作状态、管理后台审核详情与投资者披露数据，形成基金秘书在治理协同中的职责闭环。
+                      </div>
+                    </div>
+                  )}
+	                  <Textarea
+	                    value={uploadNote}
+	                    onChange={(event) => setUploadNote(event.target.value)}
+	                    placeholder={isFirstLaunchWalletTask(selectedTask) ? '填写钱包维护说明，例如地址来源、审批编号、链网络和需审核人关注的事项' : isSecretaryTask(selectedTask) ? '填写补充说明，例如数据来源、审批编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
+	                    className="min-h-24"
+	                  />
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center hover:bg-gray-50">
+                    <Input
+                      type="file"
+                      accept={INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}
+                      className="hidden"
+                      onChange={(event) => {
+                        setUploadFile(event.target.files?.[0] || null);
+                        event.target.value = '';
+                      }}
+                    />
+                    <Upload className="h-6 w-6 text-gray-500" />
+                    <span className="mt-2 text-sm font-medium text-gray-800">
+                      {uploadFile ? uploadFile.name : '选择任务文件'}
+                    </span>
+                    <span className="mt-1 text-xs text-gray-500">
+	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : '点击选择本次任务对应的交付文件'}
+                    </span>
+                  </label>
+                  <div className="flex justify-end">
+	                    <Button
+	                      disabled={!uploadFile}
+	                      onClick={() => {
+	                        if (!uploadFile) return;
+	                        if (isFirstLaunchWalletTask(selectedTask)) {
+	                          handleWalletMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
+	                          return;
+	                        }
+	                        if (isSecretaryTask(selectedTask)) {
+	                          handleSecretaryMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
+	                          return;
+	                        }
+	                        handleTaskSubmit(selectedTask, uploadFile, uploadNote);
+	                      }}
+	                    >
+	                      <Upload className="mr-1 h-4 w-4" />
+	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : '上传并提交审核'}
+	                    </Button>
+                  </div>
                 </div>
               )}
             </div>
