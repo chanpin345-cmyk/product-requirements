@@ -38,4 +38,4 @@ if [[ -n "${LAN_IP}" ]]; then
   echo "LAN preview:   http://${LAN_IP}:${PORT}"
 fi
 
-pnpm exec next dev --webpack --port "${PORT}" --hostname "${DEV_HOST}"
+NEXT_DISABLE_DEVTOOLS=1 pnpm exec next dev --webpack --port "${PORT}" --hostname "${DEV_HOST}"
