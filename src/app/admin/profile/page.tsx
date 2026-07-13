@@ -1,13 +1,17 @@
 'use client';
 
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mail, ShieldCheck, User2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Mail, ShieldCheck, User2, Key } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { getAdminRoleConfig, getAdminRoleIdByEmail } from '@/lib/admin-role-config';
+import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 
 export default function AdminProfilePage() {
   const { user } = useAuth();
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   const adminUser = user?.role === 'admin' ? user : null;
 
   if (!adminUser) {
@@ -74,7 +78,7 @@ export default function AdminProfilePage() {
           {!roleConfig && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
               <p className="text-sm font-medium text-amber-900">待完成权限配置</p>
-              <p className="mt-1 text-sm text-amber-800">当前账号可完成基础登录演示，正式部门、角色和审批权限应由超级管理员在账号管理中分配。</p>
+              <p className="mt-1 text-sm text-amber-800">当前账号已具备基础登录能力，正式部门、角色和审批权限应由超级管理员在账号管理中分配。</p>
             </div>
           )}
           {permissionSummary.map((item) => (
@@ -82,6 +86,33 @@ export default function AdminProfilePage() {
               <p className="text-sm font-medium text-gray-900">{item}</p>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">安全设置</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100">
+                <Key className="h-5 w-5 text-slate-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900">账户密码</p>
+                <p className="text-xs text-gray-500">定期修改密码以保障账户安全</p>
+              </div>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <a href="/auth/admin/change-password">修改密码</a>
+            </Button>
+          </div>
+          <TwoFactorAuthSettings
+            enabled={twoFAEnabled}
+            onEnabledChange={setTwoFAEnabled}
+            email={adminUser.email}
+          />
         </CardContent>
       </Card>
     </div>

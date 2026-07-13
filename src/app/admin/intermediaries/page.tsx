@@ -714,7 +714,7 @@ export default function AdminIntermediariesPage() {
                         </div>
                       ) : (
                         <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证。
+                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证正反面照。
                         </div>
                       )}
                     </div>

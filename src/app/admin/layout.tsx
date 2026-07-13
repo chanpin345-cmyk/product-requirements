@@ -27,8 +27,13 @@ export default function AdminLayout({
     }
   }, [isLoading, hasAccess, router, isLoginPage]);
   
-  // Show loading while checking auth (except on login page)
-  if (isLoading || (!hasAccess && !isLoginPage)) {
+  // Allow login page without admin check (and without loading gate)
+  if (isLoginPage) {
+    return <>{children}</>;
+  }
+
+  // Show loading while checking auth
+  if (isLoading || !hasAccess) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -37,11 +42,6 @@ export default function AdminLayout({
         </div>
       </div>
     );
-  }
-  
-  // Allow login page without admin check
-  if (isLoginPage) {
-    return <>{children}</>;
   }
   
   return (

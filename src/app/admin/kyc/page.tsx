@@ -299,7 +299,7 @@ function mapInvestorToReviewProfile(investor: AuthUser): InvestorFullProfile {
     ],
     kycSummary: isInstitutional ? '机构 KYB、董事 KYC、UBO 穿透和授权签字资料待审核。' : '基础 KYC 与合格个人升级资料待审核。',
     assetCertificationSummary: isRejected ? `审核驳回：${rejectedReason}` : '资产证明、收入证明或机构资产证明等待管理员核验。',
-    assessmentSummary: '风险测评、RWA 知识测评和风险认知书使用演示默认结果，管理员可结合文件复核。',
+    assessmentSummary: '风险测评、RWA 知识测评和风险认知书结果已归档，管理员可结合文件复核。',
     riskStatementSummary: '风险认知书/免责条款提交状态随认证申请一并归档。',
     verificationSteps: (investor.kycReviewSteps?.length ? investor.kycReviewSteps : getDefaultInvestorKycReviewSteps(investor, submittedAt)).map((step) => ({
       key: step.key,

@@ -816,7 +816,7 @@ export default function CompliancePage() {
                   ))}
                   {filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-sm text-gray-500">当前筛选没有匹配项，已展示演示样例用户数据。</td>
+                      <td colSpan={5} className="py-6 text-center text-sm text-gray-500">暂无匹配的用户数据。</td>
                     </tr>
                   )}
                 </tbody>
@@ -861,7 +861,7 @@ export default function CompliancePage() {
               </div>
             ))}
             {filteredAssets.length === 0 && (
-              <div className="rounded-lg border border-dashed p-4 text-center text-sm text-gray-500">当前筛选没有匹配项，已展示演示样例资产数据。</div>
+              <div className="rounded-lg border border-dashed p-4 text-center text-sm text-gray-500">暂无匹配的资产数据。</div>
             )}
           </CardContent>
         </Card>
@@ -898,7 +898,7 @@ export default function CompliancePage() {
               ))}
               {agreementRecords.length === 0 && (
                 <div className="rounded-lg border border-dashed p-4 text-center text-sm text-gray-500">
-                  当前未检索到实时协议，已自动回退到演示协议样例。
+                  暂无协议记录。
                 </div>
               )}
             </div>

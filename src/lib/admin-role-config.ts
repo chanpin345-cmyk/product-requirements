@@ -5,6 +5,47 @@ export interface AdminRoleConfig {
   permissionLabels: string[];
 }
 
+export interface AdminPermissionDefinition {
+  id: string;
+  label: string;
+  category: string;
+}
+
+export const ADMIN_PERMISSION_CATEGORIES = [
+  { id: 'user', label: '用户与准入' },
+  { id: 'asset', label: '资产与审核' },
+  { id: 'compliance', label: '合规与风控' },
+  { id: 'platform', label: '平台运营' },
+];
+
+export const ADMIN_PERMISSION_DEFINITIONS: AdminPermissionDefinition[] = [
+  { id: 'all', label: '全部权限', category: 'platform' },
+  { id: 'user_view', label: '查看用户', category: 'user' },
+  { id: 'user_manage', label: '用户管理', category: 'user' },
+  { id: 'kyc_review', label: 'KYC/KYB 初审', category: 'user' },
+  { id: 'kyc_approve', label: 'KYC/KYB 审批', category: 'user' },
+  { id: 'issuer_review', label: '发行方准入审核', category: 'user' },
+  { id: 'intermediary_review', label: '中介机构准入审核', category: 'user' },
+  { id: 'whitelist_view', label: '白名单查看', category: 'user' },
+  { id: 'whitelist_manage', label: '白名单管理', category: 'user' },
+  { id: 'asset_review', label: '资产首发审核', category: 'asset' },
+  { id: 'tokenization_review', label: '代币化申请审核', category: 'asset' },
+  { id: 'listing_review', label: '上线申请审核', category: 'asset' },
+  { id: 'asset_attributes_manage', label: '资产属性配置', category: 'asset' },
+  { id: 'compliance_view', label: '合规资料查看', category: 'compliance' },
+  { id: 'compliance_manage', label: '合规策略管理', category: 'compliance' },
+  { id: 'risk_view', label: '风险信息查看', category: 'compliance' },
+  { id: 'risk_manage', label: '风险管理', category: 'compliance' },
+  { id: 'risk_rules_manage', label: '风控规则配置', category: 'compliance' },
+  { id: 'report_generate', label: '报告导出', category: 'compliance' },
+  { id: 'approval_flow', label: '审批流配置', category: 'compliance' },
+  { id: 'admin_account_manage', label: '管理员账户管理', category: 'platform' },
+  { id: 'role_permission_manage', label: '角色权限配置', category: 'platform' },
+  { id: 'audit_log_view', label: '审计日志查看', category: 'platform' },
+  { id: 'platform_settings', label: '平台设置', category: 'platform' },
+  { id: 'data_dashboard', label: '数据看板', category: 'platform' },
+];
+
 export const ADMIN_ROLE_CONFIGS: AdminRoleConfig[] = [
   {
     id: 'ops_specialist',

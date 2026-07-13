@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight,
   ClipboardCheck,
   Users,
   Building2,
@@ -13,7 +12,6 @@ import {
   XCircle,
   Clock,
   Eye,
-  RotateCcw,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -87,45 +85,6 @@ const TYPE_LABELS: Record<string, string> = {
   '房地产信托': '房地产信托',
   '股票基金': '股票基金',
 };
-
-const DEMO_REVIEW_FLOWS = [
-  {
-    actor: '投资者门户',
-    scenario: '合格个人投资者升级认证',
-    registerHref: '/auth/investor/register',
-    portalHref: '/investor',
-    adminHref: '/admin/kyc',
-    resubmitHref: buildInvestorKycHref({ target: 'accredited', status: 'rejected', step: 'asset', redirect: '/investor' }),
-    queueLabel: '合格投资者审核',
-    statuses: ['新注册未认证', '合格认证中', '资产认证驳回', '驳回后重提', '合格已认证'],
-    rejectionReason: '资产证明过期，收入证明缺少签章页。',
-    resubmitAction: '投资者登录后在“我的仪表盘”看到驳回原因，点击“更新资产认证材料”重新提交。',
-  },
-  {
-    actor: '发行方门户',
-    scenario: '发行方 KYB 准入与补正',
-    registerHref: '/auth/issuer/register',
-    portalHref: '/issuer/dashboard',
-    adminHref: '/admin/issuers',
-    resubmitHref: '/issuer/settings',
-    queueLabel: '发行方注册审核',
-    statuses: ['待上传证照', '待后台审核', 'KYB 驳回', '补正后重提', '已认证'],
-    rejectionReason: '董事会授权文件缺失，授权签字人身份证明不清晰。',
-    resubmitAction: '发行方登录后业务数据为空，首页提示后台驳回原因，点击“按原因重新提交材料”补齐证照。',
-  },
-  {
-    actor: '中介机构门户',
-    scenario: '合作机构注册与资质审核',
-    registerHref: '/auth/intermediary/register',
-    portalHref: '/intermediary/workbench',
-    adminHref: '/admin/intermediaries',
-    resubmitHref: '/intermediary/profile',
-    queueLabel: '中介机构审核',
-    statuses: ['注册待补资料', '资质待审核', '资质驳回', '补充执业材料后重提', '已准入'],
-    rejectionReason: '执业资质证书缺少有效期页，近三年项目清单未上传。',
-    resubmitAction: '中介机构登录后工作台为空，资料页展示驳回原因，点击“重新提交机构资料”回到后台审核队列。',
-  },
-];
 
 type ReviewQueueMode = 'priority' | 'object' | 'sla';
 type PendingReviewItem = {
@@ -323,8 +282,6 @@ export default function AdminReviewPage() {
         </CardContent>
       </Card>
 
-      <ReviewFlowDemoPanel />
-
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardContent className="p-5">
@@ -441,104 +398,6 @@ export default function AdminReviewPage() {
           ))}
       </Tabs>
     </div>
-  );
-}
-
-function ReviewFlowDemoPanel() {
-  return (
-    <Card>
-      <CardContent className="p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="font-semibold text-gray-900">注册、认证、审核与补正演示闭环</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              用于给开发联调三类门户和管理后台：每条路径都覆盖注册提交、后台审核、驳回原因同步、门户空数据状态、按原因重新提交和再次进入审核队列。
-            </p>
-          </div>
-          <Button asChild variant="outline" size="sm" className="gap-2">
-            <Link href="/admin/audit-log">
-              <ClipboardCheck className="h-4 w-4" />
-              查看审核日志
-            </Link>
-          </Button>
-        </div>
-
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          {DEMO_REVIEW_FLOWS.map((flow) => (
-            <div key={flow.actor} className="rounded-xl border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <Badge variant="outline">{flow.actor}</Badge>
-                  <h3 className="mt-3 font-semibold text-gray-900">{flow.scenario}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{flow.resubmitAction}</p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                  {flow.actor === '投资者门户' ? (
-                    <Users className="h-5 w-5 text-blue-600" />
-                  ) : flow.actor === '发行方门户' ? (
-                    <Building2 className="h-5 w-5 text-violet-600" />
-                  ) : (
-                    <Shield className="h-5 w-5 text-amber-600" />
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
-                <span className="font-semibold">驳回原因样例：</span>{flow.rejectionReason}
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {flow.statuses.map((status, index) => (
-                  <div key={status} className="flex items-center gap-2">
-                    <Badge
-                      className={
-                        status.includes('驳回')
-                          ? 'bg-red-100 text-red-700'
-                          : status.includes('重提')
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : status.includes('审核') || status.includes('待')
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-blue-100 text-blue-700'
-                      }
-                    >
-                      {status}
-                    </Badge>
-                    {index < flow.statuses.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <Button asChild size="sm" variant="outline" className="justify-start gap-2">
-                  <Link href={flow.registerHref}>
-                    <FileText className="h-3.5 w-3.5" />
-                    注册入口
-                  </Link>
-                </Button>
-                <Button asChild size="sm" variant="outline" className="justify-start gap-2">
-                  <Link href={flow.adminHref}>
-                    <Eye className="h-3.5 w-3.5" />
-                    {flow.queueLabel}
-                  </Link>
-                </Button>
-                <Button asChild size="sm" variant="outline" className="justify-start gap-2">
-                  <Link href={flow.portalHref}>
-                    <Clock className="h-3.5 w-3.5" />
-                    门户状态页
-                  </Link>
-                </Button>
-                <Button asChild size="sm" className="justify-start gap-2">
-                  <Link href={flow.resubmitHref}>
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    重新提交入口
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

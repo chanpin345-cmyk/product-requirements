@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +50,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { DataPagination } from '@/components/common/data-pagination';
+import { ReadOnlyItem } from '@/app/intermediary/operations/_licensed-broker-shared';
 import { ADMIN_ASSET_OVERVIEW, type AdminAssetOverview } from '@/lib/admin-asset-overview';
 import { getRolePrimaryProviderSummaries, getStoredProducts, updateProductStatus, type Product } from '@/lib/product-utils';
 import { updateIssuerTaskAssignmentsForAssetAndType } from '@/lib/intermediary-task-assignments';
@@ -74,7 +76,7 @@ type AssetCenterTab = 'initial-review' | 'registry';
 type WorkflowFilter =
   | 'all'
   | 'materials_in_progress'
-  | 'issuer_reviewing'
+  | 'broker_review_pending'
   | 'submitted_to_broker'
   | 'submitted_to_admin'
   | 'pending_tokenization_application'
@@ -151,6 +153,11 @@ interface ReviewDocument {
   meta: string;
   status: FileReviewStatus;
   rejectReason?: string;
+  description?: string;
+  startAt?: string;
+  dueAt?: string;
+  completedAt?: string;
+  fileMeta?: string;
   history?: Array<{
     version: string;
     updatedAt: string;
@@ -234,7 +241,7 @@ interface Asset {
   lockPeriod: string;
   dividendFrequency: string;
   contractAddresses: { chain: string; address: string }[];
-  assetAllocation?: Array<{ category: string; percentage: number; amount: number }>;
+  assetAllocation?: Array<{ category: string; percentage: number; amount: number; supportingFile?: { name: string; size: number } }>;
   disclosureCoverage?: RwaDisclosureCoverageItem[];
   auditReports: AuditReport[];
   issuerDocs: AssetDocument[];
@@ -321,7 +328,7 @@ const WORKFLOW_FILTER_OPTIONS: Array<{
 }> = [
   { key: 'all', label: '全部工作流', description: '查看所有首发申请阶段', badgeClassName: 'bg-slate-100 text-slate-700' },
   { key: 'materials_in_progress', label: '机构上传中', description: '中介机构仍在上传或补正材料', badgeClassName: 'bg-amber-100 text-amber-700' },
-  { key: 'issuer_reviewing', label: '发行方复核中', description: '发行方正在逐项复核中介资料', badgeClassName: 'bg-cyan-100 text-cyan-700' },
+  { key: 'broker_review_pending', label: '待持牌券商复核', description: '协作资料已齐备，等待持牌券商逐项复核', badgeClassName: 'bg-cyan-100 text-cyan-700' },
   { key: 'submitted_to_broker', label: '待券商审核', description: '发行方已提交持牌券商后台审核', badgeClassName: 'bg-indigo-100 text-indigo-700' },
   { key: 'submitted_to_admin', label: '待后台首发审核', description: '持牌券商已确认代币化信息并提交后台', badgeClassName: 'bg-violet-100 text-violet-700' },
   { key: 'pending_tokenization_application', label: '待券商发起代币化', description: '管理后台首发审核通过，等待持牌券商提交RWA代币化申请', badgeClassName: 'bg-sky-100 text-sky-700' },
@@ -1058,7 +1065,7 @@ function createFallbackAdminAsset(overview: AdminAssetOverview): Asset {
     totalSupply: '5,000,000',
     mintStatus: overview.status === 'active' ? 'minted' : overview.status === 'pending_launch' ? 'pending_wallet_setup' : 'ready_to_mint',
     mintedAt: overview.status === 'active' ? `${overview.submittedAt} 16:00` : undefined,
-    description: `${overview.name}的共享演示详情数据由管理后台自动补全生成，用于避免资产主数据与详情示例不同步时造成页面白屏。当前状态：${lifecycleLabel}。`,
+    description: `${overview.name}的共享详情数据由管理后台自动补全生成，用于避免资产主数据与详情示例不同步时造成页面白屏。当前状态：${lifecycleLabel}。`,
     minInvestment: '$1,000',
     riskLevel,
     lockPeriod: overview.status === 'active' ? '12个月' : '待确认',
@@ -1067,9 +1074,9 @@ function createFallbackAdminAsset(overview: AdminAssetOverview): Asset {
       { chain: 'Ethereum', address: '0x1111111111111111111111111111111111111111' },
     ],
     assetAllocation: [
-      { category: '核心资产', percentage: 60, amount: 4080000 },
-      { category: '增信/储备资产', percentage: 25, amount: 1700000 },
-      { category: '现金及流动性储备', percentage: 15, amount: 1020000 },
+      { category: '核心资产', percentage: 60, amount: 4080000, supportingFile: { name: '核心资产估值报告.pdf', size: 4567890 } },
+      { category: '增信/储备资产', percentage: 25, amount: 1700000, supportingFile: { name: '增信资产担保协议.pdf', size: 2345678 } },
+      { category: '现金及流动性储备', percentage: 15, amount: 1020000, supportingFile: { name: '流动性储备证明.pdf', size: 1234567 } },
     ],
     disclosureCoverage: [],
     auditReports: [
@@ -1133,7 +1140,7 @@ function createFallbackAdminAsset(overview: AdminAssetOverview): Asset {
             chain: 'Ethereum',
             address: '0x2222222222222222222222222222222222222222',
             currency: 'USDC',
-            purpose: '演示用主募资钱包',
+            purpose: '主募资钱包',
             status: overview.status === 'pending_launch' ? 'pending' : overview.status === 'suspended' ? 'rejected' : 'approved',
             approvalFile: `${overview.code}_募资钱包报备回执.pdf`,
             submittedAt: `${overview.submittedAt} 10:30`,
@@ -1365,6 +1372,9 @@ function toAssetReviewDocument(
   status: FileReviewStatus = doc.reviewStatus || 'uploaded',
 ): ReviewDocument {
   const normalizedStatus = normalizeHistoryStatus(status);
+  const startAt = doc.date || '2026-01-01';
+  const dueAt = '2026-02-01';
+  const completedAt = normalizedStatus === 'approved' ? doc.date || '2026-01-20' : undefined;
   return {
     key: `${source}:${owner}:${doc.name}`,
     owner,
@@ -1375,8 +1385,13 @@ function toAssetReviewDocument(
     meta: `${doc.type} · ${doc.size}${doc.date ? ` · ${doc.date}` : ''}`,
     status,
     rejectReason: doc.rejectReason,
+    description: `本任务由${owner === 'issuer' ? '发行方' : '中介机构'}提交，需完成${doc.name}的采集、上传与一致性确认。`,
+    startAt,
+    dueAt,
+    completedAt,
+    fileMeta: `${doc.type} · ${doc.size}`,
     history: [
-      { version: 'v1.0', updatedAt: doc.date || '2026-01-01', status: normalizedStatus === 'approved' ? 'pending' : normalizedStatus, summary: '初版资料提交。', isLatest: false },
+      { version: 'v1.0', updatedAt: startAt, status: normalizedStatus === 'approved' ? 'pending' : normalizedStatus, summary: '初版资料提交。', isLatest: false },
       { version: 'v2.0', updatedAt: doc.date || '2026-01-16', status: normalizedStatus, summary: '当前审核资料版本。', isLatest: true },
     ],
   };
@@ -1390,6 +1405,9 @@ function normalizeHistoryStatus(status: FileReviewStatus): 'approved' | 'pending
 
 function toAuditReviewDocument(report: AuditReport, owner: SubmitterKey): ReviewDocument {
   const normalizedStatus = normalizeHistoryStatus(report.reviewStatus || 'uploaded');
+  const startAt = '2026-01-05';
+  const dueAt = report.date;
+  const completedAt = normalizedStatus === 'approved' ? report.date : undefined;
   return {
     key: `audit_report:${owner}:${report.name}`,
     owner,
@@ -1400,8 +1418,13 @@ function toAuditReviewDocument(report: AuditReport, owner: SubmitterKey): Review
     meta: `${report.auditor} · ${report.date} · ${report.status}`,
     status: report.reviewStatus || 'uploaded',
     rejectReason: report.rejectReason,
+    description: `由${report.auditor}出具的${report.name}，用于对资产进行审计/估值确认，是首发审核必备的第三方文件。`,
+    startAt,
+    dueAt,
+    completedAt,
+    fileMeta: `PDF 报告 · ${report.auditor}`,
     history: [
-      { version: 'v1.0', updatedAt: report.date, status: 'pending', summary: '初版审计/估值资料上传。', isLatest: false },
+      { version: 'v1.0', updatedAt: startAt, status: 'pending', summary: '初版审计/估值资料上传。', isLatest: false },
       { version: 'v2.0', updatedAt: report.date, status: normalizedStatus, summary: '当前审计/估值资料版本。', isLatest: true },
     ],
   };
@@ -1409,6 +1432,9 @@ function toAuditReviewDocument(report: AuditReport, owner: SubmitterKey): Review
 
 function toIntermediaryReviewDocument(file: IntermediaryFile, owner: IntermediaryAssignment['type']): ReviewDocument {
   const normalizedStatus = normalizeHistoryStatus(file.status);
+  const startAt = file.uploadedAt || '2026-01-05';
+  const dueAt = file.uploadedAt || '2026-02-05';
+  const completedAt = normalizedStatus === 'approved' ? file.uploadedAt : undefined;
   return {
     key: `intermediary_file:${owner}:${file.name}`,
     owner,
@@ -1419,8 +1445,13 @@ function toIntermediaryReviewDocument(file: IntermediaryFile, owner: Intermediar
     meta: `${file.required ? '必需' : '可选'}${file.uploadedAt ? ` · ${file.uploadedAt}` : ''}`,
     status: file.status,
     rejectReason: file.rejectReason,
+    description: `由中介机构提交的${file.name}${file.required ? '（必需材料）' : '（辅助材料）'}，用于支持首发审核过程中对应环节的合规与尽调要求。`,
+    startAt,
+    dueAt,
+    completedAt,
+    fileMeta: `${file.fileName?.split('.').pop()?.toUpperCase() || 'FILE'} 文件`,
     history: [
-      { version: 'v1.0', updatedAt: file.uploadedAt || '2026-01-01', status: normalizedStatus === 'approved' ? 'pending' : normalizedStatus, summary: '初版文件提交。', isLatest: false },
+      { version: 'v1.0', updatedAt: startAt, status: normalizedStatus === 'approved' ? 'pending' : normalizedStatus, summary: '初版文件提交。', isLatest: false },
       { version: 'v2.0', updatedAt: file.uploadedAt || '2026-01-16', status: normalizedStatus, summary: '当前文件版本。', isLatest: true },
     ],
   };
@@ -1550,7 +1581,7 @@ function matchesWorkflowFilter(asset: Asset, workflowFilter: WorkflowFilter) {
   if (workflowFilter === 'all') return true;
   const workflow = getRwaWorkflowState(asset.id);
   if (workflowFilter === 'materials_in_progress') return workflow.collaborationStatus === 'materials_in_progress';
-  if (workflowFilter === 'issuer_reviewing') return workflow.collaborationStatus === 'issuer_reviewing';
+  if (workflowFilter === 'broker_review_pending') return workflow.collaborationStatus === 'broker_review_pending';
   if (workflowFilter === 'submitted_to_broker') return workflow.issuerSubmissionStage === 'submitted_to_broker';
   if (workflowFilter === 'submitted_to_admin') return workflow.issuerSubmissionStage === 'submitted_to_admin';
   if (workflowFilter === 'pending_tokenization_application') return workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization';
@@ -1566,7 +1597,7 @@ function isAssetInInitialReviewScope(asset: Asset) {
     asset.status === 'pending_launch' ||
     asset.status === 'suspended' ||
     workflow.collaborationStatus === 'materials_in_progress' ||
-    workflow.collaborationStatus === 'issuer_reviewing' ||
+    workflow.collaborationStatus === 'broker_review_pending' ||
     workflow.issuerSubmissionStage === 'submitted_to_broker' ||
     workflow.issuerSubmissionStage === 'submitted_to_admin' ||
     (workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization') ||
@@ -1740,12 +1771,12 @@ function getWorkflowUrgency(asset: Asset) {
     };
   }
 
-  if (workflow.collaborationStatus === 'issuer_reviewing') {
+  if (workflow.collaborationStatus === 'broker_review_pending') {
     return {
       level: 'low' as const,
-      label: '等待发行方复核',
+      label: '等待持牌券商复核',
       tone: 'bg-cyan-100 text-cyan-700',
-      reason: '中介机构资料已回传，当前由发行方先做内部复核',
+      reason: '中介机构资料已回传，当前等待持牌券商逐项复核',
     };
   }
 
@@ -2176,7 +2207,7 @@ export default function AdminAssetsPage() {
       if (submitter === 'issuer') {
         if (status === 'approved') {
           upsertRwaWorkflowState(assetId, {
-            collaborationStatus: 'issuer_reviewing',
+            collaborationStatus: 'broker_review_pending',
             latestStatusNote: '发行方提交内容已通过管理员逐项复核，等待整体项目审核结论。',
             lastUpdatedBy: '管理后台',
           });
@@ -2391,172 +2422,6 @@ export default function AdminAssetsPage() {
       )}
 
       {safeTab === 'initial-review' && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-          <Card className="border-red-100 bg-red-50/30 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
-                <span>首发审核驾驶舱</span>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-                <div className="rounded-lg border bg-white p-4">
-                  <p className="text-sm text-gray-500">需补正</p>
-                  <p className="mt-2 text-2xl font-bold text-red-600">{initialReviewDashboard.blockedAssets.length}</p>
-                  <p className="mt-1 text-xs text-gray-500">已驳回或存在阻断项</p>
-                </div>
-                <div className="rounded-lg border bg-white p-4">
-                  <p className="text-sm text-gray-500">待券商审核</p>
-                  <p className="mt-2 text-2xl font-bold text-indigo-600">{initialReviewDashboard.brokerReviewAssets.length}</p>
-                  <p className="mt-1 text-xs text-gray-500">发行方已提交持牌券商后台审核</p>
-                </div>
-                <div className="rounded-lg border bg-white p-4">
-                  <p className="text-sm text-gray-500">待后台首发审核</p>
-                  <p className="mt-2 text-2xl font-bold text-violet-600">{initialReviewDashboard.readyForAdminAssets.length}</p>
-                  <p className="mt-1 text-xs text-gray-500">持牌券商已确认并提交后台</p>
-                </div>
-                <div className="rounded-lg border bg-white p-4">
-                  <p className="text-sm text-gray-500">待券商发起代币化</p>
-                  <p className="mt-2 text-2xl font-bold text-sky-600">{initialReviewDashboard.pendingTokenizationApplicationAssets.length}</p>
-                  <p className="mt-1 text-xs text-gray-500">首发审核已通过，等待持牌券商提交RWA代币化申请</p>
-                </div>
-                <div className="rounded-lg border bg-white p-4">
-                  <p className="text-sm text-gray-500">代币化与上线阶段</p>
-                  <p className="mt-2 text-2xl font-bold text-blue-600">{initialReviewDashboard.tokenizationDeployingAssets.length + initialReviewDashboard.tokenizedReadyAssets.length + initialReviewDashboard.pendingListingAssets.length}</p>
-                  <p className="mt-1 text-xs text-gray-500">含合约部署中、待券商申请上线、待投资者门户上线审核</p>
-                </div>
-              </div>
-
-              <div className="grid gap-3 xl:grid-cols-3">
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-red-900">最紧急</p>
-                      <p className="mt-1 text-xs text-red-700">资料被驳回、存在阻断项，需优先补正</p>
-                    </div>
-                    <Badge className="bg-red-100 text-red-700">{initialReviewDashboard.blockedAssets.length} 项</Badge>
-                  </div>
-                </div>
-                <div className="rounded-lg border border-sky-200 bg-sky-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-sky-900">最容易卡住</p>
-                      <p className="mt-1 text-xs text-sky-700">首发审核已过，但仍等待持牌券商发起RWA代币化申请</p>
-                    </div>
-                    <Badge className="bg-sky-100 text-sky-700">{initialReviewDashboard.pendingTokenizationApplicationAssets.length} 项</Badge>
-                  </div>
-                </div>
-                <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-purple-900">当前后台动作</p>
-                      <p className="mt-1 text-xs text-purple-700">已收到代币化申请，等待管理后台完成合约部署</p>
-                    </div>
-                    <Badge className="bg-purple-100 text-purple-700">{initialReviewDashboard.tokenizationDeployingAssets.length} 项</Badge>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-xl border bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-gray-900">优先处理资产</p>
-                    <p className="mt-1 text-sm text-gray-500">按补正风险、首发审核卡点、代币化进度与上线节奏自动排序</p>
-                  </div>
-                  <Badge className="bg-red-100 text-red-700">{initialReviewDashboard.topUrgentAssets.length} 项</Badge>
-                </div>
-                <div className="mt-4 space-y-3">
-                  {initialReviewDashboard.topUrgentAssets.map((asset) => {
-                    const urgency = getWorkflowUrgency(asset);
-                    const workflow = getRwaWorkflowState(asset.id);
-                    const issues = getCompletenessIssues(asset);
-                    return (
-                      <button
-                        key={`urgent-${asset.id}`}
-                        type="button"
-                        onClick={() => setSelectedAsset(asset)}
-                        className="w-full rounded-lg border bg-slate-50 p-4 text-left transition hover:border-primary/40 hover:bg-white"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-medium text-gray-900">{asset.name}</p>
-                              <Badge variant="outline">{asset.code}</Badge>
-                              <Badge className={urgency.tone}>{urgency.label}</Badge>
-                            </div>
-                            <p className="mt-2 text-sm text-gray-600">{urgency.reason}</p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              当前工作流：{getWorkflowBadgeLabel(workflow)} · 待处理事项 {issues.length} 项
-                            </p>
-                          </div>
-                          <span className="inline-flex shrink-0 items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground shadow-xs">
-                            查看审核
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-blue-100 bg-blue-50/30 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
-                <span>当前审核节奏</span>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-                <p className="text-sm font-semibold text-violet-900">三段审核边界</p>
-                <div className="mt-3 grid gap-3">
-                  <div className="rounded-lg border border-violet-100 bg-white p-3">
-                    <p className="text-sm font-semibold text-gray-900">首发审核</p>
-                    <p className="mt-1 text-xs leading-5 text-gray-500">只判断资产真实性、资料完整性、参与方文件完整性，通过后进入待券商发起代币化。</p>
-                  </div>
-                  <div className="rounded-lg border border-purple-100 bg-white p-3">
-                    <p className="text-sm font-semibold text-gray-900">代币化审核</p>
-                    <p className="mt-1 text-xs leading-5 text-gray-500">只处理链、代币参数、钱包权限与合约部署准备，确认完成后进入待申请上线。</p>
-                  </div>
-                  <div className="rounded-lg border border-emerald-100 bg-white p-3">
-                    <p className="text-sm font-semibold text-gray-900">上线审核</p>
-                    <p className="mt-1 text-xs leading-5 text-gray-500">只检查投资者披露、认购准入、文件可见性和风险提示，通过后才对投资者可见。</p>
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">1. 发行方与参与机构补齐资料</p>
-                <p className="mt-1 text-sm text-gray-500">资料未齐或被驳回的项目，会持续停留在“机构上传中 / 发行方复核中”。</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">2. 发行方提交持牌券商后台审核</p>
-                <p className="mt-1 text-sm text-gray-500">发行方确认参与方文件、合作关系和钱包报备齐备后，提交给持牌券商复核。</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">3. 持牌券商确认代币化信息并提交后台</p>
-                <p className="mt-1 text-sm text-gray-500">发行方内部复核通过后，先由持牌券商逐项审核发行方与各参与方资料，再提交管理后台进行首发审核。</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">4. 首发审核通过后等待券商发起RWA代币化申请</p>
-                <p className="mt-1 text-sm text-gray-500">管理后台通过首发审核后，项目进入“待持牌券商提交RWA代币化申请”状态，等待券商确认并发起申请。</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">5. 管理后台执行合约部署并进入待申请上线投资者门户阶段</p>
-                <p className="mt-1 text-sm text-gray-500">持牌券商提交RWA代币化申请后，管理后台执行合约部署；部署完成后项目变为“已完成RWA代币化，待申请上线投资者门户”。</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900">6. 持牌券商申请上线投资者门户，管理后台再做上线审核</p>
-                <p className="mt-1 text-sm text-gray-500">上线审核是首发审核后的独立环节。持牌券商发起上线申请后，管理后台审核通过，项目才会正式对投资者可见。</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {safeTab === 'initial-review' && (
         <Card className="border-0 shadow-lg">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
@@ -2597,7 +2462,7 @@ export default function AdminAssetsPage() {
                         ? 'bg-blue-100 text-blue-700'
                         : workflow.collaborationStatus === 'ready_for_admin_review'
                           ? 'bg-emerald-100 text-emerald-700'
-                          : workflow.collaborationStatus === 'issuer_reviewing'
+                          : workflow.collaborationStatus === 'broker_review_pending'
                             ? 'bg-cyan-100 text-cyan-700'
                             : workflow.collaborationStatus === 'materials_in_progress'
                               ? 'bg-amber-100 text-amber-700'
@@ -2626,7 +2491,7 @@ export default function AdminAssetsPage() {
                               {status.label}
                             </Badge>
                             {workflow.collaborationStatus === 'materials_in_progress' && <Badge className="bg-amber-50 text-amber-700 border border-amber-200">机构上传中</Badge>}
-                            {workflow.collaborationStatus === 'issuer_reviewing' && <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200">发行方复核中</Badge>}
+                            {workflow.collaborationStatus === 'broker_review_pending' && <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200">待持牌券商复核</Badge>}
                             {workflow.issuerSubmissionStage === 'submitted_to_broker' && <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200">待券商审核</Badge>}
                             {workflow.issuerSubmissionStage === 'submitted_to_admin' && <Badge className="bg-violet-50 text-violet-700 border border-violet-200">待后台首发审核</Badge>}
                             {workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization' && <Badge className="bg-sky-50 text-sky-700 border border-sky-200">待券商发起代币化</Badge>}
@@ -2875,30 +2740,30 @@ export default function AdminAssetsPage() {
       )}
 
       <Dialog open={!!selectedAsset} onOpenChange={open => !open && setSelectedAsset(null)}>
-        <DialogContent
-          className="max-h-[90vh] overflow-y-auto"
-          style={{ width: 'calc(100vw - 48px)', maxWidth: '1600px' }}
-        >
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+        <DialogContent className="h-[92vh] !w-[96vw] !max-w-[1800px] overflow-hidden p-0">
+          <DialogHeader className="border-b px-6 pt-6 pb-4">
+            <DialogTitle className="flex flex-wrap items-center gap-2">
               <Building2 className="h-5 w-5" />
               {selectedAsset?.name}
               {selectedAsset && <Badge>{selectedAsset.code}</Badge>}
             </DialogTitle>
-            <DialogDescription>资产中心详情：统一查看首发审核、参与方交付物、募资钱包、历史更新台账与资产状态。</DialogDescription>
+            <DialogDescription>管理后台首发审核：逐项查看发行方与各中介机构提交的资料，并给出审核结论。</DialogDescription>
           </DialogHeader>
           {selectedAsset && (
-            <AssetReviewDetail
-              asset={selectedAsset}
-              updateHistory={productUpdates.filter(update => update.productId === selectedAsset.id)}
-              onApproveAsset={handleApproveAsset}
-              onRejectAsset={(asset) => openRejectDialog(asset, 'issuer')}
-              onUpdateWalletStatus={updateWalletStatus}
-              onUpdateSubmitterStatus={updateSubmitterStatus}
-              onRequestRejectSubmitter={openRejectDialog}
-              onUpdateDocumentStatus={updateDocumentReviewStatus}
-              onRequestRejectDocument={openRejectDocumentDialog}
-            />
+            <div className="h-[calc(92vh-96px)] overflow-y-auto px-6 pt-5 pb-6">
+              <AssetReviewDetail
+                asset={selectedAsset}
+                updateHistory={productUpdates.filter(update => update.productId === selectedAsset.id)}
+                onApproveAsset={handleApproveAsset}
+                onRejectAsset={(asset) => openRejectDialog(asset, 'issuer')}
+                onUpdateWalletStatus={updateWalletStatus}
+                onUpdateSubmitterStatus={updateSubmitterStatus}
+                onRequestRejectSubmitter={openRejectDialog}
+                onUpdateDocumentStatus={updateDocumentReviewStatus}
+                onRequestRejectDocument={openRejectDocumentDialog}
+                onClose={() => setSelectedAsset(null)}
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -2964,6 +2829,7 @@ function AssetReviewDetail({
   onRequestRejectSubmitter,
   onUpdateDocumentStatus,
   onRequestRejectDocument,
+  onClose,
 }: {
   asset: Asset;
   updateHistory: ProductUpdate[];
@@ -2974,6 +2840,7 @@ function AssetReviewDetail({
   onRequestRejectSubmitter: (asset: Asset, submitter: SubmitterKey) => void;
   onUpdateDocumentStatus: (assetId: string, document: ReviewDocument, status: Extract<FileReviewStatus, 'approved' | 'rejected' | 'pending'>, reason?: string) => void;
   onRequestRejectDocument: (asset: Asset, document: ReviewDocument) => void;
+  onClose: () => void;
 }) {
   const { config: assetAttributeConfig } = useAssetAttributeConfig();
   const review = getReviewSummary(asset);
@@ -3035,7 +2902,7 @@ function AssetReviewDetail({
       `文件信息：${doc.meta}`,
       `审核状态：${fileStatusConfig[doc.status].label}`,
       '',
-      '演示环境下载文件。接入真实文件存储后，此处将下载原始上传文件。',
+      '当前下载内容为文件摘要。接入文件存储后，此处将下载原始上传文件。',
     ].join('\n');
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -3183,522 +3050,536 @@ function AssetReviewDetail({
     }
   };
 
+  const [selectedReviewGroupKey, setSelectedReviewGroupKey] = useState<string | null>(null);
+
+  const reviewStatusSummary = useMemo(() => {
+    const allDocs = [
+      ...getIssuerReviewDocuments(asset),
+      ...asset.intermediaryAssignments.flatMap((assignment) => getAssignmentReviewDocuments(asset, assignment)),
+    ];
+    const approved = allDocs.filter((doc) => doc.status === 'approved').length;
+    const pending = allDocs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded').length;
+    const rejected = allDocs.filter((doc) => doc.status === 'rejected').length;
+    return {
+      total: allDocs.length,
+      approved,
+      pending,
+      rejected,
+      reviewReady: pending === 0 && rejected === 0 && allDocs.length > 0,
+    };
+  }, [asset]);
+
+  const approveAllPendingDocuments = () => {
+    const allDocs = [
+      ...getIssuerReviewDocuments(asset),
+      ...asset.intermediaryAssignments.flatMap((assignment) => getAssignmentReviewDocuments(asset, assignment)),
+    ];
+    const pendingDocs = allDocs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded');
+    if (pendingDocs.length === 0) {
+      toast.success('当前没有待审核资料');
+      return;
+    }
+    pendingDocs.forEach((doc) => {
+      onUpdateDocumentStatus(asset.id, doc, 'approved');
+    });
+    toast.success('已批量通过待审核资料', {
+      description: `本次共通过 ${pendingDocs.length} 项资料。`,
+    });
+  };
+
+  const institutionReviewGroups = useMemo(() => {
+    const groups: Array<{
+      key: string;
+      title: string;
+      tag: string;
+      docs: ReviewDocument[];
+      walletCount: number;
+    }> = [];
+    const issuerDocs = getIssuerReviewDocuments(asset);
+    groups.push({ key: 'issuer', title: asset.issuer || '发行方', tag: '发行方', docs: issuerDocs, walletCount: 0 });
+    asset.intermediaryAssignments.forEach((assignment) => {
+      const assignmentDocs = getAssignmentReviewDocuments(asset, assignment);
+      groups.push({
+        key: `${assignment.type}-${assignment.institutionCode}`,
+        title: assignment.institutionName,
+        tag: intermediaryTypeLabel[assignment.type],
+        docs: assignmentDocs,
+        walletCount: assignment.type === 'licensed_entity' ? asset.fundraisingWallets.length : 0,
+      });
+    });
+    return groups;
+  }, [asset]);
+
+  const activeInstitutionReviewGroup = useMemo(() => {
+    if (institutionReviewGroups.length === 0) return null;
+    return institutionReviewGroups.find((group) => group.key === selectedReviewGroupKey) || institutionReviewGroups[0];
+  }, [institutionReviewGroups, selectedReviewGroupKey]);
+
+  useEffect(() => {
+    if (institutionReviewGroups.length === 0) {
+      if (selectedReviewGroupKey !== null) setSelectedReviewGroupKey(null);
+      return;
+    }
+    if (!selectedReviewGroupKey || !institutionReviewGroups.some((group) => group.key === selectedReviewGroupKey)) {
+      setSelectedReviewGroupKey(institutionReviewGroups[0].key);
+    }
+  }, [institutionReviewGroups, selectedReviewGroupKey]);
+
   return (
-    <div className="space-y-6">
-      <Card className="border-primary/20 bg-primary/5">
-        <CardContent className="p-4">
-          <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:items-center">
-            <div>
-              <p className="text-sm text-muted-foreground">审核完整度</p>
-              <p className="mt-1 text-3xl font-bold text-primary">{review.score}%</p>
-            </div>
-            <div>
-              <Progress value={review.score} />
-              <div className="mt-2 grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-                <span>中介文件：{review.uploadedFiles}/{review.files.length}</span>
-                <span>钱包已报备：{review.approvedWallets}/{asset.fundraisingWallets.length}</span>
-                <span>提交方审核：{participantProgress.approved}/{participantProgress.total}</span>
-              </div>
-            </div>
-            <Badge className={review.canApproveAsset ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
-              {review.canApproveAsset ? '满足首发审核通过条件' : '仍有待处理项'}
+    <div className="space-y-5">
+      {/* 审核操作台 */}
+      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-gray-900">审核操作台</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              请先完成发行方与中介机构资料的逐项查看，再在此给出审核结论。只有全部资料通过且无驳回项，才可继续通过首发审核。
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={approveAllPendingDocuments} disabled={reviewStatusSummary.pending === 0}>
+              批量通过待审核项
+            </Button>
+            <Badge className={cn('border', reviewStatusSummary.rejected > 0 ? 'border-red-200 bg-red-50 text-red-700' : reviewStatusSummary.pending > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700')}>
+              {reviewStatusSummary.rejected > 0 ? '待补正' : reviewStatusSummary.pending > 0 ? '当前步骤' : '已审核完成'}
             </Badge>
+            <Button variant="outline" size="sm" onClick={onClose}>关闭审核台</Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <ReadOnlyItem label="审核资料总数">{reviewStatusSummary.total}</ReadOnlyItem>
+          <ReadOnlyItem label="已通过">{reviewStatusSummary.approved}</ReadOnlyItem>
+          <ReadOnlyItem label="待审核">{reviewStatusSummary.pending}</ReadOnlyItem>
+          <ReadOnlyItem label="已驳回">{reviewStatusSummary.rejected}</ReadOnlyItem>
+          <ReadOnlyItem label="下一责任方">{nextResponsibleParty}</ReadOnlyItem>
+          <ReadOnlyItem label="当前卡点">{currentWorkflowBlocker}</ReadOnlyItem>
+        </div>
+      </div>
 
-      <section>
-        <SectionTitle icon={AlertTriangle} title="资料完整性检查" />
-        <Card className={cn(completenessIssues.length > 0 ? 'border-amber-200 bg-amber-50/40' : 'border-emerald-200 bg-emerald-50/40')}>
-          <CardContent className="p-4">
-            {completenessIssues.length > 0 ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-amber-900">发现 {completenessIssues.length} 个首发审核阻断项</p>
-                    <p className="mt-1 text-sm text-amber-800">系统按发行方、律师事务所、会计事务所、持牌券商逐项检查必备资料。</p>
-                  </div>
-                  <Badge className="bg-amber-100 text-amber-700">暂不可通过首发审核</Badge>
-                </div>
-                <div className="grid gap-3 lg:grid-cols-2">
-                  {completenessIssues.map((issue, index) => (
-                    <div key={`${issue.owner}-${issue.title}-${index}`} className="rounded-lg border bg-white p-3">
+      {/* 项目基础信息 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">项目基础信息</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <ReadOnlyItem label="资产名称">{asset.name}</ReadOnlyItem>
+          <ReadOnlyItem label="资产代码">{asset.code}</ReadOnlyItem>
+          <ReadOnlyItem label="发行方">{asset.issuer}</ReadOnlyItem>
+          <ReadOnlyItem label="产品类型">{asset.type}</ReadOnlyItem>
+          <ReadOnlyItem label="当前工作流">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
+          <ReadOnlyItem label="统一状态">{workflowState.latestStatusNote}</ReadOnlyItem>
+        </div>
+      </div>
+
+      {/* 按机构维度逐项审核 */}
+      <div className="rounded-xl border bg-white p-4">
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="text-sm font-semibold text-gray-900">按机构维度逐项审核</p>
+            <p className="mt-1 text-xs text-muted-foreground">左侧选择资料提供机构，右侧集中查看该机构在当前 RWA 项目下提交的全部资料、钱包信息与审核状态。</p>
+          </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="rounded-xl border bg-slate-50 p-3">
+              <p className="mb-3 text-sm font-semibold text-gray-900">资料提供机构</p>
+              <div className="space-y-2">
+                {institutionReviewGroups.length > 0 ? institutionReviewGroups.map((group) => {
+                  const isActive = activeInstitutionReviewGroup?.key === group.key;
+                  const approvedCount = group.docs.filter((doc) => doc.status === 'approved').length;
+                  const pendingCount = group.docs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded').length;
+                  const rejectedCount = group.docs.filter((doc) => doc.status === 'rejected').length;
+                  return (
+                    <button
+                      key={group.key}
+                      type="button"
+                      onClick={() => setSelectedReviewGroupKey(group.key)}
+                      className={cn(
+                        'w-full rounded-lg border px-3 py-3 text-left transition-colors',
+                        isActive ? 'border-primary bg-white shadow-sm' : 'border-transparent bg-white/70 hover:border-slate-200 hover:bg-white',
+                      )}
+                    >
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="outline">{issue.owner}</Badge>
-                            <Badge className={
-                              issue.type === '缺失' ? 'bg-red-100 text-red-700' :
-                              issue.type === '需补正' ? 'bg-red-100 text-red-700' :
-                              'bg-amber-100 text-amber-700'
-                            }>{issue.type}</Badge>
-                          </div>
-                          <p className="mt-2 font-medium text-gray-900">{issue.title}</p>
-                          <p className="mt-1 text-xs text-gray-500">下一步：{issue.action}</p>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-gray-900">{group.title}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{group.tag}</p>
                         </div>
+                        <Badge variant="outline">{group.docs.length} 项</Badge>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" />
-                <div>
-                  <p className="font-semibold text-emerald-900">资料完整，满足首发审核通过条件</p>
-                  <p className="mt-1 text-sm text-emerald-800">所有参与方必备文件、募资钱包报备和提交者审核均已通过，可进入首发审核通过动作。</p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
-
-      <section>
-        <SectionTitle icon={Users} title="参与方共享审核进度" />
-        <Card className="border-blue-100 bg-blue-50/40">
-          <CardContent className="p-4">
-            <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center">
-              <div>
-                <p className="text-sm text-muted-foreground">所有参与方可见进度</p>
-                <p className="mt-1 text-2xl font-bold text-blue-700">{participantProgress.percent}%</p>
-              </div>
-              <div>
-                <Progress value={participantProgress.percent} className="bg-blue-100" />
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  <Badge className="bg-emerald-100 text-emerald-700">已通过 {participantProgress.approved}</Badge>
-                  <Badge className="bg-amber-100 text-amber-700">待审核 {participantProgress.pending}</Badge>
-                  <Badge className="bg-red-100 text-red-700">已驳回 {participantProgress.rejected}</Badge>
-                  <span className="text-muted-foreground">该状态同步给发行方、持牌券商、律所和会计事务所后台。</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section>
-        <SectionTitle icon={BarChart3} title="持牌运营总览" />
-        <Card className="border-slate-200 bg-slate-50/70">
-          <CardContent className="p-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-              <div className="rounded-lg border bg-white p-4">
-              <p className="text-sm text-muted-foreground">管理市值</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">${asset.aum.toLocaleString()}</p>
-            </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">投资者数量</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{asset.investorCount.toLocaleString()}</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">白名单数量</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{operationalMetrics.whitelistCount.toLocaleString()}</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">发行总量</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{asset.totalSupply}</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">已认购数量</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{operationalMetrics.subscribedShares.toLocaleString()}</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-              <p className="text-sm text-muted-foreground">待认购数</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">{operationalMetrics.pendingSubscriptionShares.toLocaleString()}</p>
-            </div>
-          </div>
-          <div className="mt-4 rounded-lg border bg-white p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-muted-foreground">统一工作流状态</p>
-                <p className="mt-1 text-lg font-semibold text-gray-900">{getWorkflowBadgeLabel(workflowState)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{workflowState.latestStatusNote}</p>
-              </div>
-              <div className="grid min-w-[340px] gap-2 sm:grid-cols-2">
-                {actionButtons.map((button) => (
-                  <Button
-                    key={`detail-${asset.id}-${button.key}`}
-                    size="sm"
-                    variant={button.enabled ? 'default' : 'outline'}
-                    className={cn('h-auto min-h-10 flex-col items-start gap-1 px-3 py-2 text-left', getActionButtonClassName(button))}
-                    disabled={!button.enabled}
-                    onClick={() => handleWorkflowAction(button)}
-                  >
-                    <span className="flex items-center gap-2">
-                      {button.key === 'review' && <Eye className="h-4 w-4" />}
-                      {button.key === 'initial_approve' && <CheckCircle2 className="h-4 w-4" />}
-                      {button.key === 'deployment' && <RefreshCw className="h-4 w-4" />}
-                      {button.key === 'listing_approve' && <CheckCircle2 className="h-4 w-4" />}
-                      {button.key === 'reject' && <XCircle className="h-4 w-4" />}
-                      <span>{button.label}</span>
-                    </span>
-                    <span className="text-[11px] font-medium opacity-90">{button.stateLabel}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border bg-slate-50 p-3">
-                <p className="text-xs text-muted-foreground">当前流程卡点</p>
-                <p className="mt-2 text-sm font-semibold text-gray-900">{currentWorkflowBlocker}</p>
-              </div>
-              <div className="rounded-lg border bg-slate-50 p-3">
-                <p className="text-xs text-muted-foreground">下一责任方</p>
-                <p className="mt-2 text-sm font-semibold text-gray-900">{nextResponsibleParty}</p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      </section>
-
-      <section>
-        <SectionTitle icon={History} title="服务机构协作与任务动态" />
-        <Card className="border-slate-200 bg-slate-50/70">
-          <CardContent className="p-4">
-            <div className="grid gap-4 lg:grid-cols-4">
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">服务机构变更</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{collaborationSummary.changeLogs.length}</p>
-                <p className="mt-1 text-xs text-gray-500">发行方发起的机构新增、移除、主机构调整</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">协作通知</p>
-                <p className="mt-2 text-2xl font-bold text-gray-900">{collaborationSummary.notificationSummary.total}</p>
-                <p className="mt-1 text-xs text-gray-500">已同步给中介机构工作台的任务与机构调整通知</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">未读通知</p>
-                <p className="mt-2 text-2xl font-bold text-red-600">{collaborationSummary.notificationSummary.unread}</p>
-                <p className="mt-1 text-xs text-gray-500">可用于判断对方是否尚未处理新任务</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm text-muted-foreground">待处理协作项</p>
-                <p className="mt-2 text-2xl font-bold text-amber-600">{collaborationSummary.openProviderIssues + collaborationSummary.openWalletIssues}</p>
-                <p className="mt-1 text-xs text-gray-500">参与方文件与钱包报备仍待审核/补正</p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-4 xl:grid-cols-2">
-              <div className="rounded-lg border bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-gray-900">最近服务机构变更</p>
-                  <Badge variant="outline">{collaborationSummary.changeLogs.length} 条</Badge>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {collaborationSummary.changeLogs.length > 0 ? collaborationSummary.changeLogs.slice(0, 5).map((log) => (
-                    <div key={log.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-gray-900">{log.providerName}</p>
-                        {log.providerRoleLabel && <Badge variant="outline">{log.providerRoleLabel}</Badge>}
-                        <Badge className="bg-slate-100 text-slate-700">
-                          {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '角色主服务机构调整'}
-                        </Badge>
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">已通过 {approvedCount}</span>
+                        <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">待审核 {pendingCount}</span>
+                        <span className="rounded-full bg-red-50 px-2 py-1 text-red-700">已驳回 {rejectedCount}</span>
                       </div>
-                      <p className="mt-1 text-xs text-gray-500">{new Date(log.changedAt).toLocaleString('zh-CN', { hour12: false })} · {log.changedBy}</p>
-                      <p className="mt-2 text-gray-700">{log.reason}</p>
-                    </div>
-                  )) : (
-                    <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无服务机构变更记录。</div>
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-lg border bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-gray-900">最近协作通知</p>
-                  <div className="flex gap-2">
-                    <Badge className="bg-amber-100 text-amber-700">任务 {collaborationSummary.notificationSummary.taskCount}</Badge>
-                    <Badge className="bg-emerald-100 text-emerald-700">机构调整 {collaborationSummary.notificationSummary.providerChangeCount}</Badge>
-                  </div>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {collaborationSummary.notificationSummary.latest.length > 0 ? collaborationSummary.notificationSummary.latest.map((item) => (
-                    <div key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-gray-900">{item.title}</p>
-                        {!item.read && <Badge className="bg-red-100 text-red-700">未读</Badge>}
-                        <Badge variant="outline">{item.kind === 'task' ? '执行任务' : '机构调整'}</Badge>
-                      </div>
-                      <p className="mt-1 text-gray-700">{item.message}</p>
-                      <p className="mt-2 text-xs text-gray-500">{new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })}</p>
-                    </div>
-                  )) : (
-                    <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无新的协作通知。</div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-lg border bg-white p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-semibold text-gray-900">任务操作留痕</p>
-                <Badge variant="outline">{collaborationSummary.taskOperations.length} 条</Badge>
-              </div>
-              <div className="mt-3 space-y-2">
-                {collaborationSummary.taskOperations.length > 0 ? collaborationSummary.taskOperations.slice(0, 6).map((item) => (
-                  <div key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-gray-900">{item.intermediaryName} · {item.taskType}</p>
-                      <Badge className={getTaskOperationBadgeClass(item.operation)}>
-                        {getTaskOperationLabel(item.operation)}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-gray-700">{item.detail}</p>
-                    <p className="mt-2 text-xs text-gray-500">
-                      {new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })} · {item.operator}
-                      {item.dueDate ? ` · 截止 ${item.dueDate}` : ''}
-                    </p>
-                  </div>
-                )) : (
-                  <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无任务操作记录。</div>
+                    </button>
+                  );
+                }) : (
+                  <div className="rounded-md border border-dashed bg-white px-3 py-4 text-sm text-muted-foreground">暂无可审核资料</div>
                 )}
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </section>
+            <div className="rounded-xl border bg-slate-50 p-4">
+              {activeInstitutionReviewGroup ? (
+                <div className="space-y-4">
+                  <div className="rounded-lg bg-white p-4">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-base font-semibold text-gray-900">{activeInstitutionReviewGroup.title}</p>
+                          <Badge variant="outline">{activeInstitutionReviewGroup.tag}</Badge>
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">当前查看该机构在本项目下提交的全部资料与审核状态。</p>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <ReadOnlyItem label="资料总数">{activeInstitutionReviewGroup.docs.length}</ReadOnlyItem>
+                        <ReadOnlyItem label="待审核">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded').length}</ReadOnlyItem>
+                        <ReadOnlyItem label="已驳回">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'rejected').length}</ReadOnlyItem>
+                      </div>
+                    </div>
+                    {activeInstitutionReviewGroup.tag === '发行方' && (
+                      <div className="mt-4 rounded-lg border bg-slate-50 px-4 py-3">
+                        <p className="text-sm leading-7 text-gray-700">
+                          发行方：{asset.issuer}；产品：{asset.name}；代码：{asset.code}；资产类型：{asset.type}；
+                          计价货币：{asset.pricingCurrency || '未维护'}；初始 NAV：{asset.nav.toFixed(4)}；
+                          发行总量：{asset.totalSupply} 份；最低投资：{asset.minInvestment}；
+                          风险等级：{asset.riskLevel}；锁定期：{asset.lockPeriod}；
+                          当前状态：{getWorkflowBadgeLabel(workflowState)}。
+                        </p>
+                      </div>
+                    )}
+                    {activeInstitutionReviewGroup.walletCount > 0 && (
+                      <div className="mt-4 rounded-lg border bg-slate-50 p-4">
+                        <p className="mb-2 text-xs font-semibold text-gray-500">关联持牌券商铸造与钱包准备</p>
+                        <div className="mb-3 flex flex-wrap gap-2">
+                          <Badge className={mintStatusConfig[asset.mintStatus || 'pending_wallet_setup'].color}>
+                            铸造状态：{mintStatusConfig[asset.mintStatus || 'pending_wallet_setup'].label}
+                          </Badge>
+                          {asset.mintedAt && <Badge variant="outline">完成时间：{asset.mintedAt}</Badge>}
+                        </div>
+                        <div className="space-y-2">
+                          {asset.fundraisingWallets.length > 0 ? asset.fundraisingWallets.map(wallet => (
+                            <div key={wallet.id} className="rounded-md bg-white p-3">
+                              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="min-w-0">
+                                  <span className="text-sm font-medium">{wallet.label || (wallet.role === 'main' ? '主募资钱包' : '副募资钱包')} · {wallet.chain} · {wallet.currency}</span>
+                                  <code className="mt-1 block break-all rounded bg-slate-50 px-2 py-1 text-xs">{wallet.address || '未维护钱包地址'}</code>
+                                </div>
+                                <Badge className={walletStatusConfig[wallet.status].color}>{walletStatusConfig[wallet.status].label}</Badge>
+                              </div>
+                              <div className="mt-2 grid gap-2 text-xs text-muted-foreground md:grid-cols-3">
+                                <span>用途：{wallet.purpose}</span>
+                                <span>报备文件：{wallet.approvalFile || '未上传'}</span>
+                                <span>提交时间：{wallet.submittedAt || '-'}</span>
+                                <span>当前启用：{wallet.isActive ? '是' : '否'}</span>
+                              </div>
+                            </div>
+                          )) : <p className="text-xs text-muted-foreground">暂无钱包报备</p>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-3">
+                    {activeInstitutionReviewGroup.docs.map((doc) => {
+                      const latestHistory = doc.history?.[doc.history.length - 1];
+                      return (
+                        <div key={doc.key} className="rounded-lg border bg-white p-4">
+                          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                            <div className="min-w-0 flex-1 space-y-3">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-medium text-gray-900">任务名称：{doc.name}</p>
+                                  <Badge className={fileStatusConfig[doc.status].color}>{fileStatusConfig[doc.status].label}</Badge>
+                                </div>
+                                {doc.description && (
+                                  <p className="mt-1 text-sm text-gray-700">任务描述：{doc.description}</p>
+                                )}
+                              </div>
+                              <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-gray-700">
+                                <p className="break-all">
+                                  <span className="text-muted-foreground">已上传文件：</span>
+                                  {doc.fileName}
+                                  {doc.fileMeta ? <span className="ml-2 text-muted-foreground">（{doc.fileMeta}）</span> : null}
+                                </p>
+                                <p className="mt-1 text-muted-foreground">
+                                  资料分类：{doc.meta}
+                                </p>
+                              </div>
+                              <div className="grid gap-2 text-xs sm:grid-cols-3">
+                                <div>
+                                  <p className="text-muted-foreground">任务开始时间</p>
+                                  <p className="mt-0.5 text-gray-900">{doc.startAt || '-'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground">任务截止时间</p>
+                                  <p className="mt-0.5 text-gray-900">{doc.dueAt || '-'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground">任务完成时间</p>
+                                  <p className="mt-0.5 text-gray-900">{doc.completedAt || (doc.status === 'rejected' ? '已驳回，需补正' : '尚未完成')}</p>
+                                </div>
+                              </div>
+                              {doc.rejectReason && (
+                                <p className="text-xs text-red-600">驳回原因：{doc.rejectReason}</p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-2 xl:w-44 xl:shrink-0 xl:flex-col">
+                              <Button variant="outline" size="sm" onClick={() => setPreviewDocument(doc)} disabled={!isReviewDocumentAvailable(doc)}>
+                                <Eye className="mr-1 h-4 w-4" />
+                                查看
+                              </Button>
+                              {isReviewDocumentAvailable(doc) && (
+                                <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}>
+                                  <Download className="mr-1 h-4 w-4" />
+                                  下载
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant={doc.status === 'approved' ? 'default' : 'outline'}
+                                className={cn(
+                                  doc.status === 'approved'
+                                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                                    : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50',
+                                )}
+                                onClick={() => onUpdateDocumentStatus(asset.id, doc, 'approved')}
+                                disabled={!isReviewDocumentAvailable(doc) || doc.status === 'approved'}
+                              >
+                                通过
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant={doc.status === 'rejected' ? 'destructive' : 'outline'}
+                                className={cn(doc.status !== 'rejected' && 'border-red-200 text-red-700 hover:bg-red-50')}
+                                onClick={() => onRequestRejectDocument(asset, doc)}
+                                disabled={!isReviewDocumentAvailable(doc) || doc.status === 'rejected'}
+                              >
+                                驳回
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-md border border-dashed bg-white px-3 py-4 text-sm text-muted-foreground">暂无可审核资料</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
-      {(asset.rejectReason || asset.issuerRejectReason) && (
-        <Card className="border-red-200 bg-red-50/70">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <XCircle className="mt-0.5 h-5 w-5 text-red-600" />
-              <div>
-                <p className="font-semibold text-red-900">当前驳回/补正意见</p>
-                <p className="mt-1 text-sm text-red-700">{asset.rejectReason || asset.issuerRejectReason}</p>
-                <p className="mt-1 text-xs text-red-600">该意见会同步给对应资料提供方后台，资料方重新提交后状态回到待审核。</p>
+      {/* 持牌运营总览 */}
+      <div className="rounded-xl border bg-slate-50/70 p-4">
+        <p className="text-sm font-semibold text-gray-900">持牌运营总览</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <ReadOnlyItem label="管理市值">${asset.aum.toLocaleString()}</ReadOnlyItem>
+          <ReadOnlyItem label="投资者数量">{asset.investorCount.toLocaleString()}</ReadOnlyItem>
+          <ReadOnlyItem label="白名单数量">{operationalMetrics.whitelistCount.toLocaleString()}</ReadOnlyItem>
+          <ReadOnlyItem label="发行总量">{asset.totalSupply}</ReadOnlyItem>
+          <ReadOnlyItem label="已认购数量">{operationalMetrics.subscribedShares.toLocaleString()}</ReadOnlyItem>
+          <ReadOnlyItem label="待认购数">{operationalMetrics.pendingSubscriptionShares.toLocaleString()}</ReadOnlyItem>
+        </div>
+
+      </div>
+
+      {/* 服务机构协作与任务动态 */}
+      <div className="rounded-xl border bg-slate-50/70 p-4">
+        <p className="text-sm font-semibold text-gray-900">服务机构协作与任务动态</p>
+        <div className="mt-3 grid gap-4 lg:grid-cols-4">
+          <div className="rounded-lg border bg-white p-4">
+            <p className="text-sm text-muted-foreground">服务机构变更</p>
+            <p className="mt-2 text-2xl font-bold text-gray-900">{collaborationSummary.changeLogs.length}</p>
+            <p className="mt-1 text-xs text-gray-500">发行方发起的机构新增、移除、主机构调整</p>
+          </div>
+          <div className="rounded-lg border bg-white p-4">
+            <p className="text-sm text-muted-foreground">协作通知</p>
+            <p className="mt-2 text-2xl font-bold text-gray-900">{collaborationSummary.notificationSummary.total}</p>
+            <p className="mt-1 text-xs text-gray-500">已同步给中介机构工作台的任务与机构调整通知</p>
+          </div>
+          <div className="rounded-lg border bg-white p-4">
+            <p className="text-sm text-muted-foreground">未读通知</p>
+            <p className="mt-2 text-2xl font-bold text-red-600">{collaborationSummary.notificationSummary.unread}</p>
+            <p className="mt-1 text-xs text-gray-500">可用于判断对方是否尚未处理新任务</p>
+          </div>
+          <div className="rounded-lg border bg-white p-4">
+            <p className="text-sm text-muted-foreground">待处理协作项</p>
+            <p className="mt-2 text-2xl font-bold text-amber-600">{collaborationSummary.openProviderIssues + collaborationSummary.openWalletIssues}</p>
+            <p className="mt-1 text-xs text-gray-500">参与方文件与钱包报备仍待审核/补正</p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="rounded-lg border bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-semibold text-gray-900">最近服务机构变更</p>
+              <Badge variant="outline">{collaborationSummary.changeLogs.length} 条</Badge>
+            </div>
+            <div className="mt-3 space-y-2">
+              {collaborationSummary.changeLogs.length > 0 ? collaborationSummary.changeLogs.slice(0, 5).map((log) => (
+                <div key={log.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-gray-900">{log.providerName}</p>
+                    {log.providerRoleLabel && <Badge variant="outline">{log.providerRoleLabel}</Badge>}
+                    <Badge className="bg-slate-100 text-slate-700">
+                      {log.action === 'added' ? '新增' : log.action === 'removed' ? '移除' : '角色主服务机构调整'}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">{new Date(log.changedAt).toLocaleString('zh-CN', { hour12: false })} · {log.changedBy}</p>
+                  <p className="mt-2 text-gray-700">{log.reason}</p>
+                </div>
+              )) : (
+                <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无服务机构变更记录。</div>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-semibold text-gray-900">最近协作通知</p>
+              <div className="flex gap-2">
+                <Badge className="bg-amber-100 text-amber-700">任务 {collaborationSummary.notificationSummary.taskCount}</Badge>
+                <Badge className="bg-emerald-100 text-emerald-700">机构调整 {collaborationSummary.notificationSummary.providerChangeCount}</Badge>
               </div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="mt-3 space-y-2">
+              {collaborationSummary.notificationSummary.latest.length > 0 ? collaborationSummary.notificationSummary.latest.map((item) => (
+                <div key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-gray-900">{item.title}</p>
+                    {!item.read && <Badge className="bg-red-100 text-red-700">未读</Badge>}
+                    <Badge variant="outline">{item.kind === 'task' ? '执行任务' : '机构调整'}</Badge>
+                  </div>
+                  <p className="mt-1 text-gray-700">{item.message}</p>
+                  <p className="mt-2 text-xs text-gray-500">{new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })}</p>
+                </div>
+              )) : (
+                <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无新的协作通知。</div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border bg-white p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold text-gray-900">任务操作留痕</p>
+            <Badge variant="outline">{collaborationSummary.taskOperations.length} 条</Badge>
+          </div>
+          <div className="mt-3 space-y-2">
+            {collaborationSummary.taskOperations.length > 0 ? collaborationSummary.taskOperations.slice(0, 6).map((item) => (
+              <div key={item.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-gray-900">{item.intermediaryName} · {item.taskType}</p>
+                  <Badge className={getTaskOperationBadgeClass(item.operation)}>
+                    {getTaskOperationLabel(item.operation)}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-gray-700">{item.detail}</p>
+                <p className="mt-2 text-xs text-gray-500">
+                  {new Date(item.createdAt).toLocaleString('zh-CN', { hour12: false })} · {item.operator}
+                  {item.dueDate ? ` · 截止 ${item.dueDate}` : ''}
+                </p>
+              </div>
+            )) : (
+              <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前资产暂无任务操作记录。</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 驳回/补正意见 */}
+      {(asset.rejectReason || asset.issuerRejectReason) && (
+        <div className="rounded-xl border border-red-200 bg-red-50/70 p-4">
+          <div className="flex items-start gap-3">
+            <XCircle className="mt-0.5 h-5 w-5 text-red-600" />
+            <div>
+              <p className="font-semibold text-red-900">当前驳回/补正意见</p>
+              <p className="mt-1 text-sm text-red-700">{asset.rejectReason || asset.issuerRejectReason}</p>
+              <p className="mt-1 text-xs text-red-600">该意见会同步给对应资料提供方后台，资料方重新提交后状态回到待审核。</p>
+            </div>
+          </div>
+        </div>
       )}
 
-      <section>
-        <SectionTitle icon={FileCheck2} title="按提交者身份逐个审核" />
-        <div className="space-y-3">
-          <SubmitterReviewCard
-            title="发行方"
-            subtitle={`${asset.issuer} · ${asset.issuerRegNo} · 授权签字人 ${asset.issuerAuthSignatory}`}
-            status={asset.issuerSubmissionStatus}
-            description="提交资产基础信息、发行资料、KYB材料、产品文件和链上部署信息。"
-            rejectReason={asset.issuerRejectReason}
-            submittedItems={[
-              { label: '资产名称', value: asset.name },
-              { label: '资产代码', value: asset.code },
-              { label: '产品类型', value: asset.type },
-              { label: '发行规模', value: `${asset.totalSupply} 份` },
-              { label: '计价货币', value: asset.pricingCurrency || '-' },
-              { label: '初始 NAV', value: asset.nav.toFixed(4) },
-              { label: 'NAV 生效日期', value: asset.navDate },
-              { label: '初始 NAV 报告', value: asset.initialNavReportName || '未上传' },
-              { label: '最低投资', value: asset.minInvestment },
-              { label: '风险等级', value: asset.riskLevel },
-              { label: '锁定期', value: asset.lockPeriod },
-              { label: '分红频率', value: asset.dividendFrequency },
-              { label: '发行方KYB', value: asset.issuerKYB },
-              { label: '授权签字人', value: asset.issuerAuthSignatory },
-              { label: '部署链', value: asset.chains.join('、') },
-              { label: '分链发行量', value: asset.specificFields?.chainAllocationSummary || '未配置' },
-              { label: '合约数量', value: `${asset.contractAddresses.length} 个` },
-              { label: '各角色主服务机构', value: asset.rolePrimaryProviderSummary || '未设置' },
-              { label: '已上传合作协议', value: `${asset.serviceAgreementCount || 0} 份` },
-            ]}
-            documents={getIssuerReviewDocuments(asset)}
-            onViewDocument={setPreviewDocument}
-            onDownloadDocument={handleDownloadDocument}
-            onApproveDocument={(doc) => onUpdateDocumentStatus(asset.id, doc, 'approved')}
-            onRejectDocument={(doc) => onRequestRejectDocument(asset, doc)}
-            onApprove={() => onUpdateSubmitterStatus(asset.id, 'issuer', 'approved')}
-            onReject={() => onRequestRejectSubmitter(asset, 'issuer')}
-          />
-
-          {asset.intermediaryAssignments.map(assignment => (
-            <SubmitterReviewCard
-              key={`${assignment.type}-${assignment.institutionCode}`}
-              title={intermediaryTypeLabel[assignment.type]}
-              subtitle={`${assignment.institutionName} · ${assignment.institutionCode} · 联系人 ${assignment.contactPerson}`}
-              status={getAssignmentReviewStatus(assignment)}
-              description={assignment.serviceScope}
-              rejectReason={assignment.rejectReason}
-              submittedItems={[
-                { label: '机构名称', value: assignment.institutionName },
-                { label: '机构码', value: assignment.institutionCode },
-                { label: '联系人', value: assignment.contactPerson },
-                { label: '服务范围', value: assignment.serviceScope },
-                { label: '合作协议', value: assignment.files.find(file => file.name.includes('合作协议') || file.name.includes('委托书'))?.fileName || '未上传' },
-                { label: '协作状态', value: assignment.status === 'completed' ? '已完成' : assignment.status === 'in_progress' ? '进行中' : assignment.status === 'blocked' ? '阻塞' : '已指定' },
-                { label: '必传文件', value: `${assignment.files.filter(file => file.required).length} 项` },
-              ]}
-              documents={getAssignmentReviewDocuments(asset, assignment)}
-              onViewDocument={setPreviewDocument}
-              onDownloadDocument={handleDownloadDocument}
-              onApproveDocument={(doc) => onUpdateDocumentStatus(asset.id, doc, 'approved')}
-              onRejectDocument={(doc) => onRequestRejectDocument(asset, doc)}
-              extra={assignment.type === 'licensed_entity' ? (
-                <div className="mt-3 rounded-lg border bg-white p-3">
-                  <p className="mb-2 text-xs font-semibold text-gray-500">关联持牌券商铸造与钱包准备</p>
-                  <div className="mb-3 flex flex-wrap gap-2">
-                    <Badge className={mintStatusConfig[asset.mintStatus || 'pending_wallet_setup'].color}>
-                      铸造状态：{mintStatusConfig[asset.mintStatus || 'pending_wallet_setup'].label}
-                    </Badge>
-                    {asset.mintedAt && <Badge variant="outline">完成时间：{asset.mintedAt}</Badge>}
-                  </div>
-                  <div className="space-y-2">
-                    {asset.fundraisingWallets.length > 0 ? asset.fundraisingWallets.map(wallet => (
-                      <div key={wallet.id} className="rounded-md bg-slate-50 p-3">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="min-w-0">
-                            <span className="text-sm font-medium">{wallet.label || (wallet.role === 'main' ? '主募资钱包' : '副募资钱包')} · {wallet.chain} · {wallet.currency}</span>
-                            <code className="mt-1 block break-all rounded bg-white px-2 py-1 text-xs">{wallet.address || '未维护钱包地址'}</code>
-                          </div>
-                          <Badge className={walletStatusConfig[wallet.status].color}>{walletStatusConfig[wallet.status].label}</Badge>
-                        </div>
-                        <div className="mt-2 grid gap-2 text-xs text-muted-foreground md:grid-cols-3">
-                          <span>用途：{wallet.purpose}</span>
-                          <span>报备文件：{wallet.approvalFile || '未上传'}</span>
-                          <span>提交时间：{wallet.submittedAt || '-'}</span>
-                          <span>当前启用：{wallet.isActive ? '是' : '否'}</span>
-                        </div>
-                      </div>
-                    )) : <p className="text-xs text-muted-foreground">暂无钱包报备</p>}
-                  </div>
-                </div>
-              ) : null}
-              onApprove={() => onUpdateSubmitterStatus(asset.id, assignment.type, 'approved')}
-              onReject={() => onRequestRejectSubmitter(asset, assignment.type)}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle icon={Shield} title="动态资料分组预览" />
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="border-blue-100 bg-blue-50/30">
-            <CardContent className="p-4">
-              <p className="text-sm font-semibold text-blue-900">发行方核心提交</p>
-              <div className="mt-3 space-y-2 text-sm text-blue-900">
-                <p>计价货币：{asset.pricingCurrency || '-'}</p>
-                <p>初始 NAV：{asset.nav.toFixed(4)}</p>
-                <p>NAV 日期：{asset.navDate}</p>
-                <p>初始 NAV 报告：{asset.initialNavReportName || '未上传'}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-amber-100 bg-amber-50/30">
-            <CardContent className="p-4">
-              <p className="text-sm font-semibold text-amber-900">服务机构协作</p>
-              <div className="mt-3 space-y-2 text-sm text-amber-900">
-                <p>各角色主服务机构：{asset.rolePrimaryProviderSummary || '未设置'}</p>
-                <p>合作协议：{asset.serviceAgreementCount || 0} 份已上传</p>
-                <p>参与方数量：{asset.intermediaryAssignments.length} 家</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-emerald-100 bg-emerald-50/30">
-            <CardContent className="p-4">
-              <p className="text-sm font-semibold text-emerald-900">持牌运营材料</p>
-              <div className="mt-3 space-y-2 text-sm text-emerald-900">
-                <p>运营钱包总数：{asset.fundraisingWallets.length} 个</p>
-                <p>已报备：{asset.fundraisingWallets.filter((wallet) => wallet.status === 'approved').length} 个</p>
-                <p>待审核/补正：{asset.fundraisingWallets.filter((wallet) => wallet.status === 'pending' || wallet.status === 'rejected' || wallet.status === 'draft').length} 个</p>
-                <p>代币铸造：{mintStatusConfig[asset.mintStatus || 'pending_wallet_setup'].label}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle icon={Layers} title="资产配置与披露依据" />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          <Card>
-            <CardContent className="p-4">
-              <p className="mb-3 text-sm font-semibold text-gray-900">发行方维护的资产配置</p>
-              <div className="space-y-3">
-                {isFieldVisible('assetAllocation') && assetAllocation.length > 0 ? assetAllocation.map((item) => (
-                  <div key={`${asset.id}-${item.category}`} className="rounded-lg border bg-slate-50 p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
+      {/* 资产配置与披露依据 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">资产配置与披露依据</p>
+        <div className="mt-3 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div className="rounded-lg border bg-slate-50 p-4">
+            <p className="mb-3 text-sm font-semibold text-gray-900">发行方维护的资产配置</p>
+            <div className="space-y-3">
+              {isFieldVisible('assetAllocation') && assetAllocation.length > 0 ? assetAllocation.map((item) => (
+                <div key={`${asset.id}-${item.category}`} className="rounded-lg border bg-white p-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
                         <p className="truncate text-sm font-medium text-gray-900">{item.category}</p>
-                        <p className="mt-1 text-xs text-gray-500">对应估值金额约 {(item.amount / 10000).toLocaleString()} 万</p>
+                        <Badge className="bg-emerald-100 text-emerald-700">{item.percentage}%</Badge>
                       </div>
-                      <Badge className="bg-emerald-100 text-emerald-700">{item.percentage}%</Badge>
-                    </div>
-                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-200">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${item.percentage}%` }} />
-                    </div>
-                  </div>
-                )) : (
-                  <p className="rounded-lg bg-slate-50 p-3 text-sm text-muted-foreground">当前发行申请尚未维护资产配置明细。</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="mb-3 text-sm font-semibold text-gray-900">配置展示对应的支持文件</p>
-              <div className="space-y-3">
-                {disclosureCoverage.length > 0 ? disclosureCoverage.map((coverage) => (
-                  <div key={`${asset.id}-${coverage.key}`} className="rounded-lg border bg-white p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{coverage.title}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-gray-500">{coverage.description}</p>
-                      </div>
-                      <Badge variant="outline">{coverage.supportingDocuments.length} 份</Badge>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {coverage.supportingDocuments.length > 0 ? coverage.supportingDocuments.map((document) => (
-                        <div key={document.id} className="flex flex-col gap-2 rounded-md bg-slate-50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-gray-900">{document.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{document.typeLabel} · {document.source} · {document.updatedAt}</p>
-                          </div>
-                          <Badge className={document.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : document.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
-                            {document.status === 'approved' ? '已通过' : document.status === 'rejected' ? '已驳回' : '待审核'}
-                          </Badge>
+                      <p className="mt-1 text-xs text-gray-500">对应估值金额约 {(item.amount / 10000).toLocaleString()} 万</p>
+                      {item.supportingFile && (
+                        <div className="mt-2 flex items-center gap-2 rounded-md bg-emerald-50 px-2 py-1">
+                          <FileText className="h-3 w-3 text-emerald-600" />
+                          <span className="truncate text-xs text-emerald-700">{item.supportingFile.name}</span>
+                          <span className="text-xs text-emerald-600">({(item.supportingFile.size / 1024 / 1024).toFixed(2)} MB)</span>
                         </div>
-                      )) : (
-                        <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-muted-foreground">当前分类下暂无支持文件。</p>
                       )}
                     </div>
+                    <div className="w-full sm:w-32">
+                      <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+                        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${item.percentage}%` }} />
+                      </div>
+                    </div>
                   </div>
-                )) : (
-                  <p className="rounded-lg bg-slate-50 p-3 text-sm text-muted-foreground">当前示例资产暂未沉淀披露映射，后续会统一按共享资产主数据收口。</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      <section>
-        <SectionTitle icon={BarChart3} title="资产完整信息" />
-        <Card className="mb-4 border-blue-200 bg-blue-50/40">
-          <CardContent className="p-4">
-            <div className="grid gap-3 md:grid-cols-4">
-              <div>
-                <p className="text-xs text-gray-500">当前版本</p>
-                <p className="mt-1 text-lg font-semibold text-gray-900">v{updateHistory.length > 0 ? updateHistory.length + 1 : 1}.0</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">最近更新类型</p>
-                <p className="mt-1 text-sm font-medium text-gray-900">{updateHistory[0]?.updateTypeLabel || '首发版本'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">最近确认结论</p>
-                <p className="mt-1 text-sm font-medium text-gray-900">{updateHistory[0] ? productUpdateStatusConfig[updateHistory[0].status].label : '尚无历史更新'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">最近变更字段数</p>
-                <p className="mt-1 text-sm font-medium text-gray-900">{updateHistory[0]?.changes.length || 0} 项</p>
-              </div>
+                </div>
+              )) : (
+                <p className="rounded-lg bg-slate-50 p-3 text-sm text-muted-foreground">当前发行申请尚未维护资产配置明细。</p>
+              )}
             </div>
-          </CardContent>
-        </Card>
-        <div className="grid grid-cols-2 gap-4 rounded-lg bg-gray-50 p-4 md:grid-cols-4">
+          </div>
+          <div className="rounded-lg border bg-slate-50 p-4">
+            <p className="mb-3 text-sm font-semibold text-gray-900">配置展示对应的支持文件</p>
+            <div className="space-y-3">
+              {disclosureCoverage.length > 0 ? disclosureCoverage.map((coverage) => (
+                <div key={`${asset.id}-${coverage.key}`} className="rounded-lg border bg-white p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{coverage.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-gray-500">{coverage.description}</p>
+                    </div>
+                    <Badge variant="outline">{coverage.supportingDocuments.length} 份</Badge>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {coverage.supportingDocuments.length > 0 ? coverage.supportingDocuments.map((document) => (
+                      <div key={document.id} className="flex flex-col gap-2 rounded-md bg-slate-50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-gray-900">{document.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{document.typeLabel} · {document.source} · {document.updatedAt}</p>
+                        </div>
+                        <Badge className={document.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : document.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+                          {document.status === 'approved' ? '已通过' : document.status === 'rejected' ? '已驳回' : '待审核'}
+                        </Badge>
+                      </div>
+                    )) : (
+                      <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-muted-foreground">当前分类下暂无支持文件。</p>
+                    )}
+                  </div>
+                </div>
+              )) : (
+                <p className="rounded-lg bg-slate-50 p-3 text-sm text-muted-foreground">暂无披露映射数据。</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 资产完整信息 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">资产完整信息</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-4">
+          <ReadOnlyItem label="当前版本">v{updateHistory.length > 0 ? updateHistory.length + 1 : 1}.0</ReadOnlyItem>
+          <ReadOnlyItem label="最近更新类型">{updateHistory[0]?.updateTypeLabel || '首发版本'}</ReadOnlyItem>
+          <ReadOnlyItem label="最近确认结论">{updateHistory[0] ? productUpdateStatusConfig[updateHistory[0].status].label : '尚无历史更新'}</ReadOnlyItem>
+          <ReadOnlyItem label="最近变更字段数">{updateHistory[0]?.changes.length || 0} 项</ReadOnlyItem>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
           <Field label="产品类型" value={asset.type} />
           <Field label="产品状态" value={<Badge className={statusConfig[asset.status].color}>{statusConfig[asset.status].label}</Badge>} />
           <Field label="当前NAV" value={<span>${asset.nav.toFixed(4)}</span>} />
@@ -3714,13 +3595,13 @@ function AssetReviewDetail({
             <Field key={`${asset.id}-${field.label}`} label={field.label} value={field.value} />
           ))}
         </div>
-        <p className="mt-3 rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-700">{asset.description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-gray-700">{asset.description}</p>
         {visibleSpecificFields.length > 0 && (
-          <div className="mt-3 rounded-lg bg-gray-50 p-4">
+          <div className="mt-3">
             <p className="text-sm font-semibold text-gray-900">该资产类型专属参数</p>
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               {visibleSpecificFields.map((field) => (
-                <div key={`${asset.id}-${field.id}`} className="rounded-lg border bg-white p-3">
+                <div key={`${asset.id}-${field.id}`} className="rounded-lg border bg-slate-50 p-3">
                   <p className="text-xs text-gray-500">{field.label}</p>
                   <p className="mt-1 text-sm font-medium text-gray-900">{asset.specificFields?.[field.name]}</p>
                 </div>
@@ -3728,89 +3609,88 @@ function AssetReviewDetail({
             </div>
           </div>
         )}
-      </section>
+      </div>
 
-      <section>
-        <SectionTitle icon={Building2} title="发行方信息" />
-        <div className="grid grid-cols-2 gap-4 rounded-lg bg-gray-50 p-4 md:grid-cols-4">
+      {/* 发行方信息 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">发行方信息</p>
+        <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
           <Field label="发行方名称" value={asset.issuer} />
           <Field label="KYB认证" value={asset.issuerKYB} />
           <Field label="注册编号" value={asset.issuerRegNo} />
           <Field label="授权签字人" value={asset.issuerAuthSignatory} />
         </div>
-      </section>
+      </div>
 
-      <section>
-        <SectionTitle icon={Globe} title="链上部署与合约" />
-        <div className="space-y-2">
+      {/* 链上部署与合约 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">链上部署与合约</p>
+        <div className="mt-3 space-y-2">
           {asset.contractAddresses.map(contract => (
-            <div key={`${contract.chain}-${contract.address}`} className="flex items-center justify-between rounded-lg bg-gray-50 p-3">
+            <div key={`${contract.chain}-${contract.address}`} className="flex items-center justify-between rounded-lg bg-slate-50 p-3">
               <span className="flex items-center gap-2 text-sm font-medium"><Layers className="h-4 w-4 text-gray-400" />{contract.chain}</span>
               <code className="flex items-center gap-2 rounded bg-white px-2 py-1 text-xs"><Hash className="h-3 w-3 text-gray-400" />{contract.address}</code>
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
-      <section>
-        <SectionTitle icon={History} title="历史更新台账" />
+      {/* 历史更新台账 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">历史更新台账</p>
         {updateHistory.length > 0 ? (
-          <div className="space-y-4">
-            <Card className="border-emerald-200 bg-emerald-50/30">
-              <CardContent className="p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-emerald-100 text-emerald-700">当前版本</Badge>
-                  <Badge className={productUpdateTypeColors[updateHistory[0].updateType]}>{updateHistory[0].updateTypeLabel}</Badge>
-                  <Badge className={productUpdateStatusConfig[updateHistory[0].status].color}>{productUpdateStatusConfig[updateHistory[0].status].label}</Badge>
-                  <span className="text-xs text-gray-400">{updateHistory[0].submittedAt}</span>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {updateHistory[0].changes.map(change => (
-                    <div key={`${updateHistory[0].id}-${change.field}`} className="rounded-lg bg-white p-3 text-sm">
-                      <p className="font-medium text-gray-800">{change.fieldLabel}</p>
-                      <p className="mt-1 text-gray-600">{change.oldValue} <ArrowRight className="mx-1 inline h-3.5 w-3.5" /> {change.newValue}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-gray-600">
-                  <p>确认人：{updateHistory[0].reviewer || '发行方 / 历史记录未补齐'}</p>
-                  <p>确认时间：{updateHistory[0].reviewedAt || '-'}</p>
-                  <p>更新备注：{updateHistory[0].reviewNote || '当前仅保留历史更新记录，后续更新由发行方在发行方后台确认。'}</p>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="mt-3 space-y-4">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/30 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-emerald-100 text-emerald-700">当前版本</Badge>
+                <Badge className={productUpdateTypeColors[updateHistory[0].updateType]}>{updateHistory[0].updateTypeLabel}</Badge>
+                <Badge className={productUpdateStatusConfig[updateHistory[0].status].color}>{productUpdateStatusConfig[updateHistory[0].status].label}</Badge>
+                <span className="text-xs text-gray-400">{updateHistory[0].submittedAt}</span>
+              </div>
+              <div className="mt-3 space-y-2">
+                {updateHistory[0].changes.map(change => (
+                  <div key={`${updateHistory[0].id}-${change.field}`} className="rounded-lg bg-white p-3 text-sm">
+                    <p className="font-medium text-gray-800">{change.fieldLabel}</p>
+                    <p className="mt-1 text-gray-600">{change.oldValue} <ArrowRight className="mx-1 inline h-3.5 w-3.5" /> {change.newValue}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-gray-600">
+                <p>确认人：{updateHistory[0].reviewer || '发行方 / 历史记录未补齐'}</p>
+                <p>确认时间：{updateHistory[0].reviewedAt || '-'}</p>
+                <p>更新备注：{updateHistory[0].reviewNote || '当前仅保留历史更新记录，后续更新由发行方在发行方后台确认。'}</p>
+              </div>
+            </div>
 
             <div>
               <h4 className="mb-2 text-sm font-semibold text-gray-500">历史版本</h4>
               <div className="space-y-3">
                 {updateHistory.slice(1).length > 0 ? updateHistory.slice(1).map(update => (
-                  <Card key={update.id}>
-                    <CardContent className="p-4">
-                      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge className="bg-slate-100 text-slate-700">历史版本</Badge>
-                            <Badge className={productUpdateTypeColors[update.updateType]}>{update.updateTypeLabel}</Badge>
-                            <Badge className={productUpdateStatusConfig[update.status].color}>{productUpdateStatusConfig[update.status].label}</Badge>
-                            <span className="text-xs text-gray-400">{update.submittedAt}</span>
-                          </div>
-                          <div className="mt-3 space-y-2">
-                            {update.changes.map(change => (
-                              <div key={`${update.id}-${change.field}`} className="rounded-lg bg-slate-50 p-3 text-sm">
-                                <p className="font-medium text-gray-800">{change.fieldLabel}</p>
-                                <p className="mt-1 text-gray-600">{change.oldValue} <ArrowRight className="mx-1 inline h-3.5 w-3.5" /> {change.newValue}</p>
-                              </div>
-                            ))}
-                          </div>
+                  <div key={update.id} className="rounded-lg border p-4">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className="bg-slate-100 text-slate-700">历史版本</Badge>
+                          <Badge className={productUpdateTypeColors[update.updateType]}>{update.updateTypeLabel}</Badge>
+                          <Badge className={productUpdateStatusConfig[update.status].color}>{productUpdateStatusConfig[update.status].label}</Badge>
+                          <span className="text-xs text-gray-400">{update.submittedAt}</span>
                         </div>
-                        <div className="shrink-0 rounded-lg bg-slate-50 px-3 py-2 text-sm text-gray-600">
-                          <p>确认人：{update.reviewer || '发行方 / 历史记录未补齐'}</p>
-                          <p>确认时间：{update.reviewedAt || '-'}</p>
-                          <p>更新备注：{update.reviewNote || '当前仅保留历史更新记录，后续更新由发行方在发行方后台确认。'}</p>
+                        <div className="mt-3 space-y-2">
+                          {update.changes.map(change => (
+                            <div key={`${update.id}-${change.field}`} className="rounded-lg bg-slate-50 p-3 text-sm">
+                              <p className="font-medium text-gray-800">{change.fieldLabel}</p>
+                              <p className="mt-1 text-gray-600">{change.oldValue} <ArrowRight className="mx-1 inline h-3.5 w-3.5" /> {change.newValue}</p>
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+                      <div className="shrink-0 rounded-lg bg-slate-50 px-3 py-2 text-sm text-gray-600">
+                        <p>确认人：{update.reviewer || '发行方 / 历史记录未补齐'}</p>
+                        <p>确认时间：{update.reviewedAt || '-'}</p>
+                        <p>更新备注：{update.reviewNote || '当前仅保留历史更新记录，后续更新由发行方在发行方后台确认。'}</p>
+                      </div>
+                    </div>
+                  </div>
                 )) : (
                   <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">当前仅有 1 个已归档版本</div>
                 )}
@@ -3818,186 +3698,104 @@ function AssetReviewDetail({
             </div>
           </div>
         ) : (
-          <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-400">暂无历史更新记录</p>
+          <p className="mt-3 text-sm text-gray-400">暂无历史更新记录</p>
         )}
-      </section>
+      </div>
 
-      <section>
-        <SectionTitle icon={FileCheck2} title="指定中介机构与交付物" />
-        <div className="space-y-3">
+      {/* 指定中介机构与交付物 */}
+      <div className="rounded-xl border bg-white p-4">
+        <p className="text-sm font-semibold text-gray-900">指定中介机构与交付物</p>
+        <div className="mt-3 space-y-3">
           {asset.intermediaryAssignments.length > 0 ? asset.intermediaryAssignments.map(item => (
-            <Card key={`${item.type}-${item.institutionCode}`}>
-              <CardContent className="p-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{intermediaryTypeLabel[item.type]}</Badge>
-                      <p className="font-semibold text-gray-900">{item.institutionName}</p>
-                      <Badge className={item.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}>
-                        {item.status === 'completed' ? '已完成' : item.status === 'in_progress' ? '进行中' : item.status === 'blocked' ? '阻塞' : '已指定'}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      机构码 {item.institutionCode} · 联系人 {item.contactPerson} · {item.serviceScope}
-                    </p>
+            <div key={`${item.type}-${item.institutionCode}`} className="rounded-lg border bg-slate-50 p-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">{intermediaryTypeLabel[item.type]}</Badge>
+                    <p className="font-semibold text-gray-900">{item.institutionName}</p>
+                    <Badge className={item.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}>
+                      {item.status === 'completed' ? '已完成' : item.status === 'in_progress' ? '进行中' : item.status === 'blocked' ? '阻塞' : '已指定'}
+                    </Badge>
                   </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    机构码 {item.institutionCode} · 联系人 {item.contactPerson} · {item.serviceScope}
+                  </p>
                 </div>
-                <div className="mt-4 space-y-2">
-                  {item.files.map(file => (
-                    <div key={`${item.institutionCode}-${file.name}`} className="flex flex-col gap-2 rounded-lg border bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-blue-500" />
-                        <div>
-                          <p className="text-sm font-medium">
-                            {file.name}
-                            {file.required && <span className="ml-1 text-xs text-red-500">必需</span>}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{file.fileName || '未上传'}{file.uploadedAt ? ` · ${file.uploadedAt}` : ''}</p>
-                        </div>
+              </div>
+              <div className="mt-4 space-y-2">
+                {item.files.map(file => (
+                  <div key={`${item.institutionCode}-${file.name}`} className="flex flex-col gap-2 rounded-lg border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-blue-500" />
+                      <div>
+                        <p className="text-sm font-medium">
+                          {file.name}
+                          {file.required && <span className="ml-1 text-xs text-red-500">必需</span>}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{file.fileName || '未上传'}{file.uploadedAt ? ` · ${file.uploadedAt}` : ''}</p>
                       </div>
-                      <Badge className={fileStatusConfig[file.status].color}>{fileStatusConfig[file.status].label}</Badge>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                    <Badge className={fileStatusConfig[file.status].color}>{fileStatusConfig[file.status].label}</Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
           )) : (
-            <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-400">暂无指定中介机构</p>
+            <p className="text-sm text-gray-400">暂无指定中介机构</p>
           )}
         </div>
-      </section>
+      </div>
 
-      <section>
-        <SectionTitle icon={Wallet} title="持牌券商铸造与钱包审核" />
-        <div className="space-y-3">
-          {asset.fundraisingWallets.length > 0 ? asset.fundraisingWallets.map(wallet => (
-            <Card key={wallet.id} className={cn(wallet.status === 'pending' && 'border-amber-200', wallet.status === 'approved' && 'border-emerald-200')}>
-              <CardContent className="p-4">
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{wallet.label || (wallet.role === 'main' ? '主募资钱包' : '副募资钱包')}</Badge>
-                      <Badge className={walletStatusConfig[wallet.status].color}>{walletStatusConfig[wallet.status].label}</Badge>
-                      {wallet.isActive && <Badge className="bg-blue-100 text-blue-700">当前使用</Badge>}
-                      <span className="text-sm text-muted-foreground">{wallet.chain} · {wallet.currency}</span>
-                    </div>
-                    <code className="mt-3 block break-all rounded bg-slate-50 px-3 py-2 text-xs">{wallet.address || '持牌券商尚未维护钱包地址'}</code>
-                    <p className="mt-2 text-sm text-gray-700">{wallet.purpose}</p>
-                    <div className="mt-3 grid gap-2 text-xs text-muted-foreground md:grid-cols-3">
-                      <span>地址校验：{isValidAddress(wallet.address) ? '通过' : '未通过'}</span>
-                      <span>报备文件：{wallet.approvalFile || '未上传'}</span>
-                      <span>提交时间：{wallet.submittedAt || '-'}</span>
-                    </div>
-                    {wallet.rejectReason && <p className="mt-2 text-xs text-red-600">驳回原因：{wallet.rejectReason}</p>}
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    {wallet.approvalFile && (
-                      <Button size="sm" variant="outline" className="gap-1">
-                        <Download className="h-3 w-3" />
-                        查看文件
-                      </Button>
-                    )}
-                    {wallet.status === 'pending' && (
-                      <>
-                        <Button size="sm" className="gap-1 bg-emerald-600 hover:bg-emerald-700" onClick={() => onUpdateWalletStatus(asset.id, wallet.id, 'approved')}>
-                          <CheckCircle2 className="h-3 w-3" />
-                          通过
-                        </Button>
-                        <Button size="sm" variant="destructive" className="gap-1" onClick={() => onUpdateWalletStatus(asset.id, wallet.id, 'rejected')}>
-                          <XCircle className="h-3 w-3" />
-                          驳回
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )) : (
-            <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-400">暂无持牌券商钱包与铸造准备信息</p>
-          )}
-        </div>
-      </section>
-
+      {/* 首发审核操作 */}
       {asset.status === 'pending_launch' && (
-        <div className="border-t pt-4">
-          <div className="flex gap-3">
-          <Button
-            className={cn(
-              'flex-1',
-              currentAdminPrimaryAction.key === 'initial_review' && review.canApproveAsset
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : '',
-            )}
-            variant={currentAdminPrimaryAction.key === 'initial_review' ? 'default' : 'outline'}
-            disabled={!review.canApproveAsset}
-            onClick={() => onApproveAsset(asset)}
-          >
-            <CheckCircle2 className="mr-2 h-4 w-4" />
-            通过首发审核
-          </Button>
-          <Button variant="destructive" className="flex-1" onClick={() => onRejectAsset(asset)}>
-            <XCircle className="mr-2 h-4 w-4" />
-            驳回资产
-          </Button>
+        <div className="rounded-xl border bg-white p-4">
+          <p className="text-sm font-semibold text-gray-900">首发审核操作</p>
+          <div className="mt-3 flex gap-3">
+            <Button
+              className={cn(
+                'flex-1',
+                currentAdminPrimaryAction.key === 'initial_review' && review.canApproveAsset
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : '',
+              )}
+              variant={currentAdminPrimaryAction.key === 'initial_review' ? 'default' : 'outline'}
+              disabled={!review.canApproveAsset}
+              onClick={() => onApproveAsset(asset)}
+            >
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              通过首发审核
+            </Button>
+            <Button variant="destructive" className="flex-1" onClick={() => onRejectAsset(asset)}>
+              <XCircle className="mr-2 h-4 w-4" />
+              驳回资产
+            </Button>
           </div>
         </div>
       )}
 
-      <Dialog open={!!previewDocument} onOpenChange={open => !open && setPreviewDocument(null)}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              {previewDocument?.name}
-            </DialogTitle>
-            <DialogDescription>管理员可在此查看文件摘要，并下载原始上传文件用于线下复核。</DialogDescription>
-          </DialogHeader>
-          {previewDocument && (
-            <div className="space-y-4">
-              <div className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm md:grid-cols-2">
-                <Field label="文件名称" value={previewDocument.name} />
-                <Field label="文件" value={previewDocument.fileName} />
-                <Field label="文件信息" value={previewDocument.meta} />
-                <Field label="文件状态" value={<Badge className={fileStatusConfig[previewDocument.status].color}>{fileStatusConfig[previewDocument.status].label}</Badge>} />
-              </div>
-              <div className="min-h-[260px] rounded-lg border bg-white p-5">
-                <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-md border border-dashed bg-slate-50 text-center">
-                  <FileText className="mb-3 h-10 w-10 text-slate-400" />
-                  <p className="text-sm font-semibold text-gray-900">{previewDocument.fileName}</p>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-gray-600">
-                    {getReviewDocumentPreviewSummary(previewDocument)}
-                  </p>
-                  {previewDocument.history && previewDocument.history.length > 0 && (
-                    <div className="mt-4 w-full max-w-xl space-y-2 text-left">
-                      <p className="text-xs font-semibold text-gray-500">历史更新记录</p>
-                      {previewDocument.history.map((historyItem) => (
-                        <div key={`${previewDocument.key}-${historyItem.version}`} className="rounded-md border bg-white px-3 py-2 text-xs text-gray-600">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="font-medium text-gray-900">{historyItem.version}</span>
-                            <span>{historyItem.updatedAt}</span>
-                          </div>
-                          <p className="mt-1">{historyItem.summary}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                    当前为演示预览，占位展示文件元信息。接入对象存储或文档服务后，这里可展示 PDF、图片或 Office 在线预览。
-                  </p>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setPreviewDocument(null)}>关闭</Button>
-                <Button className="gap-1" onClick={() => handleDownloadDocument(previewDocument)}>
-                  <Download className="h-4 w-4" />
-                  下载文件
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <DocumentPreviewDialog
+        open={!!previewDocument}
+        onOpenChange={open => !open && setPreviewDocument(null)}
+        document={previewDocument ? {
+          id: previewDocument.key,
+          name: previewDocument.name,
+          typeLabel: previewDocument.meta,
+          source: previewDocument.owner,
+          updatedAt: previewDocument.history?.[previewDocument.history.length - 1]?.updatedAt,
+          status: previewDocument.history?.[previewDocument.history.length - 1]?.status as 'approved' | 'pending' | 'rejected',
+          statusLabel: fileStatusConfig[previewDocument.status].label,
+          summary: getReviewDocumentPreviewSummary(previewDocument),
+          description: previewDocument.rejectReason,
+          previewUrl: '/documents/sample-asset-document.pdf',
+          history: previewDocument.history?.map(h => ({
+            ...h,
+            previewUrl: '/documents/sample-asset-document.pdf',
+          })),
+        } : null}
+        description="管理员可在此查看文件摘要，并下载原始上传文件用于线下复核。"
+        showDownload={true}
+        onDownload={() => previewDocument && handleDownloadDocument(previewDocument)}
+      />
     </div>
   );
 }

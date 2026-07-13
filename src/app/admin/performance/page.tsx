@@ -153,7 +153,7 @@ export default function PerformancePage() {
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">
-                上次刷新: {lastRefresh} | 数据来源: 模拟 Web Vitals API
+                上次刷新: {lastRefresh} | 数据来源: Web Vitals API
               </p>
             </div>
           </div>

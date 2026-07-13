@@ -558,7 +558,7 @@ export default function IssuerReviewPage() {
                         </div>
                       ) : (
                         <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-gray-500">
-                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证。
+                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证正反面照。
                         </div>
                       )}
                     </div>

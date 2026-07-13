@@ -11,12 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import {
   FileText,
   Download,
@@ -231,23 +226,23 @@ export default function AdminRegulatoryReportsPage() {
         </CardContent>
       </Card>
 
-      {/* Preview Dialog */}
-      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{selectedReport?.title}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 text-sm">
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="font-semibold text-blue-900">香港证券及期货事务监察委员会</p>
-              <p className="text-blue-700">受规管活动合规报告</p>
-              <p className="text-blue-600 text-xs mt-1">报告期间: {selectedReport?.period}</p>
-            </div>
-            <p>本报告根据《证券及期货条例》及SFC相关指引编制，涵盖报告期间内平台的所有受规管活动。</p>
-            <p className="text-xs text-gray-400">（此为模拟预览，实际报告将包含完整数据和签名）</p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DocumentPreviewDialog
+        open={showPreviewDialog}
+        onOpenChange={setShowPreviewDialog}
+        document={selectedReport ? {
+          id: selectedReport.id,
+          name: selectedReport.title,
+          typeLabel: selectedReport.type === 'quarterly' ? '季度报告' : selectedReport.type === 'annual' ? '年度报告' : '专项报告',
+          source: '香港证券及期货事务监察委员会',
+          updatedAt: selectedReport.generatedAt,
+          statusLabel: selectedReport.status === 'generated' ? '已生成' : selectedReport.status === 'generating' ? '生成中' : '已排期',
+          summary: `本报告根据《证券及期货条例》及SFC相关指引编制，涵盖报告期间内平台的所有受规管活动。\n\n报告期间: ${selectedReport.period}`,
+          previewUrl: '/documents/sample-asset-document.pdf',
+        } : null}
+        description="SFC监管报告预览"
+        showDownload={true}
+        onDownload={() => selectedReport && handleDownload(selectedReport)}
+      />
     </div>
   );
 }

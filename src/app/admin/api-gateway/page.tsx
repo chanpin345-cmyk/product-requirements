@@ -73,7 +73,7 @@ export default function APIGatewayPage() {
       setShowCreate(false);
       resetCreateForm();
       toast.success('API密钥创建成功', {
-        description: '演示环境已生成新密钥，请妥善保管密钥信息。',
+        description: '新密钥已生成，请妥善保管密钥信息。',
       });
     }, 1500);
   };
@@ -88,7 +88,7 @@ export default function APIGatewayPage() {
   const handleDeleteKey = (key: APIKey) => {
     setKeys(prev => prev.filter(item => item.id !== key.id));
     toast.success('API密钥已删除', {
-      description: `${key.name} 已从演示列表移除。`,
+      description: `${key.name} 已从列表移除。`,
     });
   };
 

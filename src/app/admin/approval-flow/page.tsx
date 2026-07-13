@@ -185,7 +185,7 @@ export default function ApprovalFlowPage() {
                         className="gap-1"
                         onClick={() => {
                           toast.success('已进入审批流配置模式', {
-                            description: `${flow.name} 的演示配置入口已触发，可继续扩展为规则编辑器。`,
+                            description: `${flow.name} 的配置入口已触发，可继续扩展为规则编辑器。`,
                           });
                         }}
                       ><Settings className="h-3 w-3" /> 配置</Button>

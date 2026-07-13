@@ -99,6 +99,7 @@ const STEP_FIELD_DATA_TYPE_OPTIONS: Array<{ value: IssuanceStepFieldDataType; la
   { value: 'date', label: 'date - 日期' },
   { value: 'textarea', label: 'textarea - 多行文本' },
   { value: 'file', label: 'file - 文件上传' },
+  { value: 'enum', label: 'enum - 枚举选项' },
 ];
 
 function getStepFieldDataTypeLabel(dataType: IssuanceStepFieldDataType) {
@@ -1056,121 +1057,141 @@ export default function AdminAssetAttributesPage() {
                                           ))}
                                         </select>
                                       </div>
-                                      <div className="space-y-2">
-                                        <Label>单位</Label>
-                                        <Input
-                                          value={field.unit || ''}
-                                          placeholder="例如：USD、份、%、天"
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id ? { ...current, unit: event.target.value } : current,
-                                              ),
-                                            }))
-                                          }
-                                        />
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label>移除出模块</Label>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          size="sm"
-                                          className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
-                                          onClick={() => removeFieldFromComplianceModule(module.id, field.id)}
-                                        >
-                                          从该模块移除
-                                        </Button>
-                                      </div>
-                                      <div className="space-y-2 md:col-span-2">
-                                        <Label>占位提示</Label>
-                                        <Input
-                                          value={field.placeholder || ''}
-                                          placeholder="例如：请输入单个投资者最大持仓上限"
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id ? { ...current, placeholder: event.target.value } : current,
-                                              ),
-                                            }))
-                                          }
-                                        />
-                                      </div>
-                                      <div className="space-y-2 md:col-span-2">
-                                        <Label>默认值</Label>
-                                        <Input
-                                          value={field.defaultValue || ''}
-                                          placeholder="例如：5000000"
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
-                                              ),
-                                            }))
-                                          }
-                                        />
-                                      </div>
-                                      <div className="space-y-2 md:col-span-2">
-                                        <Label>枚举选项</Label>
-                                        <Textarea
-                                          value={stringifyFieldOptions(field.options)}
-                                          placeholder={'每行一项，支持 value|label|描述 格式，例如：\nperInvestor|单投资者持仓限制|每位投资者最多持有 5,000,000 USD\nperOrder|单笔申购限制|每笔订单最高 1,000,000 USD'}
-                                          className="min-h-24"
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id
-                                                  ? { ...current, options: parseFieldOptions(event.target.value) }
-                                                  : current,
-                                              ),
-                                            }))
-                                          }
-                                        />
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label>枚举展示方式</Label>
-                                        <select
-                                          value={field.enumDisplay || 'select'}
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id
-                                                  ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
-                                                  : current,
-                                              ),
-                                            }))
-                                          }
-                                          className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                                        >
-                                          <option value="select">下拉选择</option>
-                                          <option value="cards">卡片选项</option>
-                                        </select>
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label>选择方式</Label>
-                                        <select
-                                          value={field.selectionMode || 'single'}
-                                          onChange={(event) =>
-                                            updateStep(selectedStep.id, (step) => ({
-                                              ...step,
-                                              fields: step.fields.map((current) =>
-                                                current.id === field.id
-                                                  ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
-                                                  : current,
-                                              ),
-                                            }))
-                                          }
-                                          className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                                        >
-                                          <option value="single">单选</option>
-                                          <option value="multiple">多选</option>
-                                        </select>
-                                      </div>
+                                      {field.dataType !== 'file' && field.dataType !== 'enum' && (
+                                        <>
+                                          <div className="space-y-2">
+                                            <Label>单位</Label>
+                                            <Input
+                                              value={field.unit || ''}
+                                              placeholder="例如：USD、份、%、天"
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id ? { ...current, unit: event.target.value } : current,
+                                                  ),
+                                                }))
+                                              }
+                                            />
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>移除出模块</Label>
+                                            <Button
+                                              type="button"
+                                              variant="outline"
+                                              size="sm"
+                                              className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
+                                              onClick={() => removeFieldFromComplianceModule(module.id, field.id)}
+                                            >
+                                              从该模块移除
+                                            </Button>
+                                          </div>
+                                          <div className="space-y-2 md:col-span-2">
+                                            <Label>占位提示</Label>
+                                            <Input
+                                              value={field.placeholder || ''}
+                                              placeholder="例如：请输入单个投资者最大持仓上限"
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id ? { ...current, placeholder: event.target.value } : current,
+                                                  ),
+                                                }))
+                                              }
+                                            />
+                                          </div>
+                                          <div className="space-y-2 md:col-span-2">
+                                            <Label>默认值</Label>
+                                            <Input
+                                              value={field.defaultValue || ''}
+                                              placeholder="例如：5000000"
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
+                                                  ),
+                                                }))
+                                              }
+                                            />
+                                          </div>
+                                        </>
+                                      )}
+                                      {field.dataType === 'enum' && (
+                                        <>
+                                          <div className="space-y-2">
+                                            <Label>移除出模块</Label>
+                                            <Button
+                                              type="button"
+                                              variant="outline"
+                                              size="sm"
+                                              className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
+                                              onClick={() => removeFieldFromComplianceModule(module.id, field.id)}
+                                            >
+                                              从该模块移除
+                                            </Button>
+                                          </div>
+                                          <div className="space-y-2 md:col-span-2">
+                                            <Label>枚举选项</Label>
+                                            <Textarea
+                                              value={stringifyFieldOptions(field.options)}
+                                              placeholder={'每行一项，支持 value|label|描述 格式，例如：\nperInvestor|单投资者持仓限制|每位投资者最多持有 5,000,000 USD\nperOrder|单笔申购限制|每笔订单最高 1,000,000 USD'}
+                                              className="min-h-24"
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id
+                                                      ? { ...current, options: parseFieldOptions(event.target.value) }
+                                                      : current,
+                                                  ),
+                                                }))
+                                              }
+                                            />
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>枚举展示方式</Label>
+                                            <select
+                                              value={field.enumDisplay || 'select'}
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id
+                                                      ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
+                                                      : current,
+                                                  ),
+                                                }))
+                                              }
+                                              className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                            >
+                                              <option value="select">下拉选择</option>
+                                              <option value="cards">卡片选项</option>
+                                            </select>
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>选择方式</Label>
+                                            <select
+                                              value={field.selectionMode || 'single'}
+                                              onChange={(event) =>
+                                                updateStep(selectedStep.id, (step) => ({
+                                                  ...step,
+                                                  fields: step.fields.map((current) =>
+                                                    current.id === field.id
+                                                      ? { ...current, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }
+                                                      : current,
+                                                  ),
+                                                }))
+                                              }
+                                              className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                            >
+                                              <option value="single">单选</option>
+                                              <option value="multiple">多选</option>
+                                            </select>
+                                          </div>
+                                        </>
+                                      )}
                                     </div>
                                     <div className="mt-4 flex flex-wrap gap-4">
                                       <div className="flex items-center gap-2">
@@ -1336,129 +1357,135 @@ export default function AdminAssetAttributesPage() {
                               ))}
                             </select>
                           </div>
-                          <div className="space-y-2">
-                            <Label>单位</Label>
-                            <Input
-                              value={field.unit || ''}
-                              placeholder="例如：USD、份、%、天"
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  fields: step.fields.map((current) =>
-                                    current.id === field.id ? { ...current, unit: event.target.value } : current,
-                                  ),
-                                }))
-                              }
-                            />
-                          </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label>占位提示</Label>
-                            <Input
-                              value={field.placeholder || ''}
-                              placeholder="例如：请输入基金管理人名称"
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  fields: step.fields.map((current) =>
-                                    current.id === field.id ? { ...current, placeholder: event.target.value } : current,
-                                  ),
-                                }))
-                              }
-                            />
-                          </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label>默认值</Label>
-                            <Input
-                              value={field.defaultValue || ''}
-                              placeholder="例如：HKDR、50000000、2027-12-31"
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  fields: step.fields.map((current) =>
-                                    current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
-                                  ),
-                                }))
-                              }
-                            />
-                          </div>
-                          <div className="space-y-3 md:col-span-2">
-                            <div className="flex items-center justify-between gap-3">
-                              <div>
-                                <Label>枚举选项</Label>
-                                <p className="mt-1 text-xs text-gray-500">支持勾选启用、编辑名称和值；未启用的选项不会出现在发行方页面。</p>
+                          {field.dataType !== 'file' && field.dataType !== 'enum' && (
+                            <>
+                              <div className="space-y-2">
+                                <Label>单位</Label>
+                                <Input
+                                  value={field.unit || ''}
+                                  placeholder="例如：USD、份、%、天"
+                                  onChange={(event) =>
+                                    updateStep(selectedStep.id, (step) => ({
+                                      ...step,
+                                      fields: step.fields.map((current) =>
+                                        current.id === field.id ? { ...current, unit: event.target.value } : current,
+                                      ),
+                                    }))
+                                  }
+                                />
                               </div>
-                              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => addFieldOption(selectedStep.id, field.id)}>
-                                <Plus className="h-4 w-4" />
-                                新增选项
-                              </Button>
-                            </div>
-                            <div className="space-y-2">
-                              {getVisibleFieldOptions(field.options, field.id).map((option, optionIndex) => (
-                                <div key={`${field.id}-${option.value}-${optionIndex}`} className="grid gap-3 rounded-xl border border-gray-200 bg-white p-3 md:grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
-                                  <Checkbox
-                                    checked={option.enabled !== false}
-                                    onCheckedChange={(checked) =>
-                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
-                                        ...current,
-                                        enabled: Boolean(checked),
-                                      }))
-                                    }
-                                  />
-                                  <Input
-                                    value={option.label}
-                                    onChange={(event) =>
-                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
-                                        ...current,
-                                        label: event.target.value,
-                                      }))
-                                    }
-                                    placeholder="选项名称"
-                                  />
-                                  <Input
-                                    value={option.value}
-                                    onChange={(event) =>
-                                      updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
-                                        ...current,
-                                        value: slugifyValue(event.target.value) || event.target.value,
-                                      }))
-                                    }
-                                    placeholder="选项值"
-                                  />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                                    onClick={() => removeFieldOption(selectedStep.id, field.id, optionIndex)}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
+                              <div className="space-y-2 md:col-span-2">
+                                <Label>占位提示</Label>
+                                <Input
+                                  value={field.placeholder || ''}
+                                  placeholder="例如：请输入基金管理人名称"
+                                  onChange={(event) =>
+                                    updateStep(selectedStep.id, (step) => ({
+                                      ...step,
+                                      fields: step.fields.map((current) =>
+                                        current.id === field.id ? { ...current, placeholder: event.target.value } : current,
+                                      ),
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div className="space-y-2 md:col-span-2">
+                                <Label>默认值</Label>
+                                <Input
+                                  value={field.defaultValue || ''}
+                                  placeholder="例如：HKDR、50000000、2027-12-31"
+                                  onChange={(event) =>
+                                    updateStep(selectedStep.id, (step) => ({
+                                      ...step,
+                                      fields: step.fields.map((current) =>
+                                        current.id === field.id ? { ...current, defaultValue: event.target.value } : current,
+                                      ),
+                                    }))
+                                  }
+                                />
+                              </div>
+                            </>
+                          )}
+                          {field.dataType === 'enum' && (
+                            <>
+                              <div className="space-y-3 md:col-span-2">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div>
+                                    <Label>枚举选项</Label>
+                                    <p className="mt-1 text-xs text-gray-500">支持勾选启用、编辑名称和值；未启用的选项不会出现在发行方页面。</p>
+                                  </div>
+                                  <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => addFieldOption(selectedStep.id, field.id)}>
+                                    <Plus className="h-4 w-4" />
+                                    新增选项
                                   </Button>
                                 </div>
-                              ))}
-                            </div>
-                          </div>
-                            <div className="space-y-2">
-                              <Label>枚举展示方式</Label>
-                            <select
-                              value={field.enumDisplay || 'select'}
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  fields: step.fields.map((current) =>
-                                    current.id === field.id
-                                      ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
-                                      : current,
-                                  ),
-                                }))
-                              }
-                              className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-                            >
-                              <option value="select">下拉选择</option>
-                              <option value="cards">卡片选项</option>
-                              </select>
-                            </div>
-                            <div className="space-y-2">
-                              <Label>选择方式</Label>
+                                <div className="space-y-2">
+                                  {getVisibleFieldOptions(field.options, field.id).map((option, optionIndex) => (
+                                    <div key={`${field.id}-${option.value}-${optionIndex}`} className="grid gap-3 rounded-xl border border-gray-200 bg-white p-3 md:grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+                                      <Checkbox
+                                        checked={option.enabled !== false}
+                                        onCheckedChange={(checked) =>
+                                          updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                            ...current,
+                                            enabled: Boolean(checked),
+                                          }))
+                                        }
+                                      />
+                                      <Input
+                                        value={option.label}
+                                        onChange={(event) =>
+                                          updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                            ...current,
+                                            label: event.target.value,
+                                          }))
+                                        }
+                                        placeholder="选项名称"
+                                      />
+                                      <Input
+                                        value={option.value}
+                                        onChange={(event) =>
+                                          updateFieldOption(selectedStep.id, field.id, optionIndex, (current) => ({
+                                            ...current,
+                                            value: slugifyValue(event.target.value) || event.target.value,
+                                          }))
+                                        }
+                                        placeholder="选项值"
+                                      />
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                        onClick={() => removeFieldOption(selectedStep.id, field.id, optionIndex)}
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>枚举展示方式</Label>
+                                <select
+                                  value={field.enumDisplay || 'select'}
+                                  onChange={(event) =>
+                                    updateStep(selectedStep.id, (step) => ({
+                                      ...step,
+                                      fields: step.fields.map((current) =>
+                                        current.id === field.id
+                                          ? { ...current, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }
+                                          : current,
+                                      ),
+                                    }))
+                                  }
+                                  className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                                >
+                                  <option value="select">下拉选择</option>
+                                  <option value="cards">卡片选项</option>
+                                </select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>选择方式</Label>
                               <select
                                 value={field.selectionMode || 'single'}
                                 onChange={(event) =>
@@ -1477,7 +1504,9 @@ export default function AdminAssetAttributesPage() {
                                 <option value="multiple">多选</option>
                               </select>
                             </div>
-                          </div>
+                            </>
+                          )}
+                        </div>
                         <div className="mt-4 flex flex-wrap gap-4">
                           <div className="flex items-center gap-2">
                             <Switch
@@ -1683,68 +1712,80 @@ export default function AdminAssetAttributesPage() {
                   ))}
                 </select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="newStepFieldUnit">单位</Label>
-                <Input
-                  id="newStepFieldUnit"
-                  value={newStepFieldForm.unit}
-                  placeholder="例如：USD、份、%、天"
-                  onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, unit: event.target.value }))}
-                />
-              </div>
+              {newStepFieldForm.dataType !== 'file' && newStepFieldForm.dataType !== 'enum' && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="newStepFieldUnit">单位</Label>
+                    <Input
+                      id="newStepFieldUnit"
+                      value={newStepFieldForm.unit}
+                      placeholder="例如：USD、份、%、天"
+                      onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, unit: event.target.value }))}
+                    />
+                  </div>
+                </>
+              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="newStepFieldPlaceholder">占位提示</Label>
-              <Input
-                id="newStepFieldPlaceholder"
-                value={newStepFieldForm.placeholder}
-                placeholder="例如：请输入基金管理人名称"
-                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, placeholder: event.target.value }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="newStepFieldDefaultValue">默认值</Label>
-              <Input
-                id="newStepFieldDefaultValue"
-                value={newStepFieldForm.defaultValue}
-                placeholder="例如：HKDR、50000000、2027-12-31"
-                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, defaultValue: event.target.value }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="newStepFieldOptions">枚举选项</Label>
-              <Textarea
-                id="newStepFieldOptions"
-                value={newStepFieldForm.optionsText}
-                placeholder={'每行一项，支持 value|label 格式，例如：\nHKDR|HKDR\nUSDC|USDC'}
-                className="min-h-24"
-                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, optionsText: event.target.value }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="newStepFieldEnumDisplay">枚举展示方式</Label>
-              <select
-                id="newStepFieldEnumDisplay"
-                value={newStepFieldForm.enumDisplay}
-                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }))}
-                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-              >
-                <option value="select">下拉选择</option>
-                <option value="cards">卡片选项</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="newStepFieldSelectionMode">选择方式</Label>
-              <select
-                id="newStepFieldSelectionMode"
-                value={newStepFieldForm.selectionMode}
-                onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }))}
-                className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
-              >
-                <option value="single">单选</option>
-                <option value="multiple">多选</option>
-              </select>
-            </div>
+            {newStepFieldForm.dataType !== 'file' && newStepFieldForm.dataType !== 'enum' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="newStepFieldPlaceholder">占位提示</Label>
+                  <Input
+                    id="newStepFieldPlaceholder"
+                    value={newStepFieldForm.placeholder}
+                    placeholder="例如：请输入基金管理人名称"
+                    onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, placeholder: event.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newStepFieldDefaultValue">默认值</Label>
+                  <Input
+                    id="newStepFieldDefaultValue"
+                    value={newStepFieldForm.defaultValue}
+                    placeholder="例如：HKDR、50000000、2027-12-31"
+                    onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, defaultValue: event.target.value }))}
+                  />
+                </div>
+              </>
+            )}
+            {newStepFieldForm.dataType === 'enum' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="newStepFieldOptions">枚举选项</Label>
+                  <Textarea
+                    id="newStepFieldOptions"
+                    value={newStepFieldForm.optionsText}
+                    placeholder={'每行一项，支持 value|label 格式，例如：\nHKDR|HKDR\nUSDC|USDC'}
+                    className="min-h-24"
+                    onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, optionsText: event.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newStepFieldEnumDisplay">枚举展示方式</Label>
+                  <select
+                    id="newStepFieldEnumDisplay"
+                    value={newStepFieldForm.enumDisplay}
+                    onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, enumDisplay: event.target.value as IssuanceStepFieldEnumDisplay }))}
+                    className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                  >
+                    <option value="select">下拉选择</option>
+                    <option value="cards">卡片选项</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newStepFieldSelectionMode">选择方式</Label>
+                  <select
+                    id="newStepFieldSelectionMode"
+                    value={newStepFieldForm.selectionMode}
+                    onChange={(event) => setNewStepFieldForm((prev) => ({ ...prev, selectionMode: event.target.value as IssuanceStepFieldSelectionMode }))}
+                    className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm"
+                  >
+                    <option value="single">单选</option>
+                    <option value="multiple">多选</option>
+                  </select>
+                </div>
+              </>
+            )}
             <div className="flex flex-wrap gap-6">
               <div className="flex items-center gap-2">
                 <Switch
