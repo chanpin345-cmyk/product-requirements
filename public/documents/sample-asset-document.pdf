@@ -1,0 +1,71 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /MediaBox [0 0 612 792] /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /MediaBox [0 0 612 792] /Contents 7 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Length 200 >>
+stream
+BT
+/F1 24 Tf
+100 700 Td
+(RWA Asset Issuance Document) Tj
+0 -50 Td
+/F1 14 Tf
+(This is a sample document for preview) Tj
+0 -30 Td
+(RWA Asset Tokenization Platform) Tj
+0 -50 Td
+/F1 12 Tf
+(Document Type: Sample Asset Document) Tj
+0 -25 Td
+(Issue Date: 2026-02-11) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Length 180 >>
+stream
+BT
+/F1 24 Tf
+100 700 Td
+(Service Provider Agreement) Tj
+0 -50 Td
+/F1 14 Tf
+(Cooperation Agreement) Tj
+0 -30 Td
+(Signed between parties) Tj
+0 -50 Td
+/F1 12 Tf
+(Valid from: 2026-01-01) Tj
+0 -25 Td
+(Valid until: 2027-01-01) Tj
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000010 00000 n 
+0000000060 00000 n 
+0000000110 00000 n 
+0000000210 00000 n 
+0000000310 00000 n 
+0000000380 00000 n 
+0000000630 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+870
+%%EOF

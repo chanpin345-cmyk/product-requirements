@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RWA 资产发行系统 - 项目预览</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: saturate(180%) blur(20px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.125);
+        }
+        .gradient-text {
+            @apply bg-gradient-to-r from-cyan-400 to-indigo-600 bg-clip-text text-transparent;
+        }
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-gray-50 to-white font-sans antialiased">
+    <!-- Header -->
+    <header class="border-b border-slate-200/50 bg-white/80 backdrop-blur-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="h-8 w-8 flex items-center justify-center bg-blue-100 rounded-lg">
+                        <i class="fas fa-chart-line text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">Starrysea</h1>
+                        <p class="text-xs text-slate-500">RWA 资产发行平台</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center gap-4">
+                    <a href="#portals" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">门户入口</a>
+                    <a href="#products" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">精选产品</a>
+                    <a href="#partners" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">中介生态</a>
+                    <a href="#contact" class="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">联系我们</a>
+                    <div class="flex items-center gap-2">
+                        <button class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200">中文</button>
+                        <button class="px-3 py-1 rounded-full text-xs font-medium bg-slate-200 hover:bg-slate-300">English</button>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button class="p-2 rounded-full text-slate-600 hover:bg-slate-100">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="py-20 bg-gradient-to-b from-gray-50 to-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h1 class="text-4xl font-bold text-center gradient-text mb-6">
+                真实世界资产代币化平台
+            </h1>
+            <p class="text-center text-xl text-slate-600 max-w-2xl mx-auto mb-12">
+                在区块链上代币化、管理和交易真实世界资产
+            </p>
+            
+            <!-- Feature Highlights -->
+            <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4 text-center">
+                <div class="p-6 bg-white rounded-xl shadow-sm hover:shadow-md transition-transform transform hover:-translate-y-1">
+                    <div class="w-12 h-12 flex items-center justify-center bg-blue-50 rounded-lg mb-4">
+                        <i class="fas fa-rocket text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-slate-900 mb-2">一期闭环目标</h3>
+                    <p class="text-sm text-slate-500">发行 → 审核 → 代币化 → 上线 → 申购</p>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow-sm hover:shadow-md transition-transform transform hover:-translate-y-1">
+                    <div class="w-12 h-12 flex items-center justify-center bg-purple-50 rounded-lg mb-4">
+                        <i class="fas fa-shield-alt text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-slate-900 mb-2">四端统一协作</h3>
+                    <p class="text-sm text-slate-500">投资者 / 发行方 / 中介机构 / 管理后台</p>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow-sm hover:shadow-md transition-transform transform hover:-translate-y-1">
+                    <div class="w-12 h-12 flex items-center justify-center bg-green-50 rounded-lg mb-4">
+                        <i class="fas fa-user-shield text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-slate-900 mb-2">准入机制</h3>
+                    <p class="text-sm text-slate-500">登录校验 + 合格投资者认证 + 申购流转</p>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow-sm hover:shadow-md transition-transform transform hover:-translate-y-1">
+                    <div class="w-12 h-12 flex items-center justify-center bg-indigo-50 rounded-lg mb-4">
+                        <i class="fas fa-chart-line text-indigo-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-slate-900 mb-2">链上同步</h3>
+                    <p class="text-sm text-slate-500">7 条链上同步 • 待上线资产 5 个</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Platform Metrics -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-2xl font-bold text-center mb-12">平台运营数据</h2>
+            <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <div class="p-6 bg-blue-50 rounded-xl border border-blue-200 hover:border-blue-300 transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-blue-900">管理资产总额</h3>
+                            <p class="text-3xl font-bold text-blue-600">$287.5M</p>
+                            <p class="text-sm text-blue-500">+18.4% 本月</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-blue-400">本月新增 6 个项目</p>
+                        </div>
+                    </div>
+                    <div class="h-2 w-full bg-blue-100 rounded-full mt-4">
+                        <div class="h-2 w-3/4 bg-blue-600 rounded-full"></div>
+                    </div>
+                </div>
+                <div class="p-6 bg-cyan-50 rounded-xl border border-cyan-200 hover:border-cyan-300 transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-cyan-900">注册投资者</h3>
+                            <p class="text-3xl font-bold text-cyan-600">12,847</p>
+                            <p class="text-sm text-cyan-500">+9.2% 本月</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-cyan-400">合格投资者占比 38%</p>
+                        </div>
+                    </div>
+                    <div class="h-2 w-full bg-cyan-100 rounded-full mt-4">
+                        <div class="h-2 w-3/4 bg-cyan-600 rounded-full"></div>
+                    </div>
+                </div>
+                <div class="p-6 bg-emerald-50 rounded-xl border border-emerald-200 hover:border-emerald-300 transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-emerald-900">活跃发行方</h3>
+                            <p class="text-3xl font-bold text-emerald-600">23</p>
+                            <p class="text-sm text-emerald-500">+3 本月</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-emerald-400">本周新增 2 个发行申请</p>
+                        </div>
+                    </div>
+                    <div class="h-2 w-full bg-emerald-100 rounded-full mt-4">
+                        <div class="h-2 w-1/2 bg-emerald-600 rounded-full"></div>
+                    </div>
+                </div>
+                <div class="p-6 bg-violet-50 rounded-xl border border-violet-200 hover:border-violet-300 transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-violet-900">RWA 资产数量</h3>
+                            <p class="text-3xl font-bold text-violet-600">45</p>
+                            <p class="text-sm text-violet-500">7 条链上同步</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-violet-400">待上线资产 5 个</p>
+                        </div>
+                    </div>
+                    <div class="h-2 w-full bg-violet-100 rounded-full mt-4">
+                        <div class="h-2 w-7/8 bg-violet-600 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Features -->
+    <section class="py-16 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-2xl font-bold text-center mb-12">平台核心功能</h2>
+            <div class="space-y-8">
+                <!-- Feature 1: Asset Issuance -->
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+                    <div class="flex-shrink-0">
+                        <div class="w-14 h-14 flex items-center justify-center bg-gradient-to-r from-cyan-400 to-indigo-600 rounded-xl">
+                            <i class="fas fa-plus-circle text-white text-2xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900 mb-2">资产发行与管理</h3>
+                        <p class="text-slate-600">支持货币基金、固收基金、股权基金、融资租赁、私募基金等多种资产类型的端到端发行流程</p>
+                    </div>
+                </div>
+                
+                <!-- Feature 2: Compliance -->
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+                    <div class="flex-shrink-0">
+                        <div class="w-14 h-14 flex items-center justify-center bg-gradient-to-r from-emerald-400 to-teal-600 rounded-xl">
+                            <i class="fas fa-shield-alt text-white text-2xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900 mb-2">合规与风控体系</h3>
+                        <p class="text-slate-600">完整的KYC/KYB流程、SFC审核对接、AI智能审核、5年不可变审计追踪</p>
+                    </div>
+                </div>
+                
+                <!-- Feature 3: Investment Operations -->
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+                    <div class="flex-shrink-0">
+                        <div class="w-14 h-14 flex items-center justify-center bg-gradient-to-r from-violet-400 to-indigo-600 rounded-xl">
+                            <i class="fas fa-chart-line text-white text-2xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900 mb-2">投资运营管理</h3>
+                        <p class="text-slate-600">申购/赎回、分红管理、持仓追踪、风险收益分析、定期报告</p>
+                    </div>
+                </div>
+                
+                <!-- Feature 4: Multi-chain & Tech -->
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-start">
+                    <div class="flex-shrink-0">
+                        <div class="w-14 h-14 flex items-center justify-center bg-gradient-to-r from-pink-400 to-rose-600 rounded-xl">
+                            <i class="fas fa-network-wired text-white text-2xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-slate-900 mb-2">技术架构与生态</h3>
+                        <p class="text-slate-600">多链支持(Ethereum/Polygon/Arbitrum/Optimism/Base)、ERC-3643标准、DAO治理、智能合约</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Portal Overview -->
+    <section id="portals" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-2xl font-bold text-center mb-12">四门户架构</h2>
+            <div class="grid gap-8 md:grid-cols-2">
+                <!-- Investor Portal -->
+                <div class="glassmorphism p-8">
+                    <h3 class="flex items-center gap-3 mb-6 text-xl font-semibold">
+                        <i class="fas fa-user-tie text-cyan-600"></i>
+                        投资者门户
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 p-3 bg-cyan-50 rounded-lg">
+                            <i class="fas fa-chart-pie text-cyan-400"></i>
+                            <span>投资组合概览与资产配置分析</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-cyan-50 rounded-lg">
+                            <i class="fas fa-exchange-alt text-cyan-400"></i>
+                            <span>一键申购/赎回，支持定投和批量操作</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-cyan-50 rounded-lg">
+                            <i class="fas fa-donate text-cyan-400"></i>
+                            <span>自动分红再投资选择，收益复利最大化</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-cyan-50 rounded-lg">
+                            <i class="fas fa-robot text-cyan-400"></i>
+                            <span>AI智能投顾，基于风险偏好推荐优质资产</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Issuer Portal -->
+                <div class="glassmorphism p-8">
+                    <h3 class="flex items-center gap-3 mb-6 text-xl font-semibold">
+                        <i class="fas fa-building text-emerald-600"></i>
+                        发行方门户
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
+                            <i class="fas fa-plus-circle text-emerald-400"></i>
+                            <span>资产创建与编辑，支持多种资产类型模板</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
+                            <i class="fas fa-file-alt text-emerald-400"></i>
+                            <span>在线合规文件上传与审核进度追踪</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
+                            <i class="fas fa-coins text-emerald-400"></i>
+                            <span>代币经济学设计工具，支持参数化配置</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
+                            <i class="fas fa-users-cog text-emerald-400"></i>
+                            <span>投资者关系管理与沟通工具</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid gap-8 md:grid-cols-2 mt-8">
+                <!-- Intermediary Portal -->
+                <div class="glassmorphism p-8">
+                    <h3 class="flex items-center gap-3 mb-6 text-xl font-semibold">
+                        <i class="fas fa-users text-violet-600"></i>
+                        中介机构门户
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 p-3 bg-violet-50 rounded-lg">
+                            <i class="fas fa-list-alt text-violet-400"></i>
+                            <span>项目尽调管理与合规检查清单</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-violet-50 rounded-lg">
+                            <i class="fas fa-sync-alt text-violet-400"></i>
+                            <span>跨链资产发行与跨境业务支持</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-violet-50 rounded-lg">
+                            <i class="fas fa-chart-bar text-violet-400"></i>
+                            <span>运营数据看板与业绩分析报告</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-violet-50 rounded-lg">
+                            <i class="fas fa-shield-halved text-violet-400"></i>
+                            <span>风险监控与预警系统</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Admin Portal -->
+                <div class="glassmorphism p-8">
+                    <h3 class="flex items-center gap-3 mb-6 text-xl font-semibold">
+                        <i class="fas fa-cog text-slate-600"></i>
+                        管理员门户
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                            <i class="fas fa-user-shield text-slate-400"></i>
+                            <span>用户权限管理与角色分配系统</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                            <i class="fas fa-chart-line text-slate-400"></i>
+                            <span>平台运营数据实时监控与大屏展示</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                            <i class="fas fa-lock text-slate-400"></i>
+                            <span>安全审计日志与异常行为检测</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                            <i class="fas fa-robot text-slate-400"></i>
+                            <span>AI风控模型与自动化合规检查</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Stack -->
+    <section class="py-16 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-2xl font-bold text-center mb-12">技术架构</h2>
+            <div class="grid gap-6 md:grid-cols-2">
+                <div class="space-y-4">
+                    <h3 class="font-semibold text-slate-900 mb-4">前端技术栈</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">Next.js 16.1.1</span>
+                        <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">TypeScript</span>
+                        <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">Tailwind CSS v4</span>
+                        <span class="bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded-full">shadcn/ui</span>
+                        <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">Radix UI</span>
+                        <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full">Lucide Icons</span>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <h3 class="font-semibold text-slate-900 mb-4">后端技术栈</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">Node.js</span>
+                        <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">PostgreSQL</span>
+                        <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">Drizzle ORM</span>
+                        <span class="bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded-full">Supabase Auth</span>
+                        <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">AWS S3</span>
+                        <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full">pnpm</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call to Action -->
+    <section class="py-20 bg-gradient-to-r from-blue-500 to-indigo-600">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl font-bold text-white mb-6">准备好开始数字资产之旅了吗？</h2>
+            <p class="text-xl text-blue-100 mb-8">加入我们，共同构建资产代币化的未来</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button class="flex-1 sm:flex-1 px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition-colors flex items-center justify-center gap-2">
+                    <i class="fas fa-user-plus"></i>
+                    立即注册
+                </button>
+                <button class="flex-1 sm:flex-1 px-6 py-3 bg-white/20 text-white border border-white/30 font-semibold rounded-lg hover:bg-white/30 transition-colors flex items-center justify-center gap-2">
+                    <i class="fas fa-play"></i>
+                    观看演示
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-200 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-8 md:grid-cols-4">
+                <div>
+                    <h3 class="font-semibold text-white mb-4">Starrysea</h3>
+                    <p class="text-slate-300">RWA 资产发行平台</p>
+                    <p class="text-slate-400 text-sm mt-4">© 2026 Starrysea Technology Ltd. All rights reserved.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-white mb-3">产品与服务</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li>资产发行平台</li>
+                        <li>投资者门户</li>
+                        <li>机构级服务</li>
+                        <li>合规解决方案</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-white mb-3">生态合作</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li>机构合作伙伴</li>
+                        <li>技术生态</li>
+                        <li>监管机构</li>
+                        <li>社区发展</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-white mb-3">联系我们</h4>
+                    <p class="text-slate-400 flex items-center gap-2 mb-2">
+                        <i class="fas fa-map-marker-alt"></i>
+                        香港科学园
+                    </p>
+                    <p class="text-slate-400 flex items-center gap-2 mb-2">
+                        <i class="fas fa-envelope"></i>
+                        info@starrysea.io
+                    </p>
+                    <p class="text-slate-400 flex items-center gap-2 mb-2">
+                        <i class="fas fa-phone"></i>
+                        +852 1234 5678
+                    </p>
+                    <div class="mt-4 space-x-3">
+                        <a href="#" class="text-slate-300 hover:text-white transition-colors">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-slate-300 hover:text-white transition-colors">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="text-slate-300 hover:text-white transition-colors">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
