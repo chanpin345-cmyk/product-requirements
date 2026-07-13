@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   ShieldCheck,
   ShieldAlert,
+  CheckCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -61,7 +62,7 @@ function getInvestorReviewState(user: ReturnType<typeof useAuth>['user']) {
       tone: 'blue',
       title: '尚未完成合格投资者认证',
       statusLabel: '未认证',
-      description: '新注册账户默认不带演示个人资产数据。您可以浏览产品，发起认购前需要升级为合格个人或机构投资者。',
+      description: '新注册账户默认暂无个人资产数据。您可以浏览产品，发起认购前需要升级为合格个人或机构投资者。',
       reason: null,
       actionLabel: '去升级认证',
       actionHref: '/auth/investor/upgrade?redirect=%2Finvestor',
@@ -459,8 +460,8 @@ export default function InvestorHomePage() {
         </Link>
       </div>
 
-      {/* Recent Transactions + Position Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Recent Transactions + Position Overview + Todo Reminders */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Transactions */}
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-3">
@@ -538,6 +539,69 @@ export default function InvestorHomePage() {
                         {pos.unrealizedPnL >= 0 ? '+' : ''}{pos.unrealizedPnLPercent.toFixed(2)}%
                       </p>
                     </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Todo Reminders */}
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base font-semibold">待办提醒</CardTitle>
+                {pendingSubscriptions.length > 0 || pendingRedemptions.length > 0 || pendingDividends.length > 0 ? (
+                  <Badge className="bg-red-100 text-red-700">
+                    {pendingSubscriptions.length + pendingRedemptions.length + pendingDividends.length}
+                  </Badge>
+                ) : null}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {pendingSubscriptions.length === 0 && pendingRedemptions.length === 0 && pendingDividends.length === 0 ? (
+              <div className="text-center py-8 text-gray-400">
+                <CheckCircle className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
+                <p className="text-sm">暂无待办事项</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pendingDividends.map(div => (
+                  <Link key={div.id} href="/investor/dividends" className="flex items-center gap-3 p-3 rounded-lg bg-violet-50 hover:bg-violet-100 transition-colors">
+                    <div className="h-8 w-8 rounded-lg bg-violet-100 flex items-center justify-center shrink-0">
+                      <CircleDollarSign className="h-4 w-4 text-violet-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{div.assetName || div.assetCode}</p>
+                      <p className="text-xs text-gray-500">待领取分红 · {formatCurrency(div.totalAmount)}</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-violet-500 shrink-0" />
+                  </Link>
+                ))}
+                {pendingSubscriptions.map(sub => (
+                  <Link key={sub.id} href={`/investor/subscriptions/${sub.id}`} className="flex items-center gap-3 p-3 rounded-lg bg-amber-50 hover:bg-amber-100 transition-colors">
+                    <div className="h-8 w-8 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
+                      <Clock className="h-4 w-4 text-amber-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{sub.assetName}</p>
+                      <p className="text-xs text-gray-500">{sub.status === 'pending_payment' ? '待支付' : '待确认'} · {formatCurrency(sub.amount)}</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-amber-500 shrink-0" />
+                  </Link>
+                ))}
+                {pendingRedemptions.map(red => (
+                  <Link key={red.id} href={`/investor/redemptions/${red.id}`} className="flex items-center gap-3 p-3 rounded-lg bg-orange-50 hover:bg-orange-100 transition-colors">
+                    <div className="h-8 w-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0">
+                      <RotateCcw className="h-4 w-4 text-orange-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">{red.assetName}</p>
+                      <p className="text-xs text-gray-500">{red.status === 'submitted' ? '已提交' : red.status === 'reviewing' ? '审核中' : '已批准'} · {formatCurrency(red.grossAmount)}</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-orange-500 shrink-0" />
                   </Link>
                 ))}
               </div>

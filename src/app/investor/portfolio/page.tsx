@@ -6,8 +6,6 @@ import {
   Wallet,
   TrendingUp,
   TrendingDown,
-  Download,
-  RefreshCw,
   Percent,
   Lock,
   PieChart,
@@ -394,7 +392,7 @@ const MOCK_ASSET_META: Record<string, AssetMeta> = {
 
 export default function PortfolioPage() {
   const { t } = useI18n();
-  const { positions, isLoading, refresh } = useInvestorData();
+  const { positions, isLoading } = useInvestorData();
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
 
   const loading = isLoading;
@@ -448,16 +446,6 @@ export default function PortfolioPage() {
           <p className="text-gray-500 mt-1">
             {t.investor.viewDetailedHoldings}
           </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="gap-2">
-            <Download className="h-4 w-4" />
-            {t.common.export}
-          </Button>
-          <Button variant="outline" className="gap-2" onClick={refresh}>
-            <RefreshCw className="h-4 w-4" />
-            刷新
-          </Button>
         </div>
       </div>
 
@@ -593,12 +581,12 @@ export default function PortfolioPage() {
 
       {/* Holdings List */}
       <Card className="border-0 shadow-lg">
-        <CardHeader>
-          <CardTitle>{t.investor.holdings}</CardTitle>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg">{t.investor.holdings}</CardTitle>
           <CardDescription>点击查看持仓详情（按链维度展示多钱包持仓）</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="divide-y">
+          <div className="divide-y divide-gray-100">
             {positions.map((position) => {
               const chainData = MOCK_CHAIN_DATA[position.id] || [];
               const totalWallets = chainData.reduce((sum, c) => sum + c.wallets.length, 0);
@@ -611,8 +599,8 @@ export default function PortfolioPage() {
                   className="py-4 cursor-pointer hover:bg-muted/50 transition-colors px-2 rounded-lg"
                   onClick={() => setSelectedPosition(position.id)}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 min-w-0 flex-1">
                       <div className="h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-sm">
                         {position.assetCode.substring(0, 2)}
                       </div>
@@ -642,33 +630,37 @@ export default function PortfolioPage() {
                       </div>
                     </div>
 
-                    <div className="hidden md:flex items-center gap-6">
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">持有份额</p>
-                        <p className="font-medium">{formatNumber(position.totalShares, 2)}</p>
-                        {position.lockedShares > 0 && (
-                          <p className="text-xs text-amber-600">
+                    <div className="hidden md:grid md:grid-cols-4 md:gap-8 md:items-start min-w-[640px]">
+                      <div className="text-right min-h-[44px] flex flex-col justify-start">
+                        <p className="text-xs text-gray-500 leading-5">持有份额</p>
+                        <p className="font-medium text-gray-900 tabular-nums leading-6 mt-0.5">{formatNumber(position.totalShares, 2)}</p>
+                        {position.lockedShares > 0 ? (
+                          <p className="text-xs text-amber-600 leading-4 mt-0.5">
                             {formatNumber(position.lockedShares, 2)} 锁仓
                           </p>
+                        ) : (
+                          <p className="text-xs leading-4 mt-0.5 invisible">0.00 锁仓</p>
                         )}
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">当前市值</p>
-                        <p className="font-medium">{formatCurrency(position.currentValue)}</p>
+                      <div className="text-right min-h-[44px] flex flex-col justify-start">
+                        <p className="text-xs text-gray-500 leading-5">当前市值</p>
+                        <p className="font-medium text-gray-900 tabular-nums leading-6 mt-0.5">{formatCurrency(position.currentValue)}</p>
+                        <p className="text-xs leading-4 mt-0.5 invisible">占位</p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">未实现盈亏</p>
-                        <p className={`font-medium ${position.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className="text-right min-h-[44px] flex flex-col justify-start">
+                        <p className="text-xs text-gray-500 leading-5">未实现盈亏</p>
+                        <p className={`font-semibold tabular-nums leading-6 mt-0.5 ${position.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {position.unrealizedPnL >= 0 ? '+' : ''}
                           {formatCurrency(position.unrealizedPnL)}
                         </p>
-                        <p className={`text-xs ${position.unrealizedPnLPercent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                          {formatPercent(position.unrealizedPnLPercent)}
+                        <p className={`text-xs leading-4 mt-0.5 tabular-nums ${position.unrealizedPnLPercent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          {position.unrealizedPnLPercent >= 0 ? '+' : ''}{formatPercent(position.unrealizedPnLPercent)}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">累计分红</p>
-                        <p className="font-medium text-green-600">+{formatCurrency(position.dividendsReceived)}</p>
+                      <div className="text-right min-h-[44px] flex flex-col justify-start">
+                        <p className="text-xs text-gray-500 leading-5">累计分红</p>
+                        <p className="font-semibold text-green-600 tabular-nums leading-6 mt-0.5">+{formatCurrency(position.dividendsReceived)}</p>
+                        <p className="text-xs leading-4 mt-0.5 invisible">占位</p>
                       </div>
                     </div>
 
@@ -676,17 +668,17 @@ export default function PortfolioPage() {
                   </div>
 
                   {/* Mobile stats */}
-                  <div className="flex md:hidden items-center gap-4 mt-2 pl-16">
-                    <span className="text-sm">
-                      <span className="text-gray-500">市值:</span>{' '}
-                      <span className="font-medium">{formatCurrency(position.currentValue)}</span>
-                    </span>
-                    <span className="text-sm">
-                      <span className="text-gray-500">盈亏:</span>{' '}
-                      <span className={`font-medium ${position.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <div className="grid grid-cols-2 md:hidden gap-3 mt-3 pl-16 text-sm">
+                    <div>
+                      <span className="text-gray-500 text-xs">市值</span>
+                      <p className="font-medium text-gray-900 tabular-nums">{formatCurrency(position.currentValue)}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs">盈亏</span>
+                      <p className={`font-medium tabular-nums ${position.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                         {position.unrealizedPnL >= 0 ? '+' : ''}{formatCurrency(position.unrealizedPnL)}
-                      </span>
-                    </span>
+                      </p>
+                    </div>
                   </div>
                 </div>
               );
@@ -701,73 +693,6 @@ export default function PortfolioPage() {
         </CardContent>
       </Card>
 
-      {/* Performance Summary */}
-      <Card className="border-0 shadow-lg">
-        <CardHeader>
-          <CardTitle>{t.investor.performanceSummary}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {positions.map((position) => {
-              const assetMeta = MOCK_ASSET_META[position.id] || MOCK_ASSET_META['1'];
-              const chainData = MOCK_CHAIN_DATA[position.id] || [];
-              const totalWallets = chainData.reduce((sum, c) => sum + c.wallets.length, 0);
-              return (
-                <div
-                  key={position.id}
-                  className="p-4 rounded-lg border border-gray-100 hover:border-blue-200 transition-colors cursor-pointer"
-                  onClick={() => setSelectedPosition(position.id)}
-                >
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xs">
-                      {position.assetCode.substring(0, 2)}
-                    </div>
-                    <span className="font-medium">{position.assetCode}</span>
-                    <Badge className={cn('text-xs ml-auto', assetMeta.riskColor)} variant="outline">
-                      {assetMeta.riskLevel}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">持有份额</span>
-                      <span>{formatNumber(position.totalShares, 2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">成本基础</span>
-                      <span>{formatCurrency(position.totalCost)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">当前市值</span>
-                      <span className="font-medium">{formatCurrency(position.currentValue)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">累计分红</span>
-                      <span className="text-green-600">+{formatCurrency(position.dividendsReceived)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">APY</span>
-                      <span className="text-green-600 font-medium">{assetMeta.apy}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">多链/钱包</span>
-                      <span>{chainData.length} 链 / {totalWallets} 钱包</span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-gray-100">
-                      <span className="font-medium">未实现盈亏</span>
-                      <span className={`font-medium ${
-                        position.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {position.unrealizedPnL >= 0 ? '+' : ''}
-                        {formatCurrency(position.unrealizedPnL)} ({formatPercent(position.unrealizedPnLPercent)})
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

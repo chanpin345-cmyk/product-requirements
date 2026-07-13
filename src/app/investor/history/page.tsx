@@ -9,12 +9,10 @@ import {
   DollarSign,
   Clock,
   CheckCircle,
-  Filter,
   Download,
   ChevronLeft,
   ChevronRight,
   Search,
-  TrendingUp,
   X,
   KeyRound,
 } from 'lucide-react';
@@ -86,7 +84,6 @@ export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<'all' | 'subscribe' | 'redeem' | 'dividend'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'failed'>('all');
-  const [dateRange, setDateRange] = useState<'all' | '7d' | '30d' | '90d' | '1y'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [transactions] = useState<Transaction[]>(mockTransactions);
   const [dividends] = useState<Dividend[]>(mockDividends);
@@ -246,7 +243,7 @@ export default function HistoryPage() {
                 </div>
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
+                  onChange={(e) => setStatusFilter(e.target.value as 'all' | 'pending' | 'confirmed' | 'failed')}
                   className="h-9 px-3 rounded-md border border-gray-200 text-sm bg-white"
                 >
                   <option value="all">全部状态</option>

@@ -84,6 +84,7 @@ export default function DividendsPage() {
   const [claimStep, setClaimStep] = useState<'confirm' | 'wallet' | 'sign' | 'submitting' | 'submitted'>('confirm');
   const [selectedWallet, setSelectedWallet] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'claims' | 'byAsset'>('claims');
+  const [claimStatusFilter, setClaimStatusFilter] = useState<'all' | 'pending' | 'completed' | 'failed'>('all');
   const [claimsPage, setClaimsPage] = useState(1);
   const [assetPage, setAssetPage] = useState(1);
 
@@ -107,10 +108,6 @@ export default function DividendsPage() {
     }
     loadData();
   }, []);
-
-  if (loading) {
-    return <DividendsPageSkeleton />;
-  }
 
   // Calculate totals
   const totalDividendsReceived = positions.reduce(
@@ -218,9 +215,20 @@ export default function DividendsPage() {
     currentNav: position.currentValue / position.totalShares,
   }));
 
+  const filteredClaims = useMemo(() => {
+    if (claimStatusFilter === 'all') {
+      return dividendClaims;
+    }
+    return dividendClaims.filter((claim) => claim.status === claimStatusFilter);
+  }, [claimStatusFilter, dividendClaims]);
+
+  useEffect(() => {
+    setClaimsPage(1);
+  }, [claimStatusFilter]);
+
   const paginatedClaims = useMemo(
-    () => dividendClaims.slice((claimsPage - 1) * PAGE_SIZE, claimsPage * PAGE_SIZE),
-    [claimsPage, dividendClaims]
+    () => filteredClaims.slice((claimsPage - 1) * PAGE_SIZE, claimsPage * PAGE_SIZE),
+    [claimsPage, filteredClaims]
   );
 
   const paginatedAssetDividends = useMemo(
@@ -233,6 +241,10 @@ export default function DividendsPage() {
     date: formatDate(batch.distributionDate || batch.createdAt),
     amount: batch.totalAmount,
   }));
+
+  if (loading) {
+    return <DividendsPageSkeleton />;
+  }
 
   return (
     <div className="space-y-6">
@@ -374,6 +386,52 @@ export default function DividendsPage() {
           </TabsList>
 
           <TabsContent value="claims" className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex gap-2">
+                <Button
+                  variant={claimStatusFilter === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setClaimStatusFilter('all')}
+                  className="text-sm"
+                >
+                  全部
+                  <Badge variant="secondary" className="ml-2">{dividendClaims.length}</Badge>
+                </Button>
+                <Button
+                  variant={claimStatusFilter === 'pending' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setClaimStatusFilter('pending')}
+                  className="text-sm"
+                >
+                  待领取
+                  <Badge variant="secondary" className="ml-2">
+                    {dividendClaims.filter((c) => c.status === 'pending').length}
+                  </Badge>
+                </Button>
+                <Button
+                  variant={claimStatusFilter === 'completed' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setClaimStatusFilter('completed')}
+                  className="text-sm"
+                >
+                  已领取
+                  <Badge variant="secondary" className="ml-2">
+                    {dividendClaims.filter((c) => c.status === 'completed').length}
+                  </Badge>
+                </Button>
+                <Button
+                  variant={claimStatusFilter === 'failed' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setClaimStatusFilter('failed')}
+                  className="text-sm"
+                >
+                  领取失败
+                  <Badge variant="secondary" className="ml-2">
+                    {dividendClaims.filter((c) => c.status === 'failed').length}
+                  </Badge>
+                </Button>
+              </div>
+            </div>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -389,7 +447,7 @@ export default function DividendsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {dividendClaims.length === 0 ? (
+                {filteredClaims.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-gray-500">
                       {t.common.noData}
@@ -428,13 +486,21 @@ export default function DividendsPage() {
                         <TableCell className="text-gray-500 text-sm">
                           {claim.claimedAt ? formatDateTime(claim.claimedAt) : '-'}
                         </TableCell>
-                        <TableCell className="text-xs text-gray-500">
+                        <TableCell className="text-xs">
                           {claim.txHash ? (
-                            <code>{claim.txHash.slice(0, 8)}...{claim.txHash.slice(-6)}</code>
+                            <a
+                              href={`https://etherscan.io/tx/${claim.txHash}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:text-blue-700 hover:underline font-mono"
+                              title="查看链上交易"
+                            >
+                              {claim.txHash.slice(0, 8)}...{claim.txHash.slice(-6)}
+                            </a>
                           ) : claim.walletAddress ? (
-                            <span>签名钱包 {claim.walletAddress.slice(0, 6)}...{claim.walletAddress.slice(-4)}</span>
+                            <span className="text-gray-500">签名钱包 {claim.walletAddress.slice(0, 6)}...{claim.walletAddress.slice(-4)}</span>
                           ) : (
-                            '-'
+                            <span className="text-gray-400">-</span>
                           )}
                         </TableCell>
                         <TableCell className="text-right">
@@ -444,7 +510,7 @@ export default function DividendsPage() {
                             </Button>
                           ) : claim.status === 'executing' ? (
                             <Button size="sm" variant="outline" onClick={() => completeClaim(claim)}>
-                              模拟到账
+                              确认到账
                             </Button>
                           ) : claim.status === 'completed' ? (
                             <span className="text-xs text-green-600">已领取</span>
@@ -461,7 +527,7 @@ export default function DividendsPage() {
             <DataPagination
               currentPage={claimsPage}
               pageSize={PAGE_SIZE}
-              totalItems={dividendClaims.length}
+              totalItems={filteredClaims.length}
               onPageChange={setClaimsPage}
             />
           </TabsContent>
@@ -664,7 +730,7 @@ export default function DividendsPage() {
             )}
             {claimStep === 'submitted' && claimDialog && (
               <Button onClick={() => { completeClaim(claimDialog); setClaimDialog(null); }}>
-                模拟完成领取
+                完成领取
               </Button>
             )}
           </DialogFooter>

@@ -218,7 +218,7 @@ export default function SubscribePage() {
     {
       label: '钱包白名单',
       passed: isWalletConnected,
-      detail: isWalletConnected ? '钱包已连接，模拟加入白名单' : '待连接钱包',
+      detail: isWalletConnected ? '钱包已连接，待加入白名单' : '待连接钱包',
     },
   ];
 
@@ -290,7 +290,7 @@ export default function SubscribePage() {
     setPaymentStage('ready');
     setPaymentOpen(true);
     toast.success('已进入钱包确认步骤', {
-      description: '请在模拟钱包中继续确认支付并签名。',
+      description: '请在钱包中继续确认支付并签名。',
     });
   };
 
@@ -558,43 +558,6 @@ export default function SubscribePage() {
           <p className="text-sm text-gray-500">{asset.ticker}</p>
         </div>
       </div>
-
-      <CrossPortalAssetStatusBar
-        assetName={asset.name}
-        assetCode={asset.ticker}
-        statusLabel="投资者申购准入"
-        currentOwner="投资者"
-        sourcePortal="投资者门户"
-        nextAction={eligibilityChecks.every((item) => item.passed) ? '确认支付并生成协议归档' : '补齐准入检查项'}
-        links={[
-          { label: '产品详情', href: `/investor/assets/${assetId}` },
-          { label: '升级认证', href: `/auth/investor/upgrade?redirect=/investor/subscribe/${assetId}` },
-          { label: '协议中心', href: '/investor/settings' },
-        ]}
-      />
-
-      <Card className="border-blue-100 bg-blue-50/60">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            申购准入检查
-            <PhaseGoalBadge>真实流程</PhaseGoalBadge>
-          </CardTitle>
-          <CardDescription>系统会按身份、金额、协议、钱包四类条件阻断不合规认购。</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          {eligibilityChecks.map((item) => (
-            <div key={item.label} className="rounded-lg border bg-white p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-gray-900">{item.label}</p>
-                <Badge className={item.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
-                  {item.passed ? '已满足' : '待处理'}
-                </Badge>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-gray-500">{item.detail}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
 
       {/* Step Indicator */}
       <div className="flex items-center gap-2">
@@ -916,13 +879,12 @@ export default function SubscribePage() {
                 ) : (
                   <>
                     <Shield className="h-4 w-4 mr-2" />
-                    {multiSigApproved ? '已完成授权' : '模拟最终授权'}
+                    {multiSigApproved ? '已完成授权' : '最终授权'}
                   </>
                 )}
               </Button>
             </div>
 
-            <p className="text-[10px] text-center text-gray-400">演示模式：点击按钮模拟投资总监完成最终授权</p>
           </CardContent>
         </Card>
       )}
@@ -1076,35 +1038,6 @@ export default function SubscribePage() {
               </span>
             </label>
 
-            {/* Payment Channel */}
-            <div className="rounded-lg border bg-white p-4">
-              <p className="text-sm font-medium text-gray-900 mb-2">支付方式</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentChannel('extension')}
-                  className={cn(
-                    'rounded-lg border p-3 text-left transition-all',
-                    paymentChannel === 'extension' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
-                  )}
-                >
-                  <p className="text-sm font-medium text-gray-900">插件钱包</p>
-                  <p className="text-xs text-gray-500 mt-0.5">浏览器弹窗确认与签名</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentChannel('mobile')}
-                  className={cn(
-                    'rounded-lg border p-3 text-left transition-all',
-                    paymentChannel === 'mobile' ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
-                  )}
-                >
-                  <p className="text-sm font-medium text-gray-900">手机App钱包</p>
-                  <p className="text-xs text-gray-500 mt-0.5">WalletConnect 跳转签名</p>
-                </button>
-              </div>
-            </div>
-
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setStep(selectStepNumber)} className="flex-1">
                 返回修改
@@ -1220,8 +1153,8 @@ export default function SubscribePage() {
             </DialogTitle>
             <DialogDescription>
               {paymentChannel === 'extension'
-                ? '模拟浏览器插件钱包弹窗确认与签名流程'
-                : '模拟手机钱包 App（WalletConnect）确认与签名流程'}
+                ? '浏览器插件钱包弹窗确认与签名流程'
+                : '手机钱包 App（WalletConnect）确认与签名流程'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1273,7 +1206,7 @@ export default function SubscribePage() {
                     处理中...
                   </>
                 ) : (
-                  paymentChannel === 'extension' ? '模拟插件钱包确认' : '模拟手机钱包确认'
+                  paymentChannel === 'extension' ? '插件钱包确认' : '手机钱包确认'
                 )}
               </Button>
             </div>

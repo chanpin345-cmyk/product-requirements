@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { MessageSquare, Users, ThumbsUp, Send, Tag, TrendingUp, Pin, Clock, Eye } from 'lucide-react';
+import { MessageSquare, Users, ThumbsUp, Send, Tag, TrendingUp, Pin, Clock, Eye, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Post {
@@ -41,8 +41,21 @@ export default function CommunityPage() {
   const [newPostTitle, setNewPostTitle] = useState('');
   const [newPostContent, setNewPostContent] = useState('');
   const [newPostCategory, setNewPostCategory] = useState<Post['category']>('discussion');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const filtered = activeTab === 'all' ? MOCK_POSTS : MOCK_POSTS.filter(p => p.category === activeTab);
+  const filtered = useMemo(() => {
+    let posts = activeTab === 'all' ? MOCK_POSTS : MOCK_POSTS.filter(p => p.category === activeTab);
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      posts = posts.filter(p => 
+        p.title.toLowerCase().includes(query) ||
+        p.content.toLowerCase().includes(query) ||
+        p.tags.some(t => t.toLowerCase().includes(query)) ||
+        p.author.toLowerCase().includes(query)
+      );
+    }
+    return posts;
+  }, [activeTab, searchQuery]);
   const categoryOptions = useMemo(() => ([
     { label: '讨论', value: 'discussion' as const },
     { label: '问答', value: 'qa' as const },
@@ -100,6 +113,18 @@ export default function CommunityPage() {
         <Card><CardContent className="pt-6"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5 text-blue-500" /><div><p className="text-xs text-muted-foreground">今日讨论</p><p className="font-bold">34</p></div></div></CardContent></Card>
         <Card><CardContent className="pt-6"><div className="flex items-center gap-2"><ThumbsUp className="h-5 w-5 text-green-500" /><div><p className="text-xs text-muted-foreground">本周点赞</p><p className="font-bold">1,203</p></div></div></CardContent></Card>
         <Card><CardContent className="pt-6"><div className="flex items-center gap-2"><TrendingUp className="h-5 w-5 text-amber-500" /><div><p className="text-xs text-muted-foreground">热门话题</p><p className="font-bold">RWA监管</p></div></div></CardContent></Card>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          type="text"
+          placeholder="搜索帖子、作者或标签..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-9"
+        />
       </div>
 
       {/* Tabs */}

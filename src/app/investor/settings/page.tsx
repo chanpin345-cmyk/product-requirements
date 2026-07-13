@@ -25,10 +25,8 @@ import {
   Monitor,
   Camera,
   Fingerprint,
-  ChevronRight,
   ShieldCheck,
   ShieldAlert,
-  Settings,
   FileCheck2,
   FileText,
   RefreshCw,
@@ -69,6 +67,7 @@ import {
 } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
+import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { getInvestorDocumentItems } from '@/lib/rwa-ops-data';
 import { buildInvestorKycHref, getInvestorKycTarget } from '@/lib/investor-certification-flow';
 
@@ -266,7 +265,6 @@ export default function SettingsPage() {
 
   // 安全模块状态
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [show2FAModal, setShow2FAModal] = useState(false);
   const [showSessionsModal, setShowSessionsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -399,6 +397,8 @@ export default function SettingsPage() {
       reader.readAsDataURL(file);
     }
   };
+
+
   const handleLogout = () => { logout(); window.location.href = '/'; };
   const formatAddress = (address: string) => `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
 
@@ -408,7 +408,7 @@ export default function SettingsPage() {
   const heldProductIds = user?.investorType === 'retail' || !isDemoInvestor ? [] : HELD_PRODUCT_IDS;
 
   const navItems = [
-    { id: 'profile', label: '个人资料', icon: User, description: '头像、基本信息' },
+    { id: 'profile', label: '用户中心', icon: User, description: '头像、基本信息' },
     { id: 'certification', label: '认证与测评', icon: FileCheck2, description: 'KYC/KYB/风险测评' },
     { id: 'documents', label: '协议与文件', icon: FileText, description: '协议、签名、证明' },
     { id: 'wallets', label: '钱包管理', icon: Wallet, description: '链上钱包白名单' },
@@ -424,6 +424,7 @@ export default function SettingsPage() {
     if (tab && navItems.some((item) => item.id === tab)) {
       setActiveNav(tab);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading) {
@@ -463,7 +464,7 @@ export default function SettingsPage() {
     {
       label: '投资协议',
       count: investorDocumentItems.filter((item) => item.category.includes('协议')).length,
-      value: '认购协议 / 份额协议书',
+      value: '认购协议书 / 份额确认书',
     },
   ];
 
@@ -473,9 +474,6 @@ export default function SettingsPage() {
       <div className="bg-white border-b border-gray-200">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Settings className="h-4 w-4" />
-            <span>设置</span>
-            <ChevronRight className="h-4 w-4" />
             <span className="text-gray-900 font-medium">{currentNav?.label}</span>
           </div>
         </div>
@@ -1106,7 +1104,7 @@ export default function SettingsPage() {
                             <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
                               <div className="flex items-start justify-between gap-3">
                                 <div>
-                                  <p className="text-sm font-semibold text-blue-900">机构投资者更新演示样例</p>
+                                  <p className="text-sm font-semibold text-blue-900">机构投资者更新材料</p>
                                   <p className="mt-1 text-xs text-blue-700">
                                     KYB 过期后重新提交企业资料，适用于公司地址、UBO 持股结构、董事或授权签字人发生变化的场景。
                                   </p>
@@ -1449,7 +1447,7 @@ export default function SettingsPage() {
                       我的协议与文件
                     </CardTitle>
                     <CardDescription>
-                      统一查看注册认证、风险测评、免责条款、认购协议和份额协议书。
+                      统一查看注册认证、风险测评、免责条款、认购协议书和份额确认书。
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -1460,7 +1458,7 @@ export default function SettingsPage() {
                         </div>
                         <h4 className="mt-4 font-semibold text-gray-900">暂无投资协议</h4>
                         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-500">
-                          普通投资者尚未完成 KYC 与资产认证，因此不会产生认购协议、份额协议书和持仓文件。升级为合格投资者后，这里会展示完整文件归档。
+                          普通投资者尚未完成 KYC 与资产认证，因此不会产生认购协议书、份额确认书和持仓文件。升级为合格投资者后，这里会展示完整文件归档。
                         </p>
                         <Button className="mt-5 bg-blue-600 hover:bg-blue-700" asChild>
                           <Link href="/auth/investor/upgrade">
@@ -1481,9 +1479,13 @@ export default function SettingsPage() {
 	                    )}
                   </CardContent>
                 </Card>
-                {!isRetailInvestor && <DocumentCenterPanel limit={3} viewerRole="investor" />}
-              </div>
-            )}
+                  {!isRetailInvestor && (
+                    <>
+                      <DocumentCenterPanel limit={3} viewerRole="investor" />
+                    </>
+                  )}
+                </div>
+              )}
 
             {/* Wallets Section */}
             {activeNav === 'wallets' && (
@@ -1742,20 +1744,11 @@ export default function SettingsPage() {
                     <CardDescription>为账户添加额外的安全保护</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50">
-                      <div className="flex items-center gap-4">
-                        <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center", twoFAEnabled ? "bg-green-100" : "bg-gray-100")}>
-                          <Fingerprint className={cn("h-6 w-6", twoFAEnabled ? "text-green-600" : "text-gray-400")} />
-                        </div>
-                        <div>
-                          <p className="font-medium">身份验证器应用</p>
-                          <p className="text-sm text-gray-500">{twoFAEnabled ? '已启用' : '使用身份验证器获取验证码'}</p>
-                        </div>
-                      </div>
-                      <Button variant={twoFAEnabled ? "destructive" : "outline"} onClick={() => setShow2FAModal(true)}>
-                        {twoFAEnabled ? '禁用' : '启用'}
-                      </Button>
-                    </div>
+                    <TwoFactorAuthSettings 
+                      enabled={twoFAEnabled} 
+                      onEnabledChange={setTwoFAEnabled} 
+                      email={user?.email} 
+                    />
                     <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50">
                       <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-gray-100">
@@ -1893,8 +1886,8 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Modals */}
-      {/* Delete Wallet Confirmation */}
+{/* Modals */}
+{/* Delete Wallet Confirmation */}
       <Dialog open={!!deleteConfirmWallet} onOpenChange={(open) => { if (!open) setDeleteConfirmWallet(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1961,34 +1954,6 @@ export default function SettingsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={show2FAModal} onOpenChange={setShow2FAModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{twoFAEnabled ? '禁用双因素认证' : '启用双因素认证'}</DialogTitle>
-            <DialogDescription>{twoFAEnabled ? '确定要禁用吗？账户将面临更大安全风险。' : '扫描二维码设置双因素认证。'}</DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            {twoFAEnabled ? (
-              <Alert className="bg-red-50 border-red-200"><AlertTriangle className="h-4 w-4 text-red-600" /><AlertDescription className="text-red-800">禁用后账户更容易受到未授权访问。</AlertDescription></Alert>
-            ) : (
-              <div className="flex justify-center">
-                <div className="h-48 w-48 bg-gray-100 rounded-lg flex items-center justify-center">
-                  <svg className="h-32 w-32" viewBox="0 0 100 100" fill="currentColor">
-                    <rect x="10" y="10" width="25" height="25" /><rect x="65" y="10" width="25" height="25" /><rect x="10" y="65" width="25" height="25" /><rect x="40" y="40" width="20" height="20" />
-                    <rect x="15" y="15" width="15" height="15" fill="white" /><rect x="70" y="15" width="15" height="15" fill="white" /><rect x="15" y="70" width="15" height="15" fill="white" />
-                  </svg>
-                </div>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShow2FAModal(false)}>取消</Button>
-            <Button variant={twoFAEnabled ? "destructive" : "default"} className={!twoFAEnabled ? "bg-blue-600 hover:bg-blue-700" : ""} onClick={() => { setTwoFAEnabled(!twoFAEnabled); setShow2FAModal(false); }}>
-              {twoFAEnabled ? '禁用' : '启用'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={showSessionsModal} onOpenChange={setShowSessionsModal}>
         <DialogContent className="sm:max-w-md">

@@ -1,26 +1,32 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import {
   ArrowLeft,
+  Building2,
   CheckCircle2,
   Clock,
-  Loader2,
-  XCircle,
-  ExternalLink,
   Copy,
-  FileText,
-  Wallet,
-  Shield,
-  Building2,
+  ExternalLink,
   Eye,
+  FileText,
+  Loader2,
+  Shield,
+  Wallet,
+  XCircle,
 } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import {
+  DocumentPreviewDialog,
+  type DocumentPreviewData,
+} from '@/components/common/document-preview-dialog';
 import type { Subscription, SubscriptionStatus } from '@/types';
+import type { SubscriptionAgreementRecord } from '@/lib/subscription-agreements';
 
 const STATUS_CONFIG: Record<SubscriptionStatus, { label: string; color: string; icon: React.ReactNode }> = {
   pending_payment: { label: '待支付', color: 'bg-yellow-100 text-yellow-800', icon: <Clock className="h-4 w-4" /> },
@@ -31,57 +37,50 @@ const STATUS_CONFIG: Record<SubscriptionStatus, { label: string; color: string; 
   completed: { label: '已完成', color: 'bg-green-100 text-green-800', icon: <CheckCircle2 className="h-4 w-4" /> },
   confirm_failed: { label: '确认失败', color: 'bg-red-100 text-red-800', icon: <XCircle className="h-4 w-4" /> },
   mint_failed: { label: '铸造失败', color: 'bg-red-100 text-red-800', icon: <XCircle className="h-4 w-4" /> },
-  rejected: { label: '已拒绝', color: 'bg-red-100 text-red-800', icon: <XCircle className="h-4 w-4" /> },
+  rejected: { label: '已驳回', color: 'bg-red-100 text-red-800', icon: <XCircle className="h-4 w-4" /> },
   cancelled: { label: '已取消', color: 'bg-gray-100 text-gray-800', icon: <XCircle className="h-4 w-4" /> },
 };
 
 const CHAIN_NAMES: Record<string, string> = {
   ethereum: 'Ethereum',
-  polygon: 'Polygon',
-  bsc: 'BNB Chain',
   arbitrum: 'Arbitrum',
   optimism: 'Optimism',
-  avalanche: 'Avalanche',
+  base: 'Base',
+  polygon: 'Polygon',
 };
 
-// Mock wallet data
 const MOCK_WALLETS = {
   whitelist: {
-    address: '0x7a3B...9eF2',
-    fullAddress: '0x7a3B4c5D6e7F8a9B0c1D2e3F4a5B6c7D8e9F2a3B',
-    label: 'RWA产品白名单合约',
-    chain: 'ethereum',
+    fullAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb9',
   },
   investor: {
-    address: '0x1b2C...4dE5',
     fullAddress: '0x1b2C3d4E5f6A7b8C9d0E1f2A3b4C5d6E7f8A9b0C',
-    label: '投资者支付钱包',
-    chain: 'ethereum',
   },
   issuer: {
-    address: '0x8f9A...1bC2',
-    fullAddress: '0x8f9A0b1C2d3E4f5A6b7C8d9E0f1A2b3C4d5E6f7A',
-    label: '项目方管理合约地址',
-    chain: 'ethereum',
+    fullAddress: '0x9f8E7d6C5b4A3f2E1d0C9b8A7f6E5d4C3b2A1f0E',
   },
 };
+
+const FLOW_STEPS: SubscriptionStatus[] = ['pending_payment', 'confirming', 'confirmed', 'completed'];
 
 export default function SubscriptionDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewingDoc, setViewingDoc] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const mockSub: Subscription = {
-        id: params.id as string,
+        id: String(params.id),
         investorId: 'inv-001',
         assetId: 'p1',
         assetCode: 'MMF-USD',
         assetName: '货币市场基金 USD',
-        status: (params.id === 'sub-2' ? 'confirming' : 'completed') as SubscriptionStatus,
+        status: params.id === 'sub-2' ? 'confirming' : 'completed',
         amount: 50000,
         currency: 'USD',
         nav: 1.0234,
@@ -93,18 +92,21 @@ export default function SubscriptionDetailPage() {
         createdAt: '2026-04-25T10:30:00Z',
         updatedAt: '2026-04-25T10:35:00Z',
       };
+
       setSubscription(mockSub);
       setLoading(false);
     }, 500);
+
+    return () => window.clearTimeout(timer);
   }, [params.id]);
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div className="flex min-h-[400px] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -112,10 +114,11 @@ export default function SubscriptionDetailPage() {
 
   if (!subscription) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
         <p className="text-muted-foreground">未找到该认购记录</p>
         <Button variant="outline" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4 mr-2" />返回
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          返回
         </Button>
       </div>
     );
@@ -123,68 +126,175 @@ export default function SubscriptionDetailPage() {
 
   const statusConfig = STATUS_CONFIG[subscription.status];
   const isCompleted = subscription.status === 'completed';
+  const subscriptionAgreementRecord: SubscriptionAgreementRecord = {
+    id: `agreement-${subscription.id}`,
+    subscriptionId: subscription.id,
+    assetId: subscription.assetId,
+    assetName: subscription.assetName,
+    assetCode: subscription.assetCode,
+    investorId: subscription.investorId,
+    investorName: '周悦宁',
+    investorType: '合格投资者',
+    walletAddress: MOCK_WALLETS.investor.fullAddress,
+    chainId: subscription.chainId,
+    amount: subscription.amount,
+    currency: subscription.currency,
+    nav: subscription.nav,
+    shares: subscription.shares,
+    txHash: subscription.txHash || '-',
+    signedAt: new Date(subscription.createdAt).toLocaleString('zh-CN'),
+    completedAt: new Date(subscription.updatedAt).toLocaleString('zh-CN'),
+    preAgreementId: `PRE-${subscription.assetCode}-${subscription.id}`,
+    shareAgreementId: `SHA-${subscription.assetCode}-${subscription.id}`,
+    agreementBody:
+      '投资者确认已充分阅读产品说明书、风险披露、锁仓安排及赎回规则，同意平台、持牌机构和管理后台对本协议进行合规留存，并接受链上交易结果作为份额确认依据。',
+    investorSignatureDataUrl: '',
+    investorSignatoryName: '周悦宁',
+    paymentMethod: 'extension',
+    licensedInstitution: '香港虚拟资产服务有限公司',
+    adminVisible: true,
+  };
 
-  const documents = [
-    {
-      name: '认购确认书',
-      status: isCompleted ? '已生成' : '待生成',
-      canView: isCompleted,
-      content: '本确认书证明投资者已成功认购「货币市场基金 USD」（代码：MMF-USD），认购金额 USD 50,000.00，认购净值 1.0234，获得份额 48,857 份。代币将在 Ethereum 链上铸造至投资者白名单钱包地址。',
-    },
-    {
-      name: '代币铸造凭证',
-      status: isCompleted ? '已生成' : '待生成',
-      canView: isCompleted,
-      content: '代币铸造凭证确认：已在 Ethereum 链上成功铸造 48,857 份 RWA 代币至发行管理合约。铸造交易哈希：0x1234567890abcdef...，区块确认数：32。代币符合 ERC-1400 标准，具备合规转账限制。',
-    },
-    {
-      name: '份额持有证明',
-      status: isCompleted ? '已生成' : '待生成',
-      canView: isCompleted,
-      content: '份额持有证明：投资者（ID: inv-001）持有「货币市场基金 USD」48,857 份，对应链上代币地址 0x1b2C...4dE5。份额状态：有效。锁仓期：无。下一赎回开放日：2026-05-01。',
-    },
+  const documents: Array<{
+    name: '认购协议书' | '份额确认书';
+    type: 'subscription' | 'confirmation';
+    status: string;
+    canView: boolean;
+  }> = [
+    { name: '认购协议书', type: 'subscription', status: isCompleted ? '已生成' : '待生成', canView: isCompleted },
+    { name: '份额确认书', type: 'confirmation', status: isCompleted ? '已生成' : '待生成', canView: isCompleted },
   ];
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Document Viewer Modal */}
-      {viewingDoc && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setViewingDoc(null)}>
-          <div className="bg-background rounded-lg max-w-2xl w-full max-h-[80vh] overflow-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{viewingDoc}</h2>
-              <Button variant="ghost" size="sm" onClick={() => setViewingDoc(null)}>关闭</Button>
-            </div>
-            <Separator className="mb-4" />
-            <div className="space-y-4">
-              <div className="bg-muted/50 rounded-lg p-4">
-                <p className="text-sm leading-relaxed">{documents.find(d => d.name === viewingDoc)?.content}</p>
-              </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>生成时间：{new Date(subscription.updatedAt).toLocaleString('zh-CN')}</span>
-                <span>文档编号：DOC-{subscription.id}-{Date.now().toString(36).toUpperCase()}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="gap-1">
-                  <FileText className="h-3.5 w-3.5" />下载PDF
-                </Button>
-                <Button variant="outline" size="sm" className="gap-1">
-                  <ExternalLink className="h-3.5 w-3.5" />链上验证
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+  const generateAgreementHtml = (
+    sub: Subscription,
+    type: 'subscription' | 'confirmation',
+    record: SubscriptionAgreementRecord
+  ): string => {
+    const isConfirmation = type === 'confirmation';
+    const title = isConfirmation ? '份额确认书' : '认购协议书';
+    const docId = isConfirmation ? record.shareAgreementId : record.preAgreementId;
 
-      {/* Header */}
+    const signatureImg = record.investorSignatureDataUrl
+      ? `<img src="${record.investorSignatureDataUrl}" style="max-height:72px;max-width:100%;object-fit:contain;" />`
+      : `<div style="font-size:13px;color:#6b7280;font-family:serif;">签字：${record.investorSignatoryName || record.investorName}</div>`;
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#f1f5f9;padding:16px;display:flex;justify-content:center}
+.page{width:210mm;min-height:297mm;background:#fff;padding:48px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);position:relative;margin:0 auto}
+.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font-size:64px;font-weight:bold;color:rgba(0,0,0,0.03);pointer-events:none;white-space:nowrap}
+.header{text-align:center;margin-bottom:28px;border-bottom:2px solid #1e293b;padding-bottom:14px}
+.header h1{font-size:20px;font-weight:bold;color:#111827}
+.header .doc-id{font-size:11px;color:#6b7280;margin-top:4px}
+.content{font-size:13px;line-height:1.8;color:#374151}
+.content p{margin-bottom:12px;text-align:justify}
+.meta-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:12px}
+.meta-table td{padding:7px 10px;border:1px solid #e5e7eb}
+.meta-table td:first-child{background:#f9fafb;width:28%;font-weight:600;color:#4b5563}
+.signature-section{margin-top:40px;display:flex;justify-content:space-between;align-items:flex-end}
+.signature-box{text-align:center}
+.signature-box .label{font-size:12px;font-weight:600;color:#374151;margin-bottom:6px}
+.signature-box .area{width:180px;height:72px;border:1px dashed #d1d5db;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#f9fafb;padding:4px}
+.footer-info{margin-top:28px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;color:#9ca3af;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="watermark">CONFIDENTIAL</div>
+<div class="header">
+<h1>${title}</h1>
+<div class="doc-id">文档编号：${docId}</div>
+</div>
+<div class="content">
+<p>${record.agreementBody}</p>
+<table class="meta-table">
+<tr><td>项目</td><td>${record.assetName}（${record.assetCode}）</td></tr>
+<tr><td>认购金额</td><td>${record.currency} ${record.amount.toLocaleString()}</td></tr>
+<tr><td>确认份额</td><td>${record.shares.toLocaleString()}</td></tr>
+<tr><td>净值（NAV）</td><td>${record.nav}</td></tr>
+<tr><td>钱包地址</td><td>${record.walletAddress}</td></tr>
+<tr><td>交易哈希</td><td>${record.txHash}</td></tr>
+<tr><td>链</td><td>${CHAIN_NAMES[record.chainId] || record.chainId}</td></tr>
+</table>
+</div>
+<div class="signature-section">
+<div class="signature-box">
+<div class="label">投资者签字</div>
+<div class="area">${signatureImg}</div>
+<div style="font-size:11px;color:#6b7280;margin-top:6px;line-height:1.5">
+签署人：${record.investorSignatoryName || record.investorName}<br/>
+签署时间：${record.signedAt}
+</div>
+</div>
+<div class="signature-box">
+<div class="label">持牌机构盖章</div>
+<div class="area" style="font-size:12px;color:#6b7280;">电子签章</div>
+<div style="font-size:11px;color:#6b7280;margin-top:6px;line-height:1.5">
+${record.licensedInstitution}<br/>
+确认时间：${record.completedAt}
+</div>
+</div>
+</div>
+<div class="footer-info">
+<span>生成时间：${record.completedAt}</span>
+<span>文档编号：${docId}</span>
+</div>
+</div>
+</body>
+</html>`;
+  };
+
+  const handleViewDocument = (type: 'subscription' | 'confirmation') => {
+    const html = generateAgreementHtml(subscription, type, subscriptionAgreementRecord);
+    const blob = new Blob([html], { type: 'text/html' });
+    const previewUrl = URL.createObjectURL(blob);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    previewUrlRef.current = previewUrl;
+    const name = type === 'confirmation' ? `${subscriptionAgreementRecord.assetCode} 份额确认书` : `${subscriptionAgreementRecord.assetCode} 认购协议书`;
+    const hashBase = `${subscriptionAgreementRecord.id}-${type}-${subscriptionAgreementRecord.completedAt}`;
+    const hash = 'Qm' + Array.from(hashBase).map(c => c.charCodeAt(0).toString(16)).join('').slice(0, 44).padEnd(44, '0');
+    setPreviewDoc({
+      id: `${subscriptionAgreementRecord.id}-${type}`,
+      name,
+      typeLabel: type === 'confirmation' ? '确认文件' : '协议文件',
+      source: subscriptionAgreementRecord.licensedInstitution,
+      updatedAt: subscriptionAgreementRecord.completedAt,
+      status: 'approved',
+      statusLabel: '已归档',
+      previewUrl,
+      hash,
+    });
+    setPreviewOpen(true);
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <DocumentPreviewDialog
+        open={previewOpen}
+        onOpenChange={(open) => {
+          if (!open && previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = null;
+          }
+          setPreviewOpen(open);
+        }}
+        document={previewDoc}
+      />
+
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="sm" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4 mr-1" />返回
+          <ArrowLeft className="mr-1 h-4 w-4" />
+          返回
         </Button>
         <div className="flex-1">
           <h1 className="text-2xl font-bold">认购详情</h1>
-          <p className="text-muted-foreground mt-1">订单号：{subscription.id}</p>
+          <p className="mt-1 text-muted-foreground">订单号：{subscription.id}</p>
         </div>
         <Badge className={statusConfig.color}>
           {statusConfig.icon}
@@ -192,26 +302,30 @@ export default function SubscriptionDetailPage() {
         </Badge>
       </div>
 
-      {/* Timeline */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">认购进度</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2">
-            {(['pending_payment', 'confirming', 'confirmed', 'completed'] as SubscriptionStatus[]).map((s, i) => {
-              const config = STATUS_CONFIG[s];
-              const isActive = subscription.status === s;
-              const isDone = ['pending_payment', 'confirming', 'confirmed', 'completed'].indexOf(subscription.status) > i;
+            {FLOW_STEPS.map((step, index) => {
+              const config = STATUS_CONFIG[step];
+              const isActive = subscription.status === step;
+              const isDone = FLOW_STEPS.indexOf(subscription.status) > index;
+
               return (
-                <div key={s} className="flex items-center gap-2 flex-1">
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-                    isDone ? 'bg-green-100 text-green-800' : isActive ? config.color : 'bg-muted text-muted-foreground'
-                  }`}>
+                <div key={step} className="flex flex-1 items-center gap-2">
+                  <div
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${
+                      isDone ? 'bg-green-100 text-green-800' : isActive ? config.color : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
                     {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : config.icon}
                     {config.label}
                   </div>
-                  {i < 3 && <div className={`flex-1 h-0.5 ${isDone ? 'bg-green-300' : 'bg-muted'}`} />}
+                  {index < FLOW_STEPS.length - 1 && (
+                    <div className={`h-0.5 flex-1 ${isDone ? 'bg-green-300' : 'bg-muted'}`} />
+                  )}
                 </div>
               );
             })}
@@ -219,184 +333,101 @@ export default function SubscriptionDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Product Info */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">产品信息</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">产品名称</span>
-            <span className="font-medium">{subscription.assetName}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">产品代码</span>
-            <span className="font-mono">{subscription.assetCode}</span>
-          </div>
+          <InfoRow label="产品名称" value={subscription.assetName} />
+          <InfoRow label="产品代码" value={subscription.assetCode} valueClassName="font-mono" />
           <Separator />
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">认购金额</span>
-            <span className="font-semibold text-lg">${subscription.amount.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">认购净值 (NAV)</span>
-            <span>${subscription.nav.toFixed(4)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">获得份额</span>
-            <span className="font-semibold">{subscription.shares.toLocaleString()} 份</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">币种</span>
-            <span>{subscription.currency}</span>
-          </div>
+          <InfoRow label="认购金额" value={`$${subscription.amount.toLocaleString()}`} valueClassName="text-lg font-semibold" />
+          <InfoRow label="认购净值 (NAV)" value={`$${subscription.nav.toFixed(4)}`} />
+          <InfoRow label="获得份额" value={`${subscription.shares.toLocaleString()} 份`} valueClassName="font-semibold" />
+          <InfoRow label="币种" value={subscription.currency} />
         </CardContent>
       </Card>
 
-      {/* Wallet Info */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Wallet className="h-4 w-4" />
             钱包与合约信息
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Whitelist Contract */}
-          <div className="rounded-lg border border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20 p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Shield className="h-4 w-4 text-blue-600" />
-              <span className="font-medium text-sm">RWA产品白名单合约</span>
-              <Badge variant="outline" className="text-xs border-blue-300 text-blue-700">白名单</Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">仅白名单内的地址可持有该RWA代币，确保合规性</p>
-            <div className="flex items-center gap-2">
-              <code className="text-xs bg-background px-2 py-1 rounded font-mono border">
-                {MOCK_WALLETS.whitelist.fullAddress}
-              </code>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => copyToClipboard(MOCK_WALLETS.whitelist.fullAddress)}>
-                <Copy className="h-3 w-3" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                <ExternalLink className="h-3 w-3" />
-              </Button>
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              链：{CHAIN_NAMES[subscription.chainId]} | 合约类型：ERC-1400 白名单模块
-            </div>
-          </div>
-
-          {/* Investor Payment Wallet */}
-          <div className="rounded-lg border border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20 p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Wallet className="h-4 w-4 text-green-600" />
-              <span className="font-medium text-sm">投资者支付钱包</span>
-              <Badge variant="outline" className="text-xs border-green-300 text-green-700">付款方</Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">投资者用于支付稳定币的钱包地址</p>
-            <div className="flex items-center gap-2">
-              <code className="text-xs bg-background px-2 py-1 rounded font-mono border">
-                {MOCK_WALLETS.investor.fullAddress}
-              </code>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => copyToClipboard(MOCK_WALLETS.investor.fullAddress)}>
-                <Copy className="h-3 w-3" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                <ExternalLink className="h-3 w-3" />
-              </Button>
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              链：{CHAIN_NAMES[subscription.chainId]} | 支付代币：USDC | KYC状态：已认证
-            </div>
-          </div>
-
-          {/* Issuer Management Contract */}
-          <div className="rounded-lg border border-purple-200 bg-purple-50/50 dark:border-purple-800 dark:bg-purple-950/20 p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Building2 className="h-4 w-4 text-purple-600" />
-              <span className="font-medium text-sm">项目方发行管理合约</span>
-              <Badge variant="outline" className="text-xs border-purple-300 text-purple-700">收款方</Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">投资者支付的稳定币将转入此管理合约，由合约控制空投与释放</p>
-            <div className="flex items-center gap-2">
-              <code className="text-xs bg-background px-2 py-1 rounded font-mono border">
-                {MOCK_WALLETS.issuer.fullAddress}
-              </code>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => copyToClipboard(MOCK_WALLETS.issuer.fullAddress)}>
-                <Copy className="h-3 w-3" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                <ExternalLink className="h-3 w-3" />
-              </Button>
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              链：{CHAIN_NAMES[subscription.chainId]} | 合约类型：发行管理合约 | 多签控制：3/5
-            </div>
-          </div>
+          <WalletCard
+            icon={<Shield className="h-4 w-4 text-blue-600" />}
+            title="RWA产品白名单合约"
+            badge="白名单"
+            description="仅白名单内的地址可持有该RWA代币，确保合规性"
+            address={MOCK_WALLETS.whitelist.fullAddress}
+            meta={`链：${CHAIN_NAMES[subscription.chainId]} | 合约类型：ERC-1400 白名单模块`}
+            tone="blue"
+            onCopy={copyToClipboard}
+          />
+          <WalletCard
+            icon={<Wallet className="h-4 w-4 text-green-600" />}
+            title="投资者支付钱包"
+            badge="付款方"
+            description="投资者用于支付稳定币的钱包地址"
+            address={MOCK_WALLETS.investor.fullAddress}
+            meta={`链：${CHAIN_NAMES[subscription.chainId]} | 支付代币：USDC | KYC状态：已认证`}
+            tone="green"
+            onCopy={copyToClipboard}
+          />
+          <WalletCard
+            icon={<Building2 className="h-4 w-4 text-purple-600" />}
+            title="项目方发行管理合约"
+            badge="收款方"
+            description="投资者支付的稳定币将转入此管理合约，由合约控制空投与释放"
+            address={MOCK_WALLETS.issuer.fullAddress}
+            meta={`链：${CHAIN_NAMES[subscription.chainId]} | 合约类型：发行管理合约 | 多签控制：3/5`}
+            tone="purple"
+            onCopy={copyToClipboard}
+          />
         </CardContent>
       </Card>
 
-      {/* Chain & Transaction */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">链上交易信息</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">部署链</span>
-            <span>{CHAIN_NAMES[subscription.chainId] || subscription.chainId}</span>
-          </div>
+          <InfoRow label="部署链" value={CHAIN_NAMES[subscription.chainId] || subscription.chainId} />
           {subscription.txHash && (
-            <div className="flex justify-between items-center">
+            <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">交易哈希</span>
-              <div className="flex items-center gap-2">
-                <code className="text-xs bg-muted px-2 py-1 rounded font-mono max-w-[300px] truncate">
-                  {subscription.txHash}
-                </code>
+              <div className="flex min-w-0 items-center gap-2">
+                <code className="max-w-[300px] truncate rounded bg-muted px-2 py-1 font-mono text-xs">{subscription.txHash}</code>
                 <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(subscription.txHash!)}>
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="在 Etherscan 查看">
-                  <a href={`https://etherscan.io/tx/${subscription.txHash}`} target="_blank" rel="noopener noreferrer">
+                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" asChild>
+                  <a href={`https://etherscan.io/tx/${subscription.txHash}`} target="_blank" rel="noopener noreferrer" title="在 Etherscan 查看">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
               </div>
             </div>
           )}
-          {subscription.quoteId && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">报价编号</span>
-              <code className="text-xs bg-muted px-2 py-1 rounded font-mono">{subscription.quoteId}</code>
-            </div>
-          )}
+          {subscription.quoteId && <InfoRow label="报价编号" value={subscription.quoteId} valueClassName="font-mono text-xs" />}
           {subscription.quoteExpiresAt && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">报价有效期至</span>
-              <span>{new Date(subscription.quoteExpiresAt).toLocaleString('zh-CN')}</span>
-            </div>
+            <InfoRow label="报价有效期至" value={new Date(subscription.quoteExpiresAt).toLocaleString('zh-CN')} />
           )}
         </CardContent>
       </Card>
 
-      {/* Time Info */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">时间记录</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">创建时间</span>
-            <span>{new Date(subscription.createdAt).toLocaleString('zh-CN')}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">更新时间</span>
-            <span>{new Date(subscription.updatedAt).toLocaleString('zh-CN')}</span>
-          </div>
+          <InfoRow label="创建时间" value={new Date(subscription.createdAt).toLocaleString('zh-CN')} />
+          <InfoRow label="更新时间" value={new Date(subscription.updatedAt).toLocaleString('zh-CN')} />
         </CardContent>
       </Card>
 
-      {/* Documents */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">相关文档</CardTitle>
@@ -404,24 +435,26 @@ export default function SubscriptionDetailPage() {
         <CardContent>
           <div className="space-y-2">
             {documents.map((doc) => (
-              <div
+              <button
                 key={doc.name}
-                className={`flex items-center justify-between py-3 px-4 rounded-lg border ${
-                  doc.canView ? 'bg-background hover:bg-muted/50 cursor-pointer' : 'bg-muted/30'
+                type="button"
+                disabled={!doc.canView}
+                className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left ${
+                  doc.canView ? 'bg-background hover:bg-muted/50' : 'cursor-not-allowed bg-muted/30'
                 }`}
-                onClick={() => doc.canView && setViewingDoc(doc.name)}
+                onClick={() => handleViewDocument(doc.type)}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                    doc.canView ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-                  }`}>
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                      doc.canView ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
                     <FileText className="h-4 w-4" />
                   </div>
                   <div>
                     <span className="text-sm font-medium">{doc.name}</span>
-                    <p className="text-xs text-muted-foreground">
-                      {doc.canView ? '点击查看文档内容' : '认购完成后自动生成'}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{doc.canView ? '点击查看文档内容' : '认购完成后自动生成'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -429,16 +462,82 @@ export default function SubscriptionDetailPage() {
                     {doc.status}
                   </Badge>
                   {doc.canView && (
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground">
                       <Eye className="h-3.5 w-3.5" />
-                    </Button>
+                    </span>
                   )}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function InfoRow({
+  label,
+  value,
+  valueClassName,
+}: {
+  label: string;
+  value: React.ReactNode;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="flex justify-between gap-4">
+      <span className="text-muted-foreground">{label}</span>
+      <span className={valueClassName}>{value}</span>
+    </div>
+  );
+}
+
+function WalletCard({
+  icon,
+  title,
+  badge,
+  description,
+  address,
+  meta,
+  tone,
+  onCopy,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  badge: string;
+  description: string;
+  address: string;
+  meta: string;
+  tone: 'blue' | 'green' | 'purple';
+  onCopy: (value: string) => void;
+}) {
+  const toneClasses = {
+    blue: 'border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20 border-blue-300 text-blue-700',
+    green: 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20 border-green-300 text-green-700',
+    purple: 'border-purple-200 bg-purple-50/50 dark:border-purple-800 dark:bg-purple-950/20 border-purple-300 text-purple-700',
+  }[tone];
+
+  return (
+    <div className={`rounded-lg border p-4 ${toneClasses}`}>
+      <div className="mb-2 flex items-center gap-2">
+        {icon}
+        <span className="text-sm font-medium text-foreground">{title}</span>
+        <Badge variant="outline" className="text-xs">
+          {badge}
+        </Badge>
+      </div>
+      <p className="mb-2 text-xs text-muted-foreground">{description}</p>
+      <div className="flex items-center gap-2">
+        <code className="rounded border bg-background px-2 py-1 font-mono text-xs text-foreground">{address}</code>
+        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => onCopy(address)}>
+          <Copy className="h-3 w-3" />
+        </Button>
+        <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+          <ExternalLink className="h-3 w-3" />
+        </Button>
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">{meta}</div>
     </div>
   );
 }

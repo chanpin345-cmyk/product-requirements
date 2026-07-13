@@ -1,5 +1,6 @@
 'use client';
 
+// Subscription records page - no redemption data
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -9,7 +10,6 @@ import {
   CheckCircle2,
   XCircle,
   RefreshCw,
-  Flame,
   Eye,
   ExternalLink,
   Copy,
@@ -36,15 +36,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   getSubscriptions,
-  getRedemptions,
   formatCurrency,
   formatNumber,
   formatDateTime,
@@ -52,18 +46,16 @@ import {
 import {
   getRecordForSubscription,
   getSubscriptionAgreementRecords,
-  printSubscriptionAgreement,
   toSubscription,
-  type SubscriptionAgreementRecord,
 } from '@/lib/subscription-agreements';
-import type { Subscription, Redemption } from '@/types';
+import type { Subscription } from '@/types';
 
 import { useI18n } from '@/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { DataPagination } from '@/components/common/data-pagination';
-
-type TabType = 'subscriptions' | 'redemptions';
+import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
+import type { DocumentPreviewData } from '@/components/common/document-preview-dialog';
 
 const subscriptionStatusConfig: Record<string, { label: string; icon: typeof Clock; color: string }> = {
   pending_payment: { label: '待支付', icon: Clock, color: 'text-yellow-600 bg-yellow-100' },
@@ -74,18 +66,6 @@ const subscriptionStatusConfig: Record<string, { label: string; icon: typeof Clo
   completed: { label: '已完成', icon: CheckCircle2, color: 'text-green-600 bg-green-100' },
   confirm_failed: { label: '确认失败', icon: XCircle, color: 'text-red-600 bg-red-100' },
   mint_failed: { label: '铸造失败', icon: XCircle, color: 'text-red-600 bg-red-100' },
-  rejected: { label: '已拒绝', icon: XCircle, color: 'text-red-600 bg-red-100' },
-  cancelled: { label: '已取消', icon: XCircle, color: 'text-gray-600 bg-gray-100' },
-};
-
-const redemptionStatusConfig: Record<string, { label: string; icon: typeof Clock; color: string }> = {
-  pending_review: { label: '待审核', icon: Clock, color: 'text-yellow-600 bg-yellow-100' },
-  burning: { label: '销毁中', icon: Flame, color: 'text-orange-600 bg-orange-100' },
-  payout_pending: { label: '待支付', icon: Clock, color: 'text-blue-600 bg-blue-100' },
-  paying: { label: '支付中', icon: RefreshCw, color: 'text-purple-600 bg-purple-100' },
-  completed: { label: '已完成', icon: CheckCircle2, color: 'text-green-600 bg-green-100' },
-  burn_failed: { label: '销毁失败', icon: XCircle, color: 'text-red-600 bg-red-100' },
-  payout_failed: { label: '支付失败', icon: XCircle, color: 'text-red-600 bg-red-100' },
   rejected: { label: '已拒绝', icon: XCircle, color: 'text-red-600 bg-red-100' },
   cancelled: { label: '已取消', icon: XCircle, color: 'text-gray-600 bg-gray-100' },
 };
@@ -108,20 +88,9 @@ const subscriptionFlowSteps = [
   { key: 'completed', label: '认购完成', desc: '代币已到账' },
 ];
 
-// 赎回流程步骤定义
-const redemptionFlowSteps = [
-  { key: 'pending_review', label: '提交赎回', desc: '投资者提交赎回申请' },
-  { key: 'burning', label: '代币销毁', desc: '管理合约销毁代币' },
-  { key: 'payout_pending', label: '等待支付', desc: '等待稳定币支付' },
-  { key: 'paying', label: '支付处理', desc: '稳定币支付处理中' },
-  { key: 'completed', label: '赎回完成', desc: '资金已到账' },
-];
-
-function getStepIndex(status: string, isSubscription: boolean): number {
-  const steps = isSubscription ? subscriptionFlowSteps : redemptionFlowSteps;
-  const idx = steps.findIndex(s => s.key === status);
+function getStepIndex(status: string): number {
+  const idx = subscriptionFlowSteps.findIndex(s => s.key === status);
   if (idx >= 0) return idx;
-  // error states
   if (status.includes('failed')) return -1;
   if (status === 'rejected' || status === 'cancelled') return -2;
   return 0;
@@ -135,7 +104,7 @@ function _SubscriptionDetailDialog({ subscription, open, onClose }: {
   if (!subscription) return null;
   const statusConfig = subscriptionStatusConfig[subscription.status];
   const StatusIcon = statusConfig?.icon || Clock;
-  const currentStep = getStepIndex(subscription.status, true);
+  const currentStep = getStepIndex(subscription.status);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -303,218 +272,34 @@ function _SubscriptionDetailDialog({ subscription, open, onClose }: {
   );
 }
 
-function _RedemptionDetailDialog({ redemption, open, onClose }: {
-  redemption: Redemption | null;
-  open: boolean;
-  onClose: () => void;
-}) {
-  if (!redemption) return null;
-  const statusConfig = redemptionStatusConfig[redemption.status];
-  const StatusIcon = statusConfig?.icon || Clock;
-  const currentStep = getStepIndex(redemption.status, false);
-
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <ArrowDownRight className="h-5 w-5 text-purple-600" />
-            赎回详情
-            <Badge className={statusConfig?.color}>
-              <StatusIcon className="h-3 w-3 mr-1" />
-              {statusConfig?.label}
-            </Badge>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6 mt-4">
-          {/* 流程进度 */}
-          <div className="space-y-3">
-            <h4 className="font-semibold text-sm text-muted-foreground">赎回流程进度</h4>
-            <div className="relative">
-              <div className="flex items-center justify-between">
-                {redemptionFlowSteps.map((step, idx) => {
-                  const isCompleted = currentStep >= idx && currentStep >= 0;
-                  const isCurrent = currentStep === idx;
-                  const isFailed = currentStep === -1;
-                  const isCancelled = currentStep === -2;
-                  return (
-                    <div key={step.key} className="flex flex-col items-center relative z-10" style={{ flex: 1 }}>
-                      <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
-                        isCompleted ? 'bg-green-500 border-green-500 text-white' :
-                        isCurrent ? 'bg-purple-500 border-purple-500 text-white' :
-                        isFailed ? 'bg-red-500 border-red-500 text-white' :
-                        isCancelled ? 'bg-gray-300 border-gray-300 text-gray-500' :
-                        'bg-white border-gray-300 text-gray-400'
-                      }`}>
-                        {isCompleted ? <CheckCircle2 className="h-4 w-4" /> :
-                         isFailed ? <XCircle className="h-4 w-4" /> :
-                         idx + 1}
-                      </div>
-                      <p className={`text-xs mt-1 text-center ${isCompleted || isCurrent ? 'font-medium' : 'text-gray-400'}`}>
-                        {step.label}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="absolute top-4 left-[10%] right-[10%] h-0.5 bg-gray-200 -z-0" />
-              <div className="absolute top-4 left-[10%] h-0.5 bg-green-500 -z-0" style={{
-                width: currentStep >= 0 ? `${(currentStep / (redemptionFlowSteps.length - 1)) * 80}%` : '0%'
-              }} />
-            </div>
-          </div>
-
-          {/* 基本信息 */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">订单编号</p>
-              <p className="font-mono text-sm">{redemption.id}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">创建时间</p>
-              <p className="text-sm">{formatDateTime(redemption.createdAt)}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">资产代码</p>
-              <p className="text-sm font-medium">{redemption.assetCode}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">资产名称</p>
-              <p className="text-sm">{redemption.assetName}</p>
-            </div>
-          </div>
-
-          {/* 金额信息 */}
-          <Card className="bg-muted/30">
-            <CardContent className="pt-4 pb-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">赎回份额</p>
-                  <p className="text-xl font-bold">{formatNumber(redemption.shares, 4)}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">赎回净值 (NAV)</p>
-                  <p className="text-sm font-medium">{formatCurrency(redemption.nav)}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">总金额</p>
-                  <p className="text-sm">{formatCurrency(redemption.grossAmount)}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">手续费</p>
-                  <p className="text-sm text-red-600">-{formatCurrency(redemption.fee)}</p>
-                </div>
-                <div className="space-y-1 col-span-2">
-                  <p className="text-sm text-muted-foreground">实际到账金额</p>
-                  <p className="text-xl font-bold text-purple-600">-{formatCurrency(redemption.netAmount)}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 链上信息 */}
-          <div className="space-y-3">
-            <h4 className="font-semibold text-sm text-muted-foreground">链上交易信息</h4>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">部署链</p>
-                <Badge variant="outline">{chainNames[redemption.chainId] || redemption.chainId}</Badge>
-              </div>
-              {redemption.burnTxHash && (
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">销毁交易哈希</p>
-                  <div className="flex items-center gap-2">
-                    <code className="text-xs bg-muted px-2 py-1 rounded font-mono flex-1 truncate">{redemption.burnTxHash}</code>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => navigator.clipboard?.writeText(redemption.burnTxHash || '')}>
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {redemption.payoutTxHash && (
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">支付交易哈希</p>
-                  <div className="flex items-center gap-2">
-                    <code className="text-xs bg-muted px-2 py-1 rounded font-mono flex-1 truncate">{redemption.payoutTxHash}</code>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => navigator.clipboard?.writeText(redemption.payoutTxHash || '')}>
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 时间线 */}
-          <div className="space-y-3">
-            <h4 className="font-semibold text-sm text-muted-foreground">操作时间线</h4>
-            <div className="space-y-2">
-              <div className="flex items-center gap-3 text-sm">
-                <div className="h-2 w-2 rounded-full bg-purple-500" />
-                <span className="text-muted-foreground">赎回申请提交</span>
-                <span className="ml-auto font-mono text-xs">{formatDateTime(redemption.createdAt)}</span>
-              </div>
-              {redemption.status !== 'pending_review' && (
-                <div className="flex items-center gap-3 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-orange-500" />
-                  <span className="text-muted-foreground">代币销毁</span>
-                  <span className="ml-auto font-mono text-xs">{formatDateTime(redemption.createdAt)}</span>
-                </div>
-              )}
-              {(redemption.status === 'completed' || redemption.status === 'paying' || redemption.status === 'payout_pending') && (
-                <div className="flex items-center gap-3 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-blue-500" />
-                  <span className="text-muted-foreground">稳定币支付</span>
-                  <span className="ml-auto font-mono text-xs">{formatDateTime(redemption.createdAt)}</span>
-                </div>
-              )}
-              {redemption.status === 'completed' && (
-                <div className="flex items-center gap-3 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-green-500" />
-                  <span className="text-muted-foreground">赎回完成</span>
-                  <span className="ml-auto font-mono text-xs">{formatDateTime(redemption.createdAt)}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function SubscriptionsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabType>('subscriptions');
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedAgreement, setSelectedAgreement] = useState<SubscriptionAgreementRecord | null>(null);
-  const [pageByTab, setPageByTab] = useState<Record<TabType, number>>({ subscriptions: 1, redemptions: 1 });
+  const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewUrlRef = useRef<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
 
-  // Detail dialog state
-
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
       try {
-        const [subData, redeemData] = await Promise.all([
-          getSubscriptions(),
-          getRedemptions(),
-        ]);
+        const subData = await getSubscriptions();
         const currentInvestorId = user?.id?.trim().toLowerCase();
         const currentInvestorName = user?.name?.trim().toLowerCase();
         const currentInvestorEmailPrefix = user?.email?.split('@')[0]?.trim().toLowerCase();
@@ -533,7 +318,6 @@ export default function SubscriptionsPage() {
           ...subData.filter(sub => !agreementSubscriptions.some(item => item.id === sub.id)),
         ];
         setSubscriptions(mergedSubscriptions);
-        setRedemptions(redeemData);
       } catch (error) {
         console.error('Failed to load data:', error);
       } finally {
@@ -550,40 +334,146 @@ export default function SubscriptionsPage() {
     return matchesSearch && matchesStatus;
   });
 
-  const filteredRedemptions = redemptions.filter((redeem) => {
-    const matchesSearch = redeem.assetCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      redeem.assetName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || redeem.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
   useEffect(() => {
-    setPageByTab((prev) => ({ ...prev, [activeTab]: 1 }));
-  }, [activeTab, searchQuery, statusFilter]);
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
 
   const paginatedSubscriptions = useMemo(
-    () => filteredSubscriptions.slice((pageByTab.subscriptions - 1) * pageSize, pageByTab.subscriptions * pageSize),
-    [filteredSubscriptions, pageByTab.subscriptions],
-  );
-  const paginatedRedemptions = useMemo(
-    () => filteredRedemptions.slice((pageByTab.redemptions - 1) * pageSize, pageByTab.redemptions * pageSize),
-    [filteredRedemptions, pageByTab.redemptions],
+    () => filteredSubscriptions.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [filteredSubscriptions, currentPage],
   );
 
   const totalSubscribed = subscriptions
     .filter((s) => s.status === 'completed')
     .reduce((sum, s) => sum + s.amount, 0);
-  
-  const totalRedeemed = redemptions
-    .filter((r) => r.status === 'completed')
-    .reduce((sum, r) => sum + r.netAmount, 0);
 
   const handleViewSubscription = (sub: Subscription) => {
     router.push(`/investor/subscriptions/${sub.id}`);
   };
 
-  const handleViewRedemption = (redeem: Redemption) => {
-    router.push(`/investor/redemptions/${redeem.id}`);
+  const generateAgreementHtml = (
+    sub: Subscription,
+    type: 'subscription' | 'confirmation',
+    record: ReturnType<typeof getRecordForSubscription>
+  ): string => {
+    const isConfirmation = type === 'confirmation';
+    const title = isConfirmation ? '份额确认书' : '认购协议书';
+    const docId = isConfirmation
+      ? (record?.shareAgreementId || `SHA-${sub.assetCode}-${sub.id}`)
+      : (record?.preAgreementId || `PRE-${sub.assetCode}-${sub.id}`);
+    const investorName = record?.investorName || user?.name || '投资者';
+    const walletAddress = record?.walletAddress || '0x****...****';
+    const txHash = record?.txHash || sub.txHash || '待确认';
+    const signatoryName = record?.investorSignatoryName || investorName;
+    const signedAt = record?.signedAt || sub.createdAt;
+    const completedAt = record?.completedAt || sub.createdAt;
+
+    const agreementBody = record?.agreementBody || (
+      isConfirmation
+        ? `投资者 ${investorName} 确认已完成 ${sub.assetName}（${sub.assetCode}）的认购，认购金额 ${sub.currency} ${sub.amount.toLocaleString()}，确认份额 ${sub.shares.toLocaleString()}。本确认书依据链上交易结果生成，用于持仓确认与合规审计。`
+        : `投资者 ${investorName} 确认已充分阅读 ${sub.assetName}（${sub.assetCode}）的产品说明书、风险披露、锁仓安排及赎回规则，同意认购金额 ${sub.currency} ${sub.amount.toLocaleString()}。平台、持牌机构和管理后台对本协议进行合规留存。`
+    );
+
+    const signatureImg = record?.investorSignatureDataUrl
+      ? `<img src="${record.investorSignatureDataUrl}" style="max-height:72px;max-width:100%;object-fit:contain;" />`
+      : `<div style="font-size:13px;color:#6b7280;font-family:serif;">签字：${signatoryName}</div>`;
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#f1f5f9;padding:16px;display:flex;justify-content:center}
+.page{width:210mm;min-height:297mm;background:#fff;padding:48px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);position:relative;margin:0 auto}
+.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font-size:64px;font-weight:bold;color:rgba(0,0,0,0.03);pointer-events:none;white-space:nowrap}
+.header{text-align:center;margin-bottom:28px;border-bottom:2px solid #1e293b;padding-bottom:14px}
+.header h1{font-size:20px;font-weight:bold;color:#111827}
+.header .doc-id{font-size:11px;color:#6b7280;margin-top:4px}
+.content{font-size:13px;line-height:1.8;color:#374151}
+.content p{margin-bottom:12px;text-align:justify}
+.meta-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:12px}
+.meta-table td{padding:7px 10px;border:1px solid #e5e7eb}
+.meta-table td:first-child{background:#f9fafb;width:28%;font-weight:600;color:#4b5563}
+.signature-section{margin-top:40px;display:flex;justify-content:space-between;align-items:flex-end}
+.signature-box{text-align:center}
+.signature-box .label{font-size:12px;font-weight:600;color:#374151;margin-bottom:6px}
+.signature-box .area{width:180px;height:72px;border:1px dashed #d1d5db;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#f9fafb;padding:4px}
+.footer-info{margin-top:28px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;color:#9ca3af;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="watermark">CONFIDENTIAL</div>
+<div class="header">
+<h1>${title}</h1>
+<div class="doc-id">文档编号：${docId}</div>
+</div>
+<div class="content">
+<p>${agreementBody}</p>
+<table class="meta-table">
+<tr><td>项目</td><td>${sub.assetName}（${sub.assetCode}）</td></tr>
+<tr><td>认购金额</td><td>${sub.currency} ${sub.amount.toLocaleString()}</td></tr>
+<tr><td>确认份额</td><td>${sub.shares.toLocaleString()}</td></tr>
+<tr><td>净值（NAV）</td><td>${sub.nav}</td></tr>
+<tr><td>钱包地址</td><td>${walletAddress}</td></tr>
+<tr><td>交易哈希</td><td>${txHash}</td></tr>
+<tr><td>链</td><td>${chainNames[sub.chainId] || sub.chainId}</td></tr>
+</table>
+</div>
+<div class="signature-section">
+<div class="signature-box">
+<div class="label">投资者签字</div>
+<div class="area">${signatureImg}</div>
+<div style="font-size:11px;color:#6b7280;margin-top:6px;line-height:1.5">
+签署人：${signatoryName}<br/>
+签署时间：${signedAt}
+</div>
+</div>
+<div class="signature-box">
+<div class="label">持牌机构盖章</div>
+<div class="area" style="font-size:12px;color:#6b7280;">电子签章</div>
+<div style="font-size:11px;color:#6b7280;margin-top:6px;line-height:1.5">
+${record?.licensedInstitution || '香港虚拟资产服务有限公司'}<br/>
+确认时间：${completedAt}
+</div>
+</div>
+</div>
+<div class="footer-info">
+<span>生成时间：${completedAt}</span>
+<span>文档编号：${docId}</span>
+</div>
+</div>
+</body>
+</html>`;
+  };
+
+  const buildSubscriptionPreview = (sub: Subscription, type: 'subscription' | 'confirmation'): DocumentPreviewData => {
+    const record = getRecordForSubscription(sub.id);
+    const isConfirmation = type === 'confirmation';
+    const name = isConfirmation ? `${sub.assetCode} 份额确认书` : `${sub.assetCode} 认购协议书`;
+    const html = generateAgreementHtml(sub, type, record);
+    const blob = new Blob([html], { type: 'text/html' });
+    const previewUrl = URL.createObjectURL(blob);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    previewUrlRef.current = previewUrl;
+
+    const hashBase = `${sub.id}-${type}-${sub.createdAt}`;
+    const hash = 'Qm' + Array.from(hashBase).map(c => c.charCodeAt(0).toString(16)).join('').slice(0, 44).padEnd(44, '0');
+
+    return {
+      id: `${sub.id}-${type}`,
+      name,
+      typeLabel: isConfirmation ? '确认文件' : '协议文件',
+      source: record?.licensedInstitution || '持牌机构',
+      updatedAt: sub.createdAt,
+      status: 'approved',
+      statusLabel: '已归档',
+      previewUrl,
+      hash,
+    };
   };
 
   if (loading) {
@@ -595,9 +485,9 @@ export default function SubscriptionsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{t.investor.transactionHistory}</h1>
+          <h1 className="text-2xl font-bold">{t.investor.subscriptions}</h1>
           <p className="text-muted-foreground mt-1">
-            {t.investor.viewSubscriptionsRedemptions}
+            {t.investor.viewSubscriptionsRedemptions || '查看您的认购记录'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -629,16 +519,20 @@ export default function SubscriptionsPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>{t.investor.totalRedeemed || '累计赎回'}</CardDescription>
+            <CardDescription>待支付</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <ArrowDownRight className="h-5 w-5 text-purple-600" />
+              <div className="h-10 w-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                <Clock className="h-5 w-5 text-yellow-600" />
               </div>
               <div>
-                <p className="text-xl font-bold">{formatCurrency(totalRedeemed)}</p>
-                <p className="text-sm text-muted-foreground">{redemptions.length} 笔</p>
+                <p className="text-xl font-bold">
+                  {formatCurrency(subscriptions.filter(s => s.status === 'pending_payment').reduce((sum, s) => sum + s.amount, 0))}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {subscriptions.filter(s => s.status === 'pending_payment').length} 笔
+                </p>
               </div>
             </div>
           </CardContent>
@@ -646,7 +540,7 @@ export default function SubscriptionsPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>{t.investor.netInvestment || '净投资额'}</CardDescription>
+            <CardDescription>进行中</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3">
@@ -654,8 +548,10 @@ export default function SubscriptionsPage() {
                 <RefreshCw className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-xl font-bold">{formatCurrency(totalSubscribed - totalRedeemed)}</p>
-                <p className="text-sm text-muted-foreground">当前持仓</p>
+                <p className="text-xl font-bold">
+                  {subscriptions.filter(s => ['confirming', 'pending_mint', 'minting'].includes(s.status)).length}
+                </p>
+                <p className="text-sm text-muted-foreground">笔认购处理中</p>
               </div>
             </div>
           </CardContent>
@@ -681,297 +577,148 @@ export default function SubscriptionsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">全部状态</SelectItem>
-                {activeTab === 'subscriptions' ? (
-                  <>
-                    <SelectItem value="pending_payment">待支付</SelectItem>
-                    <SelectItem value="confirming">确认中</SelectItem>
-                    <SelectItem value="completed">已完成</SelectItem>
-                    <SelectItem value="cancelled">已取消</SelectItem>
-                  </>
-                ) : (
-                  <>
-                    <SelectItem value="pending_review">待审核</SelectItem>
-                    <SelectItem value="burning">销毁中</SelectItem>
-                    <SelectItem value="completed">已完成</SelectItem>
-                    <SelectItem value="cancelled">已取消</SelectItem>
-                  </>
-                )}
+                <SelectItem value="pending_payment">待支付</SelectItem>
+                <SelectItem value="confirming">确认中</SelectItem>
+                <SelectItem value="completed">已完成</SelectItem>
+                <SelectItem value="cancelled">已取消</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardContent>
       </Card>
 
-      {/* Tabs & Table */}
+      {/* Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
-            <CardTitle>{t.investor.transactionHistory}</CardTitle>
-            <div className="flex gap-1">
-              <Button
-                variant={activeTab === 'subscriptions' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setActiveTab('subscriptions')}
-              >
-                {t.investor.subscriptions} ({subscriptions.length})
-              </Button>
-              <Button
-                variant={activeTab === 'redemptions' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setActiveTab('redemptions')}
-              >
-                {t.investor.redemptions} ({redemptions.length})
-              </Button>
-            </div>
-          </div>
+          <CardTitle>{t.investor.subscriptions}</CardTitle>
         </CardHeader>
         <CardContent>
-          {activeTab === 'subscriptions' ? (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.investor.assets}</TableHead>
-                    <TableHead className="text-right">{t.common.amount}</TableHead>
-                    <TableHead className="text-right">{t.investor.shares}</TableHead>
-                    <TableHead className="text-right">{t.investor.price || 'NAV'}</TableHead>
-                    <TableHead>{t.common.status}</TableHead>
-                    <TableHead>{t.common.date}</TableHead>
-                    <TableHead>{t.investor.txHash || 'TX'}</TableHead>
-                    <TableHead>协议书</TableHead>
-                    <TableHead className="w-16">详情</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredSubscriptions.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                        {t.common.noData}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.investor.assets}</TableHead>
+                <TableHead className="text-right">{t.common.amount}</TableHead>
+                <TableHead className="text-right">{t.investor.shares}</TableHead>
+                <TableHead className="text-right">{t.investor.price || 'NAV'}</TableHead>
+                <TableHead>{t.common.status}</TableHead>
+                <TableHead>{t.common.date}</TableHead>
+                <TableHead>{t.investor.txHash || 'TX'}</TableHead>
+                <TableHead>协议文件</TableHead>
+                <TableHead className="w-16">详情</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredSubscriptions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    {t.common.noData}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedSubscriptions.map((sub) => {
+                  const status = subscriptionStatusConfig[sub.status];
+                  const StatusIcon = status.icon;
+                  return (
+                    <TableRow key={sub.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewSubscription(sub)}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center text-green-700 font-bold text-xs">
+                            {sub.assetCode.substring(0, 2)}
+                          </div>
+                          <div>
+                            <p className="font-medium">{sub.assetCode}</p>
+                            <p className="text-xs text-muted-foreground">{sub.assetName}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right font-medium text-green-600">
+                        +{formatCurrency(sub.amount)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatNumber(sub.shares, 4)}
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        {formatCurrency(sub.nav)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={status.color}>
+                          <StatusIcon className="h-3 w-3 mr-1" />
+                          {status.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {formatDateTime(sub.createdAt)}
+                      </TableCell>
+                      <TableCell>
+                        {sub.txHash ? (
+                          <span className="font-mono text-xs text-primary cursor-pointer hover:underline">
+                            {sub.txHash.substring(0, 6)}...{sub.txHash.substring(sub.txHash.length - 4)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setPreviewDoc(buildSubscriptionPreview(sub, 'subscription'));
+                              setPreviewOpen(true);
+                            }}
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            认购协议书
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setPreviewDoc(buildSubscriptionPreview(sub, 'confirmation'));
+                              setPreviewOpen(true);
+                            }}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            份额确认书
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                          <Eye className="h-3.5 w-3.5" />
+                        </Button>
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    paginatedSubscriptions.map((sub) => {
-                      const status = subscriptionStatusConfig[sub.status];
-                      const StatusIcon = status.icon;
-                      return (
-                        <TableRow key={sub.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewSubscription(sub)}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center text-green-700 font-bold text-xs">
-                                {sub.assetCode.substring(0, 2)}
-                              </div>
-                              <div>
-                                <p className="font-medium">{sub.assetCode}</p>
-                                <p className="text-xs text-muted-foreground">{sub.assetName}</p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-medium text-green-600">
-                            +{formatCurrency(sub.amount)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatNumber(sub.shares, 4)}
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
-                            {formatCurrency(sub.nav)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={status.color}>
-                              <StatusIcon className="h-3 w-3 mr-1" />
-                              {status.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-sm">
-                            {formatDateTime(sub.createdAt)}
-                          </TableCell>
-                          <TableCell>
-                            {sub.txHash ? (
-                              <span className="font-mono text-xs text-primary cursor-pointer hover:underline">
-                                {sub.txHash.substring(0, 6)}...{sub.txHash.substring(sub.txHash.length - 4)}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {getRecordForSubscription(sub.id) ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-7 gap-1"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedAgreement(getRecordForSubscription(sub.id));
-                                }}
-                              >
-                                <FileText className="h-3.5 w-3.5" />
-                                查看
-                              </Button>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-              <DataPagination
-                currentPage={pageByTab.subscriptions}
-                pageSize={pageSize}
-                totalItems={filteredSubscriptions.length}
-                onPageChange={(page) => setPageByTab((prev) => ({ ...prev, subscriptions: page }))}
-              />
-            </>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.investor.assets}</TableHead>
-                    <TableHead className="text-right">{t.common.amount}</TableHead>
-                    <TableHead className="text-right">{t.investor.shares}</TableHead>
-                    <TableHead className="text-right">{t.investor.price || 'NAV'}</TableHead>
-                    <TableHead>{t.common.status}</TableHead>
-                    <TableHead>{t.common.date}</TableHead>
-                    <TableHead>{t.investor.txHash || 'TX'}</TableHead>
-                    <TableHead className="w-16">详情</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRedemptions.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                        {t.common.noData}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    paginatedRedemptions.map((redeem) => {
-                      const status = redemptionStatusConfig[redeem.status];
-                      const StatusIcon = status.icon;
-                      return (
-                        <TableRow key={redeem.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewRedemption(redeem)}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="h-8 w-8 bg-purple-100 rounded-lg flex items-center justify-center text-purple-700 font-bold text-xs">
-                                {redeem.assetCode.substring(0, 2)}
-                              </div>
-                              <div>
-                                <p className="font-medium">{redeem.assetCode}</p>
-                                <p className="text-xs text-muted-foreground">{redeem.assetName}</p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-medium text-purple-600">
-                            -{formatCurrency(redeem.netAmount)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatNumber(redeem.shares, 4)}
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
-                            {formatCurrency(redeem.nav)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={status.color}>
-                              <StatusIcon className="h-3 w-3 mr-1" />
-                              {status.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-sm">
-                            {formatDateTime(redeem.createdAt)}
-                          </TableCell>
-                          <TableCell>
-                            {redeem.burnTxHash ? (
-                              <span className="font-mono text-xs text-primary cursor-pointer hover:underline">
-                                {redeem.burnTxHash.substring(0, 6)}...{redeem.burnTxHash.substring(redeem.burnTxHash.length - 4)}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-              <DataPagination
-                currentPage={pageByTab.redemptions}
-                pageSize={pageSize}
-                totalItems={filteredRedemptions.length}
-                onPageChange={(page) => setPageByTab((prev) => ({ ...prev, redemptions: page }))}
-              />
-            </>
-          )}
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+          <DataPagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={filteredSubscriptions.length}
+            onPageChange={(page) => setCurrentPage(page)}
+          />
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedAgreement} onOpenChange={(open) => { if (!open) setSelectedAgreement(null); }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              认购份额协议书
-            </DialogTitle>
-          </DialogHeader>
-          {selectedAgreement && (
-            <div className="space-y-4">
-              <div className="rounded-lg border bg-slate-50 p-4 text-sm leading-relaxed text-gray-600">
-                <p className="font-semibold text-gray-900">{selectedAgreement.shareAgreementId}</p>
-                <p className="mt-2">投资者 {selectedAgreement.investorName} 已完成 {selectedAgreement.assetName} 的认购，平台根据链上支付结果生成本认购份额协议书。</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><p className="text-gray-500">认购金额</p><p className="font-semibold">${selectedAgreement.amount.toLocaleString()}</p></div>
-                <div><p className="text-gray-500">认购份额</p><p className="font-semibold">{selectedAgreement.shares.toFixed(4)} {selectedAgreement.assetCode}</p></div>
-                <div><p className="text-gray-500">签署时间</p><p className="font-semibold">{selectedAgreement.signedAt}</p></div>
-                <div><p className="text-gray-500">完成时间</p><p className="font-semibold">{selectedAgreement.completedAt}</p></div>
-                <div><p className="text-gray-500">持牌券商</p><p className="font-semibold">{selectedAgreement.licensedInstitution}</p></div>
-                <div><p className="text-gray-500">支付方式</p><p className="font-semibold">{selectedAgreement.paymentMethod === 'extension' ? '插件钱包' : '手机App钱包'}</p></div>
-              </div>
-              <div className="rounded-lg border p-3 text-xs font-mono text-gray-600 break-all">
-                TX: {selectedAgreement.txHash}
-              </div>
-              <div className="rounded-lg border bg-white p-4 text-sm leading-relaxed text-gray-700 space-y-2">
-                <p className="font-semibold text-gray-900">协议正文</p>
-                <p>{selectedAgreement.agreementBody || '投资者确认已阅读并接受本次认购相关条款与风险披露，平台根据链上交易结果生成认购份额协议书。'}</p>
-              </div>
-              <div className="rounded-lg border bg-white p-4">
-                <p className="text-sm font-semibold text-gray-900 mb-2">投资者签名</p>
-                {selectedAgreement.investorSignatureDataUrl ? (
-                  <img
-                    src={selectedAgreement.investorSignatureDataUrl}
-                    alt="投资者签名"
-                    className="h-28 w-full rounded border object-contain bg-slate-50"
-                  />
-                ) : (
-                  <div className="h-28 w-full rounded border bg-slate-50 flex items-center justify-center text-xs text-gray-400">
-                    暂无签名图（历史记录）
-                  </div>
-                )}
-                <p className="mt-2 text-xs text-gray-500">签署人：{selectedAgreement.investorSignatoryName || selectedAgreement.investorName}</p>
-              </div>
-              <div className="flex justify-end">
-                <Button variant="outline" className="gap-2" onClick={() => printSubscriptionAgreement(selectedAgreement)}>
-                  <Download className="h-4 w-4" />
-                  导出 PDF（演示）
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
+      <DocumentPreviewDialog
+        open={previewOpen}
+        onOpenChange={(open) => {
+          if (!open && previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = null;
+          }
+          setPreviewOpen(open);
+        }}
+        document={previewDoc}
+      />
     </div>
   );
 }
