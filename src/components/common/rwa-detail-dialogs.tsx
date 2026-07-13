@@ -63,10 +63,42 @@ function downloadDemo(title: string) {
   alert(`下载：${title}`);
 }
 
+function renderOnlinePreview(fileName: string, note?: string) {
+  const lowerName = fileName.toLowerCase();
+  const isPdf = lowerName.endsWith('.pdf');
+  const isImage = /\.(png|jpe?g|webp|gif|svg)$/.test(lowerName);
+  return (
+    <section className="rounded-lg border bg-white p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold text-gray-900">在线预览</p>
+        <Badge variant="outline">{isPdf ? 'PDF' : isImage ? '图片' : '文件'}</Badge>
+      </div>
+      <div className="rounded-lg border border-dashed bg-slate-50 p-4">
+        {isImage ? (
+          <div className="flex h-56 items-center justify-center rounded-md bg-white text-sm text-gray-500">图片预览：{fileName}</div>
+        ) : isPdf ? (
+          <div className="flex h-64 flex-col items-center justify-center rounded-md bg-white text-center text-sm text-gray-500">
+            <FileText className="mb-3 h-10 w-10 text-red-500" />
+            <p className="font-medium text-gray-900">{fileName}</p>
+            <p className="mt-1">PDF 在线预览区域</p>
+          </div>
+        ) : (
+          <div className="flex h-40 flex-col items-center justify-center rounded-md bg-white text-center text-sm text-gray-500">
+            <FileText className="mb-3 h-8 w-8 text-indigo-500" />
+            <p className="font-medium text-gray-900">{fileName}</p>
+            <p className="mt-1">该类型文件支持在线查看摘要与下载原件。</p>
+          </div>
+        )}
+      </div>
+      {note && <p className="mt-3 text-xs leading-5 text-gray-500">{note}</p>}
+    </section>
+  );
+}
+
 function CrossPortalPrototypeLinks({ assetLabel }: { assetLabel?: string }) {
   const links = [
     { label: '发行方资料复核', href: '/issuer/assets/1' },
-    { label: '中介资料交付', href: '/intermediary/files?role=accounting-firm' },
+    { label: '中介资料中心', href: '/intermediary/files?role=accounting-firm' },
     { label: '管理后台资产中心', href: '/admin/assets?tab=initial-review' },
     { label: '投资者披露页', href: '/investor/assets/1' },
   ];
@@ -133,7 +165,7 @@ export function AgreementDetailDialog({
   mode?: AgreementDetailMode;
   description?: string;
 }) {
-  const title = mode === 'preAgreement' ? '认购协议详情' : mode === 'shareAgreement' ? '份额协议书详情' : '认购记录与协议详情';
+  const title = mode === 'preAgreement' ? '认购协议书详情' : mode === 'shareAgreement' ? '份额确认书详情' : '认购记录与协议详情';
   const primaryId = mode === 'preAgreement' ? record?.preAgreementId : record?.shareAgreementId;
 
   return (
@@ -152,7 +184,7 @@ export function AgreementDetailDialog({
                 <Badge className="bg-emerald-100 text-emerald-700">已归档</Badge>
               </div>
               <p className="mt-2 text-gray-600">
-                {record.investorName} 针对 {record.assetName} 的认购记录，包含认购协议、链上支付凭证和份额协议书。
+                {record.investorName} 针对 {record.assetName} 的认购记录，包含认购协议书、链上支付凭证和份额确认书。
               </p>
             </div>
 
@@ -224,12 +256,12 @@ export function AgreementDetailDialog({
             {(mode === 'combined' || mode === 'shareAgreement') && (
               <section className="rounded-lg border bg-white p-4 leading-relaxed text-gray-700">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <p className="font-semibold text-gray-900">份额协议书正文</p>
+                  <p className="font-semibold text-gray-900">份额确认书正文</p>
                   <Badge variant="outline">{record.shareAgreementId}</Badge>
                 </div>
                 <p>
                   平台已根据认购支付成功结果确认 {record.shares.toFixed(4)} {record.assetCode} 份额，
-                  该份额协议书与认购协议、钱包签名、链上交易哈希共同构成本笔认购的完整归档材料。
+                  该份额确认书与认购协议书、钱包签名、链上交易哈希共同构成本笔认购的完整归档材料。
                 </p>
               </section>
             )}
@@ -244,7 +276,7 @@ export function AgreementDetailDialog({
                 />
               ) : (
                 <div className="flex h-28 w-full items-center justify-center rounded border bg-slate-50 text-xs text-gray-400">
-                  暂无签名图（演示历史记录）
+                  暂无签名图
                 </div>
               )}
               <p className="mt-2 text-xs text-gray-500">签署人：{record.investorSignatoryName || record.investorName}</p>
@@ -253,7 +285,7 @@ export function AgreementDetailDialog({
             <div className="flex justify-end">
               <Button variant="outline" className="gap-2" onClick={() => printSubscriptionAgreement(record)}>
                 <Download className="h-4 w-4" />
-                导出 PDF（演示）
+                导出 PDF
               </Button>
             </div>
           </div>
@@ -311,11 +343,10 @@ export function EvidenceFileDetailDialog({
               <p className="mb-2 font-semibold text-gray-900">文件内容预览</p>
               <p>
                 {file.note ||
-                  `${file.name} 已归档在 ${file.category} 下，用于平台审核、发行方运营查看和管理后台合规追溯。演示环境展示文件摘要、状态和来源链路。`}
+                  `${file.name} 已归档在 ${file.category} 下，用于平台审核、发行方运营查看和管理后台合规追溯。当前展示文件摘要、状态和来源链路。`}
               </p>
             </div>
-            <ReviewChecklist ownerLabel={file.owner} />
-            <CrossPortalPrototypeLinks assetLabel={file.relatedAsset} />
+            {renderOnlinePreview(file.name, file.note)}
             <div className="flex justify-end">
               <Button variant="outline" className="gap-2" onClick={() => downloadDemo(file.name)}>
                 <Download className="h-4 w-4" />
@@ -388,10 +419,9 @@ export function DocumentItemDetailDialog({
               )}
             </div>
             <div className="rounded-lg border bg-white p-4 text-gray-700">
-              {item.description || '该文件用于演示跨平台合规追溯。'}
+              {item.description || '该文件用于跨平台合规追溯。'}
             </div>
-            <ReviewChecklist ownerLabel={item.owner} />
-            <CrossPortalPrototypeLinks assetLabel={item.asset} />
+            {renderOnlinePreview(item.title, item.description)}
             {item.fileList && item.fileList.length > 0 && (
               <section className="rounded-lg border bg-white p-4">
                 <p className="mb-3 font-semibold text-gray-900">包含文件内容</p>
@@ -404,6 +434,7 @@ export function DocumentItemDetailDialog({
                       </div>
                       <p className="mt-1 text-xs text-gray-500">{file.type} · 上传时间 {file.uploadedAt}</p>
                       {file.note && <p className="mt-2 text-gray-700">{file.note}</p>}
+                      <div className="mt-3">{renderOnlinePreview(file.name, file.note)}</div>
                     </div>
                   ))}
                 </div>

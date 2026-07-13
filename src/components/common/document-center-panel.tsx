@@ -118,7 +118,7 @@ export function DocumentCenterPanel({
             <CardTitle>协议与文件中心</CardTitle>
             {titleBadge}
           </div>
-          <CardDescription>统一追溯 KYC/KYB、测评、认购协议、份额协议书和参与方资料。</CardDescription>
+          <CardDescription>统一追溯 KYC/KYB、测评、认购协议书、份额确认书和参与方资料。</CardDescription>
         </CardHeader>
         <CardContent className={cn(contentClassName)}>
           <div className="space-y-3">
@@ -148,7 +148,7 @@ export function DocumentCenterPanel({
                         <Badge variant="outline">{group.assetCode}</Badge>
                         <Badge className="bg-blue-100 text-blue-700">{group.count} 笔认购</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-gray-500">按 RWA 资产归档展示该资产下的认购协议与份额协议书</p>
+                      <p className="mt-1 text-xs text-gray-500">按 RWA 资产归档展示该资产下的认购协议书与份额确认书</p>
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-gray-500">
@@ -175,7 +175,7 @@ export function DocumentCenterPanel({
                               <span className="break-all">{record.preAgreementId}</span>
                             </div>
                             <div className="rounded-md bg-slate-50 px-2 py-1.5">
-                              <span className="font-medium text-gray-700">份额协议：</span>
+                              <span className="font-medium text-gray-700">份额确认：</span>
                               <span className="break-all">{record.shareAgreementId}</span>
                             </div>
                           </div>
@@ -187,7 +187,7 @@ export function DocumentCenterPanel({
                           </Button>
                           <Button variant="outline" size="sm" className="min-w-0 gap-1" onClick={() => setPreviewState({ type: 'shareAgreement', record })}>
                             <ChevronRight className="h-3.5 w-3.5" />
-                            查看份额协议书
+                            查看份额确认书
                           </Button>
                         </div>
                       </div>

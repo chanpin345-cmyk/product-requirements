@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Mail, Lock, Building2, Loader2, XCircle, Clock, AlertCircle, CheckCircle, Shield } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Building2, Loader2, XCircle, Clock, AlertCircle, CheckCircle, Shield, Send } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,13 +93,13 @@ function StatusMessage({ status, onReset }: StatusMessageProps) {
   const statusMessages: Record<IssuerApprovalStatus, StatusMessageContent> = {
     pending_kyb: {
       title: '待补充企业证照',
-      desc: '您的账户处于待生效状态，请先上传企业证照（营业执照或CR/注册证书），再等待管理员审核。',
+      desc: '您的账户处于待生效状态，请先上传企业证照（营业执照或CR/注册证书）并提交审核。',
       buttonText: '上传证照',
       link: '/auth/issuer/onboarding',
     },
     kyb_pending_review: {
-      title: '待后台审核',
-      desc: '您已提交企业证照，请等待管理员审核通过后再使用发行方后台。',
+      title: '审核中',
+      desc: '您已提交企业材料，请耐心等待审核，审核将在 3 个工作日内完成。',
       buttonText: '返回登录',
       link: null,
     },
@@ -155,14 +155,22 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/issuer/dashboard';
-  const { issuerLogin } = useAuth();
+  const redirectUrl = searchParams?.get('redirect') || '/issuer/dashboard';
+  const { issuerLogin, requestEmailCode } = useAuth();
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<IssuerApprovalStatus | null>(null);
-  const [formData, setFormData] = useState({ email: 'issuer-approved@rwa-platform.com', password: 'Demo@2026' });
+  const [showTwoFactor, setShowTwoFactor] = useState(true);
+  const [codeSending, setCodeSending] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [formData, setFormData] = useState({ 
+    email: 'issuer-approved@rwa-platform.com', 
+    password: 'Demo@2026',
+    code: '',
+    twoFactorCode: '',
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,13 +179,20 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
     setStatusMessage(null);
     
     try {
-      const result = await issuerLogin(formData.email.trim(), formData.password);
+      const result = await issuerLogin(formData.email.trim(), formData.password, formData.code, formData.twoFactorCode);
+      
       if (result.success) {
         if (!demoModeEnabled) {
           toggleDemoMode();
         }
         switchRole('issuer_project');
         router.push(redirectUrl);
+        return;
+      }
+
+      if (result.requireTwoFactor) {
+        setShowTwoFactor(true);
+        setError(result.message || null);
         return;
       }
 
@@ -192,6 +207,26 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
     }
   };
 
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setInterval(() => setCountdown((c) => c - 1), 1000);
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  const handleSendCode = useCallback(async () => {
+    if (countdown > 0 || codeSending) return;
+    setCodeSending(true);
+    try {
+      const result = await requestEmailCode(formData.email, 'issuer');
+      setError(result.message);
+      setCountdown(60);
+    } catch {
+      setError('发送验证码失败');
+    } finally {
+      setCodeSending(false);
+    }
+  }, [countdown, codeSending, formData.email, requestEmailCode]);
+
   return (
     <Card className={cn('border-0 shadow-xl', className)}>
       <CardHeader className="space-y-1 text-center pb-2">
@@ -204,12 +239,10 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
         <CardDescription>登录您的资管后台账户</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Status Messages */}
         {statusMessage && (
           <StatusMessage status={statusMessage} onReset={() => setStatusMessage(null)} />
         )}
         
-        {/* Error Message */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center gap-2 text-red-700 text-sm">
             <AlertCircle className="h-4 w-4 flex-shrink-0" />
@@ -233,6 +266,43 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
                 />
               </div>
             </div>
+
+            {/* Email Verification Code */}
+            <div className="space-y-2">
+              <Label htmlFor="code">邮箱验证码</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    id="code"
+                    name="code"
+                    type="text"
+                    placeholder="输入6位验证码"
+                    className="pl-10 h-12"
+                    value={formData.code}
+                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                    maxLength={6}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 px-4 whitespace-nowrap"
+                  onClick={handleSendCode}
+                  disabled={countdown > 0 || codeSending}
+                >
+                  {codeSending ? (
+                    <><Loader2 className="h-4 w-4 animate-spin mr-1" /> 发送中</>
+                  ) : countdown > 0 ? (
+                    `重新发送(${countdown}s)`
+                  ) : (
+                    <><Send className="h-4 w-4 mr-1" /> 发送验证码</>
+                  )}
+                </Button>
+              </div>
+              <p className="text-xs text-gray-400">演示环境可不输入验证码直接登录</p>
+            </div>
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">密码</Label>
@@ -256,6 +326,26 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
                 </button>
               </div>
             </div>
+
+            {showTwoFactor && (
+              <div className="space-y-2">
+                <Label htmlFor="twoFactorCode">2FA验证码</Label>
+                <div className="relative">
+                  <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    id="twoFactorCode"
+                    name="twoFactorCode"
+                    type="text"
+                    placeholder="输入6位2FA验证码"
+                    className="pl-10 h-12"
+                    value={formData.twoFactorCode}
+                    onChange={(e) => setFormData({ ...formData, twoFactorCode: e.target.value })}
+                    maxLength={6}
+                  />
+                </div>
+                <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
+              </div>
+            )}
             
             <Button 
               type="submit" 
@@ -265,13 +355,12 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                '登录'
+                showTwoFactor ? '登录' : '登录'
               )}
             </Button>
           </form>
         )}
         
-        {/* Login Help */}
         <div className="text-center text-sm text-gray-500">
           <p>登录遇到问题？</p>
           <div className="mt-2 space-y-1">
@@ -284,7 +373,6 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
           </div>
         </div>
         
-        {/* Register Link */}
         {!statusMessage && (
           <p className="text-center text-sm text-gray-500 pt-2 border-t">
             还没有企业账户？

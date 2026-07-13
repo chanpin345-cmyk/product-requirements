@@ -96,7 +96,7 @@ const INTERMEDIARY_ROLE_ENTRIES: Array<{
     role: 'intermediary_law',
     label: '律师事务所',
     desc: '法律意见 / 合规咨询',
-    href: '/intermediary/projects',
+  href: '/intermediary/workbench',
     icon: Scale,
     gradient: 'from-blue-500 to-indigo-600',
   },
@@ -104,7 +104,7 @@ const INTERMEDIARY_ROLE_ENTRIES: Array<{
     role: 'intermediary_accounting',
     label: '会计师事务所',
     desc: '审计 / 估值 / 财务鉴证',
-    href: '/intermediary/projects',
+  href: '/intermediary/workbench',
     icon: Calculator,
     gradient: 'from-amber-500 to-orange-600',
   },
@@ -112,7 +112,7 @@ const INTERMEDIARY_ROLE_ENTRIES: Array<{
     role: 'intermediary_security',
     label: '技术审计机构',
     desc: '合约审计 / 渗透测试',
-    href: '/intermediary/projects',
+  href: '/intermediary/workbench',
     icon: Shield,
     gradient: 'from-violet-500 to-purple-600',
   },
@@ -294,11 +294,6 @@ export function PortalSwitcher() {
             })}
           </div>
 
-          <div className="px-3 py-2 border-t border-gray-100 bg-gray-50/50">
-            <p className="text-[11px] text-gray-400 leading-relaxed">
-              用于原型演示在多个角色门户间快速跳转,实际生产中由 SSO/角色权限控制访问。
-            </p>
-          </div>
         </div>
       )}
 

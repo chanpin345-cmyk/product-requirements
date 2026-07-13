@@ -216,7 +216,7 @@ export function EmailCodeRegisterForm({
             </div>
             {issuedCode && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                演示验证码：<span className="font-mono font-semibold">{issuedCode}</span>
+                验证码：<span className="font-mono font-semibold">{issuedCode}</span>
               </div>
             )}
           </div>

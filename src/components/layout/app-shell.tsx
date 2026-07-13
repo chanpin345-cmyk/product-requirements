@@ -52,6 +52,7 @@ import {
   Globe,
   ClipboardList,
   CircleAlert,
+  LayoutTemplate,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -71,7 +72,6 @@ import { useI18n } from '@/i18n';
 import { useAuth } from '@/contexts/auth-context';
 import {
   useDemoMode,
-  DEMO_ROLE_CONFIGS,
   getIntermediaryType,
   isLicensedIntermediary,
   isAnyIntermediary,
@@ -82,6 +82,7 @@ import {
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationCenter } from '@/components/common/notification-center';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import { Breadcrumb } from '@/components/common/breadcrumb';
 import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
 import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
 import {
@@ -128,11 +129,10 @@ const getIssuerNavSections = (
     ],
   },
   {
-    title: '发行主线',
-    items: [
-      { href: '/issuer/assets', label: '资产管理', icon: Building2, phase1: true },
-      { href: '/issuer/intermediaries', label: '中介协作', icon: Scale, phase1: true },
-    ],
+  title: '发行主线',
+  items: [
+  { href: '/issuer/assets', label: '资产管理', icon: Building2, phase1: true },
+  ],
   },
   {
     title: '发行运营',
@@ -177,7 +177,7 @@ const getIssuerNavSections = (
   {
     title: '资料归档',
     items: [
-      { href: options?.licensedBrokerMode ? '/intermediary/files' : '/issuer/reports', label: '资料交付', icon: FolderOpen },
+    { href: options?.licensedBrokerMode ? '/intermediary/files' : '/issuer/reports', label: options?.licensedBrokerMode ? '资料中心' : '资料交付', icon: FolderOpen },
       { href: options?.licensedBrokerMode ? '/intermediary/e-signature' : '/issuer/e-signature', label: '电子签章', icon: PenTool },
     ],
   },
@@ -185,16 +185,11 @@ const getIssuerNavSections = (
 
 const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
   {
-    title: '项目协作',
+    title: '工作台',
     items: [
-      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
-      { href: '/intermediary/projects', label: '项目协作', icon: Briefcase, phase1: true },
-    ],
-  },
-  {
-    title: '资料归档',
-    items: [
-      { href: '/intermediary/files', label: '资料交付', icon: FolderOpen, phase1: true },
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
+      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase1: true },
+      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
       { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
     ],
   },
@@ -204,7 +199,6 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
       { href: '/intermediary/due-diligence', label: '尽调模板', icon: ClipboardList },
       { href: '/intermediary/knowledge-base', label: '知识库', icon: BookOpen },
       { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
-      { href: '/intermediary/profile', label: '我的资料', icon: FileText },
     ],
   },
 ];
@@ -212,17 +206,20 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
 // 持牌券商 — 额外接管运营功能
 const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
   {
-    title: '项目协作',
-    items: [
-      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
-      { href: '/intermediary/projects', label: '项目协作', icon: Briefcase, phase1: true },
+    title: '工作台',
+  items: [
+  { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
+  { href: '/intermediary/collaboration', label: '机构协作', icon: Briefcase, phase1: true },
+  { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3 },
+      { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase1: true },
+      { href: '/intermediary/operations/task-templates', label: '任务模板管理', icon: LayoutTemplate, phase1: true },
+ { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
+      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
     ],
   },
   {
     title: '运营执行',
     items: [
-      { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3 },
-      { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase1: true },
       { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase1: true },
       { href: '/intermediary/operations/communications', label: '投资者沟通', icon: Megaphone },
       { href: '/intermediary/operations/compliance-reminders', label: '合规提醒', icon: CalendarClock },
@@ -236,27 +233,25 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
   {
     title: '资料归档',
     items: [
-      { href: '/intermediary/files', label: '资料交付', icon: FolderOpen },
       { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
       { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
-      { href: '/intermediary/profile', label: '我的资料', icon: FileText },
     ],
   },
 ];
 
 const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
   {
-    title: '秘书总览',
+    title: '工作台',
     items: [
-      { href: '/intermediary/workbench', label: '工作台', icon: LayoutDashboard },
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
       { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase1: true },
-      { href: '/intermediary/projects', label: '项目全景', icon: Briefcase, phase1: true },
+ { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
+      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
     ],
   },
   {
     title: '治理与归档',
     items: [
-      { href: '/intermediary/files', label: '会议与档案', icon: FolderOpen },
       { href: '/intermediary/e-signature', label: '决议签章', icon: PenTool },
       { href: '/intermediary/knowledge-base', label: '法规知识库', icon: BookOpen },
     ],
@@ -326,6 +321,7 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     items: [
       { href: '/admin/compliance', label: '合规数据中心', icon: FileCheck },
       { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase1: true },
+      { href: '/admin/issuance-task-templates', label: '首发任务模板', icon: LayoutTemplate, phase1: true },
       { href: '/admin/audit-log', label: '操作日志', icon: ScrollText },
       { href: '/admin/risk-alerts', label: '风险预警', icon: AlertTriangle },
       { href: '/admin/risk-rules', label: '风控规则', icon: ShieldAlert },
@@ -404,7 +400,7 @@ export function AppShell({ children }: AppShellProps) {
   const router = useRouter();
   const { t } = useI18n();
   const { user, isAuthenticated, logout } = useAuth();
-  const { wallet, isWalletConnected, connectWallet, disconnectWallet, currentRole, demoModeEnabled, switchRole } = useDemoMode();
+  const { currentRole, demoModeEnabled, switchRole } = useDemoMode();
   const isIntermediaryPath = pathname.startsWith('/intermediary');
   const isBackendLayout = pathname.startsWith('/admin') || pathname.startsWith('/issuer') || isIntermediaryPath;
   const isIssuerPath = pathname.startsWith('/issuer');
@@ -432,13 +428,24 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     if (!isIntermediaryPath || !currentIntermediaryEmail) return;
+    if (demoModeEnabled) return;
+    if (typeof window !== 'undefined') {
+      const queryRole = new URLSearchParams(window.location.search).get('role');
+      if (
+        queryRole &&
+        ROLE_BY_INTERMEDIARY_SLUG[queryRole] &&
+        !isCustomRegisteredIntermediary(currentIntermediaryEmail)
+      ) {
+        return;
+      }
+    }
     const intermediary = getIntermediaryByEmail(currentIntermediaryEmail);
     if (!intermediary) return;
     const expectedRole = mapIntermediaryTypeToDemoRole(intermediary.type);
     if (currentRole !== expectedRole) {
       switchRole(expectedRole);
     }
-  }, [currentIntermediaryEmail, currentRole, isIntermediaryPath, switchRole]);
+  }, [currentIntermediaryEmail, currentRole, isIntermediaryPath, switchRole, demoModeEnabled]);
 
   // Determine layout type and navigation
   const isIssuerPendingActivation = Boolean(
@@ -450,7 +457,7 @@ export function AppShell({ children }: AppShellProps) {
   );
   const effectiveIntermediaryEmail = isIntermediaryPath ? currentIntermediaryEmail || null : null;
   const intermediaryRecord = effectiveIntermediaryEmail ? getIntermediaryByEmail(effectiveIntermediaryEmail) : null;
-  const effectiveIntermediaryRole = intermediaryRecord ? mapIntermediaryTypeToDemoRole(intermediaryRecord.type) : currentRole;
+  const effectiveIntermediaryRole = demoModeEnabled ? currentRole : (intermediaryRecord ? mapIntermediaryTypeToDemoRole(intermediaryRecord.type) : currentRole);
   const currentIntermediaryRoleMeta = isIntermediaryPath ? getIntermediaryRoleMeta(effectiveIntermediaryRole) : null;
 
   useEffect(() => {
@@ -485,7 +492,7 @@ export function AppShell({ children }: AppShellProps) {
     if (currentUrl.searchParams.get('role') === roleMeta.slug) return;
     currentUrl.searchParams.set('role', roleMeta.slug);
     router.replace(`${currentUrl.pathname}${currentUrl.search}`, { scroll: false });
-  }, [effectiveIntermediaryRole, isIntermediaryPath, pathname, router]);
+  }, [currentIntermediaryEmail, effectiveIntermediaryRole, isIntermediaryPath, pathname, router]);
 
   const backendIdentity = isIntermediaryPath
     ? intermediaryRecord
@@ -513,8 +520,8 @@ export function AppShell({ children }: AppShellProps) {
   );
   const shouldGatePortalActions = isIssuerPendingActivation || isIntermediaryPendingActivation;
   const activationGuardMessage = isIssuerPendingActivation
-    ? '当前发行方账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证并等待管理员审核通过。'
-    : '当前机构账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证并等待管理员审核通过。';
+    ? '当前发行方账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证正反面照并提交审核。'
+    : '当前机构账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证正反面照并提交审核。';
 
   const getNavSections = (): NavSectionConfig[] => {
     if (isAdminPath) return getAdminNavSections(t);
@@ -579,11 +586,10 @@ export function AppShell({ children }: AppShellProps) {
 
     if (isIntermediaryPath) {
       const base = new Set<string>();
-      if (intermediaryPendingCount > 0) {
-        base.add('/intermediary/workbench');
-        base.add('/intermediary/projects');
-        base.add('/intermediary/files');
-      }
+if (intermediaryPendingCount > 0) {
+base.add('/intermediary/workbench');
+base.add('/intermediary/files');
+}
       if (isFundSecretary(currentRole)) {
         base.add('/intermediary/secretary-ops');
         base.add('/intermediary/files');
@@ -599,11 +605,10 @@ export function AppShell({ children }: AppShellProps) {
 
     if (isIssuerPath) {
       const base = new Set<string>();
-      if (issuerPendingCount > 0) {
-        base.add('/issuer');
-        base.add('/issuer/assets');
-        base.add('/issuer/intermediaries');
-      }
+  if (issuerPendingCount > 0) {
+  base.add('/issuer');
+  base.add('/issuer/assets');
+  }
       return base;
     }
 
@@ -713,30 +718,13 @@ export function AppShell({ children }: AppShellProps) {
 
           {/* Sidebar Footer: User + Collapse Toggle */}
           <div className="border-t border-border p-3 space-y-2 shrink-0">
-            {/* Demo Mode Indicator */}
-            {demoModeEnabled && !isAuthenticated && currentRole && (
-              <div className={cn(
-                'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/5',
-                sidebarCollapsed && 'justify-center px-2'
-              )}>
-                <Badge variant="secondary" className="text-xs gap-1 bg-primary/10 text-primary shrink-0">
-                  {DEMO_ROLE_CONFIGS.find(r => r.key === currentRole)?.icon}
-                </Badge>
-                {!sidebarCollapsed && (
-                  <span className="text-xs text-muted-foreground truncate">
-                    {DEMO_ROLE_CONFIGS.find(r => r.key === currentRole)?.label}
-                  </span>
-                )}
-              </div>
-            )}
-
             {currentIntermediaryRoleMeta && (
               <div
                 className={cn(
                   'flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2',
                   sidebarCollapsed && 'justify-center px-2',
                 )}
-                title={`当前中介角色：${currentIntermediaryRoleMeta.label} · role=${currentIntermediaryRoleMeta.slug}`}
+                title={`当前中介角色：${currentIntermediaryRoleMeta.label}`}
               >
                 <Badge variant="outline" className="shrink-0 border-primary/20 bg-background text-[10px] text-primary">
                   {currentIntermediaryRoleMeta.shortLabel}
@@ -744,40 +732,7 @@ export function AppShell({ children }: AppShellProps) {
                 {!sidebarCollapsed && (
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-foreground">当前角色：{currentIntermediaryRoleMeta.label}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">role={currentIntermediaryRoleMeta.slug}</p>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* Wallet Indicator */}
-            {demoModeEnabled && !isAuthenticated && (
-              <div className={cn('flex', sidebarCollapsed ? 'justify-center' : '')}>
-                {isWalletConnected && wallet ? (
-                  <button
-                    onClick={disconnectWallet}
-                    className={cn(
-                      'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors',
-                      sidebarCollapsed && 'px-1.5'
-                    )}
-                    title={wallet.address}
-                  >
-                    <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                    {!sidebarCollapsed && (
-                      <span className="text-xs font-mono text-emerald-700 truncate">{wallet.address}</span>
-                    )}
-                  </button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={connectWallet}
-                    className={cn('gap-1.5 text-xs border-dashed', sidebarCollapsed && 'px-2')}
-                    title="连接钱包"
-                  >
-                    <Wallet className="h-3.5 w-3.5 shrink-0" />
-                    {!sidebarCollapsed && '连接钱包'}
-                  </Button>
                 )}
               </div>
             )}
@@ -951,13 +906,17 @@ export function AppShell({ children }: AppShellProps) {
                   if (!isAuthenticated && item.href === '/investor') {
                     return null;
                   }
+                  const isRootPath = item.href === '/' || item.href === '/investor';
+                  const isActive = isRootPath
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(item.href + '/');
                   return (
                     <NavItem
                       key={item.href}
                       href={item.href}
                       label={item.label}
                       icon={item.icon}
-                      isActive={pathname === item.href || pathname.startsWith(item.href + '/')}
+                      isActive={isActive}
                     />
                   );
                 })}
@@ -1017,13 +976,7 @@ export function AppShell({ children }: AppShellProps) {
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem asChild>
-                        <Link href="/investor/portfolio"><Wallet className="mr-2 h-4 w-4" />{t.common.portfolio}</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/investor/settings"><User className="mr-2 h-4 w-4" />个人资料</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/investor/settings"><Settings className="mr-2 h-4 w-4" />{t.common.settings}</Link>
+                        <Link href={user.role === 'admin' ? '/admin/profile' : user.role === 'issuer' ? '/issuer/settings' : user.role === 'investor' ? '/investor/settings' : '/intermediary/profile'}><User className="mr-2 h-4 w-4" />用户中心</Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={handleLogout}>
@@ -1094,7 +1047,7 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 py-6">
+      <main className="flex-1 py-6 pb-20 md:pb-6">
         <div className="px-4 sm:px-6 lg:px-8">
           {shouldGatePortalActions && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-start justify-between gap-3">
@@ -1109,6 +1062,7 @@ export function AppShell({ children }: AppShellProps) {
               )}
             </div>
           )}
+          <Breadcrumb className="mb-4" />
           <div className="relative">
             {children}
             {shouldGatePortalActions && !activationPendingReview && (
@@ -1122,7 +1076,7 @@ export function AppShell({ children }: AppShellProps) {
                   <div className="max-w-md rounded-xl border border-amber-200 bg-white p-5 shadow-lg">
                     <p className="text-sm font-semibold text-amber-900">当前账户尚未生效</p>
                     <p className="mt-2 text-sm text-amber-800">
-                      请先补齐企业证照、公司授权书、被授权人身份证。提交后等待管理员审核，审核通过后即可使用后台功能。
+                      请先补齐企业证照、公司授权书、被授权人身份证正反面照。提交后用户状态为审核中，审核将在 3 个工作日内完成。
                     </p>
                     <div className="mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs text-amber-700">
                       点击任意功能区将再次引导补齐材料
@@ -1134,6 +1088,35 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50">
+        <div className="flex items-center justify-around h-16">
+          {navItems.map((item) => {
+            if (!isAuthenticated && item.href === '/investor') {
+              return null;
+            }
+            const isRootPath = item.href === '/' || item.href === '/investor';
+            const isActive = isRootPath
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(item.href + '/');
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'flex flex-col items-center justify-center w-full h-full gap-1 transition-colors',
+                  isActive ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                <Icon className="h-5 w-5" />
+                <span className="text-xs font-medium">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Footer */}
       <footer className="border-t border-border bg-card mt-auto">
@@ -1158,8 +1141,8 @@ export function AppShell({ children }: AppShellProps) {
                 <div className="flex items-start gap-3">
                   <CircleAlert className="h-5 w-5 text-amber-600 mt-0.5" />
                   <div className="space-y-2">
-                    <p className="text-base font-semibold text-amber-900">账户待后台审核</p>
-                    <p className="text-sm text-amber-800">您已提交企业证照，请等待管理员审核通过后再使用后台功能。</p>
+                    <p className="text-base font-semibold text-amber-900">账户审核中</p>
+                    <p className="text-sm text-amber-800">您已提交企业材料，请耐心等待审核，审核将在 3 个工作日内完成。</p>
                   </div>
                 </div>
               </div>

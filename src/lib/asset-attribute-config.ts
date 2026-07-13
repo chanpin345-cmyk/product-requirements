@@ -39,7 +39,8 @@ export type IssuanceStepFieldDataType =
   | 'percentage'
   | 'date'
   | 'textarea'
-  | 'file';
+  | 'file'
+  | 'enum';
 
 export type AssetTypeConfig = {
   id: string;
@@ -384,6 +385,7 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
           placeholder: '例如：全球美元货币市场基金',
           defaultValue: '亚太美元货币市场基金 2026',
         }),
+        makeField('bannerImage', 'Banner宣传图', false, true, true, '用于投资者门户产品详情页顶部的宣传横幅图片', 'file'),
       ],
     },
     {
@@ -602,7 +604,7 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
       },
       fields: [
         makeField('selectedServiceProviders', '可参与中介机构角色', true, true, false, '选择该资产发行流程允许参与的中介机构角色'),
-        makeField('issuanceSummary', '资产发行摘要', false, true, false, undefined, 'textarea'),
+        makeField('issuanceSummary', '资产发行摘要', false, true, true, undefined, 'textarea'),
       ],
     },
     {
@@ -636,6 +638,7 @@ function normalizeField(
     'complianceMaxSubscription',
     'complianceMaxHoldingPerInvestor',
     'complianceMaxInvestorCount',
+    'issuanceSummary',
   ]);
   const investorVisible =
     investorVisibleMigrationFieldIds.has(field.id)

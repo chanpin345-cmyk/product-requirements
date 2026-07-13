@@ -2,7 +2,18 @@
 
 export type EnterprisePortal = 'issuer' | 'intermediary';
 export type EnterpriseDocType = 'domestic_business_license' | 'overseas_cr_certificate';
-export type EnterpriseMaterialType = 'company_certificate' | 'authorization_letter' | 'authorized_signer_id';
+export type EnterpriseMaterialType =
+  | 'company_certificate'
+  | 'authorization_letter'
+  | 'authorized_signer_id_front'
+  | 'authorized_signer_id_back';
+
+export interface EnterpriseProfileInfo {
+  companyName: string;
+  companyAddress: string;
+  contactName: string;
+  contactPhone: string;
+}
 
 export interface EnterpriseOnboardingMaterial {
   type: EnterpriseMaterialType;
@@ -14,6 +25,7 @@ export interface EnterpriseOnboardingRecord {
   portal: EnterprisePortal;
   email: string;
   docType: EnterpriseDocType;
+  profile: EnterpriseProfileInfo;
   materials: EnterpriseOnboardingMaterial[];
   uploadedAt: string;
 }
@@ -49,7 +61,7 @@ export function getEnterpriseOnboardingRecord(portal: EnterprisePortal, email: s
 
 export function hasCompletedEnterpriseOnboarding(portal: EnterprisePortal, email: string) {
   const record = getEnterpriseOnboardingRecord(portal, email);
-  return Boolean(record && record.materials.length >= 3);
+  return Boolean(record && record.materials.length >= 4);
 }
 
 export function saveEnterpriseOnboardingRecord(input: Omit<EnterpriseOnboardingRecord, 'uploadedAt'>) {
@@ -69,11 +81,11 @@ export function saveEnterpriseOnboardingRecord(input: Omit<EnterpriseOnboardingR
 }
 
 export function getEnterpriseOnboardingCleanupStatus(record: EnterpriseOnboardingRecord | null, registeredAt?: string) {
-  if (record && record.materials.length >= 3) {
+  if (record && record.materials.length >= 4) {
     return {
       status: 'submitted' as const,
-      label: '材料已提交',
-      description: '企业材料已提交，等待管理员审核。',
+      label: '审核中',
+      description: '企业材料已提交，请耐心等待审核，审核将在 3 个工作日内完成。',
     };
   }
 

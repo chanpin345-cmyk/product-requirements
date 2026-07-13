@@ -65,6 +65,7 @@ export interface Product {
   manager?: string;
   custodian?: string;
   auditor?: string;
+  bannerImage?: string;
   specificFields?: Record<string, string>;
   auditFiles?: Array<{ type: string; name: string }>;
   initialNav?: number;
@@ -73,6 +74,7 @@ export interface Product {
   assetAllocation?: Array<{
     category: string;
     percentage: number;
+    supportingFile?: { name: string; size: number };
   }>;
   primaryServiceProviderId?: string;
   primaryServiceProviderIdsByType?: Partial<Record<AssignableIntermediaryType, string>>;
@@ -93,6 +95,9 @@ export interface Product {
   compliance?: Record<string, unknown>;
   tokenSupply?: number;
   availableSubscriptionSupply?: number;
+  tokenUnitDescription?: string;
+  chainAllocationSummary?: string;
+  issuanceSummary?: string;
   licensedEntityWalletConfig?: LicensedEntityWalletConfig;
 }
 
@@ -101,13 +106,22 @@ export type ProductServiceProvider = NonNullable<Product['serviceProviders']>[nu
 // Products storage key
 const PRODUCTS_STORAGE_KEY = 'rwa_platform_products';
 
+function sanitizeStoredJson(raw: string) {
+  if (typeof raw !== 'string') return '';
+  // Browser plugins may inject invalid unicode separators into localStorage payload.
+  return raw
+    .replace(/\u2028/g, '')
+    .replace(/\u2029/g, '')
+    .replace(/^\uFEFF/, '');
+}
+
 // Get products from storage
 export function getStoredProducts(): Product[] {
   if (typeof window === 'undefined') return getMockProducts();
   const stored = localStorage.getItem(PRODUCTS_STORAGE_KEY);
   if (stored) {
     try {
-      const products = JSON.parse(stored) as Product[];
+      const products = JSON.parse(sanitizeStoredJson(stored)) as Product[];
       const mockProducts = getMockProducts();
       const mockMap = new Map(mockProducts.map((p) => [p.id, p]));
       let nextProducts = products;
@@ -940,6 +954,9 @@ function getMockProducts(): Product[] {
       initialNav: 1.0021,
       tokenSupply: 67800000,
       availableSubscriptionSupply: 15400000,
+      tokenUnitDescription: "每份代币代表 1 美元应收账款收益权份额",
+      chainAllocationSummary: "Ethereum 主链：45,000,000 份（66.4%）\nPolygon 侧链：22,800,000 份（33.6%）",
+      issuanceSummary: "本期发行标的为核心出口企业向北美与东南亚渠道客户形成的跨境贸易应收账款收益权，基础资产已完成分层筛选、律所确权、会计核验及持牌券商代币化准备。项目由海岳律师事务所出具法律意见书，安信会计师事务所完成基础资产核验，星海基金秘书担任基金秘书，寰宇持牌券商负责代币化发行与投资者运营。",
       specificFields: {
         receivablePool: '核心企业A/B/C应收账款池，共 126 笔',
         averageTenor: '74天',
@@ -947,10 +964,10 @@ function getMockProducts(): Product[] {
         enhancementMeasure: '回购承诺 + 超额覆盖 12% + 专户归集',
       },
       assetAllocation: [
-        { category: '核心企业已确认应收账款', percentage: 58 },
-        { category: '保险覆盖应收账款', percentage: 24 },
-        { category: '保理回购增信份额', percentage: 12 },
-        { category: '现金储备与服务费准备金', percentage: 6 },
+        { category: '核心企业已确认应收账款', percentage: 58, supportingFile: { name: '核心企业应收账款确权证明.pdf', size: 3245678 } },
+        { category: '保险覆盖应收账款', percentage: 24, supportingFile: { name: '信用保险保单副本.pdf', size: 1892341 } },
+        { category: '保理回购增信份额', percentage: 12, supportingFile: { name: '保理协议及回购承诺函.pdf', size: 2567890 } },
+        { category: '现金储备与服务费准备金', percentage: 6, supportingFile: { name: '准备金账户对账单.pdf', size: 892341 } },
       ],
       serviceProviders: [
         {
@@ -1202,6 +1219,10 @@ export function getProductsForInvestor(): Array<{
   disclosureCoverage: ReturnType<typeof buildRwaAssetView>['disclosureCoverage'];
   tokenSupply: number;
   availableSubscriptionSupply: number;
+  tokenUnitDescription?: string;
+  chainAllocationSummary?: string;
+  issuanceSummary?: string;
+  bannerImage?: string;
   specificFields?: Record<string, string>;
 }> {
   const approvedProducts = getApprovedProducts();
@@ -1285,6 +1306,10 @@ export function getProductsForInvestor(): Array<{
       disclosureCoverage: assetView.disclosureCoverage,
       tokenSupply,
       availableSubscriptionSupply,
+      tokenUnitDescription: product.tokenUnitDescription,
+      chainAllocationSummary: product.chainAllocationSummary,
+      issuanceSummary: product.issuanceSummary,
+      bannerImage: product.bannerImage,
       specificFields: product.specificFields,
     };
   });

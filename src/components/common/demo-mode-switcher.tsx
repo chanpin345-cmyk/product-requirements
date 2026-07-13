@@ -1,0 +1,275 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Settings,
+  ChevronUp,
+  ChevronDown,
+  X,
+  Wallet,
+  User,
+  Building2,
+  Shield,
+  Briefcase,
+  Scale,
+  Calculator,
+  Lock,
+  Landmark,
+  FileText,
+  CheckCircle2,
+  Circle,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useDemoMode, DEMO_ROLE_CONFIGS, type DemoRole } from '@/contexts/demo-mode-context';
+
+export function DemoModeSwitcher() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const {
+    currentRole,
+    roleConfig,
+    switchRole,
+    clearRole,
+    wallet,
+    isWalletConnected,
+    connectWallet,
+    disconnectWallet,
+    demoModeEnabled,
+    toggleDemoMode,
+  } = useDemoMode();
+
+  // 角色对应门户路由
+  const getRoleRoute = (role: DemoRole): string => {
+    if (role.startsWith('investor_')) return '/investor';
+    if (role === 'issuer_project') return '/issuer';
+    if (role.startsWith('intermediary_')) {
+      const slugMap: Record<string, string> = {
+        intermediary_licensed: 'licensed-broker',
+        intermediary_law: 'law-firm',
+        intermediary_accounting: 'accounting-firm',
+        intermediary_security: 'security-audit',
+        intermediary_secretary: 'fund-secretary',
+      };
+      const slug = slugMap[role] || 'licensed-broker';
+      return `/intermediary?role=${slug}`;
+    }
+    if (role === 'admin') return '/admin';
+    return '/';
+  };
+
+  // 获取角色对应的图标
+  const getRoleIcon = (role: DemoRole) => {
+    switch (role) {
+      case 'investor_retail':
+      case 'investor_accredited':
+      case 'investor_institutional':
+        return User;
+      case 'issuer_project':
+        return Building2;
+      case 'intermediary_law':
+        return Scale;
+      case 'intermediary_accounting':
+        return Calculator;
+      case 'intermediary_security':
+        return Lock;
+      case 'intermediary_secretary':
+        return FileText;
+      case 'intermediary_licensed':
+        return Landmark;
+      case 'admin':
+        return Shield;
+      default:
+        return Briefcase;
+    }
+  };
+
+  return (
+    <div className="fixed right-4 bottom-4 z-[100] flex flex-col items-end gap-2">
+      {/* 展开面板 */}
+      {open && demoModeEnabled && (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-80 overflow-hidden animate-in slide-in-from-bottom-2 duration-200">
+          {/* 头部 */}
+          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-slate-200">
+            <div className="flex items-center gap-2">
+              <Settings className="h-4 w-4 text-slate-600" />
+              <span className="font-semibold text-sm text-slate-800">演示控制台</span>
+            </div>
+            <button
+              onClick={() => setOpen(false)}
+              className="h-6 w-6 rounded-md hover:bg-slate-200 flex items-center justify-center text-slate-500"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* 当前角色显示 */}
+          {currentRole && roleConfig && (
+            <div className="px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center text-lg', roleConfig.bgClass)}>
+                  {roleConfig.icon}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-slate-900">{roleConfig.label}</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">当前</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">{roleConfig.description}</p>
+                </div>
+              </div>
+
+              {/* 钱包状态 */}
+              <div className="mt-3 flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-slate-400" />
+                <span className="text-xs text-slate-500">
+                  {wallet ? wallet.address : '未连接'}
+                </span>
+                {wallet && (
+                  <span className="text-xs text-slate-400">• {wallet.balance}</span>
+                )}
+                <button
+                  onClick={isWalletConnected ? disconnectWallet : connectWallet}
+                  className={cn(
+                    'ml-auto px-2 py-1 rounded-md text-xs font-medium transition-colors',
+                    isWalletConnected
+                      ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  )}
+                >
+                  {isWalletConnected ? '已连接' : '连接'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 角色选择列表 */}
+          <div className="p-2 space-y-1 max-h-[50vh] overflow-y-auto">
+            <p className="text-xs text-slate-400 px-2 py-1 font-medium">切换演示角色</p>
+            {DEMO_ROLE_CONFIGS.filter(r => !r.hidden).map(config => {
+              const Icon = getRoleIcon(config.key);
+              const isActive = currentRole === config.key;
+              return (
+                <button
+                  key={config.key}
+                  onClick={() => {
+                    if (!demoModeEnabled) toggleDemoMode();
+                    switchRole(config.key);
+                    router.push(getRoleRoute(config.key));
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all group',
+                    isActive
+                      ? cn('bg-gradient-to-r', config.bgClass, ' ring-1 ring-slate-200')
+                      : 'hover:bg-slate-50 text-slate-800'
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'h-8 w-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105',
+                      isActive
+                        ? 'bg-white/80 shadow-sm'
+                        : cn('bg-gradient-to-br', config.bgClass)
+                    )}
+                  >
+                    <Icon className={cn('h-4 w-4', isActive ? config.color : 'text-white')} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className={cn('text-sm font-semibold truncate', isActive ? 'text-slate-900' : 'text-slate-800')}>
+                        {config.label}
+                      </span>
+                      {isActive && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      )}
+                    </div>
+                    <p className={cn('text-xs truncate', isActive ? 'text-slate-500' : 'text-slate-500')}>
+                      {config.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 底部操作 */}
+          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+            <button
+              onClick={clearRole}
+              className="text-xs text-slate-500 hover:text-slate-700 transition-colors"
+            >
+              清除角色
+            </button>
+            <button
+              onClick={toggleDemoMode}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+            >
+              关闭演示模式
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 折叠按钮 - 右下角 */}
+      <button
+        onClick={() => {
+          if (!demoModeEnabled && !open) {
+            toggleDemoMode();
+          }
+          setOpen(!open);
+        }}
+        className={cn(
+          'group relative h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center',
+          demoModeEnabled
+            ? 'bg-gradient-to-br from-emerald-500 to-teal-600 ring-2 ring-emerald-400/40'
+            : 'bg-white border border-slate-200'
+        )}
+        title="演示控制台"
+      >
+        <Settings className={cn('h-5 w-5', demoModeEnabled ? 'text-white' : 'text-slate-600')} />
+        
+        {/* 演示模式开启标识 */}
+        {demoModeEnabled && currentRole && (
+          <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-white shadow-md flex items-center justify-center text-xs">
+            {roleConfig?.icon || '👤'}
+          </span>
+        )}
+
+        {/* 展开/收起指示 */}
+        {open ? (
+          <ChevronDown className={cn('absolute -top-1 left-1/2 -translate-x-1/2 h-3.5 w-3.5', demoModeEnabled ? 'text-white/70' : 'text-slate-400')} />
+        ) : (
+          <ChevronUp className={cn('absolute -bottom-1 left-1/2 -translate-x-1/2 h-3.5 w-3.5', demoModeEnabled ? 'text-white/70' : 'text-slate-400')} />
+        )}
+      </button>
+
+      {/* 未开启演示模式时的提示 */}
+      {!demoModeEnabled && open && (
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xl p-4 w-72 animate-in slide-in-from-bottom-2 duration-200">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center">
+              <Settings className="h-5 w-5 text-emerald-600" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-slate-900">演示控制台</p>
+              <p className="text-xs text-slate-500">切换角色快速体验不同门户功能</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              toggleDemoMode();
+              setOpen(true);
+            }}
+            className="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-medium text-sm hover:opacity-90 transition-opacity"
+          >
+            开启演示模式
+          </button>
+          <p className="text-xs text-slate-400 text-center mt-2">
+            点击按钮后可选择不同角色体验
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -118,7 +118,13 @@ function appendChangeLog(log: Omit<ServiceProviderChangeLog, 'id' | 'changedAt'>
   return nextLog;
 }
 
-function ensureProviderPayload(intermediary: Intermediary, isPrimary: boolean): NonNullable<Product['serviceProviders']>[number] {
+type ServiceProviderAgreementPayload = { name: string; size?: string | number };
+
+function ensureProviderPayload(
+  intermediary: Intermediary,
+  isPrimary: boolean,
+  agreement?: ServiceProviderAgreementPayload | null,
+): NonNullable<Product['serviceProviders']>[number] {
   return {
     id: intermediary.id,
     name: intermediary.name,
@@ -127,16 +133,14 @@ function ensureProviderPayload(intermediary: Intermediary, isPrimary: boolean): 
     contactPerson: intermediary.contactPerson,
     contactEmail: intermediary.contactEmail,
     isPrimary,
-    agreement: {
-      name: `${intermediary.name}_合作协议.pdf`,
-      size: '2.0 MB',
-    },
+    agreement: agreement ?? null,
   };
 }
 
 export function updateProductServiceProviders(params: {
   productId: string;
   providerGroups: Partial<Record<AssignableIntermediaryType, Array<{ intermediary: Intermediary; isPrimary: boolean }>>>;
+  providerAgreementsById?: Record<string, ServiceProviderAgreementPayload>;
   changedBy: string;
   reason: string;
 }) {
@@ -147,10 +151,19 @@ export function updateProductServiceProviders(params: {
   const product = products[index];
   const previousProviders = product.serviceProviders || [];
   const nextProviders = Object.entries(params.providerGroups).flatMap(([providerType, providers]) => (
-    (providers || []).map(({ intermediary, isPrimary }) => ensureProviderPayload(intermediary, isPrimary)).map((provider) => ({
-      ...provider,
-      type: providerType,
-    }))
+    (providers || []).map(({ intermediary, isPrimary }) => {
+      const previous = previousProviders.find((provider) => (
+        provider.id === intermediary.id || (provider.type === providerType && provider.name === intermediary.name)
+      ));
+      return {
+        ...ensureProviderPayload(
+          intermediary,
+          isPrimary,
+          params.providerAgreementsById?.[intermediary.id] || previous?.agreement || null,
+        ),
+        type: providerType,
+      };
+    })
   ));
   const nextPrimaryIdsByType = Object.fromEntries(
     Object.entries(params.providerGroups).flatMap(([providerType, providers]) => {
@@ -272,7 +285,7 @@ export function assignTaskAndNotify(params: {
     intermediaryName: params.intermediary.name,
     intermediaryType: params.intermediary.type,
     taskType: params.taskType,
-    sourceNode: '发行方资产详情任务指派',
+    sourceNode: '持牌券商运营任务指派',
     description: params.description,
     dueDate: params.dueDate,
     assignedBy: params.assignedBy,
@@ -285,8 +298,8 @@ export function assignTaskAndNotify(params: {
     intermediaryType: params.intermediary.type,
     assetId: assignment.assetId,
     assetName: assignment.assetName,
-    title: `新执行任务：${params.taskType}`,
-    message: `${params.assignedBy} 已向您下发 ${assignment.assetName} 的执行任务，请前往项目协作/工作台处理。`,
+    title: `新运营任务：${params.taskType}`,
+    message: `${params.assignedBy} 已向您下发 ${assignment.assetName} 的运营任务，请前往中介机构任务中心处理。`,
     kind: 'task',
   });
 

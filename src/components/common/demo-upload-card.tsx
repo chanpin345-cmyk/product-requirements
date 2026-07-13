@@ -28,7 +28,7 @@ interface DemoUploadCardProps {
 
 export function DemoUploadCard({
   title = '上传文件',
-  description = '选择或模拟上传一个文件，用于演示文件大小、版本说明和成功回显。',
+  description = '选择文件并填写版本说明，提交后将同步到资料记录。',
   acceptLabel,
   maxSizeMb,
   defaultFileName = '',
@@ -72,7 +72,7 @@ export function DemoUploadCard({
         versionNote: note.trim(),
       });
       setUploading(false);
-      setSuccessText(`${fileName.trim()} 已通过大小校验，演示大小 ${parsedSize.toFixed(1)} MB。`);
+      setSuccessText(`${fileName.trim()} 已通过大小校验，文件大小 ${parsedSize.toFixed(1)} MB。`);
     }, 300);
   };
 
@@ -95,7 +95,7 @@ export function DemoUploadCard({
           <Input value={fileName} onChange={(event) => setFileName(event.target.value)} placeholder="例如：项目审计报告_v1.pdf" />
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-medium text-gray-700">演示大小（MB）</p>
+          <p className="mb-1.5 text-xs font-medium text-gray-700">文件大小（MB）</p>
           <Input inputMode="decimal" value={sizeMb} onChange={(event) => setSizeMb(event.target.value)} />
         </div>
       </div>
@@ -131,4 +131,3 @@ export function DemoUploadCard({
     </div>
   );
 }
-

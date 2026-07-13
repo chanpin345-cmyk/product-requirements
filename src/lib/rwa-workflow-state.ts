@@ -6,7 +6,7 @@ export type CollaborationStatus =
   | 'not_started'
   | 'notified'
   | 'materials_in_progress'
-  | 'issuer_reviewing'
+  | 'broker_review_pending'
   | 'ready_for_broker_review'
   | 'ready_for_admin_review';
 
@@ -68,6 +68,21 @@ interface WorkflowProductLike {
 const STORAGE_KEY = 'starrysea_rwa_workflow_states';
 const WORKFLOW_EVENT = 'starrysea-rwa-workflow-changed';
 
+function normalizeCollaborationStatus(status: unknown): CollaborationStatus {
+  if (status === 'issuer_reviewing') return 'broker_review_pending';
+  if (
+    status === 'not_started' ||
+    status === 'notified' ||
+    status === 'materials_in_progress' ||
+    status === 'broker_review_pending' ||
+    status === 'ready_for_broker_review' ||
+    status === 'ready_for_admin_review'
+  ) {
+    return status;
+  }
+  return 'materials_in_progress';
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -89,7 +104,10 @@ function readStates(): RwaWorkflowState[] {
         typeof item.tokenizationStatus === 'string' &&
         typeof item.investorListingStatus === 'string',
       );
-    });
+    }).map((item) => ({
+      ...item,
+      collaborationStatus: normalizeCollaborationStatus(item.collaborationStatus),
+    }));
   } catch {
     return [];
   }
@@ -160,7 +178,7 @@ export function deriveDefaultWorkflowState(product?: WorkflowProductLike | null,
   if (product.status === 'rejected' || product.status === 'suspended') {
     return {
       assetId: product.id,
-      collaborationStatus: 'issuer_reviewing',
+      collaborationStatus: 'broker_review_pending',
       issuerSubmissionStage: 'admin_rejected',
       adminInitialReviewStatus: 'rejected',
       tokenizationStatus: 'not_ready',
@@ -264,10 +282,10 @@ export function getWorkflowBadgeLabel(state: RwaWorkflowState) {
   if (state.adminInitialReviewStatus === 'approved') return '首发审核通过';
   if (state.issuerSubmissionStage === 'submitted_to_admin') return '待管理后台首发审核';
   if (state.issuerSubmissionStage === 'broker_approved') return '持牌券商已复核通过';
-  if (state.issuerSubmissionStage === 'submitted_to_broker') return '待持牌券商复核';
-  if (state.collaborationStatus === 'ready_for_broker_review') return '待提交持牌券商复核';
+  if (state.issuerSubmissionStage === 'submitted_to_broker') return '持牌券商复核中';
+  if (state.collaborationStatus === 'ready_for_broker_review') return '待持牌券商复核';
   if (state.collaborationStatus === 'ready_for_admin_review') return '资料已齐备';
-  if (state.collaborationStatus === 'issuer_reviewing') return '发行方复核中';
+  if (state.collaborationStatus === 'broker_review_pending') return '待持牌券商复核';
   if (state.collaborationStatus === 'materials_in_progress') return '中介机构协作中';
   if (state.collaborationStatus === 'notified') return '已通知中介机构协作';
   return '待发起协作';
@@ -281,8 +299,8 @@ export function getWorkflowStepSummary(state: RwaWorkflowState) {
       value:
         state.collaborationStatus === 'ready_for_admin_review' || state.collaborationStatus === 'ready_for_broker_review'
           ? '资料齐备'
-          : state.collaborationStatus === 'issuer_reviewing'
-            ? '发行方复核中'
+          : state.collaborationStatus === 'broker_review_pending'
+            ? '待持牌券商复核'
             : state.collaborationStatus === 'materials_in_progress'
               ? '上传中'
               : state.collaborationStatus === 'notified'
@@ -300,7 +318,7 @@ export function getWorkflowStepSummary(state: RwaWorkflowState) {
             : state.issuerSubmissionStage === 'submitted_to_broker'
             ? '复核中'
               : state.collaborationStatus === 'ready_for_broker_review'
-                ? '待提交'
+                ? '待处理'
                 : '未提交',
     },
     {

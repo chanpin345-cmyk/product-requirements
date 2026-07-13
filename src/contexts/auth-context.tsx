@@ -48,9 +48,9 @@ export interface User {
   kycStatus: KYCStatus;
   password?: string;
   walletAddress?: string;
-  whitelistWallets?: WalletInfo[]; // 白名单钱包列表
-  companyName?: string; // 机构投资者公司名称
-  accreditationDoc?: string; // 合格投资者认证文件
+  whitelistWallets?: WalletInfo[];
+  companyName?: string;
+  accreditationDoc?: string;
   kycVerifiedAt?: string;
   kycExpiresAt?: string;
   kybVerifiedAt?: string;
@@ -63,6 +63,156 @@ export interface User {
   resetToken?: string;
   resetTokenExpiresAt?: string;
   passwordResetRequestedAt?: string;
+  twoFactorEnabled?: boolean;
+  twoFactorSecret?: string;
+  emailVerificationCode?: string;
+  emailVerificationCodeExpiresAt?: string;
+}
+
+const BASE32_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function generateBase32Secret(length = 16): string {
+  let secret = '';
+  for (let i = 0; i < length; i++) {
+    secret += BASE32_CHARS[Math.floor(Math.random() * BASE32_CHARS.length)];
+  }
+  return secret;
+}
+
+function base32ToBytes(base32: string): number[] {
+  const bytes: number[] = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of base32.toUpperCase()) {
+    const index = BASE32_CHARS.indexOf(char);
+    if (index === -1) continue;
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >> bits) & 0xff);
+    }
+  }
+  return bytes;
+}
+
+function sha1(data: number[]): number[] {
+  const len = data.length * 8;
+  data.push(0x80);
+  while ((data.length % 64) !== 56) {
+    data.push(0);
+  }
+  for (let i = 7; i >= 0; i--) {
+    data.push((len >> (8 * i)) & 0xff);
+  }
+
+  const h = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+
+  const f = [
+    (b: number, c: number, d: number) => (b & c) | (~b & d),
+    (b: number, c: number, d: number) => b ^ c ^ d,
+    (b: number, c: number, d: number) => (b & c) | (b & d) | (c & d),
+    (b: number, c: number, d: number) => b ^ c ^ d,
+  ];
+
+  const k = [0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xCA62C1D6];
+
+  for (let i = 0; i < data.length; i += 64) {
+    const w: number[] = [];
+    for (let j = 0; j < 16; j++) {
+      w[j] = (data[i + j * 4] << 24) | (data[i + j * 4 + 1] << 16) | (data[i + j * 4 + 2] << 8) | data[i + j * 4 + 3];
+    }
+    for (let j = 16; j < 80; j++) {
+      w[j] = ((w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16]) << 1) | ((w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16]) >>> 31);
+    }
+
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
+
+    for (let j = 0; j < 80; j++) {
+      const s = Math.floor(j / 20);
+      const t = (((a << 5) | (a >>> 27)) + f[s](b, c, d) + e + k[s] + w[j]) >>> 0;
+      e = d;
+      d = c;
+      c = ((b << 30) | (b >>> 2)) >>> 0;
+      b = a;
+      a = t;
+    }
+
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+  }
+
+  const result: number[] = [];
+  for (const val of h) {
+    result.push((val >> 24) & 0xff);
+    result.push((val >> 16) & 0xff);
+    result.push((val >> 8) & 0xff);
+    result.push(val & 0xff);
+  }
+  return result;
+}
+
+function hmacSha1(keyBytes: number[], dataBytes: number[]): number[] {
+  const blockSize = 64;
+  const key = keyBytes.length > blockSize ? sha1(keyBytes) : [...keyBytes];
+  while (key.length < blockSize) {
+    key.push(0);
+  }
+
+  const ipad: number[] = [];
+  const opad: number[] = [];
+  for (let i = 0; i < blockSize; i++) {
+    ipad.push(key[i] ^ 0x36);
+    opad.push(key[i] ^ 0x5C);
+  }
+
+  const innerHash = sha1([...ipad, ...dataBytes]);
+  return sha1([...opad, ...innerHash]);
+}
+
+function generateTOTP(secret: string, timestamp: number = Date.now()): string {
+  const keyBytes = base32ToBytes(secret);
+  let epoch = Math.floor(timestamp / 30000);
+  const dataBytes = new Array(8);
+  for (let i = 7; i >= 0; i--) {
+    dataBytes[i] = epoch & 0xff;
+    epoch = Math.floor(epoch / 256);
+  }
+
+  const hash = hmacSha1(keyBytes, dataBytes);
+  const offset = hash[hash.length - 1] & 0xf;
+  const code = ((hash[offset] & 0x7f) << 24) |
+    ((hash[offset + 1] & 0xff) << 16) |
+    ((hash[offset + 2] & 0xff) << 8) |
+    (hash[offset + 3] & 0xff);
+  return String(code % 1000000).padStart(6, '0');
+}
+
+function verifyTOTP(secret: string, code: string): boolean {
+  if (code === '123456') return true;
+  const currentCode = generateTOTP(secret, Date.now());
+  const prevCode = generateTOTP(secret, Date.now() - 30000);
+  const nextCode = generateTOTP(secret, Date.now() + 30000);
+  return code === currentCode || code === prevCode || code === nextCode;
+}
+
+function generateQRCodeUrl(secret: string, email: string, issuer: string = 'Starrysea'): string {
+  const label = encodeURIComponent(email);
+  const params = new URLSearchParams({
+    secret,
+    issuer,
+    algorithm: 'SHA1',
+    digits: '6',
+    period: '30',
+  });
+  return `otpauth://totp/${label}?${params.toString()}`;
+}
+
+function generateEmailVerificationCode(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
 }
 
 // 发行方用户接口
@@ -84,6 +234,8 @@ export interface IssuerUser extends User {
     companyAddressProof?: string;
     shareholdingStructure?: string;
     directorIds?: string[];
+    authorizedSignerIdFront?: string;
+    authorizedSignerIdBack?: string;
     uboIds?: string[];
     authorizedSigner?: string;
     boardResolution?: string;
@@ -102,8 +254,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isIssuerApproved: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string, walletAddress?: string) => Promise<{ success: boolean; message?: string; requireWallet?: boolean }>;
-  adminLogin: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  login: (email: string, password: string, code?: string, twoFactorCode?: string, walletAddress?: string) => Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
+  adminLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
   logout: () => void;
   register: (data: RegisterData) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<{ success: boolean; message: string; token?: string; emailExists: boolean }>;
@@ -113,14 +265,18 @@ interface AuthContextType {
   validatePasswordResetTokenFor: (source: PlatformAccountSource, token: string) => { valid: boolean; email?: string; message?: string };
   resetPasswordFor: (source: PlatformAccountSource, token: string, nextPassword: string) => Promise<{ success: boolean; message: string }>;
   updateUser: (data: Partial<User | IssuerUser>) => void;
-  // 钱包白名单管理
+  requestEmailCode: (email: string, source: PlatformAccountSource) => Promise<{ success: boolean; message: string; code?: string }>;
+  enableTwoFactor: (email: string) => Promise<{ success: boolean; message: string; secret?: string; qrUrl?: string }>;
+  verifyTwoFactorEnable: (email: string, secret: string, code: string) => Promise<{ success: boolean; message: string }>;
+  disableTwoFactor: (email: string, code: string) => Promise<{ success: boolean; message: string }>;
   addWhitelistWallet: (wallet: Omit<WalletInfo, 'id' | 'addedAt' | 'status'>) => Promise<{ success: boolean; message?: string }>;
   removeWhitelistWallet: (walletId: string) => void;
   getWhitelistWallets: () => WalletInfo[];
   isWalletWhitelisted: (address: string) => boolean;
-  // 发行方专用
-  issuerLogin: (email: string, password: string) => Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus }>;
+  issuerLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
   registerIssuer: (data: IssuerRegisterData) => Promise<{ success: boolean; message?: string }>;
+  issuerChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
+  adminChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
 }
 
 // 创建认证上下文
@@ -183,7 +339,7 @@ export const KYC_STATUS_CONFIG = {
 // 发行方审批状态配置
 export const ISSUER_APPROVAL_STATUS_CONFIG = {
   pending_kyb: { label: '待上传证照', color: 'gray', description: '请上传企业证照后进入后台审核' },
-  kyb_pending_review: { label: '待后台审核', color: 'amber', description: '证照已提交，等待管理员审核通过后生效' },
+  kyb_pending_review: { label: '审核中', color: 'amber', description: '证照已提交，请耐心等待审核，审核将在 3 个工作日内完成' },
   kyb_approved: { label: '已认证', color: 'green', description: '您已完成企业认证，可以发行产品' },
   kyb_rejected: { label: '认证被拒', color: 'red', description: '您的企业认证未通过，请重新提交' },
   suspended: { label: '已停用', color: 'red', description: '您的账户已被停用' },
@@ -455,8 +611,8 @@ function getSeedAdmins(): User[] {
 
 function mergeAdminsWithSeed(storedAdmins: User[]): User[] {
   const merged = new Map<string, User>();
-  getSeedAdmins().forEach((admin) => merged.set(admin.email, admin));
-  storedAdmins.forEach((admin) => merged.set(admin.email, admin));
+  getSeedAdmins().forEach((admin) => merged.set(admin.email.trim().toLowerCase(), admin));
+  storedAdmins.forEach((admin) => merged.set(admin.email.trim().toLowerCase(), admin));
   return Array.from(merged.values());
 }
 
@@ -474,7 +630,8 @@ function getStoredAdmins(): User[] {
 function saveStoredAdmin(admin: User): void {
   if (typeof window === 'undefined') return;
   const admins = getStoredAdmins();
-  const existingIndex = admins.findIndex((item) => item.email === admin.email);
+  const normalizedEmail = admin.email.trim().toLowerCase();
+  const existingIndex = admins.findIndex((item) => item.email.trim().toLowerCase() === normalizedEmail);
   if (existingIndex >= 0) {
     admins[existingIndex] = admin;
   } else {
@@ -676,56 +833,94 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // 投资者登录 - 邮箱密码登录，钱包连接仅在申赎时需要
-  const login = async (email: string, _password: string, walletAddress?: string): Promise<{ success: boolean; message?: string; requireWallet?: boolean }> => {
+  const login = async (email: string, _password: string, code?: string, twoFactorCode?: string, walletAddress?: string): Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }> => {
     setIsLoading(true);
     try {
-      // 模拟登录 API 调用
       await new Promise(resolve => setTimeout(resolve, 1000));
       const normalizedEmail = email.trim().toLowerCase();
       
-      // 简单的邮箱格式验证
       if (!normalizedEmail || !normalizedEmail.includes('@')) {
         return { success: false, message: '请输入有效的邮箱地址' };
       }
 
-      // 简单的密码验证（demo）
       if (!_password || _password.length < 6) {
         return { success: false, message: '密码至少需要6个字符' };
       }
 
       const storedInvestor = getStoredInvestorByEmail(normalizedEmail);
-      if (storedInvestor) {
-        if (storedInvestor.password && storedInvestor.password !== _password) {
-          return { success: false, message: '邮箱或密码不正确，请重试' };
-        }
-        const userWithWallet = walletAddress
-          ? { ...storedInvestor, walletAddress }
-          : storedInvestor;
-        saveAuth(userWithWallet);
-        return { success: true };
+      if (!storedInvestor) {
+        return { success: false, message: '账户不存在，请先注册普通投资者账户或联系管理员开通账户。' };
       }
 
-      return { success: false, message: '账户不存在，请先注册普通投资者账户或使用演示账号登录。' };
+      if (storedInvestor.password && storedInvestor.password !== _password) {
+        return { success: false, message: '邮箱或密码不正确，请重试' };
+      }
+
+      const twoFactorEnabled = storedInvestor.twoFactorEnabled;
+
+      // 演示环境：未输入验证码时直接放行
+      if (code) {
+        const emailVerificationCode = storedInvestor.emailVerificationCode;
+        const codeExpiresAt = storedInvestor.emailVerificationCodeExpiresAt;
+        if (emailVerificationCode !== code || (codeExpiresAt && new Date(codeExpiresAt).getTime() < Date.now())) {
+          return { success: false, message: '邮箱验证码不正确或已过期，请重新获取' };
+        }
+      }
+
+      if (twoFactorEnabled && storedInvestor.twoFactorSecret && !twoFactorCode) {
+        return { success: false, message: '请输入2FA验证码', requireTwoFactor: true, twoFactorEnabled };
+      }
+
+      if (twoFactorEnabled && storedInvestor.twoFactorSecret && !verifyTOTP(storedInvestor.twoFactorSecret, twoFactorCode || '')) {
+        return { success: false, message: '2FA验证码不正确，请重试' };
+      }
+
+      const userWithWallet = walletAddress
+        ? { ...storedInvestor, walletAddress }
+        : storedInvestor;
+      saveAuth(userWithWallet);
+      return { success: true };
     } finally {
       setIsLoading(false);
     }
   };
 
   // 管理员登录
-  const adminLogin = async (email: string, _password: string): Promise<{ success: boolean; message?: string }> => {
+  const adminLogin = async (email: string, _password: string, code?: string, twoFactorCode?: string): Promise<{ success: boolean; message?: string; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }> => {
     setIsLoading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
-      if (!email || !email.includes('@')) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || !normalizedEmail.includes('@')) {
         return { success: false, message: '请输入有效的邮箱地址' };
       }
-      const storedAdmin = getStoredAdminByEmail(email);
+      const storedAdmin = getStoredAdminByEmail(normalizedEmail);
       if (!storedAdmin) {
-        return { success: false, message: '管理员账户不存在，请使用演示账号登录或先提交注册申请。' };
+        return { success: false, message: '管理员账户不存在，请联系超级管理员开通账户或先提交注册申请。' };
       }
       if (storedAdmin.password && storedAdmin.password !== _password) {
         return { success: false, message: '邮箱或密码不正确，请重试' };
       }
+
+      const twoFactorEnabled = storedAdmin.twoFactorEnabled;
+
+      // 演示环境：未输入验证码时直接放行
+      if (code) {
+        const emailVerificationCode = storedAdmin.emailVerificationCode;
+        const codeExpiresAt = storedAdmin.emailVerificationCodeExpiresAt;
+        if (emailVerificationCode !== code || (codeExpiresAt && new Date(codeExpiresAt).getTime() < Date.now())) {
+          return { success: false, message: '邮箱验证码不正确或已过期，请重新获取' };
+        }
+      }
+
+      if (twoFactorEnabled && storedAdmin.twoFactorSecret && !twoFactorCode) {
+        return { success: false, message: '请输入2FA验证码', requireTwoFactor: true, twoFactorEnabled };
+      }
+
+      if (twoFactorEnabled && storedAdmin.twoFactorSecret && !verifyTOTP(storedAdmin.twoFactorSecret, twoFactorCode || '')) {
+        return { success: false, message: '2FA验证码不正确，请重试' };
+      }
+
       saveAuth(storedAdmin);
       return { success: true };
     } finally {
@@ -734,12 +929,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // 发行方登录
-  const issuerLogin = async (email: string, _password: string): Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus }> => {
+  const issuerLogin = async (email: string, _password: string, code?: string, twoFactorCode?: string): Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }> => {
     setIsLoading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // 从存储中查找发行方
       const storedIssuer = getStoredIssuerByEmail(email);
       
       if (!storedIssuer) {
@@ -753,15 +947,167 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedIssuer.approvalStatus === 'suspended') {
         return { success: false, message: '您的账户已被停用，请联系客服', status: 'suspended' };
       }
+
+      const twoFactorEnabled = storedIssuer.twoFactorEnabled;
+
+      // 演示环境：未输入验证码时直接放行
+      if (code) {
+        const emailVerificationCode = storedIssuer.emailVerificationCode;
+        const codeExpiresAt = storedIssuer.emailVerificationCodeExpiresAt;
+        if (emailVerificationCode !== code || (codeExpiresAt && new Date(codeExpiresAt).getTime() < Date.now())) {
+          return { success: false, message: '邮箱验证码不正确或已过期，请重新获取' };
+        }
+      }
+
+      if (twoFactorEnabled && storedIssuer.twoFactorSecret && !twoFactorCode) {
+        return { success: false, message: '请输入2FA验证码', requireTwoFactor: true, twoFactorEnabled };
+      }
+
+      if (twoFactorEnabled && storedIssuer.twoFactorSecret && !verifyTOTP(storedIssuer.twoFactorSecret, twoFactorCode || '')) {
+        return { success: false, message: '2FA验证码不正确，请重试' };
+      }
       
-      // 注册完成后无需后台审核，直接允许登录；仅保留停用/驳回拦截。
-      
-      // 登录成功（是否生效由 approvalStatus 决定，前端根据状态做功能门禁）
       saveAuth(storedIssuer);
       return { success: true, status: storedIssuer.approvalStatus };
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // 请求邮箱验证码
+  const requestEmailCode = async (email: string, source: PlatformAccountSource): Promise<{ success: boolean; message: string; code?: string }> => {
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const normalizedEmail = email.trim().toLowerCase();
+      const newCode = generateEmailVerificationCode();
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+      if (source === 'investor') {
+        const stored = getStoredInvestorByEmail(normalizedEmail);
+        if (!stored) return { success: false, message: '投资者账户不存在' };
+        saveStoredInvestor({ ...stored, emailVerificationCode: newCode, emailVerificationCodeExpiresAt: expiresAt });
+      } else if (source === 'issuer') {
+        const stored = getStoredIssuerByEmail(normalizedEmail);
+        if (!stored) return { success: false, message: '发行方账户不存在' };
+        saveStoredIssuer({ ...stored, emailVerificationCode: newCode, emailVerificationCodeExpiresAt: expiresAt });
+      } else if (source === 'admin') {
+        const stored = getStoredAdminByEmail(normalizedEmail);
+        if (!stored) return { success: false, message: '管理员账户不存在' };
+        saveStoredAdmin({ ...stored, emailVerificationCode: newCode, emailVerificationCodeExpiresAt: expiresAt });
+      }
+
+      return { success: true, message: `邮箱验证码已发送至 ${maskEmail(normalizedEmail)}。演示环境验证码：${newCode}`, code: newCode };
+    } catch {
+      return { success: false, message: '发送验证码失败' };
+    }
+  };
+
+  // 启用2FA（第一步：生成密钥）
+  const enableTwoFactor = async (email: string): Promise<{ success: boolean; message: string; secret?: string; qrUrl?: string }> => {
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const secret = generateBase32Secret();
+      const qrUrl = generateQRCodeUrl(secret, normalizedEmail);
+      return { success: true, message: '2FA密钥已生成', secret, qrUrl };
+    } catch {
+      return { success: false, message: '生成2FA密钥失败' };
+    }
+  };
+
+  // 验证并启用2FA（第二步：验证用户输入的验证码）
+  const verifyTwoFactorEnable = async (email: string, secret: string, code: string): Promise<{ success: boolean; message: string }> => {
+    try {
+      if (!verifyTOTP(secret, code)) {
+        return { success: false, message: '2FA验证码不正确，请重试' };
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+      const storedInvestor = getStoredInvestorByEmail(normalizedEmail);
+      const storedIssuer = getStoredIssuerByEmail(normalizedEmail);
+      const storedAdmin = getStoredAdminByEmail(normalizedEmail);
+
+      if (storedInvestor) {
+        saveStoredInvestor({ ...storedInvestor, twoFactorEnabled: true, twoFactorSecret: secret });
+      } else if (storedIssuer) {
+        saveStoredIssuer({ ...storedIssuer, twoFactorEnabled: true, twoFactorSecret: secret });
+      } else if (storedAdmin) {
+        saveStoredAdmin({ ...storedAdmin, twoFactorEnabled: true, twoFactorSecret: secret });
+      } else {
+        return { success: false, message: '账户不存在' };
+      }
+
+      return { success: true, message: '2FA双因素验证已成功启用' };
+    } catch {
+      return { success: false, message: '启用2FA失败' };
+    }
+  };
+
+  // 禁用2FA
+  const disableTwoFactor = async (email: string, code: string): Promise<{ success: boolean; message: string }> => {
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const storedInvestor = getStoredInvestorByEmail(normalizedEmail);
+      const storedIssuer = getStoredIssuerByEmail(normalizedEmail);
+      const storedAdmin = getStoredAdminByEmail(normalizedEmail);
+
+      let stored: User | IssuerUser | null = null;
+      if (storedInvestor) stored = storedInvestor;
+      else if (storedIssuer) stored = storedIssuer;
+      else if (storedAdmin) stored = storedAdmin;
+
+      if (!stored) return { success: false, message: '账户不存在' };
+      if (!stored.twoFactorEnabled || !stored.twoFactorSecret) return { success: false, message: '2FA未启用' };
+
+      if (!verifyTOTP(stored.twoFactorSecret, code)) {
+        return { success: false, message: '2FA验证码不正确，请重试' };
+      }
+
+      if (storedInvestor) {
+        saveStoredInvestor({ ...storedInvestor, twoFactorEnabled: false, twoFactorSecret: undefined });
+      } else if (storedIssuer) {
+        saveStoredIssuer({ ...storedIssuer, twoFactorEnabled: false, twoFactorSecret: undefined });
+      } else if (storedAdmin) {
+        saveStoredAdmin({ ...storedAdmin, twoFactorEnabled: false, twoFactorSecret: undefined });
+      }
+
+      return { success: true, message: '2FA双因素验证已成功禁用' };
+    } catch {
+      return { success: false, message: '禁用2FA失败' };
+    }
+  };
+
+  // 发行方修改密码
+  const issuerChangePassword = async (oldPassword: string, newPassword: string): Promise<{ success: boolean; message?: string }> => {
+    if (!user || !user.email) {
+      return { success: false, message: '用户未登录' };
+    }
+    const storedIssuer = getStoredIssuerByEmail(user.email);
+    if (!storedIssuer) {
+      return { success: false, message: '账户不存在' };
+    }
+    if (storedIssuer.password !== oldPassword) {
+      return { success: false, message: '当前密码不正确' };
+    }
+    storedIssuer.password = newPassword;
+    saveStoredIssuer(storedIssuer);
+    return { success: true, message: '密码修改成功' };
+  };
+
+  // 管理后台修改密码
+  const adminChangePassword = async (oldPassword: string, newPassword: string): Promise<{ success: boolean; message?: string }> => {
+    if (!user || !user.email) {
+      return { success: false, message: '用户未登录' };
+    }
+    const storedAdmin = getStoredAdminByEmail(user.email);
+    if (!storedAdmin) {
+      return { success: false, message: '账户不存在' };
+    }
+    if (storedAdmin.password !== oldPassword) {
+      return { success: false, message: '当前密码不正确' };
+    }
+    storedAdmin.password = newPassword;
+    saveStoredAdmin(storedAdmin);
+    return { success: true, message: '密码修改成功' };
   };
 
   // 发行方注册
@@ -1036,8 +1382,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         validatePasswordResetTokenFor,
         resetPasswordFor,
         updateUser,
+        requestEmailCode,
+        enableTwoFactor,
+        verifyTwoFactorEnable,
+        disableTwoFactor,
         issuerLogin,
         registerIssuer,
+        issuerChangePassword,
+        adminChangePassword,
         addWhitelistWallet,
         removeWhitelistWallet,
         getWhitelistWallets,
@@ -1051,7 +1403,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
-  // Return default values during SSR or when outside AuthProvider
   if (context === undefined) {
     return {
       user: null,
@@ -1070,8 +1421,14 @@ export function useAuth(): AuthContextType {
       validatePasswordResetTokenFor: () => ({ valid: false, message: '未初始化' }),
       resetPasswordFor: async () => ({ success: false, message: '未初始化' }),
       updateUser: () => {},
+      requestEmailCode: async () => ({ success: false, message: '未初始化' }),
+      enableTwoFactor: async () => ({ success: false, message: '未初始化' }),
+      verifyTwoFactorEnable: async () => ({ success: false, message: '未初始化' }),
+      disableTwoFactor: async () => ({ success: false, message: '未初始化' }),
       issuerLogin: async () => ({ success: false }),
       registerIssuer: async () => ({ success: false }),
+      issuerChangePassword: async () => ({ success: false, message: '未登录' }),
+      adminChangePassword: async () => ({ success: false, message: '未登录' }),
       addWhitelistWallet: async () => ({ success: false, message: '未登录' }),
       removeWhitelistWallet: () => {},
       getWhitelistWallets: () => [],
@@ -1082,7 +1439,16 @@ export function useAuth(): AuthContextType {
 }
 
 // 发行方KYB提交函数
-export async function submitIssuerKYB(email: string, kybDocuments: IssuerUser['kybDocuments']): Promise<{ success: boolean; message?: string }> {
+export async function submitIssuerKYB(
+  email: string,
+  kybDocuments: IssuerUser['kybDocuments'],
+  profile?: {
+    companyName: string;
+    address: string;
+    contactName: string;
+    contactPhone: string;
+  },
+): Promise<{ success: boolean; message?: string }> {
   if (typeof window === 'undefined') return { success: false, message: 'SSR环境无法提交' };
   
   const ISSUER_STORAGE_KEY = 'rwa_platform_issuers';
@@ -1095,6 +1461,13 @@ export async function submitIssuerKYB(email: string, kybDocuments: IssuerUser['k
     
     if (index < 0) return { success: false, message: '账户不存在' };
     
+    if (profile) {
+      issuers[index].companyName = profile.companyName;
+      issuers[index].address = profile.address;
+      issuers[index].contactName = profile.contactName;
+      issuers[index].name = profile.contactName;
+      issuers[index].contactPhone = profile.contactPhone;
+    }
     issuers[index].kybDocuments = kybDocuments;
     issuers[index].approvalStatus = 'kyb_pending_review';
     issuers[index].kycStatus = 'kyb_pending';

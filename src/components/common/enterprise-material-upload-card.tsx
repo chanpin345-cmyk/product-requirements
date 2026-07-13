@@ -84,7 +84,7 @@ export function EnterpriseMaterialUploadCard({
               <div>
                 <p className="text-sm font-medium text-slate-800">{completed ? '已选择文件' : '点击上传或拖拽文件到此处'}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">
-                  支持 PDF、Word、JPG、PNG。当前为演示上传组件样式，后续可直接接入真实文件上传接口。
+                  支持 PDF、Word、JPG、PNG。接入上传服务后可直接上传原始文件。
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -108,10 +108,10 @@ export function EnterpriseMaterialUploadCard({
         </label>
 
         <div className="space-y-2">
-          <Label className="text-xs font-medium text-slate-600">文件名 / 演示回填</Label>
+          <Label className="text-xs font-medium text-slate-600">文件名</Label>
           <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="bg-white" />
           <p className="text-[11px] leading-5 text-slate-500">
-            演示时可直接手动填写文件名；接真实上传后这里也可作为上传成功后的文件名回显区。
+            可手动填写文件名；接入上传服务后这里作为上传成功后的文件名回显区。
           </p>
         </div>
       </div>

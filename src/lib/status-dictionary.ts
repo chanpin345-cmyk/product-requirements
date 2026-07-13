@@ -75,6 +75,8 @@ export const STATUS_DICTIONARY: Record<StatusDictionaryGroup, Record<string, Sta
     assigned: { label: '已指派', className: 'bg-slate-100 text-slate-700', description: '任务已指派给当前机构。', order: 12 },
     in_progress: { label: '进行中', className: 'bg-blue-100 text-blue-700', description: '任务正在处理。', order: 20 },
     review: { label: '审核中', className: 'bg-amber-100 text-amber-700', description: '任务结果已进入审核。', order: 30 },
+    submitted: { label: '已处理请等待审核', className: 'bg-amber-100 text-amber-700', description: '任务成果已提交，等待审核人处理。', order: 35 },
+    rejected: { label: '已驳回', className: 'bg-red-100 text-red-700', description: '任务结果被驳回，需要补正后重新提交。', order: 38 },
     blocked: { label: '需补正', className: 'bg-red-100 text-red-700', description: '任务被驳回或存在阻断项。', order: 40 },
     completed: { label: '已完成', className: 'bg-emerald-100 text-emerald-700', description: '任务已完成。', order: 50 },
   },
@@ -94,4 +96,3 @@ export function getStatusLabel(group: StatusDictionaryGroup, status: string) {
 export function getStatusClassName(group: StatusDictionaryGroup, status: string) {
   return getStatusDictionaryItem(group, status).className;
 }
-

@@ -19,8 +19,24 @@ import {
   CircleDollarSign,
   FileText,
   ShoppingBag,
+  Briefcase,
+  Scale,
+  Calculator,
+  Shield,
+  ClipboardList,
+  Landmark,
 } from 'lucide-react';
 import { useInvestorData } from '@/contexts/investor-data-context';
+import { useDemoMode } from '@/contexts/demo-mode-context';
+import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
+import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
+import {
+  getIntermediaryType,
+  isLicensedIntermediary,
+  isFundSecretary,
+  type IntermediaryType,
+} from '@/contexts/demo-mode-context';
+import { getCurrentIntermediaryRecord, isCustomRegisteredIntermediary } from '@/lib/intermediary-session';
 
 interface Notification {
   id: string;
@@ -79,6 +95,29 @@ const INVESTOR_STATIC_NOTIFICATIONS: Notification[] = [
   },
 ];
 
+const INTERMEDIARY_STATIC_NOTIFICATIONS: Notification[] = [
+  {
+    id: 'intermediary-platform-1',
+    type: 'info',
+    title: '平台公告：中介机构资料交付规范更新',
+    description: '平台已更新中介机构资料交付规范，新增支持文件版本对比和在线批注功能。',
+    timestamp: '30分钟前',
+    read: false,
+    actionUrl: '/intermediary/knowledge-base',
+    actionLabel: '查看规范',
+    source: 'platform',
+  },
+  {
+    id: 'intermediary-system-1',
+    type: 'success',
+    title: '账户安全：登录提醒',
+    description: '您的账户于 2026-07-10 09:30 在新设备登录，如非本人操作请及时修改密码。',
+    timestamp: '2小时前',
+    read: true,
+    source: 'system',
+  },
+];
+
 const TYPE_CONFIG = {
   success: { icon: CheckCircle2, color: 'text-emerald-500' },
   warning: { icon: AlertTriangle, color: 'text-amber-500' },
@@ -90,51 +129,247 @@ export function NotificationCenter() {
   const router = useRouter();
   const pathname = usePathname() || '/';
   const { subscriptions, dividendBatches } = useInvestorData();
+  const { currentRole } = useDemoMode();
   const isInvestorPortal = pathname === '/' || pathname.startsWith('/investor') || pathname.startsWith('/auth/investor');
+  const isIntermediaryPortal = pathname.startsWith('/intermediary');
+  const isAdminPortal = pathname.startsWith('/admin');
+  const isIssuerPortal = pathname.startsWith('/issuer');
   const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
   const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
 
+  const intermediaryType = useMemo<IntermediaryType | null>(() => {
+    if (!isIntermediaryPortal) return null;
+    const registered = getCurrentIntermediaryRecord();
+    if (registered && isCustomRegisteredIntermediary(registered.contactEmail)) {
+      return registered.type as IntermediaryType;
+    }
+    return getIntermediaryType(currentRole as any) || 'accounting_firm';
+  }, [currentRole, isIntermediaryPortal]);
+
   const notifications = useMemo<Notification[]>(() => {
-    const investorTodoNotifications: Notification[] = [
-      {
-        id: 'investor-todo-dividend',
-        type: pendingDividends.length > 0 ? 'success' : 'info',
-        title: pendingDividends.length > 0 ? '我的下一步：领取待发放分红' : '我的下一步：浏览新的 RWA 产品',
-        description: pendingDividends.length > 0
-          ? `当前有 ${pendingDividends.length} 个分红批次可领取。`
-          : '查看资产风险、收益、锁定期和 KYC 门槛。',
-        timestamp: '刚刚',
-        read: false,
-        actionUrl: pendingDividends.length > 0 ? '/investor/dividends' : '/investor/assets',
-        actionLabel: pendingDividends.length > 0 ? '领取分红' : '浏览产品',
-        source: 'todo',
-      },
-      {
-        id: 'investor-todo-subscription',
-        type: pendingSubscriptions.length > 0 ? 'warning' : 'info',
-        title: pendingSubscriptions.length > 0 ? '我的下一步：跟进认购确认' : '我的下一步：查看交易记录',
-        description: pendingSubscriptions.length > 0
-          ? `${pendingSubscriptions.length} 笔认购仍在支付或链上确认中。`
-          : '复核认购、赎回和分红的完整流水。',
-        timestamp: '刚刚',
-        read: pendingSubscriptions.length === 0,
-        actionUrl: '/investor/subscriptions',
-        actionLabel: pendingSubscriptions.length > 0 ? '跟进认购' : '查看记录',
-        source: 'todo',
-      },
-    ];
+    if (isInvestorPortal) {
+      const investorTodoNotifications: Notification[] = [
+        {
+          id: 'investor-todo-dividend',
+          type: pendingDividends.length > 0 ? 'success' : 'info',
+          title: pendingDividends.length > 0 ? '我的下一步：领取待发放分红' : '我的下一步：浏览新的 RWA 产品',
+          description: pendingDividends.length > 0
+            ? `当前有 ${pendingDividends.length} 个分红批次可领取。`
+            : '查看资产风险、收益、锁定期和 KYC 门槛。',
+          timestamp: '刚刚',
+          read: false,
+          actionUrl: pendingDividends.length > 0 ? '/investor/dividends' : '/investor/assets',
+          actionLabel: pendingDividends.length > 0 ? '领取分红' : '浏览产品',
+          source: 'todo',
+        },
+        {
+          id: 'investor-todo-subscription',
+          type: pendingSubscriptions.length > 0 ? 'warning' : 'info',
+          title: pendingSubscriptions.length > 0 ? '我的下一步：跟进认购确认' : '我的下一步：查看交易记录',
+          description: pendingSubscriptions.length > 0
+            ? `${pendingSubscriptions.length} 笔认购仍在支付或链上确认中。`
+            : '复核认购、赎回和分红的完整流水。',
+          timestamp: '刚刚',
+          read: pendingSubscriptions.length === 0,
+          actionUrl: '/investor/subscriptions',
+          actionLabel: pendingSubscriptions.length > 0 ? '跟进认购' : '查看记录',
+          source: 'todo',
+        },
+      ];
+      return [...investorTodoNotifications, ...INVESTOR_STATIC_NOTIFICATIONS]
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
 
-    const base = isInvestorPortal
-      ? [...investorTodoNotifications, ...INVESTOR_STATIC_NOTIFICATIONS]
-      : MOCK_NOTIFICATIONS;
+    if (isIntermediaryPortal && intermediaryType) {
+      const assignments = getStoredIssuerTaskAssignments().filter(
+        a => a.intermediaryType === intermediaryType
+      );
+      const reviewFeedbacks = getReviewFeedbacksForAudience(intermediaryType);
 
-    return base
+      const pendingTasks = assignments.filter(a => a.status === 'assigned' || a.status === 'in_progress');
+      const rejectedTasks = assignments.filter(a => a.status === 'blocked');
+
+      const intermediaryTodoNotifications: Notification[] = [];
+
+      if (rejectedTasks.length > 0) {
+        const firstRejected = rejectedTasks[0];
+        intermediaryTodoNotifications.push({
+          id: 'intermediary-todo-rejected',
+          type: 'error',
+          title: `任务被驳回：${firstRejected.taskType}`,
+          description: `${firstRejected.assetName} 的「${firstRejected.taskType}」任务被驳回，请查看原因并重新提交。`,
+          timestamp: '10分钟前',
+          read: false,
+          actionUrl: '/intermediary/workbench',
+          actionLabel: '去处理',
+          source: 'todo',
+        });
+      }
+
+      if (pendingTasks.length > 0) {
+        intermediaryTodoNotifications.push({
+          id: 'intermediary-todo-pending',
+          type: pendingTasks.length > 2 ? 'warning' : 'info',
+          title: `待处理任务 ${pendingTasks.length} 项`,
+          description: `您有 ${pendingTasks.length} 个待处理任务，请及时完成并提交审核。`,
+          timestamp: '刚刚',
+          read: false,
+          actionUrl: '/intermediary/workbench',
+          actionLabel: '查看任务',
+          source: 'todo',
+        });
+      }
+
+      if (reviewFeedbacks.length > 0) {
+        const firstFeedback = reviewFeedbacks[0];
+        intermediaryTodoNotifications.push({
+          id: 'intermediary-todo-review',
+          type: 'warning',
+          title: '审核反馈待处理',
+          description: `${firstFeedback.assetName} 有 ${reviewFeedbacks.length} 项审核反馈需要补正。`,
+          timestamp: '30分钟前',
+          read: false,
+          actionUrl: '/intermediary/workbench',
+          actionLabel: '查看反馈',
+          source: 'todo',
+        });
+      }
+
+      const deadlineNearTasks = assignments.filter(a => {
+        if (a.status === 'completed') return false;
+        const dueDate = new Date(a.dueDate);
+        const now = new Date();
+        const diffDays = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        return diffDays <= 3 && diffDays >= 0;
+      });
+
+      if (deadlineNearTasks.length > 0) {
+        intermediaryTodoNotifications.push({
+          id: 'intermediary-todo-deadline',
+          type: 'warning',
+          title: '截止日期临近提醒',
+          description: `有 ${deadlineNearTasks.length} 个任务将在 3 天内到期，请抓紧处理。`,
+          timestamp: '1小时前',
+          read: false,
+          actionUrl: '/intermediary/workbench',
+          actionLabel: '查看详情',
+          source: 'todo',
+        });
+      }
+
+      const brokerNotifications: Notification[] = [];
+      if (isLicensedIntermediary(currentRole as any) || intermediaryType === 'licensed_entity') {
+        const allAssignments = getStoredIssuerTaskAssignments();
+        const pendingReview = allAssignments.filter(a => a.status === 'completed');
+        const adminRejected = allAssignments.filter(a => a.status === 'blocked' && a.rejectReason?.includes('管理后台'));
+
+        if (adminRejected.length > 0) {
+          brokerNotifications.push({
+            id: 'broker-todo-admin-reject',
+            type: 'error',
+            title: `管理后台驳回 ${adminRejected.length} 项任务`,
+            description: `有 ${adminRejected.length} 项任务被管理后台驳回，需要进入审核台重审。`,
+            timestamp: '20分钟前',
+            read: false,
+            actionUrl: '/intermediary/operations/fundraising-wallets',
+            actionLabel: '进入重审',
+            source: 'todo',
+          });
+        }
+
+        if (pendingReview.length > 0) {
+          brokerNotifications.push({
+            id: 'broker-todo-review',
+            type: 'warning',
+            title: `待审核任务 ${pendingReview.length} 项`,
+            description: `有 ${pendingReview.length} 个中介机构提交的任务等待您的审核。`,
+            timestamp: '刚刚',
+            read: false,
+            actionUrl: '/intermediary/operations/fundraising-wallets',
+            actionLabel: '去审核',
+            source: 'todo',
+          });
+        }
+      }
+
+      const fundSecretaryNotifications: Notification[] = [];
+      if (isFundSecretary(currentRole as any) || intermediaryType === 'fund_secretary') {
+        fundSecretaryNotifications.push({
+          id: 'secretary-todo-nav',
+          type: 'info',
+          title: 'NAV 月度更新提醒',
+          description: '本月 NAV 净值更新窗口即将关闭，请及时维护并确认披露数据。',
+          timestamp: '2小时前',
+          read: true,
+          actionUrl: '/intermediary/secretary-ops',
+          actionLabel: '去维护',
+          source: 'todo',
+        });
+      }
+
+      return [
+        ...intermediaryTodoNotifications,
+        ...brokerNotifications,
+        ...fundSecretaryNotifications,
+        ...INTERMEDIARY_STATIC_NOTIFICATIONS,
+      ]
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
+    if (isAdminPortal) {
+      return MOCK_NOTIFICATIONS
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
+    if (isIssuerPortal) {
+      const issuerNotifications: Notification[] = [
+        {
+          id: 'issuer-todo-1',
+          type: 'warning',
+          title: '待审核资料提醒',
+          description: '您有 2 项中介机构提交的资料待审核确认。',
+          timestamp: '刚刚',
+          read: false,
+          actionUrl: '/issuer/assets',
+          actionLabel: '去查看',
+          source: 'todo',
+        },
+        {
+          id: 'issuer-platform-1',
+          type: 'info',
+          title: '平台公告：新功能上线',
+          description: '发行方后台新增资产属性配置预览功能，可在发布前预览投资者展示效果。',
+          timestamp: '3小时前',
+          read: true,
+          source: 'platform',
+        },
+      ];
+      return issuerNotifications
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
+    return MOCK_NOTIFICATIONS
       .filter(n => !hiddenIds.has(n.id))
       .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
-  }, [hiddenIds, isInvestorPortal, pendingDividends.length, pendingSubscriptions.length, readIds]);
+  }, [
+    hiddenIds,
+    isInvestorPortal,
+    isIntermediaryPortal,
+    isAdminPortal,
+    isIssuerPortal,
+    intermediaryType,
+    currentRole,
+    pendingDividends.length,
+    pendingSubscriptions.length,
+    readIds,
+  ]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -181,7 +416,9 @@ export function NotificationCenter() {
       </PopoverTrigger>
       <PopoverContent className="w-96 p-0" align="end">
         <div className="flex items-center justify-between p-3 border-b">
-          <h3 className="font-semibold text-sm">{isInvestorPortal ? '投资者消息' : '通知中心'}</h3>
+          <h3 className="font-semibold text-sm">
+            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : '通知中心'}
+          </h3>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (
               <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={markAllRead}>
@@ -214,6 +451,8 @@ export function NotificationCenter() {
                     <FileText className="h-5 w-5 mt-0.5 flex-shrink-0 text-blue-500" />
                   ) : notification.id.includes('platform') ? (
                     <ShoppingBag className="h-5 w-5 mt-0.5 flex-shrink-0 text-blue-500" />
+                  ) : notification.id.includes('intermediary-todo') || notification.id.includes('broker-todo') || notification.id.includes('secretary-todo') ? (
+                    <Briefcase className="h-5 w-5 mt-0.5 flex-shrink-0 text-blue-500" />
                   ) : (
                     <Icon className={`h-5 w-5 mt-0.5 flex-shrink-0 ${config.color}`} />
                   )}

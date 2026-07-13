@@ -34,7 +34,7 @@ import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 const heroHighlights = [
-  { step: '01', label: '一期闭环目标', value: '发行 → 审核 → 代币化 → 上线 → 申购', caption: '核心演示主线', tone: 'from-blue-400/20 via-blue-300/10 to-transparent', accent: 'text-cyan-100' },
+  { step: '01', label: '一期闭环目标', value: '发行 → 审核 → 代币化 → 上线 → 申购', caption: '核心业务主线', tone: 'from-blue-400/20 via-blue-300/10 to-transparent', accent: 'text-cyan-100' },
   { step: '02', label: '覆盖门户', value: '投资者 / 发行方 / 中介机构 / 管理后台', caption: '四端统一协作', tone: 'from-violet-400/20 via-violet-300/10 to-transparent', accent: 'text-violet-100' },
   { step: '03', label: '准入机制', value: '登录校验 + 合格投资者认证 + 申购流转', caption: '申购前置校验', tone: 'from-emerald-400/20 via-emerald-300/10 to-transparent', accent: 'text-emerald-100' },
 ];
@@ -165,7 +165,7 @@ export default function HomePage() {
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-slate-900">Starrysea</p>
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-blue-700">
-                Demo
+                RWA
               </span>
             </div>
             <p className="text-xs text-slate-500">RWA 资产发行平台</p>
@@ -270,7 +270,7 @@ export default function HomePage() {
                   <CardHeader className="pb-3">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">投资与申购</span>
-                      <span className="rounded-full border border-blue-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Demo Flow</span>
+                      <span className="rounded-full border border-blue-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Flow</span>
                     </div>
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#eff6ff_0%,#dbeafe_100%)] text-blue-700 shadow-sm transition-transform group-hover:scale-105">
                       <Users className="h-8 w-8 text-blue-700" />
@@ -346,7 +346,7 @@ export default function HomePage() {
                   <CardHeader className="pb-3">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">发行与协作</span>
-                      <span className="rounded-full border border-indigo-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Demo Flow</span>
+                      <span className="rounded-full border border-indigo-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Flow</span>
                     </div>
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#eef2ff_0%,#e0e7ff_100%)] text-indigo-700 shadow-sm transition-transform group-hover:scale-105">
                       <Building2 className="h-8 w-8 text-indigo-700" />
@@ -426,7 +426,7 @@ export default function HomePage() {
                   <CardHeader className="pb-3">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">中介任务中心</span>
-                      <span className="rounded-full border border-amber-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Demo Flow</span>
+                      <span className="rounded-full border border-amber-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Flow</span>
                     </div>
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#fffbeb_0%,#fef3c7_100%)] text-amber-700 shadow-sm transition-transform group-hover:scale-105">
                       <Layers className="h-8 w-8 text-amber-700" />
@@ -502,7 +502,7 @@ export default function HomePage() {
                   <CardHeader className="pb-3">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">平台审核中枢</span>
-                      <span className="rounded-full border border-emerald-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Demo Flow</span>
+                      <span className="rounded-full border border-emerald-100 bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Flow</span>
                     </div>
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#ecfdf5_0%,#d1fae5_100%)] text-emerald-700 shadow-sm transition-transform group-hover:scale-105">
                       <Shield className="h-8 w-8 text-emerald-700" />
@@ -543,17 +543,11 @@ export default function HomePage() {
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">首发审核 + 上线审核</span>
                       </div>
-                      <div className="mt-4 grid grid-cols-2 gap-2.5">
+                      <div className="mt-4 grid grid-cols-1 gap-2.5">
                         <Link href="/auth/admin/login">
-                          <Button variant="outline" className="h-10 w-full gap-2 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+                          <Button className="h-10 w-full gap-2 rounded-xl bg-[linear-gradient(135deg,#059669_0%,#10b981_55%,#14b8a6_100%)] text-white shadow-[0_14px_32px_rgba(16,185,129,0.24)] hover:opacity-95">
                             <LogIn className="h-4 w-4" />
                             登录
-                          </Button>
-                        </Link>
-                        <Link href="/auth/admin/register">
-                          <Button className="h-10 w-full gap-2 rounded-xl bg-[linear-gradient(135deg,#059669_0%,#10b981_55%,#14b8a6_100%)] text-white shadow-[0_14px_32px_rgba(16,185,129,0.24)] hover:opacity-95">
-                            <UserPlus className="h-4 w-4" />
-                            注册
                           </Button>
                         </Link>
                       </div>
@@ -604,7 +598,7 @@ export default function HomePage() {
                     <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${item.bg}`}>
                       <Icon className={`h-5 w-5 ${item.accent}`} />
                     </div>
-                    <span className="text-[11px] text-white/50">演示数据</span>
+                    <span className="text-[11px] text-white/50">实时概览</span>
                   </div>
                   <p className="mt-6 text-4xl font-semibold tracking-tight text-white">{item.value}</p>
                   <p className="mt-2 text-sm text-white/74">{item.label}</p>
@@ -920,12 +914,12 @@ export default function HomePage() {
               </h2>
               <p className="text-white/72">持牌券商、基金秘书、律师事务所、会计审计机构、安全审计机构</p>
             </div>
-            <Link href="/issuer/intermediaries">
-              <Button variant="outline" className="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/15">
-                查看全部机构
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+<Link href="/auth/intermediary/register">
+<Button variant="outline" className="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/15">
+机构入驻
+<ArrowRight className="h-4 w-4" />
+</Button>
+</Link>
           </div>
 
           {/* Intermediary Types Grid */}
@@ -971,12 +965,12 @@ export default function HomePage() {
                   注册中介机构
                 </Button>
               </Link>
-              <Link href="/issuer/intermediaries">
-                <Button variant="outline" className="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/15">
-                  了解更多
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+<Link href="/intermediary/workbench?role=licensed-broker">
+<Button variant="outline" className="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/15">
+查看任务中心
+<ArrowRight className="h-4 w-4" />
+</Button>
+</Link>
             </div>
           </div>
         </div>
@@ -995,7 +989,7 @@ export default function HomePage() {
             </p>
             </div>
             <div className="rounded-2xl border border-white/12 bg-white/10 px-4 py-3 text-sm text-white/80 shadow-sm backdrop-blur">
-              演示环境建议从首页直接进入对应门户，如需串讲流程可联系平台支持协助安排演示账号。
+              可从首页直接进入对应门户，也可联系平台支持协助开通账户与配置权限。
             </div>
           </div>
 
@@ -1003,17 +997,17 @@ export default function HomePage() {
             <div className="rounded-2xl border border-white/12 bg-white/10 p-4 shadow-[0_18px_46px_rgba(2,6,23,0.18)] backdrop-blur">
               <p className="text-[11px] uppercase tracking-[0.16em] text-cyan-100/80">对接主题</p>
               <p className="mt-2 text-lg font-semibold text-white">发行项目接入</p>
-              <p className="mt-2 text-sm text-white/68">面向发行方与项目团队，适合演示资产建档、机构指派与首发提审主线。</p>
+              <p className="mt-2 text-sm text-white/68">面向发行方与项目团队，覆盖资产建档、机构指派与首发提审主线。</p>
             </div>
             <div className="rounded-2xl border border-white/12 bg-white/10 p-4 shadow-[0_18px_46px_rgba(2,6,23,0.18)] backdrop-blur">
               <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-100/80">对接主题</p>
               <p className="mt-2 text-lg font-semibold text-white">中介协作入驻</p>
-              <p className="mt-2 text-sm text-white/68">面向持牌券商、基金秘书与专业中介，适合演示任务协作、钱包维护与审核流程。</p>
+              <p className="mt-2 text-sm text-white/68">面向持牌券商、基金秘书与专业中介，覆盖任务协作、钱包维护与审核流程。</p>
             </div>
             <div className="rounded-2xl border border-white/12 bg-white/10 p-4 shadow-[0_18px_46px_rgba(2,6,23,0.18)] backdrop-blur">
               <p className="text-[11px] uppercase tracking-[0.16em] text-amber-100/80">对接主题</p>
-              <p className="mt-2 text-lg font-semibold text-white">投资者演示体验</p>
-              <p className="mt-2 text-sm text-white/68">面向投资者与业务团队，适合演示准入认证、产品浏览、申购与状态回跳链路。</p>
+              <p className="mt-2 text-lg font-semibold text-white">投资者服务体验</p>
+              <p className="mt-2 text-sm text-white/68">面向投资者与业务团队，覆盖准入认证、产品浏览、申购与状态回跳链路。</p>
             </div>
           </div>
 
@@ -1038,7 +1032,7 @@ export default function HomePage() {
                   <Phone className="h-6 w-6" />
                 </div>
                 <CardTitle className="text-xl text-white">平台支持</CardTitle>
-                <CardDescription className="text-white/70">登录注册、投资者准入、演示账号与流程支持</CardDescription>
+                <CardDescription className="text-white/70">登录注册、投资者准入、账户开通与流程支持</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-white/78">
                 <p className="font-medium text-white">+852 3008 1188</p>
@@ -1052,7 +1046,7 @@ export default function HomePage() {
                   <MapPin className="h-6 w-6" />
                 </div>
                 <CardTitle className="text-xl text-white">办公室</CardTitle>
-                <CardDescription className="text-white/70">平台演示接待、合作沟通与项目启动会议</CardDescription>
+                <CardDescription className="text-white/70">平台接待、合作沟通与项目启动会议</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-white/78">
                 <p className="font-medium text-white">香港中环金融街 8 号</p>

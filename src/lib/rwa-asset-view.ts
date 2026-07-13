@@ -50,6 +50,7 @@ export interface RwaAllocationItem {
   category: string;
   percentage: number;
   amount: number;
+  supportingFile?: { name: string; size: number };
 }
 
 export interface RwaDocumentView {
@@ -72,6 +73,8 @@ export interface RwaDocumentView {
   updatedAt: string;
   description: string;
   downloadUrl: string;
+  previewUrl?: string;
+  hash?: string;
   isLatest: boolean;
   history: Array<{
     version: string;
@@ -79,6 +82,8 @@ export interface RwaDocumentView {
     status: 'approved' | 'pending' | 'rejected';
     summary: string;
     isLatest: boolean;
+    previewUrl?: string;
+    hash?: string;
   }>;
 }
 
@@ -276,6 +281,7 @@ function buildDocumentHistory(
   type: RwaDocumentView['type'],
   updatedAt: string,
   status: RwaDocumentView['status'],
+  latestHash: string,
 ): RwaDocumentView['history'] {
   const previousStatus: RwaDocumentView['status'] = status === 'approved' ? 'pending' : status;
   const draftStatus: RwaDocumentView['status'] = status === 'rejected' ? 'rejected' : 'pending';
@@ -302,6 +308,7 @@ function buildDocumentHistory(
       status: draftStatus,
       summary: draftSummary,
       isLatest: false,
+      hash: generateDocumentHash(),
     },
     {
       version: 'v1.1',
@@ -309,6 +316,7 @@ function buildDocumentHistory(
       status: previousStatus,
       summary: reviewSummary,
       isLatest: false,
+      hash: generateDocumentHash(),
     },
     {
       version: 'v2.0',
@@ -316,17 +324,29 @@ function buildDocumentHistory(
       status,
       summary: latestSummary,
       isLatest: true,
+      hash: latestHash,
     },
   ];
+}
+
+function generateDocumentHash(): string {
+  const chars = '0123456789abcdef';
+  let hash = 'Qm';
+  for (let i = 0; i < 44; i++) {
+    hash += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return hash;
 }
 
 function createRwaDocumentView(
   document: Omit<RwaDocumentView, 'isLatest' | 'history'>,
 ): RwaDocumentView {
+  const hash = generateDocumentHash();
   return {
     ...document,
+    hash,
     isLatest: true,
-    history: buildDocumentHistory(document.type, document.updatedAt, document.status),
+    history: buildDocumentHistory(document.type, document.updatedAt, document.status, hash),
   };
 }
 
@@ -461,6 +481,7 @@ export function buildUnderlyingAssetAllocation(product: Product, totalValue: num
       category: item.category,
       percentage: item.percentage,
       amount: Math.round(totalValue * (item.percentage / 100)),
+      supportingFile: item.supportingFile || undefined,
     }));
   }
 
@@ -635,7 +656,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
       status,
       updatedAt,
       description: '包含资产基本信息、发行条款、投资者范围与链上部署配置。',
-      downloadUrl: '#',
+      previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
     }),
     createRwaDocumentView({
       id: `${product.id}_issuer_profile`,
@@ -646,7 +668,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
       status,
       updatedAt,
       description: '发行方主体资料、授权签字人证明与企业合规信息。',
-      downloadUrl: '#',
+      previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
     }),
     createRwaDocumentView({
       id: `${product.id}_term_sheet`,
@@ -657,7 +680,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
       status,
       updatedAt,
       description: '产品投资范围、风险披露、收益分配与赎回机制说明。',
-      downloadUrl: '#',
+      previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
     }),
   ];
 
@@ -671,7 +695,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
       status,
       updatedAt: product.navDate || updatedAt,
       description: '发行前初始净值与底层资产估值审计文件。',
-      downloadUrl: '#',
+      previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
     }));
   }
 
@@ -687,7 +712,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
         status,
         updatedAt,
         description: `${provider.typeLabel}与发行方的合作协议及服务委托范围。`,
-        downloadUrl: '#',
+        previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
       }));
     }
   });
@@ -704,7 +730,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '律师事务所出具的发行合规性、销售限制及风险披露意见。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
       ];
     }
@@ -719,7 +746,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '会计事务所提交的底层资产审计与财务鉴证报告。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
         createRwaDocumentView({
           id: `${product.id}_${provider.id}_valuation`,
@@ -730,7 +758,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '底层资产估值模型、假设条件与复核结论。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
       ];
     }
@@ -745,7 +774,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '合约安全审计、漏洞复测与链上部署核验报告。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
       ];
     }
@@ -760,7 +790,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '主副募资钱包地址、审批回执与资金归集方案。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
         createRwaDocumentView({
           id: `${product.id}_${provider.id}_ops`,
@@ -771,7 +802,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '白名单、投资者准入、公告通知与代币运营机制。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
       ];
     }
@@ -786,7 +818,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '基金秘书归档的董事会/投决会纪要及治理决议摘要。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
         createRwaDocumentView({
           id: `${product.id}_${provider.id}_nav_maintenance`,
@@ -797,7 +830,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '基金秘书维护的 NAV 更新、年化收益披露与复核记录。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
         createRwaDocumentView({
           id: `${product.id}_${provider.id}_filing`,
@@ -808,7 +842,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '基金秘书维护的 NAR1 / BR / SCR 等法定申报计划与执行台账。',
-          downloadUrl: '#',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
         }),
       ];
     }
@@ -824,7 +859,8 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
     status,
     updatedAt,
     description: '发行方在申请过程中上传的补充审计或产品文件。',
-    downloadUrl: '#',
+    previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
   })) as RwaDocumentView[];
 
   return [...documents, ...providerRoleDocuments, ...uploadedAuditFiles];
