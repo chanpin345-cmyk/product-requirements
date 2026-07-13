@@ -7,7 +7,7 @@ export default function IntermediaryTimelinePage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/intermediary/projects');
+    router.replace('/intermediary/workbench');
   }, [router]);
 
   return null;

@@ -517,7 +517,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     launchStatus: 'wallet_pending',
     expectedLaunch: '2026-07-18',
     mintStatus: 'pending_wallet_setup',
-    mintNote: '发行方已指派持牌券商维护首次代币化钱包任务，当前 6 类钱包均待提交，适合演示从草稿到提交发行方审核的完整过程。',
+    mintNote: '发行方已指派持牌券商维护首次代币化钱包任务，当前 6 类钱包均待提交，提交后将进入持牌券商审核流转。',
     reviewItems: [
       {
         id: 'gblw-token-wallet-task',

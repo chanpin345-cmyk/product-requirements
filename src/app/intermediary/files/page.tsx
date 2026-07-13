@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import {
   Upload,
   FileText,
@@ -84,7 +85,6 @@ interface UploadDraft {
 }
 
 const mockDocuments: Document[] = [
-  // 注意：project 字段作为“项目上下文”key，需跨页面一致（项目协作 / 报告交付 / 资料中心）
   { id: '1', intermediaryType: 'accounting_firm', name: '亚太投资级债券基金2026年Q2审计报告', type: 'audit_report', project: '亚太投资级债券基金', client: '环球资本', status: 'under_review', version: 'v2.1', updatedAt: '2026-05-28', size: '3.2 MB' },
   { id: '2', intermediaryType: 'law_firm', name: '全球美元货币市场基金合规法律意见书', type: 'legal_opinion', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'draft', version: 'v1.0', updatedAt: '2026-05-25', size: '1.8 MB' },
   { id: '3', intermediaryType: 'accounting_firm', name: '科技创新股权基金独立估值报告', type: 'valuation_report', project: '科技创新股权基金', client: '科创投资管理有限公司', status: 'final', version: 'v3.0', updatedAt: '2026-05-20', size: '4.5 MB' },
@@ -93,6 +93,28 @@ const mockDocuments: Document[] = [
   { id: '6', intermediaryType: 'licensed_entity', name: '全球美元货币市场基金运营月报', type: 'operation_report', project: '全球美元货币市场基金', client: '持牌券商', status: 'under_review', version: 'v1.0', updatedAt: '2026-05-26', size: '2.6 MB' },
   { id: '7', intermediaryType: 'fund_secretary', name: '全球不动产收益基金董事会纪要', type: 'agreement', project: '全球不动产收益基金', client: '基金秘书', status: 'submitted', version: 'v1.1', updatedAt: '2026-05-29', size: '1.4 MB' },
   { id: '8', intermediaryType: 'fund_secretary', name: '全球不动产收益基金NAV维护记录', type: 'operation_report', project: '全球不动产收益基金', client: '基金秘书', status: 'under_review', version: 'v2.0', updatedAt: '2026-06-01', size: '1.1 MB' },
+  { id: '9', intermediaryType: 'law_firm', name: '亚太投资级债券基金发行法律意见书', type: 'legal_opinion', project: '亚太投资级债券基金', client: '环球资本', status: 'final', version: 'v2.0', updatedAt: '2026-05-10', size: '5.1 MB' },
+  { id: '10', intermediaryType: 'law_firm', name: '绿色能源基础设施基金反洗钱法律意见', type: 'legal_opinion', project: '绿色能源基础设施基金', client: '绿源资本', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-22', size: '2.3 MB' },
+  { id: '11', intermediaryType: 'law_firm', name: '科技创新股权基金上市合规意见书', type: 'legal_opinion', project: '科技创新股权基金', client: '科创投资管理有限公司', status: 'under_review', version: 'v1.2', updatedAt: '2026-05-27', size: '4.8 MB' },
+  { id: '12', intermediaryType: 'accounting_firm', name: '全球美元货币市场基金季度审计报告', type: 'audit_report', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-24', size: '3.8 MB' },
+  { id: '13', intermediaryType: 'accounting_firm', name: '全球不动产收益基金财务鉴证报告', type: 'audit_report', project: '全球不动产收益基金', client: '基金秘书', status: 'final', version: 'v2.0', updatedAt: '2026-05-18', size: '2.9 MB' },
+  { id: '14', intermediaryType: 'accounting_firm', name: '绿色能源基础设施基金半年报审计', type: 'audit_report', project: '绿色能源基础设施基金', client: '绿源资本', status: 'draft', version: 'v0.8', updatedAt: '2026-05-29', size: '6.2 MB' },
+  { id: '15', intermediaryType: 'accounting_firm', name: '标普500指数ETF净资产估值报告', type: 'valuation_report', project: '标普500指数ETF', client: '富通资管', status: 'under_review', version: 'v1.1', updatedAt: '2026-05-25', size: '3.5 MB' },
+  { id: '16', intermediaryType: 'security_audit_firm', name: '亚太投资级债券基金智能合约安全审计', type: 'security_audit_report', project: '亚太投资级债券基金', client: '环球资本', status: 'final', version: 'v1.0', updatedAt: '2026-05-08', size: '4.2 MB' },
+  { id: '17', intermediaryType: 'security_audit_firm', name: '全球美元货币市场基金权限审计报告', type: 'security_audit_report', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'under_review', version: 'v1.0', updatedAt: '2026-05-26', size: '2.8 MB' },
+  { id: '18', intermediaryType: 'security_audit_firm', name: '标普500指数ETF漏洞复测说明', type: 'security_audit_report', project: '标普500指数ETF', client: '富通资管', status: 'draft', version: 'v0.9', updatedAt: '2026-05-28', size: '1.5 MB' },
+  { id: '19', intermediaryType: 'security_audit_firm', name: '科技创新股权基金安全合规评估', type: 'security_audit_report', project: '科技创新股权基金', client: '科创投资管理有限公司', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-23', size: '3.1 MB' },
+  { id: '20', intermediaryType: 'fund_secretary', name: '亚太投资级债券基金分红方案说明', type: 'operation_report', project: '亚太投资级债券基金', client: '环球资本', status: 'final', version: 'v1.0', updatedAt: '2026-05-15', size: '1.8 MB' },
+  { id: '21', intermediaryType: 'fund_secretary', name: '全球美元货币市场基金治理文件归档', type: 'agreement', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-22', size: '2.2 MB' },
+  { id: '22', intermediaryType: 'fund_secretary', name: '标普500指数ETF投资者名册更新', type: 'operation_report', project: '标普500指数ETF', client: '富通资管', status: 'draft', version: 'v1.0', updatedAt: '2026-05-30', size: '1.3 MB' },
+  { id: '23', intermediaryType: 'fund_secretary', name: '绿色能源基础设施基金NAV披露报告', type: 'operation_report', project: '绿色能源基础设施基金', client: '绿源资本', status: 'under_review', version: 'v1.1', updatedAt: '2026-05-27', size: '2.0 MB' },
+  { id: '24', intermediaryType: 'licensed_entity', name: '亚太投资级债券基金募资钱包报备', type: 'wallet_filing', project: '亚太投资级债券基金', client: '环球资本', status: 'final', version: 'v1.0', updatedAt: '2026-05-12', size: '1.6 MB' },
+  { id: '25', intermediaryType: 'licensed_entity', name: '科技创新股权基金白名单执行记录', type: 'operation_report', project: '科技创新股权基金', client: '科创投资管理有限公司', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-24', size: '2.4 MB' },
+  { id: '26', intermediaryType: 'licensed_entity', name: '绿色能源基础设施基金运营季报', type: 'operation_report', project: '绿色能源基础设施基金', client: '绿源资本', status: 'draft', version: 'v0.7', updatedAt: '2026-05-29', size: '3.9 MB' },
+  { id: '27', intermediaryType: 'licensed_entity', name: '全球不动产收益基金合规认证报告', type: 'compliance_cert', project: '全球不动产收益基金', client: '基金秘书', status: 'under_review', version: 'v1.0', updatedAt: '2026-05-25', size: '2.1 MB' },
+  { id: '28', intermediaryType: 'licensed_entity', name: '标普500指数ETF发行合作协议', type: 'agreement', project: '标普500指数ETF', client: '富通资管', status: 'final', version: 'v1.0', updatedAt: '2026-05-16', size: '1.9 MB' },
+  { id: '29', intermediaryType: 'law_firm', name: '全球不动产收益基金关联方交易法律意见', type: 'legal_opinion', project: '全球不动产收益基金', client: '基金秘书', status: 'draft', version: 'v0.6', updatedAt: '2026-05-27', size: '3.0 MB' },
+  { id: '30', intermediaryType: 'accounting_firm', name: '全球不动产收益基金公允价值评估报告', type: 'valuation_report', project: '全球不动产收益基金', client: '基金秘书', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-21', size: '4.0 MB' },
 ];
 
 const taskTypeToDocumentType: Record<string, Document['type']> = {
@@ -398,7 +420,7 @@ export default function IntermediaryFilesPage() {
             }
           : {
               label: '当前主动作：维护可复用的归档资料',
-              hint: '当前没有待补正或待提交资料，可优先整理已归档文件，为后续项目协作复用做准备。',
+              hint: '当前没有待补正或待提交资料，可优先整理已归档文件，为后续任务处理复用做准备。',
             };
 
   return (
@@ -408,17 +430,14 @@ export default function IntermediaryFilesPage() {
           <h1 className="text-2xl font-bold text-gray-900">资料中心</h1>
           <p className="mt-1 text-gray-500">围绕同一条 RWA 发行协作主线统一查看草稿、已提交资料、审核反馈与归档文件，聚焦“资料提交 - 审核 - 归档复用”。</p>
         </div>
-        <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
-          <Upload className="h-4 w-4" />上传文件
-        </Button>
-      </div>
+ </div>
 
       <Card>
         <CardContent className="p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-gray-900">当前项目上下文</p>
-              <p className="text-xs text-gray-500">切换项目后，“项目协作 / 报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。</p>
+ <p className="text-xs text-gray-500">切换项目后，“报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={projectContext} onValueChange={(v) => setProjectContext(v)}>
@@ -432,13 +451,7 @@ export default function IntermediaryFilesPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button asChild variant="outline" size="sm" className="gap-1">
-                <Link href={buildHref('/intermediary/projects')}>
-                  <FolderSync className="h-3.5 w-3.5" />
-                  项目协作
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="sm" className="gap-1">
+ <Button asChild variant="outline" size="sm" className="gap-1">
                 <Link href={buildHref('/intermediary/reports')}>
                   <FolderSync className="h-3.5 w-3.5" />
                   报告交付
@@ -625,7 +638,7 @@ export default function IntermediaryFilesPage() {
             ))}
             {visibleDocuments.length === 0 && (
               <div className="space-y-3 rounded-lg border border-dashed py-6 text-center text-sm text-gray-500">
-                <p>当前筛选条件下暂无资料，已准备可用于演示的样例文件。</p>
+                <p>当前筛选条件下暂无资料。</p>
                 <div className="mx-auto grid max-w-3xl gap-2 px-4 text-left md:grid-cols-3">
                   {buildFallbackDocumentsByRole(myType, projectContext).map((doc) => (
                     <div key={`fallback_preview_${doc.id}`} className="rounded-lg border bg-slate-50 p-3">
@@ -698,7 +711,7 @@ export default function IntermediaryFilesPage() {
             </div>
             <DemoUploadCard
               title="上传交付文件"
-              description="资料交付、项目详情、钱包报备和基金秘书披露文件共用中介后台上传规则。"
+              description="资料中心、任务详情、钱包报备和基金秘书披露文件共用中介后台上传规则。"
               acceptLabel={INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}
               maxSizeMb={INTERMEDIARY_UPLOAD_MAX_SIZE_MB}
               defaultFileName={
@@ -706,7 +719,7 @@ export default function IntermediaryFilesPage() {
                   ? `${uploadDraft.project}_${uploadDraft.taskName}_资料.pdf`
                   : '项目交付资料.pdf'
               }
-              versionNote="本次提交用于发行方复核与管理后台审核。"
+              versionNote="本次提交将进入持牌券商审核与管理后台审核流。"
               buttonLabel="上传并提交"
               onSubmit={handleUploadSubmit}
             />
@@ -717,25 +730,36 @@ export default function IntermediaryFilesPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{selectedDoc?.name}</DialogTitle>
-          </DialogHeader>
-          <div className="min-h-[240px] rounded-lg bg-gray-50 p-6">
-            <div className="space-y-2 text-sm text-gray-700">
-              <p><span className="font-medium">文件名称：</span>{selectedDoc?.name}</p>
-              <p><span className="font-medium">文件类型：</span>{typeLabel(selectedDoc?.type || '')}</p>
-              <p><span className="font-medium">所属项目：</span>{selectedDoc?.project}</p>
-              <p><span className="font-medium">版本：</span>{selectedDoc?.version}</p>
-              {selectedDoc?.rejectReason && <p><span className="font-medium text-rose-700">补正说明：</span>{selectedDoc.rejectReason}</p>}
-              <div className="rounded-lg border bg-white p-4 text-xs text-gray-500">
-                这里展示该文件的模拟正文内容、批注与平台审核上下文，方便中介机构与发行方对照补正。
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DocumentPreviewDialog
+        open={showPreviewDialog}
+        onOpenChange={setShowPreviewDialog}
+        document={selectedDoc ? {
+          id: selectedDoc.id,
+          name: selectedDoc.name,
+          typeLabel: typeLabel(selectedDoc.type),
+          source: selectedDoc.project,
+          updatedAt: selectedDoc.updatedAt,
+          statusLabel: statusLabel(selectedDoc.status),
+          description: selectedDoc.rejectReason ? `补正说明: ${selectedDoc.rejectReason}` : undefined,
+          summary: '这里展示该文件的正文内容、批注与平台审核上下文，方便中介机构与发行方对照补正。',
+          previewUrl: '/documents/sample-asset-document.pdf',
+        } : null}
+        description="中介机构可在此查看文件详情与审核状态。"
+        showDownload={true}
+        onDownload={() => {
+          if (!selectedDoc) return;
+          const blob = new Blob([`Document: ${selectedDoc.name}\nType: ${typeLabel(selectedDoc.type)}\nVersion: ${selectedDoc.version}`], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${selectedDoc.name}.txt`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast.success('文件下载已开始', {
+            description: selectedDoc.name,
+          });
+        }}
+      />
 
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="max-w-2xl">

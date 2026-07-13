@@ -217,8 +217,15 @@ export function upsertIntermediaryEnterpriseDocument(input: {
   email: string;
   fileName: string;
   domestic: boolean;
+  profile: {
+    companyName: string;
+    address: string;
+    contactPerson: string;
+    contactPhone: string;
+  };
   authorizationLetterFileName?: string;
-  authorizedSignerIdFileName?: string;
+  authorizedSignerIdFrontFileName?: string;
+  authorizedSignerIdBackFileName?: string;
 }) {
   const normalized = input.email.trim().toLowerCase();
   if (!normalized) return false;
@@ -248,12 +255,24 @@ export function upsertIntermediaryEnterpriseDocument(input: {
       }
     : null;
 
-  const authorizedSignerIdDoc = input.authorizedSignerIdFileName
+  const authorizedSignerIdFrontDoc = input.authorizedSignerIdFrontFileName
     ? {
-        id: `doc_signer_id_${Date.now()}`,
+        id: `doc_signer_id_front_${Date.now()}`,
         type: 'other' as const,
-        name: '被授权人身份证',
-        fileName: input.authorizedSignerIdFileName,
+        name: '被授权人身份证正面照',
+        fileName: input.authorizedSignerIdFrontFileName,
+        fileSize: '0.8 MB',
+        uploadDate: new Date().toISOString(),
+        status: 'uploaded' as const,
+      }
+    : null;
+
+  const authorizedSignerIdBackDoc = input.authorizedSignerIdBackFileName
+    ? {
+        id: `doc_signer_id_back_${Date.now()}`,
+        type: 'other' as const,
+        name: '被授权人身份证反面照',
+        fileName: input.authorizedSignerIdBackFileName,
         fileSize: '0.8 MB',
         uploadDate: new Date().toISOString(),
         status: 'uploaded' as const,
@@ -261,11 +280,26 @@ export function upsertIntermediaryEnterpriseDocument(input: {
     : null;
 
   const withoutExisting = intermediaries[index].documents.filter(
-    (doc) => doc.type !== 'business_license' && doc.name !== '公司授权书' && doc.name !== '被授权人身份证'
+    (doc) =>
+      doc.type !== 'business_license' &&
+      doc.name !== '公司授权书' &&
+      doc.name !== '被授权人身份证' &&
+      doc.name !== '被授权人身份证正面照' &&
+      doc.name !== '被授权人身份证反面照'
   );
   intermediaries[index] = {
     ...intermediaries[index],
-    documents: [nextDoc, ...(authorizationLetterDoc ? [authorizationLetterDoc] : []), ...(authorizedSignerIdDoc ? [authorizedSignerIdDoc] : []), ...withoutExisting],
+    name: input.profile.companyName,
+    contactPerson: input.profile.contactPerson,
+    contactPhone: input.profile.contactPhone,
+    address: input.profile.address,
+    documents: [
+      nextDoc,
+      ...(authorizationLetterDoc ? [authorizationLetterDoc] : []),
+      ...(authorizedSignerIdFrontDoc ? [authorizedSignerIdFrontDoc] : []),
+      ...(authorizedSignerIdBackDoc ? [authorizedSignerIdBackDoc] : []),
+      ...withoutExisting,
+    ],
     status: 'pending',
     rejectionReason: undefined,
     updatedAt: new Date().toISOString(),

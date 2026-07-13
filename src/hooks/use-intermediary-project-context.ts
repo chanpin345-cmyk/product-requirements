@@ -98,11 +98,12 @@ export function useIntermediaryProjectContext() {
 
   const buildHref = useCallback((targetPath: string, overrides?: { project?: ProjectContextValue }) => {
     const project = normalize(overrides?.project ?? value);
-    const sp = new URLSearchParams();
+    const sp = new URLSearchParams(searchParams.toString());
     if (project !== 'all') sp.set(PARAM_KEY, project);
+    else sp.delete(PARAM_KEY);
     const qs = sp.toString();
     return qs ? `${targetPath}?${qs}` : targetPath;
-  }, [value]);
+  }, [searchParams, value]);
 
   return {
     project: value,

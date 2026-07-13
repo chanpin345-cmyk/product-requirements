@@ -12,12 +12,23 @@ import {
   ReadOnlyItem,
 } from '@/app/intermediary/operations/_licensed-broker-shared';
 import { cn } from '@/lib/utils';
+import { getRwaWorkflowState } from '@/lib/rwa-workflow-state';
+import { getStoredProducts } from '@/lib/product-utils';
+
+function getEffectiveMintStatus(project: typeof INITIAL_PROJECTS[0]) {
+  const product = getStoredProducts().find((p) => p.id === project.assetId);
+  const workflowState = getRwaWorkflowState(project.assetId, product);
+  if (workflowState.tokenizationStatus === 'tokenized') return 'minted';
+  if (workflowState.tokenizationStatus === 'tokenizing') return 'minting';
+  return project.mintStatus;
+}
 
 export default function LicensedBrokerOperationsDashboardPage() {
   const [selectedProjectId, setSelectedProjectId] = useState(INITIAL_PROJECTS[0].id);
   const projects = INITIAL_PROJECTS;
   const selectedProject = projects.find(project => project.id === selectedProjectId) || projects[0];
   const stats = useMemo(() => buildLicensedBrokerStats(projects), [projects]);
+  const selectedMintStatus = useMemo(() => getEffectiveMintStatus(selectedProject), [selectedProject]);
 
   return (
     <div className="space-y-6">
@@ -98,7 +109,7 @@ export default function LicensedBrokerOperationsDashboardPage() {
                   <Landmark className="h-5 w-5 text-primary" />
                   <h2 className="text-lg font-semibold text-gray-900">{selectedProject.name}</h2>
                   <Badge className={LAUNCH_CONFIG[selectedProject.launchStatus].className}>{LAUNCH_CONFIG[selectedProject.launchStatus].label}</Badge>
-                  <Badge className={MINT_STATUS_CONFIG[selectedProject.mintStatus].className}>{MINT_STATUS_CONFIG[selectedProject.mintStatus].label}</Badge>
+                  <Badge className={MINT_STATUS_CONFIG[selectedMintStatus].className}>{MINT_STATUS_CONFIG[selectedMintStatus].label}</Badge>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {selectedProject.issuer} · {selectedProject.assetCode} · 目标募集 {selectedProject.targetRaise}

@@ -73,7 +73,7 @@ export default function ESignaturePage() {
     setDocs(prev => [nextDoc, ...prev]);
     setShowUpload(false);
     toast.success('文档上传成功', {
-      description: `已生成新的电子签章草稿，演示文件大小 ${payload.sizeMb.toFixed(1)} MB。`,
+      description: `已生成新的电子签章草稿，文件大小 ${payload.sizeMb.toFixed(1)} MB。`,
     });
   };
 
@@ -85,7 +85,7 @@ export default function ESignaturePage() {
 
   const handlePreview = (doc: Document) => {
     toast.success('已打开预览', {
-      description: `${doc.name} 的演示预览已展示。`,
+      description: `${doc.name} 的预览已展示。`,
     });
   };
 

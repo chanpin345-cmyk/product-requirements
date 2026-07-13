@@ -37,9 +37,14 @@ export default function IntermediaryOnboardingPage() {
   const [docType, setDocType] = useState<'domestic_business_license' | 'overseas_cr_certificate'>(
     'domestic_business_license',
   );
+  const [companyName, setCompanyName] = useState('星海合作机构有限公司');
+  const [companyAddress, setCompanyAddress] = useState('香港湾仔港湾道 18 号 12 楼');
+  const [contactName, setContactName] = useState('');
+  const [contactPhone, setContactPhone] = useState('+852 6234 5678');
   const [companyCertificateFileName, setCompanyCertificateFileName] = useState('营业执照_示例.pdf');
   const [authorizationLetterFileName, setAuthorizationLetterFileName] = useState('公司授权书_示例.pdf');
-  const [authorizedSignerIdFileName, setAuthorizedSignerIdFileName] = useState('被授权人身份证_示例.pdf');
+  const [authorizedSignerIdFrontFileName, setAuthorizedSignerIdFrontFileName] = useState('被授权人身份证正面照_示例.jpg');
+  const [authorizedSignerIdBackFileName, setAuthorizedSignerIdBackFileName] = useState('被授权人身份证反面照_示例.jpg');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const email = useMemo(() => searchParams.get('email') || '', [searchParams]);
@@ -55,23 +60,47 @@ export default function IntermediaryOnboardingPage() {
   const fillDemoMaterials = () => {
     setCompanyCertificateFileName(docType === 'domestic_business_license' ? '营业执照_示例.pdf' : 'CR_注册证书_示例.pdf');
     setAuthorizationLetterFileName('公司授权书_示例.pdf');
-    setAuthorizedSignerIdFileName('被授权人身份证_示例.pdf');
+    setAuthorizedSignerIdFrontFileName('被授权人身份证正面照_示例.jpg');
+    setAuthorizedSignerIdBackFileName('被授权人身份证反面照_示例.jpg');
   };
 
   const clearDemoMaterials = () => {
     setCompanyCertificateFileName('');
     setAuthorizationLetterFileName('');
-    setAuthorizedSignerIdFileName('');
+    setAuthorizedSignerIdFrontFileName('');
+    setAuthorizedSignerIdBackFileName('');
   };
 
   const handleSubmit = () => {
-    if (!email || !companyCertificateFileName.trim() || !authorizationLetterFileName.trim() || !authorizedSignerIdFileName.trim()) return;
+    const nextCompanyName = companyName.trim() || registeredIntermediary?.name || '';
+    const nextCompanyAddress = companyAddress.trim() || registeredIntermediary?.address || '';
+    const nextContactName = contactName.trim() || registeredIntermediary?.contactPerson || '';
+    const nextContactPhone = contactPhone.trim() || registeredIntermediary?.contactPhone || '';
+    if (
+      !email ||
+      !nextCompanyName ||
+      !nextCompanyAddress ||
+      !nextContactName ||
+      !nextContactPhone ||
+      !companyCertificateFileName.trim() ||
+      !authorizationLetterFileName.trim() ||
+      !authorizedSignerIdFrontFileName.trim() ||
+      !authorizedSignerIdBackFileName.trim()
+    ) {
+      return;
+    }
     if (!getIntermediaryCredentialByEmail(email)) return;
     setSubmitting(true);
     saveEnterpriseOnboardingRecord({
       portal: 'intermediary',
       email,
       docType,
+      profile: {
+        companyName: nextCompanyName,
+        companyAddress: nextCompanyAddress,
+        contactName: nextContactName,
+        contactPhone: nextContactPhone,
+      },
       materials: [
         {
           type: 'company_certificate',
@@ -84,9 +113,14 @@ export default function IntermediaryOnboardingPage() {
           fileName: authorizationLetterFileName.trim(),
         },
         {
-          type: 'authorized_signer_id',
-          label: '被授权人身份证',
-          fileName: authorizedSignerIdFileName.trim(),
+          type: 'authorized_signer_id_front',
+          label: '被授权人身份证正面照',
+          fileName: authorizedSignerIdFrontFileName.trim(),
+        },
+        {
+          type: 'authorized_signer_id_back',
+          label: '被授权人身份证反面照',
+          fileName: authorizedSignerIdBackFileName.trim(),
         },
       ],
     });
@@ -94,8 +128,15 @@ export default function IntermediaryOnboardingPage() {
       email,
       fileName: companyCertificateFileName.trim(),
       domestic: docType === 'domestic_business_license',
+      profile: {
+        companyName: nextCompanyName,
+        address: nextCompanyAddress,
+        contactPerson: nextContactName,
+        contactPhone: nextContactPhone,
+      },
       authorizationLetterFileName: authorizationLetterFileName.trim(),
-      authorizedSignerIdFileName: authorizedSignerIdFileName.trim(),
+      authorizedSignerIdFrontFileName: authorizedSignerIdFrontFileName.trim(),
+      authorizedSignerIdBackFileName: authorizedSignerIdBackFileName.trim(),
     });
     switchRole(role);
     setSubmitted(true);
@@ -148,19 +189,54 @@ export default function IntermediaryOnboardingPage() {
               </div>
             </div>
 
+            <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>企业名称</Label>
+                <Input
+                  value={companyName}
+                  onChange={(event) => setCompanyName(event.target.value)}
+                  placeholder={registeredIntermediary?.name || '请输入企业名称'}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>联系人</Label>
+                <Input
+                  value={contactName}
+                  onChange={(event) => setContactName(event.target.value)}
+                  placeholder={registeredIntermediary?.contactPerson || '请输入联系人姓名'}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>企业地址</Label>
+                <Input
+                  value={companyAddress}
+                  onChange={(event) => setCompanyAddress(event.target.value)}
+                  placeholder={registeredIntermediary?.address || '请输入企业注册地址或经营地址'}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>联系人手机号</Label>
+                <Input
+                  value={contactPhone}
+                  onChange={(event) => setContactPhone(event.target.value)}
+                  placeholder={registeredIntermediary?.contactPhone || '请输入联系人手机号'}
+                />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-100 bg-amber-50/70 p-4">
               <div>
-                <p className="text-sm font-semibold text-amber-950">上传样式演示</p>
+                <p className="text-sm font-semibold text-amber-950">材料上传</p>
                 <p className="mt-1 text-xs text-amber-700">
-                  可直接切换查看未上传样式和已上传样式，方便机构侧后续接入真实上传能力时对照。
+                  企业基础信息和四份材料均为首次引导必填，可清空后重新填写，也可快速补齐材料名称。
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" className="bg-white" onClick={clearDemoMaterials}>
-                  查看未上传样式
+                  清空材料
                 </Button>
                 <Button type="button" className="bg-amber-600 hover:bg-amber-700" onClick={fillDemoMaterials}>
-                  查看已上传样式
+                  填充材料名称
                 </Button>
               </div>
             </div>
@@ -183,30 +259,50 @@ export default function IntermediaryOnboardingPage() {
                 placeholder="例如：RWA平台操作授权书.pdf"
               />
               <EnterpriseMaterialUploadCard
-                title="被授权人身份证"
-                description="用于核验具体操作人的身份信息，和授权书共同组成完整的机构入驻及审核材料。"
-                hints={['身份证 / 护照', '正反面', '清晰可识别']}
-                value={authorizedSignerIdFileName}
-                onChange={setAuthorizedSignerIdFileName}
-                placeholder="例如：被授权人身份证明.pdf"
+                title="被授权人身份证正面照"
+                description="用于核验被授权操作人的身份信息正面，需与公司授权书中的被授权人保持一致。"
+                hints={['身份证正面', '清晰可识别', 'JPG / PNG / PDF']}
+                value={authorizedSignerIdFrontFileName}
+                onChange={setAuthorizedSignerIdFrontFileName}
+                placeholder="例如：被授权人身份证正面照.jpg"
+              />
+              <EnterpriseMaterialUploadCard
+                title="被授权人身份证反面照"
+                description="用于核验被授权操作人的身份证反面信息，需与正面照配套提交。"
+                hints={['身份证反面', '有效期清晰', 'JPG / PNG / PDF']}
+                value={authorizedSignerIdBackFileName}
+                onChange={setAuthorizedSignerIdBackFileName}
+                placeholder="例如：被授权人身份证反面照.jpg"
               />
             </div>
 
             <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
-              演示环境下可直接用上方按钮切换状态，也可手动填写文件名或点击上传区选择文件。后续接真实上传能力时，可以在当前卡片基础上继续接入拖拽上传、文件预览、替换和审核回显。
+              企业基础信息和四份材料均为首次引导必填。可手动填写文件名或点击上传区选择文件；接入上传服务后，可继续支持拖拽上传、文件预览、替换和审核回显。
             </div>
             {submitted && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                已提交企业材料，请等待后台审核通过后再登录。
+                当前用户状态为“审核中”。请耐心等待审核，审核将在 3 个工作日内完成。
               </div>
             )}
             <Button
               className="w-full h-11 bg-amber-600 hover:bg-amber-700"
               onClick={handleSubmit}
-              disabled={!email || !companyCertificateFileName.trim() || !authorizationLetterFileName.trim() || !authorizedSignerIdFileName.trim() || submitting || submitted}
+              disabled={
+                !email ||
+                !(companyName.trim() || registeredIntermediary?.name) ||
+                !(companyAddress.trim() || registeredIntermediary?.address) ||
+                !(contactName.trim() || registeredIntermediary?.contactPerson) ||
+                !(contactPhone.trim() || registeredIntermediary?.contactPhone) ||
+                !companyCertificateFileName.trim() ||
+                !authorizationLetterFileName.trim() ||
+                !authorizedSignerIdFrontFileName.trim() ||
+                !authorizedSignerIdBackFileName.trim() ||
+                submitting ||
+                submitted
+              }
             >
               <Upload className="h-4 w-4 mr-2" />
-              {submitted ? '已提交，等待审核' : submitting ? '提交中...' : '提交企业材料并等待审核'}
+              {submitted ? '已提交，审核中' : submitting ? '提交中...' : '提交企业材料并进入审核中'}
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           </CardContent>

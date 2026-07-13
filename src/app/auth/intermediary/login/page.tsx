@@ -1,16 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Briefcase, KeyRound, Mail, UserCheck, AlertCircle } from 'lucide-react';
+import { Briefcase, KeyRound, Mail, AlertCircle, Eye, EyeOff, Shield, Send, Loader2 } from 'lucide-react';
 import { useDemoMode, type DemoRole } from '@/contexts/demo-mode-context';
-import { getIntermediaryCredentialByEmail } from '@/lib/intermediary-auth';
+import { getIntermediaryCredentialByEmail, intermediaryLoginWithVerification, requestIntermediaryEmailCode } from '@/lib/intermediary-auth';
 import { getIntermediaryByEmail, getStoredIntermediaries, type IntermediaryType } from '@/lib/intermediary-utils';
 import {
   isCustomRegisteredIntermediary,
@@ -65,24 +65,26 @@ const DEMO_ACCOUNTS: Array<{
 export default function IntermediaryLoginPage() {
   const router = useRouter();
   const { switchRole, demoModeEnabled, toggleDemoMode } = useDemoMode();
-  const [selectedRole, setSelectedRole] = useState<DemoRole>('intermediary_licensed');
-  const selectedAccount = useMemo(
-    () => DEMO_ACCOUNTS.find((item) => item.role === selectedRole) || DEMO_ACCOUNTS[0],
-    [selectedRole],
-  );
+  const selectedRole: DemoRole = 'intermediary_licensed';
+  const selectedAccount = DEMO_ACCOUNTS.find((item) => item.role === selectedRole) || DEMO_ACCOUNTS[0];
   const [email, setEmail] = useState(selectedAccount.email);
   const [password, setPassword] = useState(
     getIntermediaryCredentialByEmail(selectedAccount.email)?.password || selectedAccount.password,
   );
+  const [code, setCode] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [codeSending, setCodeSending] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [showTwoFactor, setShowTwoFactor] = useState(true);
 
-  const applyAccount = (role: DemoRole) => {
-    const account = DEMO_ACCOUNTS.find((item) => item.role === role) || DEMO_ACCOUNTS[0];
-    setSelectedRole(role);
-    setEmail(account.email);
-    setPassword(getIntermediaryCredentialByEmail(account.email)?.password || account.password);
-    setError(null);
-  };
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setInterval(() => setCountdown((c) => c - 1), 1000);
+    return () => clearInterval(timer);
+  }, [countdown]);
 
   const resolveRoleFromEmail = (normalizedEmail: string): DemoRole => {
     const demo = DEMO_ACCOUNTS.find((item) => item.email.trim().toLowerCase() === normalizedEmail);
@@ -91,125 +93,174 @@ export default function IntermediaryLoginPage() {
     return stored ? mapIntermediaryTypeToDemoRole(stored.type) : selectedRole;
   };
 
-  const handleLogin = () => {
+  const handleSendCode = useCallback(async () => {
+    if (countdown > 0 || codeSending) return;
+    setCodeSending(true);
+    try {
+      const result = await requestIntermediaryEmailCode(email);
+      setError(result.message);
+      setCountdown(60);
+    } catch {
+      setError('发送验证码失败');
+    } finally {
+      setCodeSending(false);
+    }
+  }, [countdown, codeSending, email]);
+
+  const handleLogin = async () => {
+    setLoading(true);
     setError(null);
-    const normalizedEmail = email.trim().toLowerCase();
-    const credential = getIntermediaryCredentialByEmail(normalizedEmail);
-    if (!credential) {
-      setError('未找到对应中介机构账户，请使用演示账号登录或先完成注册。');
-      return;
-    }
-    if (credential.password !== password) {
-      setError('邮箱或密码不正确，请重试。');
-      return;
-    }
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const intermediary = getIntermediaryByEmail(normalizedEmail);
+      if (intermediary?.status === 'suspended') {
+        setError('账户已被停用，请联系管理员处理。');
+        return;
+      }
 
-    if (!demoModeEnabled) toggleDemoMode();
+      const result = await intermediaryLoginWithVerification(normalizedEmail, password, code, twoFactorCode);
 
-    const role = resolveRoleFromEmail(normalizedEmail);
-    const roleRedirect = role === 'intermediary_secretary' ? '/intermediary/secretary-ops' : '/intermediary/workbench';
-    const intermediary = getIntermediaryByEmail(normalizedEmail);
-    if (intermediary?.status === 'suspended') {
-      setError('账户已被停用，请联系管理员处理。');
-      return;
+      if (result.success) {
+        if (!demoModeEnabled) toggleDemoMode();
+
+        const role = resolveRoleFromEmail(normalizedEmail);
+        const roleRedirect = role === 'intermediary_secretary' ? '/intermediary/secretary-ops' : '/intermediary/workbench';
+        saveCurrentIntermediarySession(normalizedEmail);
+        switchRole(role);
+        router.push(isCustomRegisteredIntermediary(normalizedEmail) ? '/intermediary/workbench' : roleRedirect);
+        return;
+      }
+
+      if (result.requireTwoFactor) {
+        setShowTwoFactor(true);
+        setError(result.message || null);
+        return;
+      }
+
+      setError(result.message || '登录失败，请检查邮箱和密码');
+    } finally {
+      setLoading(false);
     }
-    saveCurrentIntermediarySession(normalizedEmail);
-    switchRole(role);
-    router.push(isCustomRegisteredIntermediary(normalizedEmail) ? '/intermediary/workbench' : roleRedirect);
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white px-4 py-12">
       <div className="mx-auto max-w-5xl">
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mx-auto max-w-xl">
           <Card className="border-0 shadow-xl">
             <CardHeader className="space-y-3">
               <Badge variant="outline" className="w-fit border-amber-200 bg-amber-50 text-amber-700">中介机构门户</Badge>
               <CardTitle className="text-2xl">中介机构登录</CardTitle>
-              <CardDescription>支持持牌券商、律师事务所、会计师事务所、基金秘书、技术审计机构的演示登录。</CardDescription>
+              <CardDescription>支持持牌券商、律师事务所、会计师事务所、基金秘书、技术审计机构登录。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-                演示说明：登录后会自动切换到对应机构身份。若首次登录无业务数据，将先引导上传企业证照后再进入后台。
-              </div>
-
-              <div className="space-y-3">
-                <Label>快捷选择演示账号</Label>
-                <div className="grid gap-2 md:grid-cols-2">
-                  {DEMO_ACCOUNTS.map((account) => (
-                    <button
-                      key={account.role}
-                      type="button"
-                      onClick={() => applyAccount(account.role)}
-                      className={`rounded-lg border p-3 text-left transition ${selectedRole === account.role ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white hover:border-slate-300'}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-gray-900">{account.label}</p>
-                        {selectedRole === account.role && <Badge className="bg-amber-100 text-amber-700">当前</Badge>}
-                      </div>
-                      <p className="mt-1 text-xs text-gray-500">{account.email}</p>
-                      <p className="mt-2 text-xs text-gray-600">{account.description}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="email">登录邮箱</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="email" value={email} onChange={(e) => { setEmail(e.target.value); if (error) setError(null); }} className="pl-9" />
+                  <Input
+                    id="email"
+                    value={email}
+                    onChange={(e) => { setEmail(e.target.value); if (error) setError(null); }}
+                    className="pl-9 h-12"
+                  />
                 </div>
               </div>
+
+              {/* Email Verification Code */}
+              <div className="space-y-2">
+                <Label htmlFor="code">邮箱验证码</Label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Input
+                      id="code"
+                      type="text"
+                      value={code}
+                      onChange={(e) => { setCode(e.target.value); if (error) setError(null); }}
+                      placeholder="输入6位验证码"
+                      className="pl-9 h-12"
+                      maxLength={6}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-12 px-4 whitespace-nowrap"
+                    onClick={handleSendCode}
+                    disabled={countdown > 0 || codeSending}
+                  >
+                    {codeSending ? (
+                      <><Loader2 className="h-4 w-4 animate-spin mr-1" /> 发送中</>
+                    ) : countdown > 0 ? (
+                      `重新发送(${countdown}s)`
+                    ) : (
+                      <><Send className="h-4 w-4 mr-1" /> 发送验证码</>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-400">演示环境可不输入验证码直接登录</p>
+              </div>
+
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">密码</Label>
-                  <Link href="/auth/intermediary/forgot-password" className="text-sm text-amber-600 hover:underline">
-                    忘记密码？
-                  </Link>
+                  <Link href="/auth/intermediary/forgot-password" className="text-sm text-amber-600 hover:underline">忘记密码？</Link>
                 </div>
                 <div className="relative">
                   <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); if (error) setError(null); }} className="pl-9" />
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => { setPassword(e.target.value); if (error) setError(null); }}
+                    className="pl-9 pr-10 h-12"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
+
+              {showTwoFactor && (
+                <div className="space-y-2">
+                  <Label htmlFor="twoFactorCode">2FA验证码</Label>
+                  <div className="relative">
+                    <Shield className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Input
+                      id="twoFactorCode"
+                      type="text"
+                      value={twoFactorCode}
+                      onChange={(e) => { setTwoFactorCode(e.target.value); if (error) setError(null); }}
+                      placeholder="输入6位2FA验证码"
+                      className="pl-9 h-12"
+                      maxLength={6}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
+                </div>
+              )}
+
               {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
-              <Button onClick={handleLogin} className="w-full bg-amber-600 hover:bg-amber-700">
-                <Briefcase className="mr-2 h-4 w-4" />
-                登录并进入中介机构后台
+              <Button onClick={handleLogin} className="w-full h-12 bg-amber-600 hover:bg-amber-700" disabled={loading}>
+                {loading ? (
+                  <><Loader2 className="h-4 w-4 animate-spin mr-2" /> 登录中...</>
+                ) : (
+                  <><Briefcase className="mr-2 h-4 w-4" /> {showTwoFactor ? '登录' : '登录并进入中介机构后台'}</>
+                )}
               </Button>
               <div className="text-center text-sm text-gray-500">
                 还不是合作机构？
                 <Link href="/auth/intermediary/register" className="ml-1 text-amber-600 hover:underline">注册成为合作机构</Link>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <UserCheck className="h-5 w-5 text-amber-600" />
-                本轮新增的基金秘书能力
-              </CardTitle>
-              <CardDescription>作为香港基金秘书，后台展示侧重法定合规、基金治理与运营支持。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm text-gray-600">
-              <div className="rounded-lg border bg-slate-50 p-4">
-                <p className="font-medium text-gray-900">可查看</p>
-                <p className="mt-2">其参与的 RWA 项目全量档案、项目状态、投资者摘要、会议档案、法定申报与监管来函。</p>
-              </div>
-              <div className="rounded-lg border bg-slate-50 p-4">
-                <p className="font-medium text-gray-900">可维护</p>
-                <p className="mt-2">项目净值、年化收益、信息披露日程、法定申报节点、董事会/股东会纪要归档。</p>
-              </div>
-              <div className="rounded-lg border bg-slate-50 p-4">
-                <p className="font-medium text-gray-900">只读范围</p>
-                <p className="mt-2">项目所有信息与投资者信息默认只读展示，不直接操作认购、白名单和资金流转。</p>
               </div>
             </CardContent>
           </Card>

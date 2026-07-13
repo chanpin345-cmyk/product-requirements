@@ -1,20 +1,23 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2 } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key } from 'lucide-react';
 import { getCurrentIntermediaryRecord } from '@/lib/intermediary-session';
 import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { mapIntermediaryTypeToDemoRole } from '@/lib/intermediary-session';
+import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
 }
 
 export default function IntermediaryProfilePage() {
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   const intermediary = getCurrentIntermediaryRecord();
 
   if (!intermediary) {
@@ -140,6 +143,33 @@ export default function IntermediaryProfilePage() {
           ) : (
             <p className="text-sm text-muted-foreground">当前尚未提交企业材料。登录后点击后台功能时，系统会再次引导补齐材料。</p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">安全设置</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <TwoFactorAuthSettings 
+            enabled={twoFAEnabled} 
+            onEnabledChange={setTwoFAEnabled} 
+            email={intermediary?.contactEmail} 
+          />
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100">
+                <Key className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900">账户密码</p>
+                <p className="text-xs text-gray-500">定期修改密码以保障账户安全</p>
+              </div>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/auth/intermediary/change-password">修改密码</Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

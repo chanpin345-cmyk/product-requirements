@@ -15,7 +15,7 @@ export interface IssuerTaskAssignment {
   intermediaryType: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity';
   taskType: string;
   sourceNode: string;
-  assignmentMode: 'issuer_commission';
+  assignmentMode: 'broker_operation';
   description: string;
   dueDate: string;
   assignedBy: string;
@@ -42,7 +42,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'fund_secretary',
     taskType: '维护 NAV 与年化收益披露',
     sourceNode: '上线前基金运营治理',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '补充基金董事会纪要、更新 NAV 披露口径，并维护年化收益展示说明。',
     dueDate: '2026-06-09',
     assignedBy: 'RWA项目方产品负责人',
@@ -61,7 +61,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'law_firm',
     taskType: '补充法律意见书',
     sourceNode: '发行申请补正',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '根据平台审核意见补充股权穿透、UBO 和知识产权合规法律意见。',
     dueDate: '2026-06-12',
     assignedBy: 'RWA项目方运营经理',
@@ -80,7 +80,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'licensed_entity',
     taskType: '维护募资钱包与白名单方案',
     sourceNode: '上线前准备',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '完成主副募资钱包报备、白名单同步方案和投资者沟通模板准备。',
     dueDate: '2026-06-08',
     assignedBy: 'RWA项目方运营经理',
@@ -99,7 +99,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'accounting_firm',
     taskType: '出具暂停期间估值复核',
     sourceNode: '暂停整改',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '针对暂停期间 NAV 波动与成分股估值模型出具复核报告。',
     dueDate: '2026-06-18',
     assignedBy: 'RWA项目方风控负责人',
@@ -118,7 +118,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'licensed_entity',
     taskType: '清算期投资者沟通与分配',
     sourceNode: '清算分配',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '准备清算期公告、资产处置说明和分配节奏安排。',
     dueDate: '2026-06-25',
     assignedBy: 'RWA项目方清算专员',
@@ -137,7 +137,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryType: 'security_audit_firm',
     taskType: '补充智能合约复测结果',
     sourceNode: '驳回复审',
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     description: '针对被驳回资产补传复测报告和关键漏洞修复说明。',
     dueDate: '2026-06-10',
     assignedBy: 'RWA项目方技术负责人',
@@ -222,7 +222,7 @@ export function createIssuerTaskAssignment(input: Omit<IssuerTaskAssignment, 'id
     assetName: asset?.name || input.assetId,
     assetCode: asset?.code || input.assetId,
     assetLifecycleStatus: asset ? getLifecycleStatusLabel(asset.lifecycleStatus) : input.assetId,
-    assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
     sourceRecord: `TASK-${Date.now()}`,
   };
   const next = [created, ...assignments];
@@ -249,7 +249,7 @@ export function upsertIssuerTaskAssignmentByAssetAndIntermediary(
       assetName: asset?.name || assignments[matchedIndex].assetName,
       assetCode: asset?.code || assignments[matchedIndex].assetCode,
       assetLifecycleStatus: asset ? getLifecycleStatusLabel(asset.lifecycleStatus) : assignments[matchedIndex].assetLifecycleStatus,
-      assignmentMode: 'issuer_commission',
+    assignmentMode: 'broker_operation',
       sourceRecord: assignments[matchedIndex].sourceRecord,
       resubmittedAt: new Date().toISOString(),
     };
