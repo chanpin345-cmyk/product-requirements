@@ -46,7 +46,7 @@ interface Notification {
   timestamp: string;
   read: boolean;
   actionUrl?: string;
-  source?: 'platform' | 'issuer' | 'todo' | 'system';
+  source?: 'platform' | 'issuer' | 'intermediary' | 'todo' | 'system';
   actionLabel?: string;
 }
 
@@ -397,6 +397,7 @@ export function NotificationCenter() {
     switch (source) {
       case 'platform': return '平台';
       case 'issuer': return '发行方';
+      case 'intermediary': return '中介机构';
       case 'todo': return '待办';
       default: return '系统';
     }
