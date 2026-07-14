@@ -244,7 +244,7 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
     title: '工作台',
     items: [
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-      { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase1: true },
+      { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase2: true },
  { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
