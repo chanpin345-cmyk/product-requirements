@@ -302,7 +302,6 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
       { href: '/admin', label: '管理总览', icon: LayoutDashboard },
       { href: '/admin/dashboard', label: '数据分析台', icon: BarChart3 },
       { href: '/admin/assets', label: '资产中心', icon: Building2, phase1: true },
-      { href: '/admin/reviews', label: '审核工作台', icon: ClipboardCheck },
     ],
   },
   {
