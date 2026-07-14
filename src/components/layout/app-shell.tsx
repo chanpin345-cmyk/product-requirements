@@ -189,8 +189,8 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
   {
     title: '工作台',
     items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
-      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase1: true },
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
+      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
       { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
     ],
   },
@@ -209,12 +209,12 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
   {
     title: '工作台',
   items: [
-  { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
+  { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
   { href: '/intermediary/collaboration', label: '机构协作', icon: Briefcase, phase1: true },
   { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3 },
       { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase1: true },
       { href: '/intermediary/operations/task-templates', label: '任务模板管理', icon: LayoutTemplate, phase1: true },
- { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
+ { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
   {
@@ -243,9 +243,9 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
   {
     title: '工作台',
     items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
       { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase1: true },
- { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
+ { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
   {
