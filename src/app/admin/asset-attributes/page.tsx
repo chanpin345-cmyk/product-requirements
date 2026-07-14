@@ -151,6 +151,7 @@ export default function AdminAssetAttributesPage() {
     optionsText: '',
     enumDisplay: 'select' as IssuanceStepFieldEnumDisplay,
     selectionMode: 'single' as IssuanceStepFieldSelectionMode,
+    locked: false,
   });
   const [complianceModuleDialogOpen, setComplianceModuleDialogOpen] = useState(false);
   const [newComplianceModuleForm, setNewComplianceModuleForm] = useState({
@@ -351,6 +352,8 @@ export default function AdminAssetAttributesPage() {
           defaultValue: newStepFieldForm.defaultValue.trim(),
           options: parseFieldOptions(newStepFieldForm.optionsText),
           enumDisplay: newStepFieldForm.enumDisplay,
+          selectionMode: newStepFieldForm.selectionMode,
+          locked: newStepFieldForm.locked,
         },
       ],
     }));
@@ -1236,6 +1239,20 @@ export default function AdminAssetAttributesPage() {
                                         />
                                         <span className="text-sm text-gray-700">发行方不可编辑</span>
                                       </div>
+                                      <div className="flex items-center gap-2">
+                                        <Switch
+                                          checked={field.locked || false}
+                                          onCheckedChange={(checked) =>
+                                            updateStep(selectedStep.id, (step) => ({
+                                              ...step,
+                                              fields: step.fields.map((current) =>
+                                                current.id === field.id ? { ...current, locked: checked } : current,
+                                              ),
+                                            }))
+                                          }
+                                        />
+                                        <span className="text-sm text-gray-700">锁定（不可取消选中）</span>
+                                      </div>
                                       <Badge className={field.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
                                         {field.enabled ? '发行流程显示' : '发行流程隐藏'}
                                       </Badge>
@@ -1814,6 +1831,13 @@ export default function AdminAssetAttributesPage() {
                   onCheckedChange={(checked) => setNewStepFieldForm((prev) => ({ ...prev, issuerReadOnly: checked }))}
                 />
                 <span className="text-sm text-gray-700">默认发行方不可编辑</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={newStepFieldForm.locked}
+                  onCheckedChange={(checked) => setNewStepFieldForm((prev) => ({ ...prev, locked: checked }))}
+                />
+                <span className="text-sm text-gray-700">默认锁定（不可取消选中）</span>
               </div>
             </div>
           </div>

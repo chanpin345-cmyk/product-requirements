@@ -69,6 +69,7 @@ export type IssuanceStepFieldConfig = {
   options?: IssuanceStepFieldOption[];
   enumDisplay?: IssuanceStepFieldEnumDisplay;
   selectionMode?: IssuanceStepFieldSelectionMode;
+  locked?: boolean;
 };
 
 export type ComplianceModuleConfig = {
@@ -104,9 +105,11 @@ export type AssetAttributeConfigState = {
   assetTypes: AssetTypeConfig[];
   steps: IssuanceStepConfig[];
   updatedAt: string;
+  configVersion?: number;
 };
 
 const STORAGE_KEY = 'starrysea_asset_attribute_config';
+const CONFIG_VERSION = 3;
 
 const DEFAULT_ROLE_SELECTIONS: NonNullable<NonNullable<IssuanceStepConfig['meta']>['roleSelections']> = [
   {
@@ -162,6 +165,7 @@ const makeField = (
     options?: IssuanceStepFieldOption[];
     enumDisplay?: IssuanceStepFieldEnumDisplay;
     selectionMode?: IssuanceStepFieldSelectionMode;
+    locked?: boolean;
   },
 ): IssuanceStepFieldConfig => ({
   id,
@@ -178,6 +182,7 @@ const makeField = (
   options: meta?.options || [],
   enumDisplay: meta?.enumDisplay || 'select',
   selectionMode: meta?.selectionMode || 'single',
+  locked: meta?.locked || false,
 });
 
 const DEFAULT_TOKEN_CURRENCY_OPTIONS: IssuanceStepFieldOption[] = [
@@ -197,6 +202,7 @@ const DEFAULT_TOKEN_CHAIN_OPTIONS: IssuanceStepFieldOption[] = [
 
 export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
   updatedAt: '2026-06-07T00:00:00.000Z',
+  configVersion: CONFIG_VERSION,
   assetTypes: [
     {
       id: 'money_market_fund',
@@ -484,7 +490,7 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
             color: 'bg-blue-500',
             borderColor: 'border-blue-200',
             displayMode: 'editable',
-            fieldIds: ['riskLevel', 'kycLevel', 'nationalityList', 'investorTypes', 'minInvestorRiskTolerance'],
+            fieldIds: ['riskLevel', 'nationalityList', 'investorTypes'],
           },
           {
             id: 'module_b',
@@ -509,21 +515,21 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
         ],
       },
       fields: [
+        makeField('investorTypes', '允许的投资者类型', true, true, false, undefined, 'text', undefined, false, {
+          defaultValue: 'accredited',
+          selectionMode: 'single',
+          locked: true,
+          options: [
+            { label: '合格投资者', value: 'accredited', description: '仅面向合格投资者发售' },
+          ],
+          enumDisplay: 'cards',
+        }),
         makeField('riskLevel', '风险等级', true, true, false, undefined, 'text', undefined, false, {
           defaultValue: 'low',
           options: [
             { label: '低风险', value: 'low', description: '本金损失概率极低，适合保守型投资者' },
             { label: '中风险', value: 'medium', description: '有一定波动但可控，适合稳健型投资者' },
             { label: '高风险', value: 'high', description: '本金可能发生较大损失，适合进取型投资者' },
-          ],
-          enumDisplay: 'cards',
-        }),
-        makeField('kycLevel', 'KYC 等级要求', true, true, false, undefined, 'text', undefined, false, {
-          defaultValue: 'L2',
-          options: [
-            { label: 'L1 · 基础认证', value: 'L1', description: '仅需身份基本信息验证，适合低门槛认购' },
-            { label: 'L2 · 增强认证', value: 'L2', description: '需提交身份证明及地址证明，适合中等额度认购' },
-            { label: 'L3 · 全面认证', value: 'L3', description: '需面签及完整尽职调查，适合大额及机构认购' },
           ],
           enumDisplay: 'cards',
         }),
@@ -545,26 +551,6 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
             { label: '澳大利亚', value: 'AU', description: '澳大利亚联邦' },
             { label: '韩国', value: 'KR', description: '大韩民国' },
             { label: '沙特阿拉伯', value: 'SA', description: '沙特阿拉伯王国' },
-          ],
-          enumDisplay: 'cards',
-        }),
-        makeField('investorTypes', '允许的投资者类型', true, true, false, undefined, 'text', undefined, false, {
-          selectionMode: 'multiple',
-          options: [
-            { label: '零售投资者', value: 'retail', description: '个人散户投资者，认购额度通常较低' },
-            { label: '合格投资者', value: 'accredited', description: '满足资产/收入门槛的个人投资者，认购额度较高' },
-            { label: '机构投资者', value: 'institutional', description: '基金、信托、企业等法人机构，无额度限制' },
-          ],
-          enumDisplay: 'cards',
-        }),
-        makeField('minInvestorRiskTolerance', '投资者最低风险承受等级', true, true, false, undefined, 'text', undefined, false, {
-          defaultValue: '3',
-          options: [
-            { label: '1 · 保守型', value: '1', description: '本金安全优先，仅接受极低波动' },
-            { label: '2 · 稳健型', value: '2', description: '偏好低波动资产，可接受小幅回撤' },
-            { label: '3 · 平衡型', value: '3', description: '收益与风险平衡，接受中等波动' },
-            { label: '4 · 成长型', value: '4', description: '追求较高收益，接受较大波动' },
-            { label: '5 · 进取型', value: '5', description: '追求最高收益，接受本金大幅波动' },
           ],
           enumDisplay: 'cards',
         }),
@@ -863,7 +849,13 @@ export function getStoredAssetAttributeConfig(): AssetAttributeConfigState {
   }
 
   try {
-    const sanitized = sanitizeConfig(JSON.parse(raw) as AssetAttributeConfigState);
+    const parsed = JSON.parse(raw) as AssetAttributeConfigState;
+    if (parsed.configVersion !== CONFIG_VERSION) {
+      const defaults = cloneDefaults();
+      persistSanitizedConfigIfNeeded(raw, defaults);
+      return defaults;
+    }
+    const sanitized = sanitizeConfig(parsed);
     persistSanitizedConfigIfNeeded(raw, sanitized);
     return sanitized;
   } catch {
@@ -877,6 +869,7 @@ export function saveAssetAttributeConfig(next: AssetAttributeConfigState) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
     ...next,
+    configVersion: CONFIG_VERSION,
     updatedAt: new Date().toISOString(),
   }));
   window.dispatchEvent(new CustomEvent('asset-attribute-config-updated'));
