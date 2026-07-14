@@ -19,6 +19,8 @@ import {
   Upload,
   Trash2,
   File,
+  ImageIcon,
+  X,
   DollarSign,
   TrendingUp,
   Home,
@@ -127,6 +129,7 @@ interface AssetFormData {
   assetType: string;
   name: string;
   bannerImage: string;
+  bannerImageFile: File | null;
   ticker: string;
   description: string;
   // 底层资产信息
@@ -294,6 +297,7 @@ export default function NewAssetPage() {
     assetType: 'money_market_fund',
     name: '',
     bannerImage: '',
+    bannerImageFile: null,
     ticker: '',
     description: '',
     totalValue: '',
@@ -336,7 +340,7 @@ export default function NewAssetPage() {
     kycLevel: 'L2',
     nationalityMode: 'whitelist',
     nationalityList: ['HK', 'SG', 'CH', 'AE', 'GB', 'JP'],
-    investorTypes: ['accredited', 'institutional'],
+    investorTypes: ['accredited'],
     minInvestorRiskTolerance: '3',
     maxHoldingPerInvestor: '5000000',
     maxInvestorCount: '500',
@@ -352,6 +356,51 @@ export default function NewAssetPage() {
     ],
     specificFields: {},
   });
+
+  // Banner 图片上传相关状态
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string | null>(null);
+  const [bannerDragOver, setBannerDragOver] = useState(false);
+  const bannerFileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const BANNER_IMAGE_MAX_SIZE = 10 * 1024 * 1024; // 10MB
+  const BANNER_IMAGE_ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  const handleBannerImageUpload = React.useCallback((file: File) => {
+    if (!BANNER_IMAGE_ACCEPTED_TYPES.includes(file.type)) {
+      alert('不支持的图片格式，请上传 JPG、PNG 或 WebP 格式的图片');
+      return;
+    }
+    if (file.size > BANNER_IMAGE_MAX_SIZE) {
+      alert('图片大小超过 10MB 限制，请压缩后重新上传');
+      return;
+    }
+    // 释放旧的预览 URL
+    if (bannerPreviewUrl) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
+    const previewUrl = URL.createObjectURL(file);
+    setBannerPreviewUrl(previewUrl);
+    setFormData((prev) => ({
+      ...prev,
+      bannerImage: file.name,
+      bannerImageFile: file,
+    }));
+  }, [bannerPreviewUrl]);
+
+  const handleBannerImageRemove = React.useCallback(() => {
+    if (bannerPreviewUrl) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
+    setBannerPreviewUrl(null);
+    setFormData((prev) => ({
+      ...prev,
+      bannerImage: '',
+      bannerImageFile: null,
+    }));
+    if (bannerFileInputRef.current) {
+      bannerFileInputRef.current.value = '';
+    }
+  }, [bannerPreviewUrl]);
 
   const iconMap = useMemo(() => ({
     DollarSign,
@@ -698,6 +747,7 @@ export default function NewAssetPage() {
                 key={`${field.id}-${option.value}`}
                 type="button"
                 onClick={() => {
+                  if (field.locked) return;
                   if (field.selectionMode === 'multiple') {
                     const currentValues = displayValue ? displayValue.split(',') : [];
                     const next = currentValues.includes(option.value)
@@ -705,11 +755,13 @@ export default function NewAssetPage() {
                       : [...currentValues, option.value];
                     onChange(next.join(','));
                   } else {
+                    if (displayValue === option.value) return;
                     onChange(transform ? transform(option.value) : option.value);
                   }
                 }}
                 className={cn(
                   'group relative flex items-start gap-3 rounded-xl border-2 p-3 text-left transition-all duration-200',
+                  field.locked && 'cursor-default',
                   isSelected
                     ? 'border-emerald-400 bg-emerald-50/90 shadow-sm shadow-emerald-100/40 ring-1 ring-emerald-200'
                     : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50/50',
@@ -786,21 +838,136 @@ export default function NewAssetPage() {
           onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
         />
       ) : field.dataType === 'file' ? (
-        <div className="rounded-xl border border-dashed border-gray-300 bg-slate-50 px-4 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-gray-900">{displayValue || placeholder || '请选择并上传文件'}</p>
-              <p className="mt-1 text-xs text-gray-500">请填写文件名称；接入上传服务后可在此选择并上传原始文件。</p>
-            </div>
-            <Input
-              type="text"
-              placeholder={placeholder || '例如：基金说明书.pdf'}
-              className="h-10 max-w-xs bg-white"
-              value={displayValue}
-              onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+        field.id === 'bannerImage' || field.description?.includes('图片') || field.label?.includes('图片') ? (
+          <div className="space-y-3">
+            {/* 隐藏的文件选择器 */}
+            <input
+              ref={bannerFileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleBannerImageUpload(file);
+              }}
             />
+            {bannerPreviewUrl ? (
+              /* 已上传图片：显示预览 */
+              <div className="relative rounded-xl overflow-hidden border border-emerald-200 bg-white shadow-sm">
+                <div className="relative w-full" style={{ aspectRatio: '3/1', maxHeight: '240px' }}>
+                  <img
+                    src={bannerPreviewUrl}
+                    alt="Banner 预览"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex items-center justify-between px-4 py-2.5 bg-emerald-50/50 border-t border-emerald-100">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ImageIcon className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span className="text-sm text-gray-800 font-medium truncate">{displayValue}</span>
+                    {formData.bannerImageFile && (
+                      <span className="text-xs text-gray-500 shrink-0">
+                        ({(formData.bannerImageFile.size / 1024 / 1024).toFixed(2)} MB)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      onClick={() => bannerFileInputRef.current?.click()}
+                    >
+                      <Upload className="h-3 w-3 mr-1" />
+                      重新上传
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300"
+                      onClick={handleBannerImageRemove}
+                    >
+                      <X className="h-3 w-3 mr-1" />
+                      删除
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* 未上传图片：显示上传区域 */
+              <div
+                className={cn(
+                  'rounded-xl border-2 border-dashed px-4 py-8 transition-all duration-200 cursor-pointer',
+                  bannerDragOver
+                    ? 'border-emerald-400 bg-emerald-50/60 shadow-inner'
+                    : 'border-emerald-300 bg-emerald-50/30 hover:border-emerald-400 hover:bg-emerald-50/50',
+                )}
+                onClick={() => bannerFileInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setBannerDragOver(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setBannerDragOver(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setBannerDragOver(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) handleBannerImageUpload(file);
+                }}
+              >
+                <div className="flex flex-col items-center justify-center gap-3 text-center">
+                  <div className={cn(
+                    'flex h-14 w-14 items-center justify-center rounded-full transition-colors',
+                    bannerDragOver ? 'bg-emerald-200' : 'bg-emerald-100',
+                  )}>
+                    <Upload className={cn('transition-colors', bannerDragOver ? 'text-emerald-700' : 'text-emerald-600')} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">
+                      {bannerDragOver ? '松开以上传图片' : '点击上传或拖拽图片到此处'}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      支持 JPG、PNG、WebP 格式，建议尺寸 1200×400 像素（比例 3:1），最大 10MB
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    <Upload className="h-3.5 w-3.5 mr-1.5" />
+                    选择图片
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-gray-300 bg-slate-50 px-4 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-gray-900">{displayValue || placeholder || '请选择并上传文件'}</p>
+                <p className="mt-1 text-xs text-gray-500">请填写文件名称；接入上传服务后可在此选择并上传原始文件。</p>
+              </div>
+              <Input
+                type="text"
+                placeholder={placeholder || '例如：基金说明书.pdf'}
+                className="h-10 max-w-xs bg-white"
+                value={displayValue}
+                onChange={(event) => onChange(transform ? transform(event.target.value) : event.target.value)}
+              />
+            </div>
+          </div>
+        )
       ) : (
         <div className="relative">
           <Input
