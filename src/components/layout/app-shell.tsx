@@ -220,7 +220,7 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
   {
     title: '运营执行',
     items: [
-      { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase1: true },
+      { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase2: true },
       { href: '/intermediary/operations/communications', label: '投资者沟通', icon: Megaphone, phase2: true },
       { href: '/intermediary/operations/compliance-reminders', label: '合规提醒', icon: CalendarClock },
       { href: '/intermediary/operations/batch', label: '批量操作', icon: ListChecks },
