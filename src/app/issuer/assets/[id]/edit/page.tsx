@@ -111,8 +111,7 @@ const KYC_LEVEL_OPTIONS = [
 ] as const;
 
 const INVESTOR_TYPE_OPTIONS = [
-  { v: 'accredited', label: '合格个人投资者', desc: '完成财务资质认证的个人投资者' },
-  { v: 'institutional', label: '合格机构投资者', desc: '公司、基金等需完成 KYB 的机构投资者' },
+  { v: 'accredited', label: '合格投资者', desc: '仅面向合格投资者发售' },
 ] as const;
 
 const RISK_TOLERANCE_OPTIONS = [
@@ -446,7 +445,7 @@ export default function EditAssetPage() {
         documents: [],
         kycLevel: (found.compliance?.kycLevel as 'L1' | 'L2' | 'L3') || 'L2',
         nationalityList: (found.compliance?.nationalityList as string[]) || ['HK', 'SG', 'CH'],
-        investorTypes: (found.compliance?.investorTypes as string[]) || ['accredited', 'institutional'],
+        investorTypes: (found.compliance?.investorTypes as string[]) || ['accredited'],
         minInvestorRiskTolerance: String(found.compliance?.minInvestorRiskTolerance || '3'),
         maxHoldingPerInvestor: Number(found.compliance?.maxHoldingPerInvestor || found.maxSubscription || 5000000),
         maxInvestorCount: Number(found.compliance?.maxInvestorCount || 500),
@@ -1570,26 +1569,6 @@ export default function EditAssetPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
-              {isFieldEnabled('kycLevel') && (
-              <div className="space-y-3">
-                <Label>KYC 等级要求</Label>
-                <div className="grid grid-cols-3 gap-3">
-                  {KYC_LEVEL_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.v}
-                      onClick={() => updateField('kycLevel', opt.v)}
-                      className={cn(
-                        'rounded-xl border-2 p-3 text-left transition-all',
-                        product.kycLevel === opt.v ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white'
-                      )}
-                    >
-                      <p className="font-medium text-sm">{opt.label}</p>
-                      <p className="mt-1 text-xs text-gray-500">{opt.desc}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              )}
 
               {isFieldEnabled('nationalityList') && (
               <div className="space-y-3">
@@ -1622,47 +1601,20 @@ export default function EditAssetPage() {
               {isFieldEnabled('investorTypes') && (
               <div className="space-y-3">
                 <Label>允许投资者类型</Label>
-                <div className="grid grid-cols-2 gap-3">
-                  {INVESTOR_TYPE_OPTIONS.map((opt) => {
-                    const active = (product.investorTypes || []).includes(opt.v);
-                    return (
-                      <button
-                        key={opt.v}
-                        onClick={() => toggleInvestorType(opt.v)}
-                        className={cn(
-                          'rounded-xl border-2 p-3 text-left transition-all',
-                          active ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white'
-                        )}
-                      >
-                        <p className="font-medium text-sm">{opt.label}</p>
-                        <p className="mt-1 text-xs text-gray-500">{opt.desc}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              )}
-
-              {isFieldEnabled('minInvestorRiskTolerance') && (
-              <div className="space-y-3">
-                <Label>最低风险承受等级</Label>
-                <div className="grid grid-cols-5 gap-2">
-                  {RISK_TOLERANCE_OPTIONS.map((opt) => (
-                    <button
+                <div className="grid grid-cols-1 gap-3">
+                  {INVESTOR_TYPE_OPTIONS.map((opt) => (
+                    <div
                       key={opt.v}
-                      onClick={() => updateField('minInvestorRiskTolerance', opt.v)}
-                      className={cn(
-                        'rounded-lg border-2 p-2 text-center transition-all',
-                        product.minInvestorRiskTolerance === opt.v ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white'
-                      )}
+                      className="rounded-xl border-2 border-emerald-500 bg-emerald-50 p-3 text-left cursor-default"
                     >
-                      <p className="font-bold text-sm">{opt.label}</p>
-                      <p className="text-[10px] text-gray-500">{opt.desc}</p>
-                    </button>
+                      <p className="font-medium text-sm">{opt.label}</p>
+                      <p className="mt-1 text-xs text-emerald-700">{opt.desc}</p>
+                    </div>
                   ))}
                 </div>
               </div>
               )}
+
 
               {isFieldEnabled('holdingLimits') && (
               <div className="grid grid-cols-2 gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4">

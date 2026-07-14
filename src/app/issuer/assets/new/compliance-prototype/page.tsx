@@ -54,9 +54,7 @@ const KYC_LEVELS = [
 ];
 
 const INVESTOR_TYPES = [
-  { value: 'retail', label: '普通投资者', desc: '个人散户，无资产证明要求' },
-  { value: 'professional', label: '专业投资者', desc: '持有专业投资者资格证书' },
-  { value: 'institutional', label: '机构投资者', desc: '基金、银行、保险公司等' },
+  { value: 'professional', label: '合格投资者', desc: '仅面向合格投资者发售' },
 ];
 
 const RISK_LEVELS = [
@@ -276,42 +274,12 @@ export default function ComplianceConfigPrototype() {
                     <Badge className="bg-red-50 text-red-600 border-red-200 hover:bg-red-50 text-[10px] px-1.5 py-0 h-4">必填 P0</Badge>
                   </div>
                   <CardDescription className="text-[11px] mt-0.5">
-                    定义哪些投资者可以申购该资产 · 基于KYC等级、国籍、类型和风险等级
+                    定义哪些投资者可以申购该资产 · 基于国籍和投资者类型
                   </CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-7">
-              {/* KYC等级 */}
-              <div>
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-sm font-medium text-slate-700">KYC 等级要求</Label>
-                  <span className="text-[11px] text-slate-400">当前：<span className="font-semibold text-slate-600">{kycLevel}</span></span>
-                </div>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {KYC_LEVELS.map(level => (
-                    <button
-                      key={level.value}
-                      type="button"
-                      onClick={() => setKycLevel(level.value)}
-                      className={cn(
-                        "relative text-left p-3.5 rounded-lg border-2 transition-all duration-200",
-                        kycLevel === level.value
-                          ? `${level.color} shadow-sm ring-1 ring-black/5`
-                          : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                      )}
-                    >
-                      {kycLevel === level.value && (
-                        <CheckCircle2 className="absolute top-2 right-2 w-3.5 h-3.5" />
-                      )}
-                      <div className="font-semibold text-sm mb-1">{level.label}</div>
-                      <div className={cn("text-[11px] leading-snug", kycLevel === level.value ? '' : 'text-slate-500')}>
-                        {level.desc}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               {/* 国籍限制 */}
               <div>
@@ -396,85 +364,22 @@ export default function ComplianceConfigPrototype() {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <Label className="text-sm font-medium text-slate-700">投资者类型</Label>
-                  <span className="text-xs text-slate-500">多选 · 已选 {investorTypes.length} 项</span>
+                  <span className="text-xs text-slate-500">仅面向合格投资者</span>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   {INVESTOR_TYPES.map(t => (
-                    <button
+                    <div
                       key={t.value}
-                      type="button"
-                      onClick={() => toggleInvestorType(t.value)}
-                      className={cn(
-                        "relative text-left p-3.5 rounded-lg border-2 transition-all",
-                        investorTypes.includes(t.value)
-                          ? 'border-indigo-400 bg-indigo-50/60 text-indigo-900 shadow-sm'
-                          : 'bg-white border-slate-200 hover:border-slate-300'
-                      )}
+                      className="relative text-left p-3.5 rounded-lg border-2 border-emerald-400 bg-emerald-50/60 text-emerald-900 shadow-sm cursor-default"
                     >
-                      {investorTypes.includes(t.value) && (
-                        <CheckCircle2 className="absolute top-2 right-2 w-4 h-4 text-indigo-600" />
-                      )}
+                      <CheckCircle2 className="absolute top-2 right-2 w-4 h-4 text-emerald-600" />
                       <div className="font-semibold text-sm mb-1">{t.label}</div>
-                      <div className="text-xs text-slate-500">{t.desc}</div>
-                    </button>
+                      <div className="text-xs text-emerald-700">{t.desc}</div>
+                    </div>
                   ))}
                 </div>
               </div>
 
-              {/* 风险等级 — 改进版 */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <Label className="text-sm font-medium text-slate-700">最低风险承受能力</Label>
-                  <span className="text-xs text-slate-500">
-                    要求：{RISK_LEVELS.find(r => r.value === riskLevel)?.label} {RISK_LEVELS.find(r => r.value === riskLevel)?.desc} 及以上
-                  </span>
-                </div>
-                <div className="relative">
-                  {/* 渐变背景条 */}
-                  <div className="absolute top-1/2 left-0 right-0 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-green-300 via-yellow-300 via-orange-300 to-red-300 opacity-60" />
-                  <div className="relative grid grid-cols-5 gap-2">
-                    {RISK_LEVELS.map(r => {
-                      const isSelected = riskLevel === r.value;
-                      const isBelow = r.value < riskLevel;
-                      return (
-                        <button
-                          key={r.value}
-                          type="button"
-                          onClick={() => setRiskLevel(r.value)}
-                          className={cn(
-                            "relative flex flex-col items-center p-4 rounded-xl border-2 transition-all duration-200",
-                            isSelected
-                              ? `${r.color} border-current shadow-lg scale-[1.05] z-10`
-                              : isBelow
-                                ? 'bg-white border-slate-200 opacity-60 hover:opacity-80'
-                                : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                          )}
-                        >
-                          {isSelected && (
-                            <div className="absolute -top-2.5 left-1/2 -translate-x-1/2">
-                              <div className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold shadow-sm whitespace-nowrap">
-                                最低要求
-                              </div>
-                            </div>
-                          )}
-                          <div className="font-bold text-base mt-1">{r.label}</div>
-                          <div className={cn(
-                            "text-[11px] mt-0.5 font-medium",
-                            isSelected ? '' : 'text-slate-500'
-                          )}>
-                            {r.desc}
-                          </div>
-                          {/* 选中指示条 */}
-                          <div className={cn(
-                            "mt-2 h-1 w-full rounded-full transition-all",
-                            isSelected ? RISK_LEVELS.find(rl => rl.value === riskLevel)?.color.split(' ')[0] || 'bg-blue-500' : 'bg-transparent'
-                          )} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
             </CardContent>
           </Card>
 
@@ -880,20 +785,12 @@ export default function ComplianceConfigPrototype() {
                   <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium mb-1.5">投资者准入</div>
                   <div className="space-y-1 text-slate-700 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">KYC:</span>
-                      <span className="font-semibold">{kycLevel}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
                       <span className="text-slate-400">国籍:</span>
                       <span className="font-semibold">{nationalityMode === 'whitelist' ? '白名单' : '黑名单'} {nationalityList.length} 国</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-400">类型:</span>
-                      <span className="font-semibold">{investorTypes.length > 0 ? investorTypes.map(t => INVESTOR_TYPES.find(x => x.value === t)?.label).join('、') : '未选择'}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">风险:</span>
-                      <span className="font-semibold">{RISK_LEVELS.find(r => r.value === riskLevel)?.label}+ 及以上</span>
+                      <span className="font-semibold">合格投资者</span>
                     </div>
                   </div>
                 </div>
@@ -964,15 +861,15 @@ export default function ComplianceConfigPrototype() {
                   <div className="p-3 rounded-md bg-white border border-slate-200">
                     <div className="font-medium text-slate-800 mb-1.5">模拟投资者 #1</div>
                     <div className="space-y-1 text-slate-600">
-                      <div>KYC: L1 · 国籍: 美国 · 类型: 专业投资者 · 风险: R4</div>
+                      <div>国籍: 美国 · 类型: 合格投资者</div>
                       <div>申购金额: $50,000</div>
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      {kycLevel === 'L1' ? <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
-                      <span className={kycLevel === 'L1' ? 'text-slate-700' : 'text-red-600'}>
-                        KYC 等级 {kycLevel === 'L1' ? '满足' : `不足（要求 ${kycLevel}）`}
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" />
+                      <span className="text-slate-700">
+                        KYC 等级 满足
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -987,15 +884,15 @@ export default function ComplianceConfigPrototype() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {investorTypes.includes('professional') ? <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
-                      <span className={investorTypes.includes('professional') ? 'text-slate-700' : 'text-red-600'}>
-                        投资者类型：专业投资者
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" />
+                      <span className="text-slate-700">
+                        投资者类型：合格投资者
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {4 >= riskLevel ? <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" /> : <XCircle className="w-3.5 h-3.5 text-red-500" />}
-                      <span className={4 >= riskLevel ? 'text-slate-700' : 'text-red-600'}>
-                        风险等级：R4 {4 >= riskLevel ? '满足' : '不足'}
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0fdac6]" />
+                      <span className="text-slate-700">
+                        风险等级：满足
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
