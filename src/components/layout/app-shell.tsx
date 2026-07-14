@@ -301,15 +301,15 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     items: [
       { href: '/admin', label: '管理总览', icon: LayoutDashboard },
       { href: '/admin/dashboard', label: '数据分析台', icon: BarChart3 },
-      { href: '/admin/assets', label: '资产中心', icon: Building2, phase1: true },
+      { href: '/admin/assets', label: '资产中心', icon: Building2, phase2: true },
     ],
   },
   {
     title: '准入审核',
     items: [
-      { href: '/admin/kyc', label: '合格投资者审核', icon: Shield, phase1: true },
-      { href: '/admin/issuers', label: '发行方审核', icon: Landmark, phase1: true },
-      { href: '/admin/intermediaries', label: '中介机构审核', icon: Scale, phase1: true },
+      { href: '/admin/kyc', label: '合格投资者审核', icon: Shield, phase2: true },
+      { href: '/admin/issuers', label: '发行方审核', icon: Landmark, phase2: true },
+      { href: '/admin/intermediaries', label: '中介机构审核', icon: Scale, phase2: true },
       { href: '/admin/approval-flow', label: '审批流程', icon: GitBranch },
       { href: '/admin/ai-review', label: 'AI辅助审核', icon: Sparkles },
     ],
@@ -318,8 +318,8 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     title: '合规与风控',
     items: [
       { href: '/admin/compliance', label: '合规数据中心', icon: FileCheck },
-      { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase1: true },
-      { href: '/admin/issuance-task-templates', label: '首发任务模板', icon: LayoutTemplate, phase1: true },
+      { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase2: true },
+      { href: '/admin/issuance-task-templates', label: '首发任务模板', icon: LayoutTemplate, phase2: true },
       { href: '/admin/audit-log', label: '操作日志', icon: ScrollText },
       { href: '/admin/risk-alerts', label: '风险预警', icon: AlertTriangle },
       { href: '/admin/risk-rules', label: '风控规则', icon: ShieldAlert },
@@ -330,7 +330,7 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
   {
     title: '平台运营',
     items: [
-      { href: '/admin/users', label: '用户管理', icon: Users, phase1: true },
+      { href: '/admin/users', label: '用户管理', icon: Users, phase2: true },
       { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield },
       { href: '/admin/performance', label: '性能监控', icon: Gauge },
       { href: '/admin/health', label: '平台健康度', icon: Activity },
