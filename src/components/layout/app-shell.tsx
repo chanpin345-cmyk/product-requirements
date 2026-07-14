@@ -189,7 +189,6 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
     items: [
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
       { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase1: true },
-      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
       { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
     ],
   },
@@ -214,7 +213,6 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
       { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase1: true },
       { href: '/intermediary/operations/task-templates', label: '任务模板管理', icon: LayoutTemplate, phase1: true },
  { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
-      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
     ],
   },
   {
@@ -246,7 +244,6 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
       { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase1: true },
  { href: '/intermediary/files', label: '资料中心', icon: FolderOpen },
-      { href: '/intermediary/profile', label: '机构资料', icon: FileText },
     ],
   },
   {
@@ -768,7 +765,7 @@ base.add('/intermediary/files');
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : isAdminPath ? '/admin/profile' : '/investor/settings'}>
-                      <Settings className="mr-2 h-4 w-4" />个人资料
+                      <Settings className="mr-2 h-4 w-4" />{isIntermediaryPath ? '机构资料' : '用户资料'}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={handleLogout}>

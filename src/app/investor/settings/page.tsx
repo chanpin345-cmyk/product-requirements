@@ -553,7 +553,7 @@ export default function SettingsPage() {
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <User className="h-5 w-5 text-blue-600" />
-                      个人资料
+                      用户资料
                     </CardTitle>
                     <CardDescription>管理您的个人信息和投资者状态</CardDescription>
                   </CardHeader>

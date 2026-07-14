@@ -204,7 +204,7 @@ export const zh: TranslationKeys = {
     claimAll: '全部申领',
 
     // Settings
-    profile: '个人资料',
+    profile: '用户资料',
     personalInfo: '个人信息',
     email: '邮箱',
     name: '姓名',
