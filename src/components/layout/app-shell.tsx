@@ -102,6 +102,7 @@ type NavItemConfig = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   phase1?: boolean;
+  phase2?: boolean;
 };
 
 type NavSectionConfig = {
@@ -131,7 +132,7 @@ const getIssuerNavSections = (
   {
   title: '发行主线',
   items: [
-  { href: '/issuer/assets', label: '资产管理', icon: Building2, phase1: true },
+  { href: '/issuer/assets', label: '资产管理', icon: Building2, phase2: true },
   ],
   },
   {
@@ -141,6 +142,7 @@ const getIssuerNavSections = (
         href: options?.licensedBrokerMode ? '/intermediary/operations/communications' : '/issuer/communications',
         label: '投资者沟通',
         icon: Megaphone,
+        phase2: true,
       },
       {
         href: options?.licensedBrokerMode ? '/intermediary/operations/compliance-reminders' : '/issuer/compliance-reminders',
@@ -347,9 +349,10 @@ interface NavItemProps {
   collapsed?: boolean;
   hasPending?: boolean;
   phase1?: boolean;
+  phase2?: boolean;
 }
 
-function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending, phase1 }: NavItemProps) {
+function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending, phase1, phase2 }: NavItemProps) {
   return (
     <Link
       href={href}
@@ -368,6 +371,7 @@ function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPen
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="truncate">{label}</span>
           {phase1 ? <PhaseGoalBadge>一期</PhaseGoalBadge> : null}
+          {phase2 ? <PhaseGoalBadge>二期</PhaseGoalBadge> : null}
         </div>
       )}
       {hasPending && (
@@ -707,6 +711,7 @@ base.add('/intermediary/files');
                     collapsed={sidebarCollapsed}
                     hasPending={pendingNavHrefs.has(item.href)}
                     phase1={item.phase1}
+                    phase2={item.phase2}
                   />
                 ))}
               </div>
