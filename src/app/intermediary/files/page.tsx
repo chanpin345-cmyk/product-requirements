@@ -432,40 +432,6 @@ export default function IntermediaryFilesPage() {
         </div>
  </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-gray-900">当前项目上下文</p>
- <p className="text-xs text-gray-500">切换项目后，“报告交付 / 资料中心”会保持一致，便于连续提交与复用资料。</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={projectContext} onValueChange={(v) => setProjectContext(v)}>
-                <SelectTrigger className="w-[280px]"><SelectValue placeholder="选择项目" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部项目</SelectItem>
-                  {projectOptions.map((option) => (
-                    <SelectItem key={option.project} value={option.project}>
-                      {option.project}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
- <Button asChild variant="outline" size="sm" className="gap-1">
-                <Link href={buildHref('/intermediary/reports')}>
-                  <FolderSync className="h-3.5 w-3.5" />
-                  报告交付
-                </Link>
-              </Button>
-              {projectContext !== 'all' && (
-                <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setProjectContext('all')}>
-                  清除项目上下文
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {reviewFeedbacks.length > 0 && (
         <Card className="border-rose-200 bg-rose-50">
