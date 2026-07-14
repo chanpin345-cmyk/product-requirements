@@ -770,6 +770,7 @@ base.add('/intermediary/files');
                   <DropdownMenuItem asChild>
                     <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : isAdminPath ? '/admin/profile' : '/investor/settings'}>
                       <Settings className="mr-2 h-4 w-4" />{isIntermediaryPath ? '机构资料' : '用户资料'}
+                      {!isInvestorPath && <PhaseGoalBadge>二期</PhaseGoalBadge>}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={handleLogout}>
