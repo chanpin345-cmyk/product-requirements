@@ -13,7 +13,6 @@ import {
   Layers,
   CircleDollarSign,
   Clock,
-  ShoppingBag,
   BarChart3,
   PieChart,
   RefreshCw,
@@ -28,8 +27,7 @@ import { Button } from '@/components/ui/button';
 import { useInvestorData } from '@/contexts/investor-data-context';
 import { useAuth } from '@/contexts/auth-context';
 import { formatCurrency } from '@/lib/mock-data';
-import { RoleTaskCenter } from '@/components/common/role-task-center';
-import { DocumentCenterPanel } from '@/components/common/document-center-panel';
+
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { buildInvestorKycHref } from '@/lib/investor-certification-flow';
 
@@ -610,55 +608,7 @@ export default function InvestorHomePage() {
         </Card>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="space-y-6">
-          <RoleTaskCenter role="investor" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
 
-          {/* Quick Actions */}
-          <Card className="border-0 shadow-sm">
-            <CardContent className="p-5">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold text-gray-900">快捷操作</h3>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
-              </div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-2">
-                <Link href="/investor/assets" className="min-w-0">
-                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
-                    <ShoppingBag className="h-4 w-4 shrink-0" />
-                    <span className="truncate">浏览产品</span>
-                  </Button>
-                </Link>
-                <Link href="/investor/settings" className="min-w-0">
-                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
-                    <Wallet className="h-4 w-4 shrink-0" />
-                    <span className="truncate">管理钱包</span>
-                  </Button>
-                </Link>
-                <Link href="/investor/dividends" className="min-w-0">
-                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
-                    <CircleDollarSign className="h-4 w-4 shrink-0" />
-                    <span className="truncate">领取分红</span>
-                  </Button>
-                </Link>
-                <Link href="/investor/subscriptions" className="min-w-0">
-                  <Button variant="outline" className="h-auto w-full justify-start gap-2 py-3">
-                    <FileText className="h-4 w-4 shrink-0" />
-                    <span className="truncate">交易记录</span>
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <DocumentCenterPanel
-          limit={3}
-          viewerRole="investor"
-          titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>}
-          className="xl:max-h-[640px] xl:overflow-hidden"
-          contentClassName="xl:max-h-[520px] xl:overflow-y-auto xl:pr-3"
-        />
-      </div>
     </div>
   );
 }
