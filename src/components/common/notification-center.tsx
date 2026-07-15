@@ -435,7 +435,16 @@ export function NotificationCenter() {
               <p className="text-sm">暂无通知</p>
             </div>
           ) : (
-            notifications.map(notification => {
+            [...notifications]
+              .sort((a, b) => {
+                // 未读消息置顶
+                if (a.read !== b.read) return a.read ? 1 : -1;
+                // 待办消息次之
+                if (a.source === 'todo' && b.source !== 'todo') return -1;
+                if (a.source !== 'todo' && b.source === 'todo') return 1;
+                return 0;
+              })
+              .map(notification => {
               const config = TYPE_CONFIG[notification.type];
               const Icon = config.icon;
               return (
@@ -459,6 +468,9 @@ export function NotificationCenter() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
+                      {!notification.read && (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
+                      )}
                       <p className={`truncate text-sm ${!notification.read ? 'font-semibold' : 'font-medium'} text-gray-900`}>
                         {notification.title}
                       </p>
@@ -488,7 +500,20 @@ export function NotificationCenter() {
           )}
         </div>
         <div className="p-2 border-t text-center">
-          <Button variant="ghost" size="sm" className="w-full text-xs">查看全部通知</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full text-xs"
+            onClick={() => {
+              if (isInvestorPortal) router.push('/investor/notifications');
+              else if (isIssuerPortal) router.push('/issuer/notifications');
+              else if (isIntermediaryPortal) router.push('/intermediary/notifications');
+              else if (isAdminPortal) router.push('/admin/notifications');
+              setIsOpen(false);
+            }}
+          >
+            查看全部通知
+          </Button>
         </div>
       </PopoverContent>
     </Popover>
