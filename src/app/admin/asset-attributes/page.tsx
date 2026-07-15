@@ -374,6 +374,7 @@ export default function AdminAssetAttributesPage() {
       optionsText: '',
       enumDisplay: 'select',
       selectionMode: 'single',
+      locked: false,
     });
     toast.success('已新增流程字段', {
       description: '该字段已加入当前发行流程字段配置。',

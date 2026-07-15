@@ -881,26 +881,15 @@ export default function AssetDetailPage() {
             items: [
                 {
                     label: "KYC 等级要求",
-                    value: asset.complianceKycLevel || "-",
+                    value: "验证合格",
                 },
                 {
                     label: "允许投资者类型",
-                    value: Array.isArray(asset.complianceInvestorTypes) && asset.complianceInvestorTypes.length > 0
-                        ? asset.complianceInvestorTypes.map((t) => {
-                            const map: Record<string, string> = {
-                                retail: "普通投资者",
-                                accredited: "合格投资者",
-                                institutional: "机构投资者",
-                            };
-                            return map[t] || t;
-                        }).join("、")
-                        : "-",
+                    value: "合格投资者",
                 },
                 {
                     label: "最低风险承受能力",
-                    value: asset.complianceMinInvestorRiskTolerance
-                        ? `C${asset.complianceMinInvestorRiskTolerance} 级及以上`
-                        : "-",
+                    value: "R",
                 },
                 {
                     label: "允许销售国家/地区",

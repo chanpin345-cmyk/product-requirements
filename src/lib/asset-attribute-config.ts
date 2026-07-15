@@ -416,12 +416,37 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
           placeholder: '基金管理人名称',
           defaultValue: '环球资产管理有限公司',
         }),
+        makeField('managerLicense', '资产管理人牌照号', false, true, false, undefined, 'text', undefined, false, {
+          placeholder: '例如：CIMA Asset Manager License No. RWA-2023-001234',
+        }),
+        makeField('managerAum', '资产管理人AUM', false, true, false, undefined, 'currency', 'USD', false, {
+          placeholder: '如：520000000',
+        }),
+        makeField('managerEstablished', '资产管理人成立时间', false, true, false, undefined, 'date', undefined, false, {
+          placeholder: '选择成立日期',
+          defaultValue: '2018-06-15',
+        }),
+        makeField('managerRating', '资产管理人评级', false, true, false, undefined, 'text', undefined, false, {
+          placeholder: '例如：AA',
+        }),
         makeField('custodian', '资产托管方', false, true, false, undefined, 'text', undefined, false, {
           placeholder: '资产托管机构名称',
+        }),
+        makeField('custodianLicense', '托管机构牌照号', false, true, false, undefined, 'text', undefined, false, {
+          placeholder: '例如：Qualified Custodian License No. QC-2020-567890',
+        }),
+        makeField('custodianAssetSafeguard', '资产保障措施', false, true, false, undefined, 'textarea', undefined, false, {
+          placeholder: '描述资产托管保障措施，如分账托管、隔离账户等',
         }),
         makeField('auditor', '审计机构', false, true, false, undefined, 'text', undefined, false, {
           placeholder: '审计机构名称',
           defaultValue: '普华永道会计师事务所',
+        }),
+        makeField('auditorReport', '审计报告说明', false, true, false, undefined, 'textarea', undefined, false, {
+          placeholder: '描述审计范围、审计周期等',
+        }),
+        makeField('auditorLastAuditDate', '最近审计日期', false, true, false, undefined, 'date', undefined, false, {
+          placeholder: '选择最近审计日期',
         }),
         makeField('assetAllocation', '资产配置明细', false, true, true),
         makeField('maturity', '封闭期/到期期限', false, true, true, undefined, 'date', undefined, false, {

@@ -217,8 +217,16 @@ interface Product {
   supportedCurrencies?: string[];
   maturity: string;
   manager: string;
+  managerLicense: string;
+  managerAum: string;
+  managerEstablished: string;
+  managerRating: string;
   custodian: string;
+  custodianLicense: string;
+  custodianAssetSafeguard: string;
   auditor: string;
+  auditorReport: string;
+  auditorLastAuditDate: string;
   specificFields: Record<string, string>;
   auditStatus: string;
   revisionItems: RevisionItem[];
@@ -437,8 +445,16 @@ export default function EditAssetPage() {
         currency: found.currency || 'HKDR',
         maturity: found.maturity || '',
         manager: found.manager || '',
+        managerLicense: found.assetManagerProfile?.license || '',
+        managerAum: found.assetManagerProfile?.aum ? String(found.assetManagerProfile.aum) : '',
+        managerEstablished: found.assetManagerProfile?.established || '',
+        managerRating: found.assetManagerProfile?.rating || '',
         custodian: found.custodian || '',
+        custodianLicense: found.custodianProfile?.license || '',
+        custodianAssetSafeguard: found.custodianProfile?.assetSafeguard || '',
         auditor: found.auditor || '',
+        auditorReport: found.auditorProfile?.report || '',
+        auditorLastAuditDate: found.auditorProfile?.lastAuditDate || '',
         specificFields: found.specificFields || {},
         auditStatus: 'pending_review',
         revisionItems: [],
@@ -615,6 +631,23 @@ export default function EditAssetPage() {
           products[index] = {
             ...products[index],
             ...product,
+            assetManagerProfile: {
+              name: product.manager,
+              license: product.managerLicense || undefined,
+              aum: product.managerAum ? parseFloat(product.managerAum) : undefined,
+              established: product.managerEstablished || undefined,
+              rating: product.managerRating || undefined,
+            },
+            custodianProfile: {
+              name: product.custodian,
+              license: product.custodianLicense || undefined,
+              assetSafeguard: product.custodianAssetSafeguard || undefined,
+            },
+            auditorProfile: {
+              name: product.auditor,
+              report: product.auditorReport || undefined,
+              lastAuditDate: product.auditorLastAuditDate || undefined,
+            },
             assetAllocation: (product.assetAllocation || [])
               .filter((item) => item.category.trim() && Number(item.percentage) > 0)
               .map((item) => ({
@@ -1384,6 +1417,115 @@ export default function EditAssetPage() {
                     value={product.auditor || ''}
                     onChange={(e) => updateField('auditor', e.target.value)}
                     className="h-12"
+                  />
+                </div>
+                )}
+              </div>
+
+              {/* 资产管理人详细信息 */}
+              <div className="grid grid-cols-2 gap-4">
+                {isFieldEnabled('managerLicense') && (
+                <div className="space-y-2">
+                  <Label htmlFor="managerLicense">资产管理人牌照号</Label>
+                  <Input
+                    id="managerLicense"
+                    value={product.managerLicense || ''}
+                    onChange={(e) => updateField('managerLicense', e.target.value)}
+                    className="h-12"
+                    placeholder="例如：CIMA Asset Manager License No. RWA-2023-001234"
+                  />
+                </div>
+                )}
+                {isFieldEnabled('managerRating') && (
+                <div className="space-y-2">
+                  <Label htmlFor="managerRating">资产管理人评级</Label>
+                  <Input
+                    id="managerRating"
+                    value={product.managerRating || ''}
+                    onChange={(e) => updateField('managerRating', e.target.value)}
+                    className="h-12"
+                    placeholder="例如：AA"
+                  />
+                </div>
+                )}
+                {isFieldEnabled('managerAum') && (
+                <div className="space-y-2">
+                  <Label htmlFor="managerAum">资产管理人AUM (USD)</Label>
+                  <Input
+                    id="managerAum"
+                    type="number"
+                    value={product.managerAum || ''}
+                    onChange={(e) => updateField('managerAum', e.target.value)}
+                    className="h-12"
+                    placeholder="如：520000000"
+                  />
+                </div>
+                )}
+                {isFieldEnabled('managerEstablished') && (
+                <div className="space-y-2">
+                  <Label htmlFor="managerEstablished">资产管理人成立时间</Label>
+                  <Input
+                    id="managerEstablished"
+                    type="date"
+                    value={product.managerEstablished || ''}
+                    onChange={(e) => updateField('managerEstablished', e.target.value)}
+                    className="h-12"
+                  />
+                </div>
+                )}
+              </div>
+
+              {/* 托管机构详细信息 */}
+              <div className="grid grid-cols-2 gap-4">
+                {isFieldEnabled('custodianLicense') && (
+                <div className="space-y-2">
+                  <Label htmlFor="custodianLicense">托管机构牌照号</Label>
+                  <Input
+                    id="custodianLicense"
+                    value={product.custodianLicense || ''}
+                    onChange={(e) => updateField('custodianLicense', e.target.value)}
+                    className="h-12"
+                    placeholder="例如：Qualified Custodian License No. QC-2020-567890"
+                  />
+                </div>
+                )}
+                {isFieldEnabled('custodianAssetSafeguard') && (
+                <div className="space-y-2 lg:col-span-2">
+                  <Label htmlFor="custodianAssetSafeguard">资产保障措施</Label>
+                  <Textarea
+                    id="custodianAssetSafeguard"
+                    value={product.custodianAssetSafeguard || ''}
+                    onChange={(e) => updateField('custodianAssetSafeguard', e.target.value)}
+                    className="min-h-[80px] resize-none"
+                    placeholder="描述资产托管保障措施，如分账托管、隔离账户等"
+                  />
+                </div>
+                )}
+              </div>
+
+              {/* 审计机构详细信息 */}
+              <div className="grid grid-cols-2 gap-4">
+                {isFieldEnabled('auditorLastAuditDate') && (
+                <div className="space-y-2">
+                  <Label htmlFor="auditorLastAuditDate">最近审计日期</Label>
+                  <Input
+                    id="auditorLastAuditDate"
+                    type="date"
+                    value={product.auditorLastAuditDate || ''}
+                    onChange={(e) => updateField('auditorLastAuditDate', e.target.value)}
+                    className="h-12"
+                  />
+                </div>
+                )}
+                {isFieldEnabled('auditorReport') && (
+                <div className="space-y-2 lg:col-span-2">
+                  <Label htmlFor="auditorReport">审计报告说明</Label>
+                  <Textarea
+                    id="auditorReport"
+                    value={product.auditorReport || ''}
+                    onChange={(e) => updateField('auditorReport', e.target.value)}
+                    className="min-h-[80px] resize-none"
+                    placeholder="描述审计范围、审计周期等"
                   />
                 </div>
                 )}

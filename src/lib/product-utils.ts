@@ -65,6 +65,23 @@ export interface Product {
   manager?: string;
   custodian?: string;
   auditor?: string;
+  assetManagerProfile?: {
+    name?: string;
+    license?: string;
+    aum?: number;
+    established?: string;
+    rating?: string;
+  };
+  custodianProfile?: {
+    name?: string;
+    license?: string;
+    assetSafeguard?: string;
+  };
+  auditorProfile?: {
+    name?: string;
+    report?: string;
+    lastAuditDate?: string;
+  };
   bannerImage?: string;
   specificFields?: Record<string, string>;
   auditFiles?: Array<{ type: string; name: string }>;

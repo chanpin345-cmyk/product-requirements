@@ -349,7 +349,26 @@ export interface Asset {
   
   // Compliance Documents
   complianceDocuments: ComplianceDocument[];
-  
+
+  // Service Provider Profiles
+  assetManagerProfile?: {
+    name?: string;
+    license?: string;
+    aum?: number;
+    established?: string;
+    rating?: string;
+  };
+  custodianProfile?: {
+    name?: string;
+    license?: string;
+    assetSafeguard?: string;
+  };
+  auditorProfile?: {
+    name?: string;
+    report?: string;
+    lastAuditDate?: string;
+  };
+
   createdAt: string;
   updatedAt: string;
 }

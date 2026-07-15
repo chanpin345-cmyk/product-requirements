@@ -1396,6 +1396,9 @@ stateDiagram-v2
 | onlineTime | 日期时间 | 上线时间 |
 | createdAt | 日期时间 | 创建时间 |
 | updatedAt | 日期时间 | 最后更新时间 |
+| assetManagerProfile | 对象 | 资产管理人详细信息（V1.2 新增）：名称、牌照号、AUM、成立时间、评级 |
+| custodianProfile | 对象 | 资产托管方详细信息（V1.2 新增）：名称、牌照号、资产保障措施 |
+| auditorProfile | 对象 | 审计机构详细信息（V1.2 新增）：名称、审计报告说明、最近审计日期 |
 
 #### 10.4.3 订单核心字段
 

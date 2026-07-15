@@ -145,8 +145,16 @@ interface AssetFormData {
   underlyingAsset: string;
   underlyingAssetJurisdiction: string;
   manager: string;
+  managerLicense: string;
+  managerAum: string;
+  managerEstablished: string;
+  managerRating: string;
   custodian: string;
+  custodianLicense: string;
+  custodianAssetSafeguard: string;
   auditor: string;
+  auditorReport: string;
+  auditorLastAuditDate: string;
   assetAllocation: Array<{
     category: string;
     percentage: string;
@@ -311,8 +319,16 @@ export default function NewAssetPage() {
     underlyingAsset: '',
     underlyingAssetJurisdiction: '',
     manager: '',
+    managerLicense: '',
+    managerAum: '',
+    managerEstablished: '',
+    managerRating: '',
     custodian: '',
+    custodianLicense: '',
+    custodianAssetSafeguard: '',
     auditor: '',
+    auditorReport: '',
+    auditorLastAuditDate: '',
     assetAllocation: [
       { category: '亚太主权短债', percentage: '40', supportingFile: undefined },
       { category: '银行大额存单', percentage: '25', supportingFile: undefined },
@@ -500,8 +516,16 @@ export default function NewAssetPage() {
         | 'underlyingAssetJurisdiction'
         | 'totalValue'
         | 'manager'
+        | 'managerLicense'
+        | 'managerAum'
+        | 'managerEstablished'
+        | 'managerRating'
         | 'custodian'
+        | 'custodianLicense'
+        | 'custodianAssetSafeguard'
         | 'auditor'
+        | 'auditorReport'
+        | 'auditorLastAuditDate'
         | 'maturity'
         | 'ticker'
         | 'tokenSupply'
@@ -515,8 +539,16 @@ export default function NewAssetPage() {
       { stepId: 2, fieldId: 'underlyingAssetJurisdiction', key: 'underlyingAssetJurisdiction' },
       { stepId: 2, fieldId: 'totalValue', key: 'totalValue' },
       { stepId: 2, fieldId: 'manager', key: 'manager' },
+      { stepId: 2, fieldId: 'managerLicense', key: 'managerLicense' },
+      { stepId: 2, fieldId: 'managerAum', key: 'managerAum' },
+      { stepId: 2, fieldId: 'managerEstablished', key: 'managerEstablished' },
+      { stepId: 2, fieldId: 'managerRating', key: 'managerRating' },
       { stepId: 2, fieldId: 'custodian', key: 'custodian' },
+      { stepId: 2, fieldId: 'custodianLicense', key: 'custodianLicense' },
+      { stepId: 2, fieldId: 'custodianAssetSafeguard', key: 'custodianAssetSafeguard' },
       { stepId: 2, fieldId: 'auditor', key: 'auditor' },
+      { stepId: 2, fieldId: 'auditorReport', key: 'auditorReport' },
+      { stepId: 2, fieldId: 'auditorLastAuditDate', key: 'auditorLastAuditDate' },
       { stepId: 2, fieldId: 'maturity', key: 'maturity' },
       { stepId: 3, fieldId: 'ticker', key: 'ticker' },
       { stepId: 3, fieldId: 'tokenSupply', key: 'tokenSupply' },
@@ -1684,6 +1716,34 @@ export default function NewAssetPage() {
           value: formData.manager,
           onChange: (value) => updateFormData('manager', value),
         });
+      case 'managerLicense':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'managerLicense',
+          value: formData.managerLicense,
+          onChange: (value) => updateFormData('managerLicense', value),
+        });
+      case 'managerAum':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'managerAum',
+          value: formData.managerAum,
+          onChange: (value) => updateFormData('managerAum', value),
+        });
+      case 'managerEstablished':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'managerEstablished',
+          value: formData.managerEstablished,
+          onChange: (value) => updateFormData('managerEstablished', value),
+        });
+      case 'managerRating':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'managerRating',
+          value: formData.managerRating,
+          onChange: (value) => updateFormData('managerRating', value),
+        });
       case 'custodian':
         return renderConfiguredScalarField({
           stepId: 2,
@@ -1691,13 +1751,42 @@ export default function NewAssetPage() {
           value: formData.custodian,
           onChange: (value) => updateFormData('custodian', value),
         });
+      case 'custodianLicense':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'custodianLicense',
+          value: formData.custodianLicense,
+          onChange: (value) => updateFormData('custodianLicense', value),
+        });
+      case 'custodianAssetSafeguard':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'custodianAssetSafeguard',
+          value: formData.custodianAssetSafeguard,
+          onChange: (value) => updateFormData('custodianAssetSafeguard', value),
+          className: 'lg:col-span-2',
+        });
       case 'auditor':
         return renderConfiguredScalarField({
           stepId: 2,
           fieldId: 'auditor',
           value: formData.auditor,
           onChange: (value) => updateFormData('auditor', value),
+        });
+      case 'auditorReport':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'auditorReport',
+          value: formData.auditorReport,
+          onChange: (value) => updateFormData('auditorReport', value),
           className: 'lg:col-span-2',
+        });
+      case 'auditorLastAuditDate':
+        return renderConfiguredScalarField({
+          stepId: 2,
+          fieldId: 'auditorLastAuditDate',
+          value: formData.auditorLastAuditDate,
+          onChange: (value) => updateFormData('auditorLastAuditDate', value),
         });
       case 'assetAllocation':
         return renderAssetAllocationSection();
@@ -1913,14 +2002,31 @@ export default function NewAssetPage() {
         maturity: formData.maturity,
         manager: formData.manager,
         auditor: accountingProvider?.name || formData.auditor,
+        assetManagerProfile: {
+          name: formData.manager,
+          license: formData.managerLicense,
+          aum: parseFloat(formData.managerAum) || undefined,
+          established: formData.managerEstablished || undefined,
+          rating: formData.managerRating || undefined,
+        },
+        custodianProfile: {
+          name: formData.custodian,
+          license: formData.custodianLicense || undefined,
+          assetSafeguard: formData.custodianAssetSafeguard || undefined,
+        },
+        auditorProfile: {
+          name: accountingProvider?.name || formData.auditor,
+          report: formData.auditorReport || undefined,
+          lastAuditDate: formData.auditorLastAuditDate || undefined,
+        },
         assetAllocation: formData.assetAllocation
           .filter((item) => item.category.trim() && Number(item.percentage) > 0)
           .map((item) => ({
             category: item.category.trim(),
             percentage: Number(item.percentage),
             supportingFile: item.supportingFile
-              ? { name: item.supportingFile.name, size: item.supportingFile.size }
-              : null,
+              ? { name: item.supportingFile.name, size: Number(item.supportingFile.size) }
+              : undefined,
         })),
         specificFields: specificData,
         tokenSupply: parseFloat(formData.tokenSupply) || parseFloat(formData.totalValue) || 0,
