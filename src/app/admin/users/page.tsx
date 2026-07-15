@@ -384,7 +384,7 @@ export default function UsersManagementPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
   const [freezeDialog, setFreezeDialog] = useState<{ open: boolean; user: UserType | null; action: 'suspend' | 'activate' }>({ open: false, user: null, action: 'suspend' });
-  const [walletFreezeDialog, setWalletFreezeDialog] = useState<{ open: boolean; user: UserType | null; walletIdx: number; action: 'freeze' | 'unfreeze' }>({ open: false, user: null, walletIdx: -1, action: 'freeze' });
+  
 
   const filteredUsers = useMemo(() => {
     return users.filter(user => {
@@ -412,9 +412,7 @@ export default function UsersManagementPage() {
 
   const stats = useMemo(() => ({
     totalInvestors: users.filter(u => u.role === 'investor').length,
-    verifiedInvestors: users.filter(u => u.role === 'investor' && u.kycStatus.includes('verified')).length,
     totalIssuers: users.filter(u => u.role === 'issuer').length,
-    verifiedIssuers: users.filter(u => u.role === 'issuer' && u.kycStatus === 'kyb_verified').length,
     totalIntermediaries: users.filter(u => u.role === 'intermediary').length,
     verifiedIntermediaries: users.filter(u => u.role === 'intermediary' && u.kycStatus === 'kyb_verified').length,
     pendingReview: users.filter(u => u.status === 'pending').length,
@@ -423,6 +421,7 @@ export default function UsersManagementPage() {
 
   const confirmFreezeUser = () => {
     if (!freezeDialog.user) return;
+    const isInvestor = freezeDialog.user.role === 'investor';
     if (freezeDialog.action === 'suspend') {
       setUsers(prev => prev.map(u => u.id === freezeDialog.user!.id ? {
         ...u,
@@ -437,16 +436,6 @@ export default function UsersManagementPage() {
       } : u));
     }
     setFreezeDialog({ open: false, user: null, action: 'suspend' });
-  };
-
-  const confirmWalletFreeze = () => {
-    if (!walletFreezeDialog.user || walletFreezeDialog.walletIdx < 0) return;
-    const { user, walletIdx, action } = walletFreezeDialog;
-    setUsers(prev => prev.map(u => u.id === user.id ? {
-      ...u,
-      walletHoldings: u.walletHoldings.map((w, i) => i === walletIdx ? { ...w, status: action === 'freeze' ? 'frozen' as const : 'active' as const } : w),
-    } : u));
-    setWalletFreezeDialog({ open: false, user: null, walletIdx: -1, action: 'freeze' });
   };
 
   return (
@@ -464,9 +453,7 @@ export default function UsersManagementPage() {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
         <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center"><Users className="h-4 w-4 text-blue-600" /></div><div><p className="text-xs text-gray-500">投资者</p><p className="text-lg font-bold">{stats.totalInvestors}</p></div></div></CardContent></Card>
-        <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center"><Shield className="h-4 w-4 text-green-600" /></div><div><p className="text-xs text-gray-500">已认证</p><p className="text-lg font-bold">{stats.verifiedInvestors}</p></div></div></CardContent></Card>
         <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-indigo-100 rounded-lg flex items-center justify-center"><Building2 className="h-4 w-4 text-indigo-600" /></div><div><p className="text-xs text-gray-500">发行方</p><p className="text-lg font-bold">{stats.totalIssuers}</p></div></div></CardContent></Card>
-        <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-emerald-100 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-4 w-4 text-emerald-600" /></div><div><p className="text-xs text-gray-500">已KYB</p><p className="text-lg font-bold">{stats.verifiedIssuers}</p></div></div></CardContent></Card>
         <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-violet-100 rounded-lg flex items-center justify-center"><Briefcase className="h-4 w-4 text-violet-600" /></div><div><p className="text-xs text-gray-500">中介机构</p><p className="text-lg font-bold">{stats.totalIntermediaries}</p></div></div></CardContent></Card>
         <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-teal-100 rounded-lg flex items-center justify-center"><Award className="h-4 w-4 text-teal-600" /></div><div><p className="text-xs text-gray-500">已认证</p><p className="text-lg font-bold">{stats.verifiedIntermediaries}</p></div></div></CardContent></Card>
         <Card><CardContent className="p-3"><div className="flex items-center gap-2"><div className="h-8 w-8 bg-yellow-100 rounded-lg flex items-center justify-center"><Clock className="h-4 w-4 text-yellow-600" /></div><div><p className="text-xs text-gray-500">待审核</p><p className="text-lg font-bold">{stats.pendingReview}</p></div></div></CardContent></Card>
@@ -721,20 +708,9 @@ export default function UsersManagementPage() {
                                   <span>市值: ${holding.balance.toLocaleString()}</span>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <div className="text-right mr-2">
-                                  <p className="text-xs text-gray-400">持仓市值</p>
-                                  <p className="text-lg font-bold">${holding.balance.toLocaleString()}</p>
-                                </div>
-                                {holding.status === 'active' ? (
-                                  <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700 hover:bg-red-50 h-7 text-xs" onClick={() => setWalletFreezeDialog({ open: true, user: selectedUser, walletIdx: idx, action: 'freeze' })}>
-                                    <Snowflake className="h-3 w-3 mr-1" />冻结钱包
-                                  </Button>
-                                ) : (
-                                  <Button size="sm" variant="outline" className="text-green-600 hover:text-green-700 hover:bg-green-50 h-7 text-xs" onClick={() => setWalletFreezeDialog({ open: true, user: selectedUser, walletIdx: idx, action: 'unfreeze' })}>
-                                    <Flame className="h-3 w-3 mr-1" />解冻钱包
-                                  </Button>
-                                )}
+                              <div className="text-right">
+                                <p className="text-xs text-gray-400">持仓市值</p>
+                                <p className="text-lg font-bold">${holding.balance.toLocaleString()}</p>
                               </div>
                             </div>
                           </div>
@@ -906,9 +882,19 @@ export default function UsersManagementPage() {
               <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
               <div className="text-sm text-amber-700">
                 <p className="font-medium">冻结影响提示</p>
-                <p className="mt-1">冻结该用户后，会同步冻结该用户名下的所有白名单钱包的 RWA 资产。该用户将无法通过任何钱包进行申购、赎回等操作。</p>
-                <p className="mt-2">受影响白名单钱包数量：<span className="font-bold">{freezeDialog.user?.walletHoldings.length || 0} 个</span></p>
-                <p className="mt-1">受影响 RWA 资产持仓总额：<span className="font-bold">${(freezeDialog.user?.walletHoldings.reduce((s, w) => s + w.balance, 0) || 0).toLocaleString()}</span></p>
+                {freezeDialog.user?.role === 'investor' ? (
+                  <>
+                    <p className="mt-1">冻结该投资者的链上身份后，该投资者名下的所有白名单钱包持仓将被冻结，无法对 StarrySea 资产发行平台上的资产进行申购、赎回等操作。</p>
+                    <p className="mt-1">投资者仍可登录平台查看持仓信息，但无法进行任何交易操作。</p>
+                    <p className="mt-2">受影响白名单钱包数量：<span className="font-bold">{freezeDialog.user?.walletHoldings.length || 0} 个</span></p>
+                    <p className="mt-1">受影响 RWA 资产持仓总额：<span className="font-bold">${(freezeDialog.user?.walletHoldings.reduce((s, w) => s + w.balance, 0) || 0).toLocaleString()}</span></p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1">冻结该用户的平台账号后，该用户将无法登录发行方/中介机构/管理员门户。</p>
+                    <p className="mt-1">如需恢复访问权限，需由管理员进行解冻操作。</p>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -917,7 +903,15 @@ export default function UsersManagementPage() {
               <Flame className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
               <div className="text-sm text-green-700">
                 <p className="font-medium">解冻影响提示</p>
-                <p className="mt-1">解冻该用户后，会同步解冻该用户名下的所有白名单钱包的 RWA 资产。该用户将恢复正常操作权限。</p>
+                {freezeDialog.user?.role === 'investor' ? (
+                  <>
+                    <p className="mt-1">解冻该投资者的链上身份后，该投资者名下的所有白名单钱包持仓将被解冻，可恢复对 StarrySea 资产发行平台上资产的申购、赎回等操作。</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1">解冻该用户的平台账号后，该用户将恢复发行方/中介机构/管理员门户的登录权限。</p>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -930,44 +924,6 @@ export default function UsersManagementPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Wallet-level Freeze/Unfreeze Dialog */}
-      <Dialog open={walletFreezeDialog.open} onOpenChange={(open) => { if (!open) setWalletFreezeDialog({ open: false, user: null, walletIdx: -1, action: 'freeze' }); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{walletFreezeDialog.action === 'freeze' ? '冻结白名单钱包' : '解冻白名单钱包'}</DialogTitle>
-            <DialogDescription>
-              {walletFreezeDialog.action === 'freeze'
-                ? `确定要冻结用户 ${walletFreezeDialog.user?.name} 的白名单钱包 ${walletFreezeDialog.user?.walletHoldings[walletFreezeDialog.walletIdx]?.walletAddress} 吗？`
-                : `确定要解冻用户 ${walletFreezeDialog.user?.name} 的白名单钱包 ${walletFreezeDialog.user?.walletHoldings[walletFreezeDialog.walletIdx]?.walletAddress} 吗？`}
-            </DialogDescription>
-          </DialogHeader>
-          {walletFreezeDialog.action === 'freeze' && walletFreezeDialog.user && walletFreezeDialog.walletIdx >= 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
-              <div className="text-sm text-amber-700">
-                <p className="font-medium">钱包冻结影响</p>
-                <p className="mt-1">冻结该白名单钱包后，该钱包在 RWA 资产 <span className="font-medium">{walletFreezeDialog.user.walletHoldings[walletFreezeDialog.walletIdx]?.rwaAssetName}</span> 中的持仓将被冻结，无法进行申购、赎回等操作。</p>
-                <p className="mt-2">受影响持仓市值：<span className="font-bold">${walletFreezeDialog.user.walletHoldings[walletFreezeDialog.walletIdx]?.balance.toLocaleString()}</span></p>
-              </div>
-            </div>
-          )}
-          {walletFreezeDialog.action === 'unfreeze' && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3">
-              <Flame className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
-              <div className="text-sm text-green-700">
-                <p className="font-medium">钱包解冻</p>
-                <p className="mt-1">解冻该白名单钱包后，该钱包将恢复正常操作权限。</p>
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setWalletFreezeDialog({ open: false, user: null, walletIdx: -1, action: 'freeze' })}>取消</Button>
-            <Button variant={walletFreezeDialog.action === 'freeze' ? 'destructive' : 'default'} onClick={confirmWalletFreeze}>
-              {walletFreezeDialog.action === 'freeze' ? '确认冻结钱包' : '确认解冻钱包'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
