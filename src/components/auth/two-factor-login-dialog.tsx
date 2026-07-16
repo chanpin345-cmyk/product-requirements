@@ -6,7 +6,6 @@ import {
   AlertCircle,
   Loader2,
   HelpCircle,
-  KeySquare,
   MailCheck,
   Headphones,
   CheckCircle2,
@@ -72,9 +71,8 @@ const accentColorMap = {
   },
 };
 
-type RecoveryMode = 'menu' | 'backup-code' | 'email-reset' | 'contact-support';
+type RecoveryMode = 'menu' | 'email-reset' | 'contact-support';
 
-const DEMO_BACKUP_CODE = 'STARRY-2026';
 const DEMO_RESET_CODE = '888888';
 
 export function TwoFactorLoginDialog({
@@ -163,24 +161,6 @@ export function TwoFactorLoginDialog({
       <div className="space-y-3">
         <button
           type="button"
-          onClick={() => enterRecovery('backup-code')}
-          className="w-full text-left border rounded-lg p-4 hover:bg-gray-50 transition-colors group"
-        >
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 group-hover:bg-slate-200 transition-colors flex-shrink-0">
-              <KeySquare className="h-5 w-5 text-slate-600" />
-            </div>
-            <div className="flex-1">
-              <h4 className="font-medium text-sm mb-1">使用备份码恢复</h4>
-              <p className="text-xs text-gray-500">
-                使用启用2FA时生成的备份码进行恢复，每个备份码只能使用一次。
-              </p>
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
           onClick={() => enterRecovery('email-reset')}
           className="w-full text-left border rounded-lg p-4 hover:bg-gray-50 transition-colors group"
         >
@@ -224,16 +204,6 @@ export function TwoFactorLoginDialog({
     </div>
   );
 
-  const renderBackupCodeFlow = () => (
-    <BackupCodeFlow
-      email={email}
-      demoModeEnabled={demoModeEnabled}
-      onSuccess={onSuccess}
-      onBack={backToRecoveryMenu}
-      colors={colors}
-    />
-  );
-
   const renderEmailResetFlow = () => (
     <EmailResetFlow
       email={email}
@@ -257,14 +227,12 @@ export function TwoFactorLoginDialog({
 
   const recoveryTitleMap: Record<RecoveryMode, string> = {
     'menu': '无法获取2FA验证码',
-    'backup-code': '备份码恢复',
     'email-reset': '邮箱验证重置',
     'contact-support': '联系客服',
   };
 
   const recoveryDescMap: Record<RecoveryMode, string> = {
     'menu': '请选择恢复方式重新获取账户访问权限',
-    'backup-code': '请输入启用2FA时生成的8位备份码',
     'email-reset': '通过注册邮箱验证后临时关闭2FA',
     'contact-support': '联系平台客服进行人工核验',
   };
@@ -286,7 +254,6 @@ export function TwoFactorLoginDialog({
 
         {showRecovery ? (
           recoveryMode === 'menu' ? renderRecoveryMenu()
-          : recoveryMode === 'backup-code' ? renderBackupCodeFlow()
           : recoveryMode === 'email-reset' ? renderEmailResetFlow()
           : renderContactSupportFlow()
         ) : (
@@ -376,104 +343,6 @@ interface FlowProps {
   onSuccess: () => void;
   onBack: () => void;
   colors: { bg: string; text: string; button: string; link: string };
-}
-
-function BackupCodeFlow({ email, demoModeEnabled, onSuccess, onBack, colors }: FlowProps) {
-  const [backupCode, setBackupCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!backupCode || backupCode.length < 6) {
-      setError('请输入完整的备份码');
-      return;
-    }
-    setError(null);
-    setVerifying(true);
-    await new Promise((r) => setTimeout(r, 800));
-    if (backupCode.toUpperCase() === DEMO_BACKUP_CODE) {
-      setSuccess(true);
-      setTimeout(() => onSuccess(), 1200);
-    } else {
-      setError('备份码无效或已被使用，请重新输入');
-    }
-    setVerifying(false);
-  };
-
-  if (success) {
-    return <SuccessView message="备份码验证通过，正在为您登录..." />;
-  }
-
-  return (
-    <form onSubmit={handleVerify} className="py-4 space-y-5">
-      <div className="flex items-start gap-3 rounded-lg bg-slate-50 border p-3">
-        <KeySquare className="h-5 w-5 text-slate-500 flex-shrink-0 mt-0.5" />
-        <div className="text-xs text-gray-600 leading-relaxed">
-          <p className="font-medium text-gray-700 mb-1">备份码使用说明</p>
-          <p>启用2FA时系统生成了10个一次性备份码，每个备份码仅可使用一次，使用后立即失效。</p>
-        </div>
-      </div>
-
-      {email && (
-        <p className="text-sm text-gray-500 text-center">
-          账户：<span className="font-medium text-gray-700">{email}</span>
-        </p>
-      )}
-
-      <div className="space-y-2">
-        <Label htmlFor="backupCode" className="text-sm font-medium">备份码</Label>
-        <Input
-          id="backupCode"
-          type="text"
-          placeholder="请输入备份码"
-          value={backupCode}
-          onChange={(e) => {
-            setBackupCode(e.target.value);
-            if (error) setError(null);
-          }}
-          className="font-mono text-lg tracking-wider h-12"
-          disabled={verifying}
-          autoComplete="off"
-        />
-      </div>
-
-      {demoModeEnabled && (
-        <Alert className="bg-green-50 border-green-200">
-          <AlertDescription className="text-green-800 text-sm">
-            <span className="font-medium">演示模式：</span>
-            备份码为
-            <code className="bg-green-200 text-green-900 px-2 py-0.5 rounded font-bold ml-1">{DEMO_BACKUP_CODE}</code>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2">
-          <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
-          <p className="text-sm text-red-700">{error}</p>
-        </div>
-      )}
-
-      <Button
-        type="submit"
-        className={cn('w-full h-12', colors.button)}
-        disabled={verifying || !backupCode}
-      >
-        {verifying ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            验证中...
-          </>
-        ) : (
-          '验证并登录'
-        )}
-      </Button>
-
-      <BackButton onClick={onBack} />
-    </form>
-  );
 }
 
 function EmailResetFlow({ email, demoModeEnabled, onSuccess, onBack, colors }: FlowProps) {

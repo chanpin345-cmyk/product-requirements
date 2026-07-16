@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useMemo, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -34,13 +34,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Landmark, CheckCircle2, XCircle, Clock, Eye, FileText, Building2, Copy, KeyRound, Sparkles, FolderSearch, Shield } from 'lucide-react';
+import { Landmark, CheckCircle2, XCircle, Clock, Eye, FileText, Building2, Copy, KeyRound, Sparkles, FolderSearch, Shield, Search, RotateCcw, X } from 'lucide-react';
 import { INTERMEDIARY_TYPE_CONFIG, getStoredIntermediaries, saveStoredIntermediaries, type IntermediaryType } from '@/lib/intermediary-utils';
 import { DataPagination } from '@/components/common/data-pagination';
-import {
-  getEnterpriseOnboardingCleanupStatus,
-  getEnterpriseOnboardingRecord,
-} from '@/lib/enterprise-onboarding';
 
 type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -210,13 +206,6 @@ const statusConfig: Record<ReviewStatus, { label: string; icon: typeof Clock; co
   rejected: { label: '已拒绝', icon: XCircle, color: 'bg-red-100 text-red-800' },
 };
 
-const onboardingStatusBadgeClass = {
-  submitted: 'bg-blue-100 text-blue-700',
-  missing: 'bg-slate-100 text-slate-700',
-  expiring: 'bg-amber-100 text-amber-700',
-  invalid: 'bg-red-100 text-red-700',
-} as const;
-
 export default function AdminIntermediariesPage() {
   const [applications, setApplications] = useState<IntermediaryApplication[]>(loadApplications());
   const [selectedApp, setSelectedApp] = useState<IntermediaryApplication | null>(null);
@@ -224,8 +213,10 @@ export default function AdminIntermediariesPage() {
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  const [activeTab, setActiveTab] = useState('pending');
-  const [pageByTab, setPageByTab] = useState<Record<string, number>>({ pending: 1, approved: 1, rejected: 1, all: 1 });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | ReviewStatus>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | IntermediaryType>('all');
+  const [currentPage, setCurrentPage] = useState(1);
   const [approvedCodeDialog, setApprovedCodeDialog] = useState<{ open: boolean; code: string; name: string }>({ open: false, code: '', name: '' });
   const [copied, setCopied] = useState(false);
   const pageSize = 8;
@@ -234,11 +225,23 @@ export default function AdminIntermediariesPage() {
   const approvedApps = applications.filter((a) => a.status === 'approved');
   const rejectedApps = applications.filter((a) => a.status === 'rejected');
   const issuedInstitutionCodes = approvedApps.filter((app) => app.institutionCode).length;
-  const cleanupCount = applications.filter((app) => {
-    const onboardingRecord = getEnterpriseOnboardingRecord('intermediary', app.contactEmail);
-    const cleanup = getEnterpriseOnboardingCleanupStatus(onboardingRecord, new Date(app.submittedAt).toISOString());
-    return cleanup.status === 'invalid';
-  }).length;
+
+  const filteredApps = useMemo(() => {
+    return applications.filter((app) => {
+      const keyword = searchQuery.trim().toLowerCase();
+      const matchesKeyword =
+        !keyword ||
+        app.companyName.toLowerCase().includes(keyword) ||
+        app.contactEmail.toLowerCase().includes(keyword) ||
+        app.id.toLowerCase().includes(keyword) ||
+        app.licenseNumber.toLowerCase().includes(keyword);
+      const matchesStatus = statusFilter === 'all' || app.status === statusFilter;
+      const matchesType = typeFilter === 'all' || app.type === typeFilter;
+      return matchesKeyword && matchesStatus && matchesType;
+    });
+  }, [applications, searchQuery, statusFilter, typeFilter]);
+
+  const hasFilter = searchQuery || statusFilter !== 'all' || typeFilter !== 'all';
 
   const handleViewDetail = (app: IntermediaryApplication) => {
     setSelectedApp(app);
@@ -313,7 +316,7 @@ export default function AdminIntermediariesPage() {
     });
   };
 
-  const renderTable = (apps: IntermediaryApplication[], tabKey: string) => {
+  const renderTable = (apps: IntermediaryApplication[]) => {
     if (apps.length === 0) {
       return (
         <div className="text-center py-12 text-muted-foreground">
@@ -323,7 +326,6 @@ export default function AdminIntermediariesPage() {
       );
     }
 
-    const currentPage = pageByTab[tabKey] || 1;
     const paginatedApps = apps.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     return (
@@ -337,7 +339,6 @@ export default function AdminIntermediariesPage() {
               <TableHead>执照编号</TableHead>
               <TableHead>平台机构码</TableHead>
               <TableHead>提交时间</TableHead>
-              <TableHead>材料引导状态</TableHead>
               <TableHead>状态</TableHead>
               <TableHead>操作</TableHead>
             </TableRow>
@@ -347,8 +348,6 @@ export default function AdminIntermediariesPage() {
             const typeConfig = INTERMEDIARY_TYPE_CONFIG[app.type];
             const status = statusConfig[app.status];
             const StatusIcon = status.icon;
-            const onboardingRecord = getEnterpriseOnboardingRecord('intermediary', app.contactEmail);
-            const cleanup = getEnterpriseOnboardingCleanupStatus(onboardingRecord, new Date(app.submittedAt).toISOString());
             return (
               <TableRow key={app.id}>
                 <TableCell className="font-mono text-sm">{app.id}</TableCell>
@@ -370,14 +369,6 @@ export default function AdminIntermediariesPage() {
                   )}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{app.submittedAt}</TableCell>
-                <TableCell>
-                  <div className="space-y-1">
-                    <Badge className={onboardingStatusBadgeClass[cleanup.status]}>
-                      {cleanup.label}
-                    </Badge>
-                    <p className="max-w-[220px] text-xs text-muted-foreground">{cleanup.description}</p>
-                  </div>
-                </TableCell>
                 <TableCell>
                   <Badge className={status.color}>
                     <StatusIcon className="h-3 w-3 mr-1" />
@@ -429,7 +420,7 @@ export default function AdminIntermediariesPage() {
           currentPage={currentPage}
           pageSize={pageSize}
           totalItems={apps.length}
-          onPageChange={(page) => setPageByTab((prev) => ({ ...prev, [tabKey]: page }))}
+          onPageChange={setCurrentPage}
         />
       </>
     );
@@ -458,7 +449,7 @@ export default function AdminIntermediariesPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="p-5">
             <p className="text-sm text-muted-foreground">待审核申请</p>
@@ -483,45 +474,81 @@ export default function AdminIntermediariesPage() {
             <p className="mt-2 text-2xl font-bold">{issuedInstitutionCodes}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">超期可清理</p>
-            <p className="mt-2 text-2xl font-bold">{cleanupCount}</p>
-          </CardContent>
-        </Card>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="pending">
-            待审核 <Badge variant="secondary" className="ml-1">{pendingApps.length}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="approved">已通过</TabsTrigger>
-          <TabsTrigger value="rejected">已拒绝</TabsTrigger>
-          <TabsTrigger value="all">全部</TabsTrigger>
-        </TabsList>
+      {/* Filters */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="搜索机构名称、邮箱、编号或执照号..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => { setSearchQuery(''); setCurrentPage(1); }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value as 'all' | ReviewStatus); setCurrentPage(1); }}
+              >
+                <option value="all">全部状态</option>
+                <option value="pending">待审核</option>
+                <option value="approved">已通过</option>
+                <option value="rejected">已拒绝</option>
+              </select>
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={typeFilter}
+                onChange={(e) => { setTypeFilter(e.target.value as 'all' | IntermediaryType); setCurrentPage(1); }}
+              >
+                <option value="all">全部类型</option>
+                {Object.entries(INTERMEDIARY_TYPE_CONFIG).map(([key, config]) => (
+                  <option key={key} value={key}>{config.label}</option>
+                ))}
+              </select>
+              {hasFilter && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-500 hover:text-gray-700"
+                  onClick={() => { setSearchQuery(''); setStatusFilter('all'); setTypeFilter('all'); setCurrentPage(1); }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                  重置
+                </Button>
+              )}
+            </div>
+          </div>
+          {hasFilter && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+              <span>已筛选出 {filteredApps.length} 条记录</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-        <TabsContent value="pending">
-          <Card>
-            <CardContent className="pt-6">{renderTable(pendingApps, 'pending')}</CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="approved">
-          <Card>
-            <CardContent className="pt-6">{renderTable(approvedApps, 'approved')}</CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="rejected">
-          <Card>
-            <CardContent className="pt-6">{renderTable(rejectedApps, 'rejected')}</CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="all">
-          <Card>
-            <CardContent className="pt-6">{renderTable(applications, 'all')}</CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {/* Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>中介机构列表</CardTitle>
+          <CardDescription>共 {filteredApps.length} 个机构</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {renderTable(filteredApps)}
+        </CardContent>
+      </Card>
 
       {/* Detail Dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
@@ -686,41 +713,6 @@ export default function AdminIntermediariesPage() {
                 </div>
               )}
 
-              <div>
-                <h3 className="font-semibold text-sm text-muted-foreground mb-3">快速注册后引导材料状态</h3>
-                {(() => {
-                  const onboardingRecord = getEnterpriseOnboardingRecord('intermediary', selectedApp.contactEmail);
-                  const cleanup = getEnterpriseOnboardingCleanupStatus(
-                    onboardingRecord,
-                    new Date(selectedApp.submittedAt).toISOString(),
-                  );
-                  return (
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Badge className={onboardingStatusBadgeClass[cleanup.status]}>{cleanup.label}</Badge>
-                        <span className="text-sm text-muted-foreground">{cleanup.description}</span>
-                      </div>
-                      {onboardingRecord?.materials?.length ? (
-                        <div className="grid gap-2">
-                          {onboardingRecord.materials.map((material) => (
-                            <div
-                              key={`${selectedApp.id}-${material.type}`}
-                              className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2"
-                            >
-                              <span className="text-sm text-muted-foreground">{material.label}</span>
-                              <span className="text-sm font-medium">{material.fileName}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证正反面照。
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
             </div>
           )}
         </DialogContent>

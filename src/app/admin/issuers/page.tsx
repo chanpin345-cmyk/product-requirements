@@ -13,6 +13,8 @@ import {
   AlertCircle,
   Shield,
   FolderSearch,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,10 +22,6 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { getAllIssuers, reviewIssuer, submitIssuerKYB } from '@/contexts/auth-context';
 import type { IssuerUser, IssuerApprovalStatus } from '@/contexts/auth-context';
-import {
-  getEnterpriseOnboardingCleanupStatus,
-  getEnterpriseOnboardingRecord,
-} from '@/lib/enterprise-onboarding';
 import {
   Dialog,
   DialogContent,
@@ -53,13 +51,6 @@ const statusBadgeClass: Record<IssuerApprovalStatus, string> = {
   kyb_rejected: 'bg-red-100 text-red-700',
   suspended: 'bg-red-100 text-red-700',
 };
-
-const onboardingStatusBadgeClass = {
-  submitted: 'bg-blue-100 text-blue-700',
-  missing: 'bg-slate-100 text-slate-700',
-  expiring: 'bg-amber-100 text-amber-700',
-  invalid: 'bg-red-100 text-red-700',
-} as const;
 
 export default function IssuerReviewPage() {
   const [issuers, setIssuers] = useState<IssuerUser[]>([]);
@@ -105,13 +96,6 @@ export default function IssuerReviewPage() {
   const pendingCount = issuers.filter((issuer) => issuer.approvalStatus === 'kyb_pending_review').length;
   const approvedCount = issuers.filter((issuer) => issuer.approvalStatus === 'kyb_approved').length;
   const rejectedCount = issuers.filter((issuer) => issuer.approvalStatus === 'kyb_rejected').length;
-  const cleanupCount = issuers.filter((issuer) => {
-    const cleanup = getEnterpriseOnboardingCleanupStatus(
-      getEnterpriseOnboardingRecord('issuer', issuer.email),
-      issuer.createdAt,
-    );
-    return cleanup.status === 'invalid';
-  }).length;
 
   const handleApprove = async (issuer: IssuerUser) => {
     setProcessing(true);
@@ -183,7 +167,7 @@ export default function IssuerReviewPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="flex items-center gap-3 p-5">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100">
@@ -217,23 +201,12 @@ export default function IssuerReviewPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100">
-              <AlertCircle className="h-5 w-5 text-slate-700" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">超期可清理</p>
-              <p className="text-2xl font-bold text-gray-900">{cleanupCount}</p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Filters */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -243,28 +216,47 @@ export default function IssuerReviewPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
             
             {/* Status Filter */}
-            <div className="flex gap-2 flex-wrap">
-              {(Object.keys(statusLabels) as FilterStatus[]).map((status) => (
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
+              >
+                {Object.keys(statusLabels).map((status) => (
+                  <option key={status} value={status}>
+                    {statusLabels[status as IssuerApprovalStatus | 'all']}
+                  </option>
+                ))}
+              </select>
+              {(filterStatus !== 'all' || searchQuery) && (
                 <Button
-                  key={status}
-                  variant={filterStatus === status ? 'default' : 'outline'}
+                  variant="ghost"
                   size="sm"
-                  onClick={() => setFilterStatus(status)}
-                  className={filterStatus === status ? 'bg-purple-600 hover:bg-purple-700' : ''}
+                  className="text-gray-500 hover:text-gray-700"
+                  onClick={() => { setSearchQuery(''); setFilterStatus('all'); }}
                 >
-                  {statusLabels[status]}
-                  {status !== 'all' && status !== 'kyb_approved' && status !== 'kyb_rejected' && (
-                    <Badge variant="secondary" className="ml-2 bg-white/20">
-                      {issuers.filter(i => i.approvalStatus === status).length}
-                    </Badge>
-                  )}
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                  重置
                 </Button>
-              ))}
+              )}
             </div>
           </div>
+          {filterStatus !== 'all' && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+              <span>已筛选出 {filteredIssuers.length} 条记录</span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -288,7 +280,6 @@ export default function IssuerReviewPage() {
                     <th className="text-left py-3 px-4 font-medium text-gray-500">公司信息</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">联系方式</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">注册时间</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-500">材料引导状态</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">状态</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">操作</th>
                   </tr>
@@ -296,11 +287,7 @@ export default function IssuerReviewPage() {
                 <tbody>
                   {paginatedIssuers.map((issuer) => (
                     <tr key={issuer.id} className="border-b hover:bg-gray-50">
-                      {(() => {
-                        const onboardingRecord = getEnterpriseOnboardingRecord('issuer', issuer.email);
-                        const cleanup = getEnterpriseOnboardingCleanupStatus(onboardingRecord, issuer.createdAt);
-                        return (
-                          <>
+                      <>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
@@ -323,14 +310,6 @@ export default function IssuerReviewPage() {
                         <p className="text-sm text-gray-500">
                           {new Date(issuer.createdAt).toLocaleTimeString('zh-CN')}
                         </p>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="space-y-1">
-                          <Badge className={onboardingStatusBadgeClass[cleanup.status]}>
-                            {cleanup.label}
-                          </Badge>
-                          <p className="text-xs text-gray-500 max-w-[220px]">{cleanup.description}</p>
-                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <Badge className={statusBadgeClass[issuer.approvalStatus]}>
@@ -387,9 +366,7 @@ export default function IssuerReviewPage() {
                           )}
                         </div>
                       </td>
-                          </>
-                        );
-                      })()}
+                      </>
                     </tr>
                   ))}
                 </tbody>
@@ -535,36 +512,6 @@ export default function IssuerReviewPage() {
                   </div>
                 </div>
               )}
-
-              <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-                <h3 className="font-medium text-gray-900">快速注册后引导材料状态</h3>
-                {(() => {
-                  const onboardingRecord = getEnterpriseOnboardingRecord('issuer', selectedIssuer.email);
-                  const cleanup = getEnterpriseOnboardingCleanupStatus(onboardingRecord, selectedIssuer.createdAt);
-                  return (
-                    <div className="space-y-3 text-sm">
-                      <div className="flex items-center gap-2">
-                        <Badge className={onboardingStatusBadgeClass[cleanup.status]}>{cleanup.label}</Badge>
-                        <span className="text-gray-500">{cleanup.description}</span>
-                      </div>
-                      {onboardingRecord?.materials?.length ? (
-                        <div className="grid grid-cols-1 gap-2">
-                          {onboardingRecord.materials.map((material) => (
-                            <div key={`${selectedIssuer.id}-${material.type}`} className="flex items-center justify-between rounded-lg border bg-white px-3 py-2">
-                              <span className="text-gray-600">{material.label}</span>
-                              <span className="font-medium text-gray-900">{material.fileName}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-gray-500">
-                          当前仅完成快速注册，尚未补齐营业执照/企业证照、公司授权书、被授权人身份证正反面照。
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
             </div>
           )}
           

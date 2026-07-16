@@ -9,9 +9,11 @@ import {
   Download,
   Eye,
   FileText,
+  RotateCcw,
   Search,
   Shield,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -40,7 +42,7 @@ import { DataPagination } from '@/components/common/data-pagination';
 import { getAllInvestors, getDefaultInvestorKycReviewSteps, reviewInvestorKyc, type User as AuthUser } from '@/contexts/auth-context';
 
 type InvestorIdentityType = 'retail' | 'accredited' | 'institutional';
-type ReviewStatus = 'pending' | 'approved' | 'rejected' | 'needs_review';
+type ReviewStatus = 'pending' | 'approved' | 'rejected';
 type RiskLevel = 'low' | 'medium' | 'high';
 type VerificationStepStatus = 'approved' | 'pending' | 'rejected' | 'needs_review';
 
@@ -98,7 +100,6 @@ const statusConfig: Record<ReviewStatus, { label: string; className: string; ico
   pending: { label: '待审核', className: 'bg-amber-100 text-amber-700', icon: Clock },
   approved: { label: '已通过', className: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
   rejected: { label: '已拒绝', className: 'bg-red-100 text-red-700', icon: XCircle },
-  needs_review: { label: '需复核', className: 'bg-orange-100 text-orange-700', icon: AlertTriangle },
 };
 
 const stepStatusConfig: Record<VerificationStepStatus, { label: string; className: string }> = {
@@ -170,7 +171,7 @@ const INITIAL_PROFILES: InvestorFullProfile[] = [
     registeredAt: '2026-04-22 08:11',
     identityType: 'institutional',
     riskLevel: 'medium',
-    reviewStatus: 'needs_review',
+    reviewStatus: 'pending',
     submittedAt: '2026-05-29 12:40',
     lastReviewedAt: '2026-05-31 10:15',
     accountId: 'INV-2026-00007',
@@ -261,7 +262,7 @@ function mapInvestorToReviewProfile(investor: AuthUser): InvestorFullProfile {
   const isPending = investor.kycStatus.endsWith('_pending');
   const isVerified = investor.kycStatus.endsWith('_verified');
   const isRejected = investor.kycStatus === 'rejected';
-  const reviewStatus: ReviewStatus = isRejected ? 'rejected' : isVerified ? 'approved' : isPending ? 'pending' : 'needs_review';
+  const reviewStatus: ReviewStatus = isRejected ? 'rejected' : isVerified ? 'approved' : 'pending';
   const identityType: InvestorIdentityType = investor.investorType === 'institutional'
     ? 'institutional'
     : investor.investorType === 'accredited'
@@ -344,6 +345,7 @@ export default function AdminQualifiedInvestorReviewPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ReviewStatus>('all');
   const [riskFilter, setRiskFilter] = useState<'all' | RiskLevel>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | InvestorIdentityType>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
   const [detailDialog, setDetailDialog] = useState<{ open: boolean; profile: InvestorFullProfile | null }>({ open: false, profile: null });
@@ -367,16 +369,18 @@ export default function AdminQualifiedInvestorReviewPage() {
         profile.displayName.toLowerCase().includes(keyword) ||
         profile.email.toLowerCase().includes(keyword) ||
         profile.uid.toLowerCase().includes(keyword) ||
-        profile.accountId.toLowerCase().includes(keyword);
+        profile.accountId.toLowerCase().includes(keyword) ||
+        profile.phone.toLowerCase().includes(keyword);
       const matchesStatus = statusFilter === 'all' || profile.reviewStatus === statusFilter;
       const matchesRisk = riskFilter === 'all' || profile.riskLevel === riskFilter;
-      return matchesKeyword && matchesStatus && matchesRisk;
+      const matchesType = typeFilter === 'all' || profile.identityType === typeFilter;
+      return matchesKeyword && matchesStatus && matchesRisk && matchesType;
     });
-  }, [profiles, riskFilter, searchQuery, statusFilter]);
+  }, [profiles, riskFilter, searchQuery, statusFilter, typeFilter]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, riskFilter]);
+  }, [searchQuery, statusFilter, riskFilter, typeFilter]);
 
   const paginatedProfiles = useMemo(
     () => filteredProfiles.slice((currentPage - 1) * pageSize, currentPage * pageSize),
@@ -389,7 +393,6 @@ export default function AdminQualifiedInvestorReviewPage() {
       pending: profiles.filter((item) => item.reviewStatus === 'pending').length,
       approved: profiles.filter((item) => item.reviewStatus === 'approved').length,
       rejected: profiles.filter((item) => item.reviewStatus === 'rejected').length,
-      needsReview: profiles.filter((item) => item.reviewStatus === 'needs_review').length,
     }),
     [profiles],
   );
@@ -432,50 +435,82 @@ export default function AdminQualifiedInvestorReviewPage() {
         <p className="mt-1 text-gray-500">管理员可查看投资者注册、KYC/KYB、资产认证、测评与签署全量资料，并完成审核。</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <SummaryCard icon={Shield} iconClassName="bg-blue-100 text-blue-600" title="总申请数" value={stats.total} />
         <SummaryCard icon={Clock} iconClassName="bg-amber-100 text-amber-600" title="待审核" value={stats.pending} />
         <SummaryCard icon={CheckCircle2} iconClassName="bg-emerald-100 text-emerald-600" title="已通过" value={stats.approved} />
-        <SummaryCard icon={AlertTriangle} iconClassName="bg-orange-100 text-orange-600" title="需复核" value={stats.needsReview} />
         <SummaryCard icon={XCircle} iconClassName="bg-red-100 text-red-600" title="已拒绝" value={stats.rejected} />
       </div>
 
       <Card className="border-0 shadow-lg">
         <CardContent className="pt-6">
-          <div className="flex flex-col gap-4 lg:flex-row">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <Input
-                placeholder="按姓名、邮箱、UID、账户ID检索"
+                placeholder="按姓名、邮箱、手机号、UID、DID检索"
                 className="pl-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant={statusFilter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter('all')}>
-                全部状态
-              </Button>
-              <Button variant={statusFilter === 'pending' ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter('pending')}>
-                待审核
-              </Button>
-              <Button
-                variant={statusFilter === 'needs_review' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setStatusFilter('needs_review')}
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | ReviewStatus)}
               >
-                需复核
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant={riskFilter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setRiskFilter('all')}>
-                全部风险
-              </Button>
-              <Button variant={riskFilter === 'high' ? 'destructive' : 'outline'} size="sm" onClick={() => setRiskFilter('high')}>
-                高风险
-              </Button>
+                <option value="all">全部状态</option>
+                <option value="pending">待审核</option>
+                <option value="approved">已通过</option>
+                <option value="rejected">已拒绝</option>
+              </select>
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as 'all' | InvestorIdentityType)}
+              >
+                <option value="all">全部类型</option>
+                <option value="retail">普通投资者</option>
+                <option value="accredited">合格个人投资者</option>
+                <option value="institutional">合格机构投资者</option>
+              </select>
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={riskFilter}
+                onChange={(e) => setRiskFilter(e.target.value as 'all' | RiskLevel)}
+              >
+                <option value="all">全部风险等级</option>
+                <option value="low">低风险</option>
+                <option value="medium">中风险</option>
+                <option value="high">高风险</option>
+              </select>
+              {(statusFilter !== 'all' || riskFilter !== 'all' || typeFilter !== 'all' || searchQuery) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-500 hover:text-gray-700"
+                  onClick={() => { setSearchQuery(''); setStatusFilter('all'); setRiskFilter('all'); setTypeFilter('all'); }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                  重置
+                </Button>
+              )}
             </div>
           </div>
+          {(statusFilter !== 'all' || riskFilter !== 'all' || typeFilter !== 'all') && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+              <span>已筛选出 {filteredProfiles.length} 条记录</span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -489,8 +524,8 @@ export default function AdminQualifiedInvestorReviewPage() {
               <TableRow>
                 <TableHead>申请人</TableHead>
                 <TableHead>申请类型</TableHead>
-                <TableHead>UID / 账户ID</TableHead>
-                <TableHead>风险等级</TableHead>
+                <TableHead>UID / DID</TableHead>
+                <TableHead>风险承受等级</TableHead>
                 <TableHead>审核状态</TableHead>
                 <TableHead>提交时间</TableHead>
                 <TableHead className="text-right">操作</TableHead>
@@ -560,7 +595,7 @@ export default function AdminQualifiedInvestorReviewPage() {
                           >
                             <Download className="h-4 w-4" />
                           </Button>
-                          {(profile.reviewStatus === 'pending' || profile.reviewStatus === 'needs_review') && (
+                          {profile.reviewStatus === 'pending' && (
                             <>
                               <Button
                                 size="sm"

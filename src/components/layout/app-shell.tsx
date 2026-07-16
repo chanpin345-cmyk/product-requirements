@@ -9,7 +9,6 @@ import {
   Users,
   Settings,
   Wallet,
-  FileText,
   LogOut,
   Menu,
   X,
@@ -24,7 +23,6 @@ import {
   ShoppingBag,
   Briefcase,
   BarChart3,
-  ClipboardCheck,
   ChevronLeft,
   ScrollText,
   Snowflake,
@@ -140,12 +138,6 @@ const getIssuerNavSections = (
     title: '发行运营',
     items: [
       {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/communications' : '/issuer/communications',
-        label: '投资者沟通',
-        icon: Megaphone,
-        phase2: true,
-      },
-      {
         href: options?.licensedBrokerMode ? '/intermediary/operations/compliance-reminders' : '/issuer/compliance-reminders',
         label: '合规提醒',
         icon: CalendarClock,
@@ -180,7 +172,7 @@ const getIssuerNavSections = (
   {
     title: '资料归档',
     items: [
-    { href: options?.licensedBrokerMode ? '/intermediary/files' : '/issuer/reports', label: options?.licensedBrokerMode ? '资料中心' : '资料交付', icon: FolderOpen },
+    { href: options?.licensedBrokerMode ? '/intermediary/files' : '/issuer/reports', label: '资料中心', icon: FolderOpen },
       { href: options?.licensedBrokerMode ? '/intermediary/e-signature' : '/issuer/e-signature', label: '电子签章', icon: PenTool },
     ],
   },

@@ -1,448 +1,484 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
-  ArrowLeft,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
+import {
+  Upload,
   FileText,
   Download,
   Trash2,
-  Plus,
+  Eye,
+  Search,
+  RotateCcw,
+  X,
+  FolderOpen,
   CheckCircle2,
   Clock,
   AlertCircle,
-  File,
-  Eye,
-  Calendar,
-  ChevronRight,
-  Search,
-  Filter,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { useI18n } from '@/i18n';
+import { SHARED_RWA_ASSETS } from '@/lib/rwa-demo-shared';
+import { DemoUploadCard, type DemoUploadPayload } from '@/components/common/demo-upload-card';
 import { toast } from 'sonner';
 
-// 模拟数据 - 已发行的资产及其审计报告状态
-const MOCK_ASSETS = [
-  {
-    id: '1',
-    name: '全球美元货币市场基金',
-    ticker: 'ybUSDC',
-    reportsCount: 5,
-    pendingCount: 1,
-    approvedCount: 4,
-    lastUpdate: '2025-01-15',
-  },
-  {
-    id: '2',
-    name: '亚洲科技股权基金',
-    ticker: 'ybASF',
-    reportsCount: 3,
-    pendingCount: 0,
-    approvedCount: 3,
-    lastUpdate: '2024-12-20',
-  },
-];
+type DocType = 'audit_report' | 'valuation_report' | 'operation_report' | 'compliance_cert' | 'other';
+type DocStatus = 'draft' | 'submitted' | 'under_review' | 'final';
 
-interface Report {
+interface Document {
   id: string;
-  assetId: string;
-  assetName: string;
-  assetTicker: string;
-  typeLabel: string;
   name: string;
-  uploadDate: string;
+  type: DocType;
+  project: string;
+  ticker: string;
+  status: DocStatus;
+  version: string;
+  updatedAt: string;
   size: string;
-  status: 'approved' | 'pending' | 'rejected';
 }
 
-const MOCK_REPORTS: Report[] = [
-  {
-    id: 'r1',
-    assetId: '1',
-    assetName: '全球美元货币市场基金',
-    assetTicker: 'ybUSDC',
-    typeLabel: '年度审计报告',
-    name: '2024年度财务审计报告.pdf',
-    uploadDate: '2024-12-15',
-    size: '2.4 MB',
-    status: 'approved',
-  },
-  {
-    id: 'r2',
-    assetId: '1',
-    assetName: '全球美元货币市场基金',
-    assetTicker: 'ybUSDC',
-    typeLabel: '资产估值报告',
-    name: '2024Q4资产估值报告.pdf',
-    uploadDate: '2024-10-15',
-    size: '1.8 MB',
-    status: 'approved',
-  },
-  {
-    id: 'r3',
-    assetId: '1',
-    assetName: '全球美元货币市场基金',
-    assetTicker: 'ybUSDC',
-    typeLabel: '季度报告',
-    name: '2025Q1运营报告.pdf',
-    uploadDate: '2025-01-15',
-    size: '1.2 MB',
-    status: 'pending',
-  },
-  {
-    id: 'r4',
-    assetId: '2',
-    assetName: '亚洲科技股权基金',
-    assetTicker: 'ybASF',
-    typeLabel: '年度审计报告',
-    name: '2024年度审计报告.pdf',
-    uploadDate: '2024-12-20',
-    size: '3.1 MB',
-    status: 'approved',
-  },
-];
+function buildInitialDocuments(): Document[] {
+  return SHARED_RWA_ASSETS.slice(0, 4).flatMap((asset, assetIndex) => {
+    const docs: Document[] = [];
+    const statuses: DocStatus[] = ['final', 'under_review', 'submitted', 'draft'];
+    const types: DocType[] = ['audit_report', 'valuation_report', 'operation_report', 'compliance_cert'];
+    const labels = ['年度审计报告', '资产估值报告', '季度运营报告', '合规认证报告'];
+    labels.forEach((label, idx) => {
+      docs.push({
+        id: `issuer_doc_${assetIndex}_${idx}`,
+        name: `${asset.name}_${label}.pdf`,
+        type: types[idx],
+        project: asset.name,
+        ticker: asset.ticker,
+        status: statuses[idx],
+        version: `v${idx + 1}.0`,
+        updatedAt: '2026-05-2' + ((idx + assetIndex) % 9),
+        size: `${(1.2 + idx * 0.7).toFixed(1)} MB`,
+      });
+    });
+    return docs;
+  });
+}
+
+const typeLabel = (t: DocType) => {
+  switch (t) {
+    case 'audit_report': return '审计报告';
+    case 'valuation_report': return '估值报告';
+    case 'operation_report': return '运营报告';
+    case 'compliance_cert': return '合规认证';
+    default: return '其他资料';
+  }
+};
+
+const statusLabel = (s: DocStatus) => {
+  switch (s) {
+    case 'draft': return '草稿待提交';
+    case 'submitted': return '已提交';
+    case 'under_review': return '审核中';
+    case 'final': return '已归档';
+    default: return s;
+  }
+};
+
+const statusColor = (s: DocStatus) => {
+  switch (s) {
+    case 'draft': return 'bg-gray-100 text-gray-700';
+    case 'submitted': return 'bg-blue-100 text-blue-700';
+    case 'under_review': return 'bg-amber-100 text-amber-700';
+    case 'final': return 'bg-emerald-100 text-emerald-700';
+    default: return 'bg-gray-100 text-gray-700';
+  }
+};
 
 export default function IssuerReportsPage() {
-  const { t } = useI18n();
-  const router = useRouter();
-  const [reports, setReports] = useState<Report[]>(MOCK_REPORTS);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedAsset, setSelectedAsset] = useState<string>('all');
+  const [documents, setDocuments] = useState<Document[]>(buildInitialDocuments);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | DocStatus>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | DocType>('all');
+  const [projectFilter, setProjectFilter] = useState<string>('all');
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
+  const [uploadDraft, setUploadDraft] = useState({ project: '', type: '' as DocType });
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
+  const projectOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    documents.forEach((doc) => {
+      if (!map.has(doc.project)) {
+        map.set(doc.project, doc.ticker);
+      }
+    });
+    return [...map.entries()].map(([project, ticker]) => ({ project, ticker }));
+  }, [documents]);
+
+  const visibleDocuments = useMemo(() => {
+    return documents
+      .filter((doc) => projectFilter === 'all' || doc.project === projectFilter)
+      .filter((doc) => statusFilter === 'all' || doc.status === statusFilter)
+      .filter((doc) => typeFilter === 'all' || doc.type === typeFilter)
+      .filter((doc) => {
+        if (!search) return true;
+        const keyword = search.toLowerCase();
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full">
-            <CheckCircle2 className="h-3 w-3" />
-            已通过
-          </span>
+          doc.name.toLowerCase().includes(keyword) ||
+          doc.project.toLowerCase().includes(keyword) ||
+          typeLabel(doc.type).toLowerCase().includes(keyword)
         );
-      case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 text-xs font-medium rounded-full">
-            <Clock className="h-3 w-3" />
-            审核中
-          </span>
-        );
-      case 'rejected':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">
-            <AlertCircle className="h-3 w-3" />
-            已拒绝
-          </span>
-        );
-      default:
-        return null;
-    }
+      });
+  }, [documents, projectFilter, statusFilter, typeFilter, search]);
+
+  const hasFilter = search || statusFilter !== 'all' || typeFilter !== 'all' || projectFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setProjectFilter('all');
   };
 
-  // Filter reports
-  const filteredReports = reports.filter((report) => {
-    const matchesSearch =
-      report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      report.assetName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      report.typeLabel.toLowerCase().includes(searchQuery.toLowerCase());
+  const handleDelete = (id: string) => {
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+    toast.success('草稿文件已删除');
+  };
 
-    const matchesAsset = selectedAsset === 'all' || report.assetId === selectedAsset;
+  const handleDownload = (doc: Document) => {
+    const blob = new Blob([`Document: ${doc.name}\nType: ${typeLabel(doc.type)}\nVersion: ${doc.version}`], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${doc.name}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('文件下载已开始', { description: doc.name });
+  };
 
-    return matchesSearch && matchesAsset;
-  });
-
-  const approvedReports = filteredReports.filter((r) => r.status === 'approved');
-  const pendingReports = filteredReports.filter((r) => r.status === 'pending');
-
-  const handleDeleteReport = (reportId: string) => {
-    const target = reports.find((r) => r.id === reportId);
-    if (!target) {
-      toast.error('未找到待删除的审计报告');
+  const handleUploadSubmit = (payload: DemoUploadPayload) => {
+    if (!uploadDraft.project) {
+      toast.error('请先选择关联项目');
       return;
     }
-    setReports(reports.filter((r) => r.id !== reportId));
-    toast.success('审计报告已删除', {
-      description: `${target.name} 已从当前列表移除。`,
+    const newDoc: Document = {
+      id: String(Date.now()),
+      name: payload.fileName,
+      type: uploadDraft.type || 'other',
+      project: uploadDraft.project,
+      ticker: projectOptions.find((p) => p.project === uploadDraft.project)?.ticker || '',
+      status: 'submitted',
+      version: payload.versionNote ? 'v1.1' : 'v1.0',
+      updatedAt: new Date().toLocaleDateString('zh-CN'),
+      size: `${payload.sizeMb.toFixed(1)} MB`,
+    };
+    setDocuments((prev) => [newDoc, ...prev]);
+    setShowUploadDialog(false);
+    setUploadDraft({ project: '', type: '' as DocType });
+    toast.success('文件已上传并提交', {
+      description: `${newDoc.project} / ${newDoc.name} 已新增一份待审核资料。`,
     });
   };
 
-  // Calculate stats
-  const totalReports = MOCK_ASSETS.reduce((acc, asset) => acc + asset.reportsCount, 0);
-  const totalPending = MOCK_ASSETS.reduce((acc, asset) => acc + asset.pendingCount, 0);
+  const stats = useMemo(() => ({
+    total: documents.length,
+    pending: documents.filter((d) => d.status === 'draft' || d.status === 'submitted').length,
+    reviewing: documents.filter((d) => d.status === 'under_review').length,
+    final: documents.filter((d) => d.status === 'final').length,
+  }), [documents]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/issuer">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-gray-900">审计报告管理</h1>
-            <p className="text-gray-500 mt-1">
-              查看并管理所有已发行资产的审计报告
-            </p>
-          </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">资料中心</h1>
+          <p className="mt-1 text-gray-500">统一管理已发行资产的审计报告、估值报告、运营报告等交付资料，聚焦&ldquo;上传 - 审核 - 归档&rdquo;全流程。</p>
         </div>
+        <Button onClick={() => setShowUploadDialog(true)} className="gap-1.5">
+          <Upload className="h-4 w-4" />
+          上传资料
+        </Button>
+      </div>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <Card className="border border-gray-200">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-indigo-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-gray-900">{MOCK_ASSETS.length}</p>
-                  <p className="text-sm text-gray-500">产品数量</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border border-gray-200">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <File className="h-5 w-5 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-gray-900">{totalReports}</p>
-                  <p className="text-sm text-gray-500">总报告数</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border border-amber-200 bg-amber-50/50">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-amber-700">{totalPending}</p>
-                  <p className="text-sm text-amber-600">待审核</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border border-indigo-200 bg-indigo-50/50">
-            <CardContent className="p-4 flex items-center justify-center">
-              <p className="text-sm text-indigo-600 text-center">
-                点击下方产品进入<br />管理其审计报告
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Assets List */}
-        <Card className="border border-gray-200 shadow-sm mb-8">
-          <CardHeader>
-            <CardTitle>产品列表</CardTitle>
-            <CardDescription>选择产品以管理其审计报告</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {MOCK_ASSETS.map((asset) => (
-                <Link
-                  key={asset.id}
-                  href={`/issuer/assets/${asset.id}/reports`}
-                  className="group p-4 border border-gray-200 rounded-xl hover:border-indigo-300 hover:bg-indigo-50/50 transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center group-hover:bg-indigo-200">
-                        <FileText className="h-6 w-6 text-indigo-600" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-gray-900">{asset.name}</p>
-                          <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-mono">
-                            {asset.ticker}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
-                          <span>{asset.reportsCount} 份报告</span>
-                          {asset.pendingCount > 0 && (
-                            <span className="text-amber-600 flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {asset.pendingCount} 待审核
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-indigo-600" />
-                  </div>
-                </Link>
-              ))}
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
+              <FolderOpen className="h-5 w-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">资料总数</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
             </div>
           </CardContent>
         </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100">
+              <Clock className="h-5 w-5 text-amber-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">待审核</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.pending}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100">
+              <AlertCircle className="h-5 w-5 text-purple-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">审核中</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.reviewing}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">已归档</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.final}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-        {/* All Reports */}
-        <Card className="border border-gray-200 shadow-sm">
-          <CardHeader>
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <CardTitle>全部审计报告</CardTitle>
-                <CardDescription>所有已上传的审计报告列表</CardDescription>
-              </div>
-              <div className="flex items-center gap-3">
-                {/* Search */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    placeholder="搜索报告..."
-                    className="pl-9 w-48"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-                {/* Asset Filter */}
-                <select
-                  className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  value={selectedAsset}
-                  onChange={(e) => setSelectedAsset(e.target.value)}
+      {/* Filters */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="搜索资料名称、项目或类型..."
+                className="pl-10"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
-                  <option value="all">全部产品</option>
-                  {MOCK_ASSETS.map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {asset.name}
-                    </option>
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+              >
+                <option value="all">全部项目</option>
+                {projectOptions.map((opt) => (
+                  <option key={opt.project} value={opt.project}>{opt.project}</option>
+                ))}
+              </select>
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as 'all' | DocType)}
+              >
+                <option value="all">全部类型</option>
+                <option value="audit_report">审计报告</option>
+                <option value="valuation_report">估值报告</option>
+                <option value="operation_report">运营报告</option>
+                <option value="compliance_cert">合规认证</option>
+                <option value="other">其他资料</option>
+              </select>
+              <select
+                className="h-9 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | DocStatus)}
+              >
+                <option value="all">全部状态</option>
+                <option value="draft">草稿待提交</option>
+                <option value="submitted">已提交</option>
+                <option value="under_review">审核中</option>
+                <option value="final">已归档</option>
+              </select>
+              {hasFilter && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-500 hover:text-gray-700"
+                  onClick={resetFilters}
+                >
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                  重置
+                </Button>
+              )}
+            </div>
+          </div>
+          {hasFilter && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+              <span>已筛选出 {visibleDocuments.length} 条记录</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* File List */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">资料列表</CardTitle>
+          <CardDescription>共 {visibleDocuments.length} 份资料</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {visibleDocuments.map((doc) => (
+              <div key={doc.id} className="rounded-lg border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <FileText className="mt-0.5 h-5 w-5 text-gray-400" />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium">{doc.name}</p>
+                        <Badge variant="outline" className="text-xs">{typeLabel(doc.type)}</Badge>
+                        <Badge className={statusColor(doc.status)}>{statusLabel(doc.status)}</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {doc.project} | <span className="font-mono">{doc.ticker}</span> | {doc.version} | {doc.size} | 更新: {doc.updatedAt}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => { setSelectedDoc(doc); setShowPreviewDialog(true); }}
+                      className="gap-1"
+                    >
+                      <Eye className="h-3 w-3" />预览
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDownload(doc)}
+                      className="gap-1"
+                    >
+                      <Download className="h-3 w-3" />下载
+                    </Button>
+                    {doc.status === 'draft' && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDelete(doc.id)}
+                          className="text-red-500"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {visibleDocuments.length === 0 && (
+              <div className="rounded-lg border border-dashed py-12 text-center text-sm text-gray-500">
+                <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                <p>当前筛选条件下暂无资料。</p>
+                <Button variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
+                  重置筛选并查看全部
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upload Dialog */}
+      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>上传资料</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid gap-3">
+              <div>
+                <p className="mb-2 text-xs font-medium text-gray-700">关联 RWA 项目</p>
+                <select
+                  className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  value={uploadDraft.project}
+                  onChange={(e) => setUploadDraft((prev) => ({ ...prev, project: e.target.value }))}
+                >
+                  <option value="">请选择关联项目</option>
+                  {projectOptions.map((opt) => (
+                    <option key={opt.project} value={opt.project}>{opt.project}</option>
                   ))}
                 </select>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="all" className="w-full">
-              <TabsList className="mb-6">
-                <TabsTrigger value="all">全部 ({filteredReports.length})</TabsTrigger>
-                <TabsTrigger value="approved">
-                  已通过 ({approvedReports.length})
-                </TabsTrigger>
-                <TabsTrigger value="pending">
-                  审核中 ({pendingReports.length})
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="all">
-                <ReportsList
-                  reports={filteredReports}
-                  onDelete={handleDeleteReport}
-                  getStatusBadge={getStatusBadge}
-                />
-              </TabsContent>
-
-              <TabsContent value="approved">
-                <ReportsList
-                  reports={approvedReports}
-                  onDelete={handleDeleteReport}
-                  getStatusBadge={getStatusBadge}
-                />
-              </TabsContent>
-
-              <TabsContent value="pending">
-                <ReportsList
-                  reports={pendingReports}
-                  onDelete={handleDeleteReport}
-                  getStatusBadge={getStatusBadge}
-                />
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-
-        {/* Help Text */}
-        <div className="mt-6 text-center text-sm text-gray-500">
-          <p>审计报告审核通常在 1-3 个工作日内完成</p>
-          <Link
-            href="/help/audit-reports"
-            className="text-indigo-600 hover:underline mt-1 inline-block"
-          >
-            了解更多关于审计报告的要求
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Reports List Component
-interface ReportsListProps {
-  reports: Report[];
-  onDelete: (id: string) => void;
-  getStatusBadge: (status: string) => React.ReactNode;
-}
-
-function ReportsList({ reports, onDelete, getStatusBadge }: ReportsListProps) {
-  if (reports.length === 0) {
-    return (
-      <div className="text-center py-12 text-gray-500">
-        <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-        <p>暂无审计报告</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {reports.map((report) => (
-        <div
-          key={report.id}
-          className="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-gray-300 transition-colors"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
-              <FileText className="h-6 w-6 text-indigo-600" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-medium text-gray-900">{report.name}</p>
-                {getStatusBadge(report.status)}
-              </div>
-              <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
-                <span className="flex items-center gap-1">
-                  <span className="font-mono text-xs bg-gray-100 px-1.5 py-0.5 rounded">
-                    {report.assetTicker}
-                  </span>
-                  {report.assetName}
-                </span>
-                <span>{report.typeLabel}</span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  {report.uploadDate}
-                </span>
-                <span>{report.size}</span>
+              <div>
+                <p className="mb-2 text-xs font-medium text-gray-700">资料类型</p>
+                <select
+                  className="h-9 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  value={uploadDraft.type}
+                  onChange={(e) => setUploadDraft((prev) => ({ ...prev, type: e.target.value as DocType }))}
+                >
+                  <option value="">请选择资料类型</option>
+                  <option value="audit_report">审计报告</option>
+                  <option value="valuation_report">估值报告</option>
+                  <option value="operation_report">运营报告</option>
+                  <option value="compliance_cert">合规认证</option>
+                  <option value="other">其他资料</option>
+                </select>
               </div>
             </div>
+            <DemoUploadCard
+              title="上传交付资料"
+              description="支持 PDF、Word、Excel 等格式，单文件不超过 50MB。"
+              acceptLabel="PDF / DOCX / XLSX"
+              maxSizeMb={50}
+              defaultFileName={
+                uploadDraft.project
+                  ? `${uploadDraft.project}_${typeLabel(uploadDraft.type) || '资料'}.pdf`
+                  : '项目交付资料.pdf'
+              }
+              versionNote="本次提交将进入持牌券商审核与管理后台审核流。"
+              buttonLabel="上传并提交"
+              onSubmit={handleUploadSubmit}
+            />
           </div>
-          <div className="flex items-center gap-2">
-            {report.status === 'approved' && (
-              <Button variant="ghost" size="icon" className="h-9 w-9">
-                <Download className="h-4 w-4" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-red-500 hover:text-red-600 hover:bg-red-50"
-              onClick={() => onDelete(report.id)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      ))}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowUploadDialog(false)}>取消</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Dialog */}
+      <DocumentPreviewDialog
+        open={showPreviewDialog}
+        onOpenChange={setShowPreviewDialog}
+        document={selectedDoc ? {
+          id: selectedDoc.id,
+          name: selectedDoc.name,
+          typeLabel: typeLabel(selectedDoc.type),
+          source: selectedDoc.project,
+          updatedAt: selectedDoc.updatedAt,
+          statusLabel: statusLabel(selectedDoc.status),
+          summary: '这里展示该文件的正文内容、批注与平台审核上下文，方便发行方对照管理。',
+          previewUrl: '/documents/sample-asset-document.pdf',
+        } : null}
+        description="发行方可在此查看文件详情与审核状态。"
+        showDownload={true}
+        onDownload={() => {
+          if (!selectedDoc) return;
+          handleDownload(selectedDoc);
+        }}
+      />
     </div>
   );
 }
