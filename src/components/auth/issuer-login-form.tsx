@@ -4,19 +4,18 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Mail, Lock, Building2, Loader2, XCircle, Clock, AlertCircle, CheckCircle, Shield, Send } from 'lucide-react';
+import { TwoFactorLoginDialog } from '@/components/auth/two-factor-login-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { useI18n } from '@/i18n';
 import { useAuth, ISSUER_APPROVAL_STATUS_CONFIG } from '@/contexts/auth-context';
 import type { IssuerApprovalStatus } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 
 interface StatusMessageProps {
   status: IssuerApprovalStatus;
-  onReset: () => void;
 }
 
 interface StatusConfig {
@@ -36,7 +35,7 @@ interface StatusMessageContent {
   link: string | null;
 }
 
-function StatusMessage({ status, onReset }: StatusMessageProps) {
+function StatusMessage({ status }: StatusMessageProps) {
   const config = ISSUER_APPROVAL_STATUS_CONFIG[status];
   
   const statusConfig: Record<IssuerApprovalStatus, StatusConfig> = {
@@ -152,7 +151,6 @@ interface IssuerLoginFormProps {
 }
 
 export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
-  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') || '/issuer/dashboard';
@@ -162,14 +160,13 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<IssuerApprovalStatus | null>(null);
-  const [showTwoFactor, setShowTwoFactor] = useState(true);
+  const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
   const [codeSending, setCodeSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [formData, setFormData] = useState({ 
     email: 'issuer-approved@rwa-platform.com', 
     password: 'Demo@2026',
     code: '',
-    twoFactorCode: '',
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -179,7 +176,7 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
     setStatusMessage(null);
     
     try {
-      const result = await issuerLogin(formData.email.trim(), formData.password, formData.code, formData.twoFactorCode);
+      const result = await issuerLogin(formData.email.trim(), formData.password, formData.code);
       
       if (result.success) {
         if (!demoModeEnabled) {
@@ -191,8 +188,8 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
       }
 
       if (result.requireTwoFactor) {
-        setShowTwoFactor(true);
-        setError(result.message || null);
+        setShowTwoFactorDialog(true);
+        setError(null);
         return;
       }
 
@@ -205,6 +202,23 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTwoFactorVerify = async (twoFactorCode: string) => {
+    const result = await issuerLogin(formData.email.trim(), formData.password, formData.code, twoFactorCode);
+    if (result.success) {
+      return { success: true };
+    }
+    return { success: false, message: result.message || '验证码错误，请重新输入' };
+  };
+
+  const handleTwoFactorSuccess = () => {
+    setShowTwoFactorDialog(false);
+    if (!demoModeEnabled) {
+      toggleDemoMode();
+    }
+    switchRole('issuer_project');
+    router.push(redirectUrl);
   };
 
   useEffect(() => {
@@ -327,26 +341,6 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               </div>
             </div>
 
-            {showTwoFactor && (
-              <div className="space-y-2">
-                <Label htmlFor="twoFactorCode">2FA验证码</Label>
-                <div className="relative">
-                  <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    id="twoFactorCode"
-                    name="twoFactorCode"
-                    type="text"
-                    placeholder="输入6位2FA验证码"
-                    className="pl-10 h-12"
-                    value={formData.twoFactorCode}
-                    onChange={(e) => setFormData({ ...formData, twoFactorCode: e.target.value })}
-                    maxLength={6}
-                  />
-                </div>
-                <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
-              </div>
-            )}
-            
             <Button 
               type="submit" 
               className="w-full h-12 bg-indigo-600 hover:bg-indigo-700"
@@ -355,7 +349,7 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                showTwoFactor ? '登录' : '登录'
+                '登录'
               )}
             </Button>
           </form>
@@ -382,6 +376,16 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
           </p>
         )}
       </CardContent>
+
+      <TwoFactorLoginDialog
+        open={showTwoFactorDialog}
+        onOpenChange={setShowTwoFactorDialog}
+        onVerify={handleTwoFactorVerify}
+        onSuccess={handleTwoFactorSuccess}
+        email={formData.email}
+        accentColor="indigo"
+        portal="issuer"
+      />
     </Card>
   );
 }

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Shield, Eye, EyeOff, LogIn, AlertCircle, Mail, Lock, Send, Loader2 } from 'lucide-react';
+import { TwoFactorLoginDialog } from '@/components/auth/two-factor-login-dialog';
 import { useAuth } from '@/contexts/auth-context';
 import { PLATFORM_PASSWORD_RULE_HINT } from '@/lib/platform-auth';
 
@@ -17,14 +18,13 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState('superadmin@rwa.com');
   const [password, setPassword] = useState('Admin@2026');
   const [code, setCode] = useState('');
-  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [codeSending, setCodeSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(true);
-  const [showTwoFactor, setShowTwoFactor] = useState(true);
+  const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await adminLogin(email.trim(), password, code, twoFactorCode);
+      const result = await adminLogin(email.trim(), password, code);
 
       if (result.success) {
         router.push('/admin');
@@ -60,13 +60,12 @@ export default function AdminLoginPage() {
       if (result.requireCode) {
         setShowCode(true);
         setError(result.message || null);
-        setShowTwoFactor(result.twoFactorEnabled || false);
         return;
       }
 
       if (result.requireTwoFactor) {
-        setShowTwoFactor(true);
-        setError(result.message || null);
+        setShowTwoFactorDialog(true);
+        setError(null);
         return;
       }
 
@@ -74,6 +73,19 @@ export default function AdminLoginPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTwoFactorVerify = async (twoFactorCode: string) => {
+    const result = await adminLogin(email.trim(), password, code, twoFactorCode);
+    if (result.success) {
+      return { success: true };
+    }
+    return { success: false, message: result.message || '验证码错误，请重新输入' };
+  };
+
+  const handleTwoFactorSuccess = () => {
+    setShowTwoFactorDialog(false);
+    router.push('/admin');
   };
 
   return (
@@ -165,25 +177,6 @@ export default function AdminLoginPage() {
               <p className="text-xs text-gray-500">{PLATFORM_PASSWORD_RULE_HINT}</p>
             </div>
 
-            {showTwoFactor && (
-              <div className="space-y-2">
-                <Label htmlFor="twoFactorCode">2FA验证码</Label>
-                <div className="relative">
-                  <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    id="twoFactorCode"
-                    type="text"
-                    value={twoFactorCode}
-                    onChange={e => { setTwoFactorCode(e.target.value); if (error) setError(null); }}
-                    placeholder="输入6位2FA验证码"
-                    className="pl-10"
-                    maxLength={6}
-                  />
-                </div>
-                <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
-              </div>
-            )}
-
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center gap-2 text-red-700 text-sm">
                 <AlertCircle className="h-4 w-4 flex-shrink-0" />
@@ -200,6 +193,16 @@ export default function AdminLoginPage() {
             </Button>
           </div>
         </CardContent>
+
+        <TwoFactorLoginDialog
+          open={showTwoFactorDialog}
+          onOpenChange={setShowTwoFactorDialog}
+          onVerify={handleTwoFactorVerify}
+          onSuccess={handleTwoFactorSuccess}
+          email={email}
+          accentColor="slate"
+          portal="admin"
+        />
       </Card>
     </div>
   );

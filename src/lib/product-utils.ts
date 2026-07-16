@@ -97,6 +97,17 @@ export interface Product {
   primaryServiceProviderIdsByType?: Partial<Record<AssignableIntermediaryType, string>>;
   enabledServiceProviderTypes?: AssignableIntermediaryType[];
   navMaintainerProviderId?: string;
+  issuerKYB?: {
+    companyName: string;
+    registrationNumber: string;
+    jurisdiction: string;
+    registrationDate: string;
+    registeredAddress: string;
+    website?: string;
+    authorizedSignatory: string;
+    signatoryId: string;
+    uboInfo?: { name: string; ownership: string; id: string }[];
+  };
   serviceProviders?: Array<{
     id: string;
     name: string;

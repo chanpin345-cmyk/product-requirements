@@ -8,10 +8,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Briefcase, KeyRound, Mail, AlertCircle, Eye, EyeOff, Shield, Send, Loader2 } from 'lucide-react';
+import { Briefcase, KeyRound, Mail, AlertCircle, Eye, EyeOff, Send, Loader2 } from 'lucide-react';
+import { TwoFactorLoginDialog } from '@/components/auth/two-factor-login-dialog';
 import { useDemoMode, type DemoRole } from '@/contexts/demo-mode-context';
 import { getIntermediaryCredentialByEmail, intermediaryLoginWithVerification, requestIntermediaryEmailCode } from '@/lib/intermediary-auth';
-import { getIntermediaryByEmail, getStoredIntermediaries, type IntermediaryType } from '@/lib/intermediary-utils';
+import { getIntermediaryByEmail, getStoredIntermediaries } from '@/lib/intermediary-utils';
 import {
   isCustomRegisteredIntermediary,
   mapIntermediaryTypeToDemoRole,
@@ -72,13 +73,12 @@ export default function IntermediaryLoginPage() {
     getIntermediaryCredentialByEmail(selectedAccount.email)?.password || selectedAccount.password,
   );
   const [code, setCode] = useState('');
-  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [codeSending, setCodeSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [showTwoFactor, setShowTwoFactor] = useState(true);
+  const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -118,7 +118,7 @@ export default function IntermediaryLoginPage() {
         return;
       }
 
-      const result = await intermediaryLoginWithVerification(normalizedEmail, password, code, twoFactorCode);
+      const result = await intermediaryLoginWithVerification(normalizedEmail, password, code);
 
       if (result.success) {
         if (!demoModeEnabled) toggleDemoMode();
@@ -132,8 +132,8 @@ export default function IntermediaryLoginPage() {
       }
 
       if (result.requireTwoFactor) {
-        setShowTwoFactor(true);
-        setError(result.message || null);
+        setShowTwoFactorDialog(true);
+        setError(null);
         return;
       }
 
@@ -141,6 +141,26 @@ export default function IntermediaryLoginPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTwoFactorVerify = async (twoFactorCode: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const result = await intermediaryLoginWithVerification(normalizedEmail, password, code, twoFactorCode);
+    if (result.success) {
+      return { success: true };
+    }
+    return { success: false, message: result.message || '验证码错误，请重新输入' };
+  };
+
+  const handleTwoFactorSuccess = () => {
+    setShowTwoFactorDialog(false);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!demoModeEnabled) toggleDemoMode();
+    const role = resolveRoleFromEmail(normalizedEmail);
+    const roleRedirect = role === 'intermediary_secretary' ? '/intermediary/secretary-ops' : '/intermediary/workbench';
+    saveCurrentIntermediarySession(normalizedEmail);
+    switchRole(role);
+    router.push(isCustomRegisteredIntermediary(normalizedEmail) ? '/intermediary/workbench' : roleRedirect);
   };
 
   return (
@@ -226,25 +246,6 @@ export default function IntermediaryLoginPage() {
                 </div>
               </div>
 
-              {showTwoFactor && (
-                <div className="space-y-2">
-                  <Label htmlFor="twoFactorCode">2FA验证码</Label>
-                  <div className="relative">
-                    <Shield className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                    <Input
-                      id="twoFactorCode"
-                      type="text"
-                      value={twoFactorCode}
-                      onChange={(e) => { setTwoFactorCode(e.target.value); if (error) setError(null); }}
-                      placeholder="输入6位2FA验证码"
-                      className="pl-9 h-12"
-                      maxLength={6}
-                    />
-                  </div>
-                  <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
-                </div>
-              )}
-
               {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
@@ -255,7 +256,7 @@ export default function IntermediaryLoginPage() {
                 {loading ? (
                   <><Loader2 className="h-4 w-4 animate-spin mr-2" /> 登录中...</>
                 ) : (
-                  <><Briefcase className="mr-2 h-4 w-4" /> {showTwoFactor ? '登录' : '登录并进入中介机构后台'}</>
+                  <><Briefcase className="mr-2 h-4 w-4" /> 登录</>
                 )}
               </Button>
               <div className="text-center text-sm text-gray-500">
@@ -263,6 +264,16 @@ export default function IntermediaryLoginPage() {
                 <Link href="/auth/intermediary/register" className="ml-1 text-amber-600 hover:underline">注册成为合作机构</Link>
               </div>
             </CardContent>
+
+            <TwoFactorLoginDialog
+              open={showTwoFactorDialog}
+              onOpenChange={setShowTwoFactorDialog}
+              onVerify={handleTwoFactorVerify}
+              onSuccess={handleTwoFactorSuccess}
+              email={email}
+              accentColor="amber"
+              portal="intermediary"
+            />
           </Card>
         </div>
       </div>

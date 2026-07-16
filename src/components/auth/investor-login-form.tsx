@@ -3,13 +3,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Mail, Lock, Loader2, AlertCircle, Wallet, Shield, Send } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Loader2, AlertCircle, Wallet, Send } from 'lucide-react';
+import { TwoFactorLoginDialog } from '@/components/auth/two-factor-login-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
+import type { InvestorType } from '@/types';
 
 interface LoginFormProps {
   className?: string;
@@ -22,14 +24,14 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showTwoFactor, setShowTwoFactor] = useState(true);
+  const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
+  const [twoFactorInvestorType, setTwoFactorInvestorType] = useState<InvestorType | undefined>(undefined);
   const [codeSending, setCodeSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [formData, setFormData] = useState({
     email: 'demo-investor@starrysea.com',
     password: 'Demo@2026',
     code: '',
-    twoFactorCode: '',
   });
   const redirect = searchParams?.get('redirect') || '/investor';
 
@@ -59,13 +61,14 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
     setLoading(true);
 
     try {
-      const result = await login(formData.email, formData.password, formData.code, formData.twoFactorCode);
+      const result = await login(formData.email, formData.password, formData.code);
 
       if (result.success) {
         router.push(redirect);
       } else if (result.requireTwoFactor) {
-        setShowTwoFactor(true);
-        setError(result.message || null);
+        setTwoFactorInvestorType(result.investorType);
+        setShowTwoFactorDialog(true);
+        setError(null);
       } else {
         setError(result.message || '登录失败');
       }
@@ -74,6 +77,19 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTwoFactorVerify = async (twoFactorCode: string) => {
+    const result = await login(formData.email, formData.password, formData.code, twoFactorCode);
+    if (result.success) {
+      return { success: true };
+    }
+    return { success: false, message: result.message || '验证码错误，请重新输入' };
+  };
+
+  const handleTwoFactorSuccess = () => {
+    setShowTwoFactorDialog(false);
+    router.push(redirect);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -173,27 +189,6 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
             </div>
           </div>
 
-          {/* Two Factor Code */}
-          {showTwoFactor && (
-            <div className="space-y-2">
-              <Label htmlFor="twoFactorCode">2FA验证码</Label>
-              <div className="relative">
-                <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="twoFactorCode"
-                  name="twoFactorCode"
-                  type="text"
-                  placeholder="输入6位2FA验证码"
-                  className="pl-10 h-12"
-                  value={formData.twoFactorCode}
-                  onChange={handleChange}
-                  maxLength={6}
-                />
-              </div>
-              <p className="text-xs text-gray-500">请使用身份验证器应用（如Google Authenticator）获取验证码</p>
-            </div>
-          )}
-
           {/* Error */}
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
@@ -210,7 +205,7 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
                 登录中...
               </>
             ) : (
-              showTwoFactor ? '登录' : '登录'
+              '登录'
             )}
           </Button>
         </form>
@@ -233,6 +228,17 @@ export function InvestorLoginForm({ className }: LoginFormProps) {
           </Link>
         </p>
       </CardContent>
+
+      <TwoFactorLoginDialog
+        open={showTwoFactorDialog}
+        onOpenChange={setShowTwoFactorDialog}
+        onVerify={handleTwoFactorVerify}
+        onSuccess={handleTwoFactorSuccess}
+        email={formData.email}
+        accentColor="blue"
+        portal="investor"
+        investorType={twoFactorInvestorType}
+      />
     </Card>
   );
 }

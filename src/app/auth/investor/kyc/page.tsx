@@ -82,6 +82,12 @@ interface InvestorKycFormData {
   investmentExperience: string;
   riskTolerance: string;
   investmentGoal: string;
+  companyName: string;
+  companyRegistrationNumber: string;
+  companyJurisdiction: string;
+  companyRegistrationDate: string;
+  companyAddress: string;
+  companyWebsite: string;
 }
 
 interface KycStepFormProps {
@@ -142,6 +148,13 @@ function KYCContent() {
     // Risk Assessment
     investmentExperience: '5_plus_years',
     riskTolerance: 'balanced',
+    // Company Info (Institutional)
+    companyName: '',
+    companyRegistrationNumber: '',
+    companyJurisdiction: '',
+    companyRegistrationDate: '',
+    companyAddress: '',
+    companyWebsite: '',
     investmentGoal: 'wealth_growth',
   });
 
@@ -881,7 +894,7 @@ function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps)
     <div className="space-y-6">
       <div className="text-center mb-6">
         <h2 className="text-lg font-bold text-gray-900">企业信息认证（KYB）</h2>
-        <p className="text-sm text-gray-500">请上传公司注册相关文件</p>
+        <p className="text-sm text-gray-500">请上传公司注册相关文件并填写企业信息</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -923,9 +936,74 @@ function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps)
         </div>
       </div>
 
+      <div className="border-t border-gray-200 pt-6">
+        <h3 className="text-sm font-medium text-gray-700 mb-4">企业基本信息</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">公司名称 <span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              value={formData.companyName}
+              onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+              placeholder="请输入公司名称"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">注册编号 <span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              value={formData.companyRegistrationNumber}
+              onChange={(e) => setFormData({ ...formData, companyRegistrationNumber: e.target.value })}
+              placeholder="请输入注册编号"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">注册管辖区 <span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              value={formData.companyJurisdiction}
+              onChange={(e) => setFormData({ ...formData, companyJurisdiction: e.target.value })}
+              placeholder="如：新加坡 (Singapore)"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">注册日期 <span className="text-red-500">*</span></label>
+            <input
+              type="date"
+              value={formData.companyRegistrationDate}
+              onChange={(e) => setFormData({ ...formData, companyRegistrationDate: e.target.value })}
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2 col-span-2">
+            <label className="text-xs text-gray-500">注册地址 <span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              value={formData.companyAddress}
+              onChange={(e) => setFormData({ ...formData, companyAddress: e.target.value })}
+              placeholder="请输入注册地址"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2 col-span-2">
+            <label className="text-xs text-gray-500">公司官网</label>
+            <input
+              type="url"
+              value={formData.companyWebsite}
+              onChange={(e) => setFormData({ ...formData, companyWebsite: e.target.value })}
+              placeholder="https://"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+        </div>
+      </div>
+
       <Button 
         onClick={onComplete} 
-        disabled={false}
+        disabled={!formData.companyName || !formData.companyRegistrationNumber || !formData.companyJurisdiction || !formData.companyRegistrationDate || !formData.companyAddress}
         className="w-full"
       >
         提交企业信息

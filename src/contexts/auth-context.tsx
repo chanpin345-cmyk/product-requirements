@@ -220,6 +220,8 @@ export interface IssuerUser extends User {
   role: 'issuer';
   companyName: string;
   registrationNumber: string;
+  jurisdiction: string;
+  registrationDate: string;
   country: string;
   city: string;
   address: string;
@@ -254,7 +256,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isIssuerApproved: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string, code?: string, twoFactorCode?: string, walletAddress?: string) => Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
+  login: (email: string, password: string, code?: string, twoFactorCode?: string, walletAddress?: string) => Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean; investorType?: InvestorType }>;
   adminLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
   logout: () => void;
   register: (data: RegisterData) => Promise<void>;
@@ -357,6 +359,8 @@ interface RegisterData {
 interface IssuerRegisterData {
   companyName: string;
   registrationNumber: string;
+  jurisdiction: string;
+  registrationDate: string;
   country: string;
   city: string;
   address: string;
@@ -387,6 +391,8 @@ function getSeedInvestors(): User[] {
       investorType: 'accredited',
       kycStatus: 'accredited_verified',
       password: 'Demo@2026',
+      twoFactorEnabled: true,
+      twoFactorSecret: 'JBSWY3DPEHPK3PXP',
       kycVerifiedAt: '2026-01-16',
       kycExpiresAt: '2027-01-16',
       riskAssessmentVerifiedAt: '2026-01-16',
@@ -596,6 +602,8 @@ function getSeedAdmins(): User[] {
       investorType: 'retail',
       kycStatus: 'none',
       password: 'Admin@2026',
+      twoFactorEnabled: true,
+      twoFactorSecret: 'JBSWY3DPEHPK3PXP',
     },
     {
       id: 'admin_compliance',
@@ -611,8 +619,14 @@ function getSeedAdmins(): User[] {
 
 function mergeAdminsWithSeed(storedAdmins: User[]): User[] {
   const merged = new Map<string, User>();
+  const seedEmails = new Set(getSeedAdmins().map((admin) => admin.email.trim().toLowerCase()));
   getSeedAdmins().forEach((admin) => merged.set(admin.email.trim().toLowerCase(), admin));
-  storedAdmins.forEach((admin) => merged.set(admin.email.trim().toLowerCase(), admin));
+  storedAdmins.forEach((admin) => {
+    const normalizedEmail = admin.email.trim().toLowerCase();
+    if (!seedEmails.has(normalizedEmail)) {
+      merged.set(normalizedEmail, admin);
+    }
+  });
   return Array.from(merged.values());
 }
 
@@ -648,11 +662,15 @@ function getStoredAdminByEmail(email: string): User | null {
 
 function mergeIssuersWithSeed(storedIssuers: IssuerUser[]): IssuerUser[] {
   const merged = new Map<string, IssuerUser>();
+  const seedEmails = new Set(getMockIssuers().map((issuer) => issuer.email.trim().toLowerCase()));
   getMockIssuers().forEach((issuer) => {
     merged.set(issuer.email.trim().toLowerCase(), issuer);
   });
   storedIssuers.forEach((issuer) => {
-    merged.set(issuer.email.trim().toLowerCase(), issuer);
+    const normalizedEmail = issuer.email.trim().toLowerCase();
+    if (!seedEmails.has(normalizedEmail)) {
+      merged.set(normalizedEmail, issuer);
+    }
   });
   return Array.from(merged.values());
 }
@@ -699,8 +717,12 @@ function getMockIssuers(): IssuerUser[] {
       investorType: 'institutional',
       kycStatus: 'kyb_verified',
       password: 'Demo@2026',
+      twoFactorEnabled: true,
+      twoFactorSecret: 'JBSWY3DPEHPK3PXP',
       companyName: 'Global Fund Management LLC',
       registrationNumber: 'CR202400123',
+      jurisdiction: '香港特别行政区',
+      registrationDate: '2024-01-15',
       country: 'HK',
       city: '香港',
       address: '香港中环金融街 88 号',
@@ -730,6 +752,8 @@ function getMockIssuers(): IssuerUser[] {
       password: 'Demo@2026',
       companyName: 'Alpha Structured Products',
       registrationNumber: 'CR202400456',
+      jurisdiction: '新加坡',
+      registrationDate: '2024-06-20',
       country: 'SG',
       city: '新加坡',
       address: 'One Raffles Place, Singapore',
@@ -833,7 +857,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // 投资者登录 - 邮箱密码登录，钱包连接仅在申赎时需要
-  const login = async (email: string, _password: string, code?: string, twoFactorCode?: string, walletAddress?: string): Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }> => {
+  const login = async (email: string, _password: string, code?: string, twoFactorCode?: string, walletAddress?: string): Promise<{ success: boolean; message?: string; requireWallet?: boolean; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean; investorType?: InvestorType }> => {
     setIsLoading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -868,7 +892,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (twoFactorEnabled && storedInvestor.twoFactorSecret && !twoFactorCode) {
-        return { success: false, message: '请输入2FA验证码', requireTwoFactor: true, twoFactorEnabled };
+        return { success: false, message: '请输入2FA验证码', requireTwoFactor: true, twoFactorEnabled, investorType: storedInvestor.investorType };
       }
 
       if (twoFactorEnabled && storedInvestor.twoFactorSecret && !verifyTOTP(storedInvestor.twoFactorSecret, twoFactorCode || '')) {
@@ -1137,6 +1161,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         kycStatus: 'kyb_pending',
         companyName: data.companyName,
         registrationNumber: data.registrationNumber,
+        jurisdiction: data.jurisdiction,
+        registrationDate: data.registrationDate,
         country: data.country,
         city: data.city,
         address: data.address,
@@ -1444,7 +1470,11 @@ export async function submitIssuerKYB(
   kybDocuments: IssuerUser['kybDocuments'],
   profile?: {
     companyName: string;
+    registrationNumber: string;
+    jurisdiction: string;
+    registrationDate: string;
     address: string;
+    website?: string;
     contactName: string;
     contactPhone: string;
   },
@@ -1463,7 +1493,11 @@ export async function submitIssuerKYB(
     
     if (profile) {
       issuers[index].companyName = profile.companyName;
+      issuers[index].registrationNumber = profile.registrationNumber;
+      issuers[index].jurisdiction = profile.jurisdiction;
+      issuers[index].registrationDate = profile.registrationDate;
       issuers[index].address = profile.address;
+      issuers[index].website = profile.website;
       issuers[index].contactName = profile.contactName;
       issuers[index].name = profile.contactName;
       issuers[index].contactPhone = profile.contactPhone;

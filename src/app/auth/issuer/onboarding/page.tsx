@@ -21,10 +21,33 @@ export default function IssuerOnboardingPage() {
   const [docType, setDocType] = useState<'domestic_business_license' | 'overseas_cr_certificate'>(
     'domestic_business_license',
   );
-  const [companyName, setCompanyName] = useState('星海RWA发行主体有限公司');
-  const [companyAddress, setCompanyAddress] = useState('香港中环金融街 88 号 18 楼');
+  const [companyName, setCompanyName] = useState('Asia Pacific Treasury');
+  const [companyAddress, setCompanyAddress] = useState('1 Raffles Place, #28-61 Singapore');
   const [contactName, setContactName] = useState(user?.name || '');
-  const [contactPhone, setContactPhone] = useState('+852 6123 4567');
+  const [contactPhone, setContactPhone] = useState('+65 6123 4567');
+  const [registrationNumber, setRegistrationNumber] = useState('REG-MMFA-PACU');
+  const [jurisdiction, setJurisdiction] = useState('新加坡 (Singapore)');
+
+  const JURISDICTION_OPTIONS = [
+    { value: '香港特别行政区', label: '香港特别行政区' },
+    { value: '新加坡 (Singapore)', label: '新加坡 (Singapore)' },
+    { value: '美国 (United States)', label: '美国 (United States)' },
+    { value: '开曼群岛 (Cayman Islands)', label: '开曼群岛 (Cayman Islands)' },
+    { value: '英属维尔京群岛 (BVI)', label: '英属维尔京群岛 (BVI)' },
+    { value: '百慕大 (Bermuda)', label: '百慕大 (Bermuda)' },
+    { value: '卢森堡 (Luxembourg)', label: '卢森堡 (Luxembourg)' },
+    { value: '爱尔兰 (Ireland)', label: '爱尔兰 (Ireland)' },
+    { value: '日本 (Japan)', label: '日本 (Japan)' },
+    { value: '韩国 (South Korea)', label: '韩国 (South Korea)' },
+    { value: '澳大利亚 (Australia)', label: '澳大利亚 (Australia)' },
+    { value: '英国 (United Kingdom)', label: '英国 (United Kingdom)' },
+    { value: '德国 (Germany)', label: '德国 (Germany)' },
+    { value: '法国 (France)', label: '法国 (France)' },
+    { value: '瑞士 (Switzerland)', label: '瑞士 (Switzerland)' },
+    { value: '其他', label: '其他' },
+  ];
+  const [registrationDate, setRegistrationDate] = useState('2026-02-10');
+  const [website, setWebsite] = useState('https://asia-pacific-treasury.example.com');
   const [companyCertificateFileName, setCompanyCertificateFileName] = useState('营业执照_示例.pdf');
   const [authorizationLetterFileName, setAuthorizationLetterFileName] = useState('公司授权书_示例.pdf');
   const [authorizedSignerIdFrontFileName, setAuthorizedSignerIdFrontFileName] = useState('被授权人身份证正面照_示例.jpg');
@@ -105,7 +128,11 @@ export default function IssuerOnboardingPage() {
       authorizedSignerIdBack: authorizedSignerIdBackFileName.trim(),
     }, {
       companyName: companyName.trim(),
+      registrationNumber: registrationNumber.trim(),
+      jurisdiction: jurisdiction.trim(),
+      registrationDate: registrationDate.trim(),
       address: companyAddress.trim(),
+      website: website.trim() || undefined,
       contactName: contactName.trim(),
       contactPhone: contactPhone.trim(),
     })
@@ -116,6 +143,26 @@ export default function IssuerOnboardingPage() {
         }, 1200);
       })
       .finally(() => setSubmitting(false));
+  };
+
+  const handleKYBSubmit = () => {
+    submitIssuerKYB(email, {
+      businessLicense: companyCertificateFileName.trim(),
+      authorizedSigner: authorizationLetterFileName.trim(),
+      directorIds: [authorizedSignerIdFrontFileName.trim(), authorizedSignerIdBackFileName.trim()],
+      authorizedSignerIdFront: authorizedSignerIdFrontFileName.trim(),
+      authorizedSignerIdBack: authorizedSignerIdBackFileName.trim(),
+    }, {
+      companyName: companyName.trim(),
+      registrationNumber: registrationNumber.trim(),
+      jurisdiction: jurisdiction.trim(),
+      registrationDate: registrationDate.trim(),
+      address: companyAddress.trim(),
+      website: website.trim() || undefined,
+      contactName: contactName.trim(),
+      contactPhone: contactPhone.trim(),
+    });
+    handleSubmit();
   };
 
   return (
@@ -159,16 +206,43 @@ export default function IssuerOnboardingPage() {
 
             <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>企业名称</Label>
+                <Label>企业名称 <span className="text-red-500">*</span></Label>
                 <Input value={companyName} onChange={(event) => setCompanyName(event.target.value)} placeholder="请输入企业名称" />
+              </div>
+              <div className="space-y-2">
+                <Label>注册编号 <span className="text-red-500">*</span></Label>
+                <Input value={registrationNumber} onChange={(event) => setRegistrationNumber(event.target.value)} placeholder="请输入注册编号" />
+              </div>
+              <div className="space-y-2">
+                <Label>注册管辖区 <span className="text-red-500">*</span></Label>
+                <Select value={jurisdiction} onValueChange={setJurisdiction}>
+                  <SelectTrigger className="bg-white h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JURISDICTION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>注册日期 <span className="text-red-500">*</span></Label>
+                <Input type="date" value={registrationDate} onChange={(event) => setRegistrationDate(event.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>注册地址 <span className="text-red-500">*</span></Label>
+                <Input value={companyAddress} onChange={(event) => setCompanyAddress(event.target.value)} placeholder="请输入企业注册地址" />
+              </div>
+              <div className="space-y-2">
+                <Label>公司官网</Label>
+                <Input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" />
               </div>
               <div className="space-y-2">
                 <Label>联系人</Label>
                 <Input value={contactName} onChange={(event) => setContactName(event.target.value)} placeholder="请输入联系人姓名" />
-              </div>
-              <div className="space-y-2">
-                <Label>企业地址</Label>
-                <Input value={companyAddress} onChange={(event) => setCompanyAddress(event.target.value)} placeholder="请输入企业注册地址或经营地址" />
               </div>
               <div className="space-y-2">
                 <Label>联系人手机号</Label>
@@ -238,13 +312,14 @@ export default function IssuerOnboardingPage() {
             )}
             <Button
               className="w-full h-11 bg-indigo-600 hover:bg-indigo-700"
-              onClick={handleSubmit}
+              onClick={handleKYBSubmit}
               disabled={
                 !email ||
                 !companyName.trim() ||
+                !registrationNumber.trim() ||
+                !jurisdiction.trim() ||
+                !registrationDate.trim() ||
                 !companyAddress.trim() ||
-                !contactName.trim() ||
-                !contactPhone.trim() ||
                 !companyCertificateFileName.trim() ||
                 !authorizationLetterFileName.trim() ||
                 !authorizedSignerIdFrontFileName.trim() ||

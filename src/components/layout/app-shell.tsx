@@ -53,6 +53,7 @@ import {
   ClipboardList,
   CircleAlert,
   LayoutTemplate,
+  Headphones,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -331,7 +332,8 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     title: '平台运营',
     items: [
       { href: '/admin/users', label: '用户管理', icon: Users, phase2: true },
-      { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield },
+      { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield, phase2: true },
+      { href: '/admin/support-tickets', label: '客服工单', icon: Headphones, phase2: true },
       { href: '/admin/performance', label: '性能监控', icon: Gauge },
       { href: '/admin/health', label: '平台健康度', icon: Activity },
       { href: '/admin/api-gateway', label: 'API网关', icon: Key },

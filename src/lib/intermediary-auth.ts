@@ -160,11 +160,11 @@ function verifyTOTP(secret: string, code: string): boolean {
 function getSeedRecords(): IntermediaryAuthRecord[] {
   const now = new Date().toISOString();
   return [
-    { email: 'ops@hkvasp.com', password: 'Demo@123456', createdAt: now, updatedAt: now },
-    { email: 'partner@globallaw.com', password: 'Demo@123456', createdAt: now, updatedAt: now },
-    { email: 'audit@kpmg.com', password: 'Demo@123456', createdAt: now, updatedAt: now },
-    { email: 'secretary@victoriafund.hk', password: 'Demo@123456', createdAt: now, updatedAt: now },
-    { email: 'security@securechain.io', password: 'Demo@123456', createdAt: now, updatedAt: now },
+    { email: 'ops@hkvasp.com', password: 'Demo@123456', createdAt: now, updatedAt: now, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' },
+    { email: 'partner@globallaw.com', password: 'Demo@123456', createdAt: now, updatedAt: now, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' },
+    { email: 'audit@kpmg.com', password: 'Demo@123456', createdAt: now, updatedAt: now, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' },
+    { email: 'secretary@victoriafund.hk', password: 'Demo@123456', createdAt: now, updatedAt: now, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' },
+    { email: 'security@securechain.io', password: 'Demo@123456', createdAt: now, updatedAt: now, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' },
   ];
 }
 
@@ -187,9 +187,13 @@ function writeStored(records: IntermediaryAuthRecord[]) {
 
 export function getIntermediaryAuthRecords(): IntermediaryAuthRecord[] {
   const merged = new Map<string, IntermediaryAuthRecord>();
+  const seedEmails = new Set(getSeedRecords().map((record) => normalizeEmail(record.email)));
   getSeedRecords().forEach((record) => merged.set(normalizeEmail(record.email), { ...record, email: normalizeEmail(record.email) }));
   readStored().forEach((record) => {
-    merged.set(normalizeEmail(record.email), { ...record, email: normalizeEmail(record.email) });
+    const normalized = normalizeEmail(record.email);
+    if (!seedEmails.has(normalized)) {
+      merged.set(normalized, { ...record, email: normalized });
+    }
   });
   const next = Array.from(merged.values());
   writeStored(next);

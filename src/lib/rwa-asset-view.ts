@@ -625,17 +625,19 @@ function buildIssuerProfile(product: Product): RwaIssuerProfileView {
         ? '1209 Orange Street, Wilmington, Delaware'
         : 'Vistra Corporate Services Centre, Wickhams Cay II';
 
+  const kyb = product.issuerKYB;
+
   return {
-    companyName: product.issuerName,
-    registrationNumber: `REG-${registrationSeed || 'RWA001'}`,
-    jurisdiction,
-    registrationDate: product.createdAt.slice(0, 10),
-    address: addressLocale,
-    website: `https://${product.issuerName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.example.com`,
+    companyName: kyb?.companyName || product.issuerName,
+    registrationNumber: kyb?.registrationNumber || `REG-${registrationSeed || 'RWA001'}`,
+    jurisdiction: kyb?.jurisdiction || jurisdiction,
+    registrationDate: kyb?.registrationDate || product.createdAt.slice(0, 10),
+    address: kyb?.registeredAddress || addressLocale,
+    website: kyb?.website || `https://${product.issuerName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.example.com`,
     kybStatus: product.status === 'approved' || product.status === 'suspended' ? 'verified' : 'pending',
     kybExpireDate: '2027-12-31',
     authorizedSignatories: [
-      { name: '王晓峰', position: '授权签字人', idVerified: true },
+      { name: kyb?.authorizedSignatory || '王晓峰', position: '授权签字人', idVerified: true },
       { name: '林嘉雯', position: '合规负责人', idVerified: true },
     ],
   };

@@ -81,11 +81,16 @@ export default function AdminProfilePage() {
               <p className="mt-1 text-sm text-amber-800">当前账号已具备基础登录能力，正式部门、角色和审批权限应由超级管理员在账号管理中分配。</p>
             </div>
           )}
-          {permissionSummary.map((item) => (
-            <div key={item} className="rounded-lg border p-4">
-              <p className="text-sm font-medium text-gray-900">{item}</p>
-            </div>
-          ))}
+          <div className="flex flex-wrap gap-2">
+            {permissionSummary.map((item) => (
+              <div
+                key={item}
+                className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm font-medium text-gray-700"
+              >
+                {item}
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
 

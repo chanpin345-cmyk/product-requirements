@@ -24,6 +24,8 @@ export function IssuerRegisterForm({ className }: { className?: string }) {
         const result = await registerIssuer({
           companyName: '待补充发行主体',
           registrationNumber: '待补充',
+          jurisdiction: '待补充',
+          registrationDate: '',
           country: '待补充',
           city: '待补充',
           address: '待补充',
