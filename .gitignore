@@ -1,4 +1,12 @@
 .next
+.next-rwa-admin/
+private/tmp/
+
+# Vite temp files
+public/@vite/
+
+# Backup files
+*.bak
 
 # Dependencies
 node_modules/
