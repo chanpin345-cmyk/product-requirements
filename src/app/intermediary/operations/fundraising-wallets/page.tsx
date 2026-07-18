@@ -2621,6 +2621,7 @@ const approveAllPendingReviewItems = () => {
                               </>
                             ) : (
                               <>
+                                <span className="rounded-full bg-gray-50 px-2 py-1 text-gray-700">待完成 {uncompletedCount}</span>
                                 <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">已通过 {approvedCount}</span>
                                 <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">待审核 {pendingCount}</span>
                                 <span className="rounded-full bg-red-50 px-2 py-1 text-red-700">已驳回 {rejectedCount}</span>
@@ -2655,9 +2656,11 @@ const approveAllPendingReviewItems = () => {
                               <ReadOnlyItem label="已通过">{activeInstitutionReviewGroup.items.filter((item) => item.status === 'approved' && item.adminReviewStatus !== 'rejected').length}</ReadOnlyItem>
                             </div>
                           ) : (
-                            <div className="grid gap-2 sm:grid-cols-3">
+                            <div className="grid gap-2 sm:grid-cols-5">
                               <ReadOnlyItem label="资料总数">{activeInstitutionReviewGroup.items.length}</ReadOnlyItem>
+                              <ReadOnlyItem label="待完成">{activeInstitutionReviewGroup.items.filter((item) => item.status === 'uncompleted').length}</ReadOnlyItem>
                               <ReadOnlyItem label="待审核">{activeInstitutionReviewGroup.items.filter((item) => item.status === 'pending').length}</ReadOnlyItem>
+                              <ReadOnlyItem label="已通过">{activeInstitutionReviewGroup.items.filter((item) => item.status === 'approved' && item.adminReviewStatus !== 'rejected').length}</ReadOnlyItem>
                               <ReadOnlyItem label="已驳回">{activeInstitutionReviewGroup.items.filter((item) => item.status === 'rejected').length}</ReadOnlyItem>
                             </div>
                           )}

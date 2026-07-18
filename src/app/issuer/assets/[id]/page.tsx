@@ -18,7 +18,6 @@ import {
   Clock,
   Download,
   Eye,
-  Plus,
   History,
   Edit,
   Trash2,
@@ -1314,6 +1313,7 @@ export default function IssuerAssetDetailPage() {
   const [providerAgreementUploads, setProviderAgreementUploads] = useState<Record<string, ProviderAgreementUpload>>({});
   const [collaborationDetailFilter, setCollaborationDetailFilter] = useState<'all' | 'incomplete' | 'pending' | 'completed'>('incomplete');
   const [activeTab, setActiveTab] = useState('overview');
+  const [documentProviderTab, setDocumentProviderTab] = useState<string>('');
   const [changeLogsVersion, setChangeLogsVersion] = useState(0);
   const { getProductNAV, getNAVHistory } = useNAVData();
   const workflowSignal = useRwaWorkflowStateSignal();
@@ -1734,7 +1734,7 @@ export default function IssuerAssetDetailPage() {
     security_audit_firm: [],
     other: [],
   });
-  const visibleDocumentGroups = (Object.keys(groupedDocuments) as IssuerDocumentGroupKey[]).filter((key) => groupedDocuments[key].length > 0);
+  const visibleDocumentGroups = (Object.keys(groupedDocuments) as IssuerDocumentGroupKey[]).filter((key) => key !== 'other' && groupedDocuments[key].length > 0);
 
   const handleDownloadDocument = (doc: { name: string; url: string }) => {
     const content = [
@@ -2276,12 +2276,14 @@ export default function IssuerAssetDetailPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">概览</TabsTrigger>
-          <TabsTrigger value="investors">投资者同步数据</TabsTrigger>
-          <TabsTrigger value="transactions">交易同步记录</TabsTrigger>
           <TabsTrigger value="documents">文件资料</TabsTrigger>
-          <TabsTrigger value="nav-history">净值披露历史</TabsTrigger>
-          <TabsTrigger value="liquidation">清算记录</TabsTrigger>
           <TabsTrigger value="lifecycle">生命周期</TabsTrigger>
+          {launched && (
+            <>
+              <TabsTrigger value="operations">运营数据</TabsTrigger>
+              <TabsTrigger value="nav-history">净值披露历史</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -2553,14 +2555,14 @@ export default function IssuerAssetDetailPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="investors" className="space-y-4">
+        <TabsContent value="operations" className="space-y-4">
           {hasWorkflowDemoData ? (
             <>
               <Card className="border-0 shadow-lg">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle>投资者同步数据</CardTitle>
-                    <CardDescription>仅同步展示持牌券商与投资者门户侧的投资者数据，发行方在此不可直接维护。</CardDescription>
+                    <CardTitle>运营数据</CardTitle>
+                    <CardDescription>同步展示持牌券商与投资者门户侧的投资者结构、持仓分布、认购情况和交易记录，发行方在此不可直接维护。</CardDescription>
                   </div>
                   <Button variant="outline" onClick={() => setShowInvestorList(!showInvestorList)}>
                     {showInvestorList ? '收起列表' : '展开全部'}
@@ -2570,6 +2572,7 @@ export default function IssuerAssetDetailPage() {
                   <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
                     该模块用于发行方查看已上线后同步回来的投资者结构、持仓分布和认购情况；投资者准入、白名单与账户运营仍由持牌券商后台负责。
                   </div>
+                  <h3 className="text-base font-semibold text-gray-900 mb-3">投资者结构</h3>
                   <div className="space-y-3">
                     {/* Top Investors */}
                     {investors.slice(0, showInvestorList ? investors.length : 3).map((investor) => (
@@ -2625,6 +2628,65 @@ export default function IssuerAssetDetailPage() {
                   </Card>
                 </div>
               )}
+
+              {/* 交易记录 */}
+              <Card className="border-0 shadow-lg">
+                <CardHeader>
+                  <CardTitle>交易记录</CardTitle>
+                  <CardDescription>{launched ? '同步展示最近的认购、赎回和分红记录，便于发行方查看项目运营结果。' : '产品上线后将同步展示交易记录'}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                    当前列表为投资者门户与持牌券商后台联动后的只读记录，发行方可据此核对项目表现，但不直接处理支付、白名单或账户操作。
+                  </div>
+                  <div className="space-y-3">
+                    {transactions.length > 0 ? (
+                      transactions.map((tx) => (
+                        <div key={tx.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                          <div className="flex items-center gap-4">
+                            <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
+                              tx.type === 'subscription' ? 'bg-green-100' :
+                              tx.type === 'redemption' ? 'bg-purple-100' : 'bg-amber-100'
+                            }`}>
+                              {tx.type === 'subscription' && <TrendingUp className="h-5 w-5 text-green-600" />}
+                              {tx.type === 'redemption' && <TrendingDown className="h-5 w-5 text-purple-600" />}
+                              {tx.type === 'dividend' && <DollarSign className="h-5 w-5 text-amber-600" />}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium">
+                                  {tx.type === 'subscription' && '认购'}
+                                  {tx.type === 'redemption' && '赎回'}
+                                  {tx.type === 'dividend' && '分红派息'}
+                                </p>
+                                <Badge className={`text-xs ${
+                                  tx.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                                }`}>
+                                  {tx.status === 'completed' ? '已完成' : '处理中'}
+                                </Badge>
+                              </div>
+                              <p className="text-sm text-gray-500">
+                                {tx.investorName} · {tx.date}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">${tx.amount.toLocaleString()}</p>
+                            {tx.shares && (
+                              <p className="text-sm text-gray-500">{tx.shares.toLocaleString()} 份额 @ NAV {tx.nav}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8">
+                        <History className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                        <p className="text-gray-500">暂无交易记录</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
             </>
           ) : (
             <Card className="border-0 shadow-lg">
@@ -2633,88 +2695,8 @@ export default function IssuerAssetDetailPage() {
                   <div className="h-16 w-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Users className="h-8 w-8 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">暂无投资者</h3>
-                  <p className="text-gray-500 mb-4">产品通过审核并上线后，投资者信息将在此展示</p>
-                  <Link href={`/issuer/assets/${params.id}/audit-progress`}>
-                    <Button variant="outline" className="gap-2">
-                      <Clock className="h-4 w-4" />
-                      查看审核进度
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="transactions" className="space-y-4">
-          {hasWorkflowDemoData ? (
-            <Card className="border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle>交易同步记录</CardTitle>
-                <CardDescription>{launched ? '同步展示最近的认购、赎回和分红记录，便于发行方查看项目运营结果。' : '产品上线后将同步展示交易记录'}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                  当前列表为投资者门户与持牌券商后台联动后的只读记录，发行方可据此核对项目表现，但不直接处理支付、白名单或账户操作。
-                </div>
-                <div className="space-y-3">
-                  {transactions.length > 0 ? (
-                    transactions.map((tx) => (
-                      <div key={tx.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
-                        <div className="flex items-center gap-4">
-                          <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
-                            tx.type === 'subscription' ? 'bg-green-100' : 
-                            tx.type === 'redemption' ? 'bg-purple-100' : 'bg-amber-100'
-                          }`}>
-                            {tx.type === 'subscription' && <TrendingUp className="h-5 w-5 text-green-600" />}
-                            {tx.type === 'redemption' && <TrendingDown className="h-5 w-5 text-purple-600" />}
-                            {tx.type === 'dividend' && <DollarSign className="h-5 w-5 text-amber-600" />}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="font-medium">
-                                {tx.type === 'subscription' && '认购'}
-                                {tx.type === 'redemption' && '赎回'}
-                                {tx.type === 'dividend' && '分红派息'}
-                              </p>
-                              <Badge className={`text-xs ${
-                                tx.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                              }`}>
-                                {tx.status === 'completed' ? '已完成' : '处理中'}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-gray-500">
-                              {tx.investorName} · {tx.date}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-semibold">${tx.amount.toLocaleString()}</p>
-                          {tx.shares && (
-                            <p className="text-sm text-gray-500">{tx.shares.toLocaleString()} 份额 @ NAV {tx.nav}</p>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-8">
-                      <History className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500">暂无交易记录</p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="border-0 shadow-lg">
-              <CardContent className="py-16">
-                <div className="text-center">
-                  <div className="h-16 w-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <History className="h-8 w-8 text-gray-400" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">暂无交易记录</h3>
-                  <p className="text-gray-500 mb-4">产品通过审核并上线后，交易记录将在此展示</p>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">暂无运营数据</h3>
+                  <p className="text-gray-500 mb-4">产品通过审核并上线后，投资者信息与交易记录将在此展示</p>
                   <Link href={`/issuer/assets/${params.id}/audit-progress`}>
                     <Button variant="outline" className="gap-2">
                       <Clock className="h-4 w-4" />
@@ -2729,69 +2711,251 @@ export default function IssuerAssetDetailPage() {
 
         <TabsContent value="documents" className="space-y-4">
           <Card className="border-0 shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>项目文件</CardTitle>
-                <CardDescription>按发行方 / 律所 / 会计所 / 持牌券商分组管理产品相关文档</CardDescription>
-              </div>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" />
+                项目文件
+              </CardTitle>
+              <CardDescription>
+                按资料提供方切换查看。发行方提交的基础资料与合作协议，以及律所、会计所、技术审计、持牌券商、基金秘书等参与方交付的文件都在这里集中展示，发行方仅查看不可维护。
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {visibleDocumentGroups.map((groupKey) => {
-                  const group = RWA_DOCUMENT_GROUP_META[groupKey];
-                  const documents = groupedDocuments[groupKey];
-                  return (
-                    <div key={groupKey} className="rounded-xl border border-gray-200 bg-white">
-                      <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-4 md:flex-row md:items-center md:justify-between">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-gray-900">{group.title}</p>
-                            <Badge className={group.badgeClassName}>{documents.length} 份</Badge>
-                          </div>
-                          <p className="mt-1 text-sm text-gray-500">{RWA_DOCUMENT_GROUP_META[groupKey].description}</p>
-                        </div>
+              <div className="space-y-5">
+                {(() => {
+                  const providerTabs = visibleDocumentGroups.map((groupKey) => ({
+                    key: groupKey,
+                    label: RWA_DOCUMENT_GROUP_META[groupKey].title,
+                    sub: `${groupedDocuments[groupKey].length} 份`,
+                  }));
+                  const activeTabKey = documentProviderTab || providerTabs[0]?.key || '';
+                  const activeGroupKey = (visibleDocumentGroups.find((k) => k === activeTabKey) || visibleDocumentGroups[0]) as IssuerDocumentGroupKey | undefined;
+                  if (!activeGroupKey) {
+                    return (
+                      <div className="rounded-lg border bg-slate-50 p-8 text-center text-sm text-muted-foreground">
+                        暂无文件资料
                       </div>
-                      <div className="divide-y divide-gray-100">
-                        {documents.map((doc) => (
-                          <div key={doc.id} className="flex items-center justify-between gap-3 px-4 py-4 hover:bg-gray-50/50">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <FileText className="h-4 w-4 text-gray-400" />
-                                <p className="font-medium text-gray-900">{doc.name}</p>
-                                <Badge variant="outline">{doc.typeLabel}</Badge>
-                                <Badge className={doc.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : doc.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}>
-                                  {doc.status === 'approved' ? '已归档' : doc.status === 'rejected' ? '需补正' : '处理中'}
-                                </Badge>
-                                <Badge className="bg-slate-100 text-slate-600">发行方仅查看</Badge>
-                              </div>
-                              <p className="mt-1 text-sm text-gray-500">提交方：{doc.source} · 更新时间：{doc.updatedAt} · {doc.isLatest ? '当前最新版本' : '历史版本'}</p>
-                              <p className="mt-1 text-sm text-gray-500">{getIssuerDocumentPreviewSummary(doc.name)}</p>
-                              {doc.history.length > 1 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                  {doc.history.map((historyItem) => (
-                                    <Badge key={`${doc.id}-${historyItem.version}`} variant="outline" className={historyItem.isLatest ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-slate-600'}>
-                                      {historyItem.version} · {historyItem.updatedAt}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              <Button variant="outline" size="sm" onClick={() => setPreviewDocument(doc)}>
-                                <Eye className="mr-1 h-4 w-4" />
-                                查看
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}>
-                                <Download className="mr-1 h-4 w-4" />
-                                下载
-                              </Button>
-                            </div>
-                          </div>
+                    );
+                  }
+                  const activeDocuments = groupedDocuments[activeGroupKey];
+                  const activeGroupMeta = RWA_DOCUMENT_GROUP_META[activeGroupKey];
+                  return (
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-gray-900">资料提供方</p>
+                          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                            切换提供方查看对应资料。发行方只查看不可维护，资料审核与归档由持牌券商和管理后台负责。
+                          </p>
+                        </div>
+                        <Badge variant="outline" className="shrink-0">{providerTabs.length} 个提供方</Badge>
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-2.5 border-b pb-3">
+                        {providerTabs.map((tab) => (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setDocumentProviderTab(tab.key)}
+                            className={cn(
+                              'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+                              activeTabKey === tab.key
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                            )}
+                          >
+                            {tab.label}
+                            <span className={cn('text-xs', activeTabKey === tab.key ? 'text-primary-foreground/70' : 'text-slate-400')}>{tab.sub}</span>
+                          </button>
                         ))}
+                      </div>
+                      <div className="mt-4">
+                        {activeGroupKey === 'issuer' ? (
+                          <div className="rounded-lg bg-slate-50 p-4">
+                            <div className="mb-3 flex items-center justify-between">
+                              <p className="text-sm font-semibold text-gray-900">发行方 KYB 认证信息</p>
+                              {(() => {
+                                const kyb = dynamicProduct?.issuerKYB;
+                                const kybStatus = dynamicProduct && (dynamicProduct.status === 'approved' || dynamicProduct.status === 'suspended') ? 'verified' : 'pending';
+                                return (
+                                  <Badge variant={kybStatus === 'verified' ? 'default' : 'secondary'} className={kybStatus === 'verified' ? 'bg-emerald-600' : ''}>
+                                    {kybStatus === 'verified' ? '已认证' : '待认证'}
+                                  </Badge>
+                                );
+                              })()}
+                            </div>
+                            {(() => {
+                              const issuerName = dynamicProduct?.issuerName || asset?.name || '发行方';
+                              const storedKyb = dynamicProduct?.issuerKYB;
+                              const kyb = storedKyb || {
+                                companyName: issuerName,
+                                registrationNumber: `CR-${(asset?.code || 'RWA').slice(-6).toUpperCase()}`,
+                                jurisdiction: '香港 (Hong Kong)',
+                                registrationDate: '2023-06-15',
+                                registeredAddress: '香港中环金融街8号国际金融中心二期18楼',
+                                website: `www.${issuerName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+                                authorizedSignatory: '张伟',
+                                signatoryId: 'HK-ID-******1234',
+                                uboInfo: [
+                                  { name: '李建国', ownership: '45%', id: 'HK-ID-******5678' },
+                                  { name: '王秀英', ownership: '20%', id: 'HK-ID-******9012' },
+                                ],
+                              };
+                              return (
+                                <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">公司名称</p>
+                                    <p className="text-sm text-gray-700">{kyb.companyName || dynamicProduct?.issuerName || asset?.name}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">注册编号</p>
+                                    <p className="text-sm text-gray-700">{kyb.registrationNumber || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">注册司法辖区</p>
+                                    <p className="text-sm text-gray-700">{kyb.jurisdiction || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">注册日期</p>
+                                    <p className="text-sm text-gray-700">{kyb.registrationDate || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1 sm:col-span-2">
+                                    <p className="text-xs text-slate-400">注册地址</p>
+                                    <p className="text-sm leading-6 text-gray-700">{kyb.registeredAddress || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">官方网站</p>
+                                    <p className="text-sm text-gray-700">{kyb.website || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">授权签字人</p>
+                                    <p className="text-sm text-gray-700">{kyb.authorizedSignatory || '未维护'}</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-slate-400">签字人证件号</p>
+                                    <p className="text-sm text-gray-700">{kyb.signatoryId || '未维护'}</p>
+                                  </div>
+                                  {kyb.uboInfo && kyb.uboInfo.length > 0 && (
+                                    <div className="space-y-1 sm:col-span-2">
+                                      <p className="text-xs text-slate-400">最终受益人（UBO）</p>
+                                      <div className="space-y-1.5">
+                                        {kyb.uboInfo.map((ubo, i) => (
+                                          <p key={i} className="text-sm text-gray-700">{ubo.name}（持股 {ubo.ownership}，证件号 {ubo.id}）</p>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        ) : (
+                          <>
+                            <div className="mb-3 rounded-xl border bg-slate-50 p-4">
+                              <div className="mb-3 flex items-center justify-between">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-sm font-semibold text-gray-900">{activeGroupMeta.title}</p>
+                                  <Badge className={activeGroupMeta.badgeClassName}>{activeDocuments.length} 份</Badge>
+                                </div>
+                              </div>
+                              <p className="text-xs leading-5 text-muted-foreground">{activeGroupMeta.description}</p>
+                            </div>
+                            {activeGroupKey === 'licensed_entity' && dynamicProduct && (() => {
+                              const riskLevelMap: Record<string, string> = { low: '低风险', medium: '中风险', high: '高风险' };
+                              const statusMap: Record<string, string> = { approved: '已认证', suspended: '已认证', pending: '待认证' };
+                              return (
+                                <div className="mb-3 rounded-lg bg-slate-50 p-4">
+                                  <div className="mb-3 flex items-center justify-between">
+                                    <p className="text-sm font-semibold text-gray-900">资产资料概览</p>
+                                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                                      {statusMap[dynamicProduct.status] || '待认证'}
+                                    </Badge>
+                                  </div>
+                                  <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">资产名称</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.name || '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">资产类型</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.type || '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">发行规模</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.totalValue ? `${Number(dynamicProduct.totalValue).toLocaleString()} ${dynamicProduct.currency || ''}` : '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">最小申购金额</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.minSubscription ? `${Number(dynamicProduct.minSubscription).toLocaleString()} ${dynamicProduct.currency || ''}` : '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">预期年化收益</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.expectedReturn ? `${dynamicProduct.expectedReturn}%` : '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">风险等级</p>
+                                      <p className="text-sm text-gray-700">{riskLevelMap[dynamicProduct.riskLevel] || '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">投资期限</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.maturity || '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-xs text-slate-400">底层资产</p>
+                                      <p className="text-sm text-gray-700">{dynamicProduct.underlyingAsset || '未维护'}</p>
+                                    </div>
+                                    <div className="space-y-1 sm:col-span-2">
+                                      <p className="text-xs text-slate-400">资产描述</p>
+                                      <p className="text-sm leading-6 text-gray-700">{dynamicProduct.description || '未维护'}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                            <div className="space-y-3">
+                              {activeDocuments.map((doc) => (
+                                <div key={doc.id} className="rounded-lg border bg-white p-4">
+                                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                                    <div className="min-w-0">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <p className="font-medium text-gray-900">{doc.name}</p>
+                                        <Badge variant="outline">{doc.source}</Badge>
+                                        <Badge className={doc.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : doc.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+                                          {doc.status === 'approved' ? '已归档' : doc.status === 'rejected' ? '需补正' : '处理中'}
+                                        </Badge>
+                                        <Badge className="bg-slate-100 text-slate-600">发行方仅查看</Badge>
+                                      </div>
+                                      <p className="mt-1 text-xs text-muted-foreground">{doc.typeLabel} · {doc.updatedAt} · {doc.isLatest ? '当前最新版本' : '历史版本'}</p>
+                                      <p className="mt-2 text-sm text-gray-700">{getIssuerDocumentPreviewSummary(doc.name)}</p>
+                                      {doc.history.length > 1 && (
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                          {doc.history.map((historyItem) => (
+                                            <Badge key={`${doc.id}-${historyItem.version}`} variant="outline" className={historyItem.isLatest ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-slate-600'}>
+                                              {historyItem.version} · {historyItem.updatedAt}
+                                            </Badge>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="flex shrink-0 flex-wrap gap-2">
+                                      <Button variant="outline" size="sm" onClick={() => setPreviewDocument(doc)}>
+                                        <Eye className="mr-1 h-4 w-4" />
+                                        查看
+                                      </Button>
+                                      <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}>
+                                        <Download className="mr-1 h-4 w-4" />
+                                        下载
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
-                })}
+                })()}
                 {dynamicProduct && (
                   <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-4 text-sm text-blue-800">
                     当前页面文件资料已联动展示发行方提交的基础资料与合作协议，以及会计事务所、基金秘书、持牌券商等参与方后续交付状态。管理后台与中介机构后台会看到同一资产下对应的资料轨迹。
@@ -2931,64 +3095,6 @@ export default function IssuerAssetDetailPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="liquidation" className="space-y-4">
-          <Card className="border-0 shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>清算/结束申请</CardTitle>
-                <CardDescription>提交产品清算申请，审核通过后产品将进入清算流程</CardDescription>
-              </div>
-              <Link href={`/issuer/assets/${params.id}/liquidation`}>
-                <Button className="gap-2 bg-amber-600 hover:bg-amber-700">
-                  <FileText className="h-4 w-4" />
-                  新建清算申请
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {fallbackLiquidationRecords.map((record) => (
-                  <div key={record.id} className="rounded-lg border bg-slate-50 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium text-gray-900">{record.title}</p>
-                      <Badge variant="outline">{record.status}</Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-gray-500">{record.date}</p>
-                    <p className="mt-2 text-sm text-gray-600">{record.detail}</p>
-                  </div>
-                ))}
-                <div className="flex justify-end">
-                  <Link href={`/issuer/assets/${params.id}/liquidation`}>
-                    <Button className="gap-2 bg-amber-600 hover:bg-amber-700">
-                      <Plus className="h-4 w-4" />
-                      发起清算申请
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Liquidation Guidelines */}
-          <Card className="border-amber-200 bg-amber-50">
-            <CardContent className="py-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
-                <div className="text-sm text-amber-800">
-                  <p className="font-medium mb-1">清算流程说明</p>
-                  <ul className="list-disc list-inside space-y-1">
-                    <li>提交清算申请及所需文件</li>
-                    <li>平台管理员审核（1-3个工作日）</li>
-                    <li>审核通过后进入清算流程</li>
-                    <li>按最终净值完成投资者份额赎回</li>
-                    <li>清算周期预计30-60个工作日</li>
-                  </ul>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="lifecycle" className="space-y-4">
           <Card>
             <CardHeader>
@@ -3029,6 +3135,57 @@ export default function IssuerAssetDetailPage() {
               </div>
             </CardContent>
           </Card>
+
+          {launched && (
+            <>
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>清算记录</CardTitle>
+                    <CardDescription>查看产品清算申请记录与进度</CardDescription>
+                  </div>
+                  <Link href={`/issuer/assets/${params.id}/liquidation`}>
+                    <Button className="gap-2 bg-amber-600 hover:bg-amber-700">
+                      <FileText className="h-4 w-4" />
+                      新建清算申请
+                    </Button>
+                  </Link>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {fallbackLiquidationRecords.map((record) => (
+                      <div key={record.id} className="rounded-lg border bg-slate-50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-medium text-gray-900">{record.title}</p>
+                          <Badge variant="outline">{record.status}</Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-gray-500">{record.date}</p>
+                        <p className="mt-2 text-sm text-gray-600">{record.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-amber-200 bg-amber-50">
+                <CardContent className="py-4">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
+                    <div className="text-sm text-amber-800">
+                      <p className="font-medium mb-1">清算流程说明</p>
+                      <ul className="list-disc list-inside space-y-1">
+                        <li>提交清算申请及所需文件</li>
+                        <li>平台管理员审核（1-3个工作日）</li>
+                        <li>审核通过后进入清算流程</li>
+                        <li>按最终净值完成投资者份额赎回</li>
+                        <li>清算周期预计30-60个工作日</li>
+                      </ul>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </TabsContent>
       </Tabs>
 
