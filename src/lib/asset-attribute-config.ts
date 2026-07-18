@@ -90,13 +90,6 @@ export type IssuanceStepConfig = {
   iconKey: string;
   fields: IssuanceStepFieldConfig[];
   meta?: {
-    roleSelections?: Array<{
-      role: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity';
-      label: string;
-      description: string;
-      enabled: boolean;
-      taskItems?: string[];
-    }>;
     complianceModules?: ComplianceModuleConfig[];
   };
 };
@@ -110,44 +103,6 @@ export type AssetAttributeConfigState = {
 
 const STORAGE_KEY = 'starrysea_asset_attribute_config';
 const CONFIG_VERSION = 3;
-
-const DEFAULT_ROLE_SELECTIONS: NonNullable<NonNullable<IssuanceStepConfig['meta']>['roleSelections']> = [
-  {
-    role: 'law_firm',
-    label: '律师事务所',
-    description: '负责法律意见书、销售辖区限制与风险披露审核',
-    enabled: true,
-    taskItems: ['法律意见书', '销售辖区限制清单', '风险披露条款审阅意见'],
-  },
-  {
-    role: 'accounting_firm',
-    label: '会计师事务所',
-    description: '负责审计、估值与财务核验',
-    enabled: true,
-    taskItems: ['初始审计报告', '估值复核报告', '资产负债核验清单'],
-  },
-  {
-    role: 'security_audit_firm',
-    label: '技术审计机构',
-    description: '负责智能合约与系统安全审计',
-    enabled: true,
-    taskItems: ['智能合约审计报告', '漏洞复测报告', '权限配置检查清单'],
-  },
-  {
-    role: 'fund_secretary',
-    label: '基金秘书',
-    description: '负责法定申报、NAV、分红与年化收益维护',
-    enabled: true,
-    taskItems: ['董事会/投决会纪要', '法定申报计划', 'NAV 维护机制说明', '年化收益披露口径'],
-  },
-  {
-    role: 'licensed_entity',
-    label: '持牌券商',
-    description: '负责代币化、钱包、白名单与投资者运营',
-    enabled: true,
-    taskItems: ['运营托管协议', '募资钱包报备文件', '白名单同步方案', '投资者公告模板'],
-  },
-];
 
 const makeField = (
   id: string,
@@ -482,6 +437,8 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
         makeField('chains', '部署链', true, true, true, undefined, 'text', undefined, false, {
           defaultValue: 'ethereum',
           options: DEFAULT_TOKEN_CHAIN_OPTIONS,
+          enumDisplay: 'cards',
+          selectionMode: 'multiple',
         }),
         makeField('chainAllocationSummary', '分链发行量配置', false, true, true, undefined, 'textarea', undefined, false, {
           placeholder: '多链部署时，按链填写各自发行量',
@@ -549,14 +506,14 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
           ],
           enumDisplay: 'cards',
         }),
-        makeField('riskLevel', '风险等级', true, true, false, undefined, 'text', undefined, false, {
+        makeField('riskLevel', '资产风险等级', true, true, false, undefined, 'text', undefined, false, {
           defaultValue: 'low',
           options: [
             { label: '低风险', value: 'low', description: '本金损失概率极低，适合保守型投资者' },
             { label: '中风险', value: 'medium', description: '有一定波动但可控，适合稳健型投资者' },
             { label: '高风险', value: 'high', description: '本金可能发生较大损失，适合进取型投资者' },
           ],
-          enumDisplay: 'cards',
+          enumDisplay: 'select',
         }),
         makeField('nationalityList', '国籍准入策略', false, true, false, undefined, 'text', undefined, false, {
           defaultValue: 'HK,SG,AE',
@@ -597,36 +554,6 @@ export const DEFAULT_ASSET_ATTRIBUTE_CONFIG: AssetAttributeConfigState = {
           defaultValue: '500',
         }),
         makeField('blacklists', '黑名单模块', false, true, false, undefined, 'text', undefined, true),
-      ],
-    },
-    {
-      id: 5,
-      title: '参与角色配置',
-      description: '配置哪些中介机构角色可以参与该 RWA 资产发行流程，并在提交后自动生成对应协作任务',
-      iconKey: 'FileText',
-      meta: {
-        roleSelections: [
-          { role: 'law_firm', label: '律师事务所', description: '负责法律意见书、销售辖区限制与风险披露审核', enabled: true },
-          { role: 'accounting_firm', label: '会计师事务所', description: '负责审计、估值与财务核验', enabled: true },
-          { role: 'security_audit_firm', label: '技术审计机构', description: '负责智能合约与系统安全审计', enabled: true },
-          { role: 'fund_secretary', label: '基金秘书', description: '负责法定申报、NAV、分红与年化收益维护', enabled: true },
-          { role: 'licensed_entity', label: '持牌券商', description: '负责代币化、钱包、白名单与投资者运营', enabled: true },
-        ],
-      },
-      fields: [
-        makeField('selectedServiceProviders', '可参与中介机构角色', true, true, false, '选择该资产发行流程允许参与的中介机构角色'),
-        makeField('issuanceSummary', '资产发行摘要', false, true, true, undefined, 'textarea'),
-      ],
-    },
-    {
-      id: 6,
-      title: '参与方交付',
-      description: '查看发行方提交后各参与方将分别在各自后台维护和上传的资料',
-      iconKey: 'File',
-      fields: [
-        makeField('deliverableOverview', '参与方交付说明', false, true),
-        makeField('deliverableMatrix', '按角色交付清单', false, true),
-        makeField('workflowNotice', '流程提示', false, true),
       ],
     },
   ],
@@ -677,7 +604,6 @@ function normalizeField(
 const MOVED_STEP_FIELD_TARGETS: Record<string, number> = {
   chains: 3,
   chainAllocationSummary: 3,
-  selectedServiceProviders: 5,
 };
 
 function normalizeStepFieldPlacement(steps: IssuanceStepConfig[]) {
@@ -729,41 +655,6 @@ function normalizeStepMeta(step: IssuanceStepConfig, fallback: IssuanceStepConfi
     if (shouldMigrateDescription) {
       next.description = fallback.description;
     }
-  }
-
-  if (step.id === 5) {
-    const shouldMigrateTitle =
-      !step.title ||
-      step.title === '部署设置';
-    if (shouldMigrateTitle) {
-      next.title = fallback.title;
-    }
-
-    const shouldMigrateDescription =
-      !step.description ||
-      step.description === '选择部署链与上线网络，不再填写发行管理合约地址';
-    if (shouldMigrateDescription) {
-      next.description = fallback.description;
-    }
-
-    const fallbackRoles = fallback.meta?.roleSelections || DEFAULT_ROLE_SELECTIONS;
-    const currentRoles = step.meta?.roleSelections || [];
-    const roleMap = new Map(currentRoles.map((item) => [item.role, item] as const));
-    next.meta = {
-      ...(fallback.meta || {}),
-      ...(step.meta || {}),
-      roleSelections: fallbackRoles.map((defaultRole) => {
-        const currentRole = roleMap.get(defaultRole.role);
-        return currentRole
-          ? {
-              ...defaultRole,
-              ...currentRole,
-              role: defaultRole.role,
-              taskItems: currentRole.taskItems?.length ? currentRole.taskItems : defaultRole.taskItems,
-            }
-          : defaultRole;
-      }),
-    };
   }
 
   if (step.id === 4) {

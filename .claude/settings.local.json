@@ -129,7 +129,17 @@
       "Bash(awk -F: '$1 > 2220 && $1 < 2240')",
       "Bash(sips -s format jpeg \"/Users/意智海/claude code项目/RWA资产发行系统projects_claude code/public/设计参考/c3c5346298176a8faa3f97cd7bf66256.png\" --out \"/Users/意智海/claude code项目/RWA资产发行系统projects_claude code/public/设计参考/temp_preview.jpg\")",
       "Bash(sips -g all \"/Users/意智海/claude code项目/RWA资产发行系统projects_claude code/public/设计参考/c3c5346298176a8faa3f97cd7bf66256.png\")",
-      "Bash(lsof -tiTCP:5001 -sTCP:LISTEN)"
+      "Bash(lsof -tiTCP:5001 -sTCP:LISTEN)",
+      "Bash(lsof -tiTCP:63650 -sTCP:LISTEN)",
+      "Bash(kill 65826)",
+      "Bash(git stash *)",
+      "Bash(grep -rln \"Agent 钱包\\\\|Agent钱包\\\\|Agent 权限钱包\\\\|agent_broker\" public/prd/)",
+      "Bash(grep -rln \"白名单冻结\\\\|冻结白名单\\\\|白名单管理\" public/prd/)",
+      "Bash(kill 35394)",
+      "Bash(grep -n \"^  \\\\];$\\\\|^  ];\" src/lib/product-utils.ts)",
+      "Bash(find src *)",
+      "Bash(grep -rln \"connectAgentWallet\\\\|previewAgentAddress\" src/app/intermediary)",
+      "Bash(grep -n \"showTokenizationDialog &&\\\\|showProjectReviewDialog &&\\\\|showRemindDialog\\\\|<DocumentPreviewDialog\\\\|return \\(\\\\s*$\\\\|^{1,4}\\)}$\" src/app/intermediary/operations/fundraising-wallets/page.tsx)"
     ]
   },
   "mcpServers": {

@@ -289,6 +289,7 @@ const SERVICE_PROVIDER_TYPE_LABELS: Record<string, string> = {
   security_audit_firm: '技术审计机构',
   fund_secretary: '基金秘书',
   licensed_entity: '持牌券商',
+  contract_tech_firm: '合约技术服务机构',
 };
 
 const DELIVERY_LABELS: Record<IssuerTaskAssignment['intermediaryType'], string[]> = {
@@ -297,6 +298,7 @@ const DELIVERY_LABELS: Record<IssuerTaskAssignment['intermediaryType'], string[]
   security_audit_firm: ['合作协议', '智能合约安全审计', '漏洞复测报告'],
   fund_secretary: ['合作协议', '董事会纪要', 'NAV维护记录', '法定申报台账'],
   licensed_entity: ['合作协议', '募资钱包报备文件', '白名单与投资者运营方案', '公告通知模板'],
+  contract_tech_firm: ['合作协议', '智能合约开发方案', '合约部署与初始化记录', '合约升级与维护说明'],
 };
 
 const LICENSED_BROKER_WALLET_REQUIREMENTS = [
@@ -314,6 +316,7 @@ const DELIVERY_ROLE_NOTE: Record<IssuerTaskAssignment['intermediaryType'], strin
   security_audit_firm: '负责合约安全审计、漏洞复测与链上技术检查。',
   fund_secretary: '负责基金治理、法定申报、会议归档以及 NAV / 年化收益维护。',
   licensed_entity: '负责代币运营、募资钱包、白名单、投资者与公告通知等运营事项。',
+  contract_tech_firm: '负责智能合约开发、部署、升级维护与整体技术方案设计。',
 };
 
 const PROVIDER_ROLE_ORDER = [...ASSIGNABLE_INTERMEDIARY_TYPES];
@@ -1034,7 +1037,7 @@ function buildTransactionsForAssetState(asset: Asset): Transaction[] {
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
     active: '交易中',
-    pending_launch: '待首发审核',
+    pending_launch: '待管理后台上线审核',
     suspended: '已暂停',
     closed: '已结束',
     draft: '草稿',
@@ -1064,12 +1067,12 @@ const getAuditStatusLabel = (auditStatus?: string) => {
     platform_approved: '待持牌券商复核',
     platform_rejected: '发行方退回补正',
     pending_sfc_review: '持牌券商复核中',
-    sfc_approved: '待管理后台首发审核',
+    sfc_approved: '待管理后台上线审核',
     sfc_rejected: '持牌券商退回补正',
-    approved: '首发审核通过',
+    approved: '上线审核通过',
     rejected: '已拒绝',
     revision: '待修改',
-    minting: 'RWA代币化中',
+    minting: '管理后台上线审核中',
     trading: '已上线投资者门户',
   };
   return labels[auditStatus || ''] || '';
@@ -1197,70 +1200,98 @@ function getDynamicLifecycleSteps(
   deliveries: IntermediaryDelivery[],
   projectUpdates: ProjectUpdateRecord[],
   pendingTaskHints: PendingTaskHint[],
+  workflowState: ReturnType<typeof getRwaWorkflowState>,
 ): LifecycleStep[] {
   const completedDeliveries = deliveries.filter((item) => item.status === 'completed').length;
   const blockedDeliveries = deliveries.filter((item) => item.status === 'rejected').length;
   const pendingDeliveries = deliveries.filter((item) => item.status === 'pending' || item.status === 'not_started').length;
   const latestUpdate = projectUpdates[0]?.updatedAt || asset.createdAt;
 
+  // 新5步发行流程状态判断（基于 investorListingStatus + issuerSubmissionStage + sfcReviewStatus 推导，不再使用 adminInitialReviewStatus/tokenizationStatus）
+  const stage = workflowState.issuerSubmissionStage;
+  const sfcStatus = workflowState.sfcReviewStatus;
+  const listingStatus = workflowState.investorListingStatus;
+  const issuerSubmitted =
+    stage === 'collaboration_in_progress' ||
+    stage === 'submitted_to_broker' ||
+    stage === 'broker_approved' ||
+    stage === 'submitted_to_admin' ||
+    stage === 'admin_approved';
+  const brokerCollaborationDone =
+    stage === 'broker_approved' ||
+    stage === 'submitted_to_admin' ||
+    stage === 'admin_approved' ||
+    sfcStatus !== 'not_submitted';
+  const sfcApproved = sfcStatus === 'sfc_approved';
+  const listingSubmitted =
+    stage === 'submitted_to_admin' ||
+    listingStatus === 'pending_admin_review' ||
+    listingStatus === 'approved';
+  const listed = listingStatus === 'approved';
+
   return [
     {
       key: 'issuer-submit',
-      step: '发行申请提交',
+      step: '1. 发行方提交',
       date: asset.createdAt,
-      status: 'completed',
-      icon: '📝',
-      desc: '发行方已提交RWA资产基础资料、底层资产信息、代币参数与参与中介机构指派方案。',
+      status: issuerSubmitted ? 'completed' : 'current',
+      icon: issuerSubmitted ? '✅' : '📝',
+      desc: '发行方在发行方门户填写资产名称并选择持牌券商后提交，资产进入“待券商接管”状态。资产类型、底层资产、代币参数等由持牌券商在接管后补全。',
     },
     {
-      key: 'intermediary-collaboration',
-      step: '中介机构协作',
+      key: 'broker-takeover',
+      step: '2. 持牌券商接管与中介协作',
       date: latestUpdate,
-      status: blockedDeliveries > 0 ? 'current' : pendingDeliveries > 0 ? 'current' : 'completed',
-      icon: blockedDeliveries > 0 ? '⚠️' : pendingDeliveries > 0 ? '🤝' : '✅',
+      status: brokerCollaborationDone
+        ? 'completed'
+        : stage === 'submitted_to_broker' || stage === 'collaboration_in_progress' || blockedDeliveries > 0 || pendingDeliveries > 0
+          ? 'current'
+          : 'upcoming',
+      icon: brokerCollaborationDone ? '✅' : blockedDeliveries > 0 ? '⚠️' : pendingDeliveries > 0 ? '🤝' : '🏪',
       desc:
         blockedDeliveries > 0
-          ? `当前有 ${blockedDeliveries} 个参与方存在补正事项，${pendingTaskHints.length > 0 ? '请优先跟进待补文件。' : '请协调相关机构重新提交资料。'}`
+          ? `券商已指派中介机构并派发任务，当前有 ${blockedDeliveries} 个参与方存在补正事项，请协调重新提交。`
           : pendingDeliveries > 0
-            ? `已有 ${completedDeliveries} 个参与方完成交付，仍有 ${pendingDeliveries} 个参与方任务、文件或钱包报备在处理中。`
-          : `全部 ${deliveries.length} 个参与方交付已完成，系统将自动流转至持牌券商复核。`,
+            ? `券商已接管：指派律所/会所/基金秘书/合约技术/安全审计等中介、派发任务并由中介上传资料。当前已有 ${completedDeliveries} 个参与方完成交付，仍有 ${pendingDeliveries} 个在处理中。`
+            : brokerCollaborationDone
+              ? '持牌券商已完成中介指派、任务派发与中介资料协作，进入逐项复核与证监会审核阶段。'
+              : '持牌券商接管后，指派律所/会所/基金秘书/合约技术/安全审计等中介机构，派发任务并由中介上传资料。',
     },
     {
-      key: 'broker-review',
-      step: '持牌券商复核',
+      key: 'broker-review-and-sfc',
+      step: '3. 持牌券商复核 + 证监会审核',
       date: latestUpdate,
-      status: blockedDeliveries > 0 || pendingDeliveries > 0 ? 'upcoming' : 'current',
-      icon: blockedDeliveries > 0 || pendingDeliveries > 0 ? '🧾' : '🔍',
+      status: sfcApproved
+        ? 'completed'
+        : stage === 'broker_approved' || sfcStatus === 'pending_sfc_review' || sfcStatus === 'sfc_rejected'
+          ? 'current'
+          : 'upcoming',
+      icon: sfcApproved ? '✅' : sfcStatus === 'pending_sfc_review' ? '⚖️' : sfcStatus === 'sfc_rejected' ? '⚠️' : '🏛️',
       desc:
-        blockedDeliveries > 0 || pendingDeliveries > 0
-          ? '待全部中介任务完成后，系统会自动流转到持牌券商逐项审核发行方与各参与方资料。'
-          : '当前由持牌券商审核项目所有参与方提交的全部资料，并确认后续代币化准备。',
+        sfcApproved
+          ? '持牌券商逐项审核通过中介资料后，通过权限钱包签名提交证监会，证监会审核通过，持牌券商可发起上线投资者门户申请并同步提交项目基础信息资料。'
+          : sfcStatus === 'pending_sfc_review'
+            ? '持牌券商已逐项复核通过中介资料，并通过权限钱包签名将资料提交证监会，当前等待证监会审核结论。'
+            : sfcStatus === 'sfc_rejected'
+              ? '证监会审核未通过，持牌券商需根据驳回原因修改资料后重新提交证监会审核。'
+              : stage === 'broker_approved'
+                ? '持牌券商已逐项复核通过全部中介资料，准备连接权限钱包签名后提交证监会审核。'
+                : '中介资料协作完成后，持牌券商逐项复核全部资料，通过后连接权限钱包签名提交证监会审核。',
     },
     {
-      key: 'admin-review',
-      step: '管理后台首发审核',
-      date: asset.auditStatus === 'trading' ? asset.createdAt : latestUpdate,
-      status: asset.auditStatus === 'approved' || asset.auditStatus === 'trading' ? 'completed' : blockedDeliveries > 0 || pendingDeliveries > 0 ? 'upcoming' : 'current',
-      icon: asset.auditStatus === 'approved' || asset.auditStatus === 'trading' ? '🏢' : '📋',
+      key: 'admin-listing-review',
+      step: '4. 管理后台上线审核',
+      date: listed ? asset.createdAt : '待发起上线申请',
+      status: listed ? 'completed' : listingStatus === 'pending_admin_review' ? 'current' : sfcApproved ? 'upcoming' : 'upcoming',
+      icon: listed ? '🚀' : listingStatus === 'pending_admin_review' ? '🏢' : '⏳',
       desc:
-        asset.auditStatus === 'approved' || asset.auditStatus === 'trading'
-          ? '管理后台已完成首发审核，项目进入待持牌券商发起 RWA代币化申请阶段。'
-          : blockedDeliveries > 0 || pendingDeliveries > 0
-            ? '待持牌券商复核通过后，由管理后台逐项审核发行申请、参与方资料与协作状态。'
-            : '持牌券商复核通过后，项目将提交管理后台进行首发审核。',
-    },
-    {
-      key: 'tokenization-and-listing',
-      step: 'RWA代币化、申请上线与上线审核',
-      date: asset.auditStatus === 'trading' ? asset.createdAt : '待首发审核通过',
-      status: asset.auditStatus === 'trading' ? 'current' : asset.auditStatus === 'approved' ? 'current' : 'upcoming',
-      icon: asset.auditStatus === 'trading' ? '🚀' : asset.auditStatus === 'approved' ? '⛓️' : '🏪',
-      desc:
-        asset.auditStatus === 'trading'
-          ? '项目已完成RWA代币化并上线投资者门户，进入认购、持仓、分红与持续信息披露阶段。'
-          : asset.auditStatus === 'approved'
-            ? '首发审核通过后，持牌券商将发起 RWA代币化申请；管理后台完成合约部署后，持牌券商再申请上线投资者门户，并由管理后台完成上线审核。'
-            : '待管理后台首发审核通过后，项目才会进入 RWA代币化申请、合约部署、上线申请和上线审核流程。',
+        listed
+          ? '管理后台上线审核通过，项目已上线投资者门户，进入认购、持仓、分红与持续信息披露阶段。'
+          : listingStatus === 'pending_admin_review'
+            ? '持牌券商已发起上线投资者门户申请并同步提交项目基础信息资料，管理后台正在进行单次上线审核，通过即上线投资者门户。'
+            : sfcApproved
+              ? '证监会审核已通过，待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料后，管理后台进行单次上线审核，通过即上线。'
+              : '需先通过证监会审核，持牌券商再发起上线投资者门户申请并同步提交项目基础信息资料，管理后台进行单次上线审核。',
     },
   ];
 }
@@ -1503,7 +1534,8 @@ export default function IssuerAssetDetailPage() {
     if (
       workflowStateForSync.issuerSubmissionStage === 'submitted_to_broker' ||
       workflowStateForSync.issuerSubmissionStage === 'submitted_to_admin' ||
-      workflowStateForSync.adminInitialReviewStatus === 'approved'
+      workflowStateForSync.investorListingStatus === 'approved' ||
+      workflowStateForSync.issuerSubmissionStage === 'admin_approved'
     ) {
       return;
     }
@@ -1591,7 +1623,7 @@ export default function IssuerAssetDetailPage() {
       : collaborationDetailFilter === 'pending'
         ? pendingReviewDeliveries
         : intermediaryDeliveries.filter((item) => item.status === 'completed');
-  const lifecycleSteps = getDynamicLifecycleSteps(asset, intermediaryDeliveries, projectUpdates, pendingTaskHints);
+  const lifecycleSteps = getDynamicLifecycleSteps(asset, intermediaryDeliveries, projectUpdates, pendingTaskHints, workflowState);
   const hasCollaborationData = intermediaryDeliveries.length > 0;
   const licensedBrokerDelivery = intermediaryDeliveries.find((delivery) => delivery.intermediaryType === 'licensed_entity');
   const licensedBrokerWalletFiles = licensedBrokerDelivery?.files.filter((file) => file.reviewSource === 'wallet_package') || [];
@@ -1846,73 +1878,85 @@ export default function IssuerAssetDetailPage() {
 
   const issuerNextStepHint =
     workflowState.investorListingStatus === 'approved'
-      ? '项目已完成RWA代币化并上线投资者门户，当前进入持续运营与信息披露阶段。'
+      ? '项目已通过管理后台上线审核并上线投资者门户，当前进入持续运营与信息披露阶段。'
       : workflowState.investorListingStatus === 'pending_admin_review'
-        ? '持牌券商已提交上线投资者门户申请，当前等待管理后台审核。'
-        : workflowState.investorListingStatus === 'ready_to_apply'
-          ? '项目已完成RWA代币化，当前由持牌券商申请上线投资者门户。'
-          : workflowState.tokenizationStatus === 'tokenizing'
-            ? '持牌券商已提交RWA代币化申请，当前由管理后台执行合约部署。'
-            : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
-              ? '管理后台首发审核已通过，当前等待持牌券商提交RWA代币化申请。'
-              : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-                ? '持牌券商已完成复核并提交管理后台，当前等待管理后台首发审核。'
-                : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-                  ? '中介协作资料已齐备，系统已自动流转至持牌券商，当前等待其逐项审核全部资料。'
-                  : blockedDeliveries > 0
-                    ? '当前存在被驳回或待补正的中介资料，请先协调对应机构补件后再推进。'
-                  : pendingDeliveries > 0
-                    ? '当前仍有中介协作任务未完成，请继续跟进机构上传文件、钱包报备或维护数据。'
-                      : '所有中介协作资料已齐备，系统会自动流转到持牌券商后台审核。';
+        ? '持牌券商已发起上线投资者门户申请并同步提交项目基础信息资料，当前等待管理后台上线审核。'
+        : workflowState.issuerSubmissionStage === 'submitted_to_admin'
+          ? '持牌券商已发起上线投资者门户申请并同步提交项目基础信息资料，当前等待管理后台上线审核。'
+          : workflowState.investorListingStatus === 'ready_to_apply' || workflowState.sfcReviewStatus === 'sfc_approved'
+            ? '证监会审核已通过，当前等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。'
+            : workflowState.sfcReviewStatus === 'pending_sfc_review'
+              ? '持牌券商已复核通过并提交证监会，当前等待证监会审核结论。'
+              : workflowState.sfcReviewStatus === 'sfc_rejected'
+                ? '证监会审核未通过，持牌券商需根据驳回原因修改资料后重新提交证监会审核。'
+                : workflowState.issuerSubmissionStage === 'broker_approved'
+                  ? '持牌券商已完成中介资料逐项复核，准备连接权限钱包签名后提交证监会审核。'
+                  : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+                      workflowState.issuerSubmissionStage === 'collaboration_in_progress'
+                    ? blockedDeliveries > 0
+                      ? '当前存在被驳回或待补正的中介资料，请先协调对应机构补件后再推进。'
+                      : pendingDeliveries > 0
+                        ? '当前仍有中介协作任务未完成，请继续跟进机构上传文件、钱包报备或维护数据。'
+                        : '持牌券商已接管项目，正在指派中介机构、派发任务并补全资料。'
+                    : '发行方尚未提交资产发行申请，请填写资产名称并选择持牌券商后提交。';
 
   const currentOwnerLabel =
     workflowState.investorListingStatus === 'approved'
       ? '发行方 / 持牌券商 / 基金秘书'
-      : workflowState.investorListingStatus === 'pending_admin_review' || workflowState.tokenizationStatus === 'tokenizing' || workflowState.issuerSubmissionStage === 'submitted_to_admin'
+      : workflowState.investorListingStatus === 'pending_admin_review' ||
+          workflowState.issuerSubmissionStage === 'submitted_to_admin'
         ? '管理后台'
-        : workflowState.investorListingStatus === 'ready_to_apply' || workflowState.adminInitialReviewStatus === 'approved' || workflowState.issuerSubmissionStage === 'submitted_to_broker'
-          ? '持牌券商'
-          : pendingDeliveries > 0 || blockedDeliveries > 0
-          ? '中介机构 / 发行方'
-            : '发行方';
+        : workflowState.sfcReviewStatus === 'pending_sfc_review' || workflowState.sfcReviewStatus === 'sfc_rejected'
+          ? '证监会'
+          : workflowState.investorListingStatus === 'ready_to_apply' ||
+              workflowState.sfcReviewStatus === 'sfc_approved' ||
+              workflowState.issuerSubmissionStage === 'broker_approved'
+            ? '持牌券商'
+            : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+                workflowState.issuerSubmissionStage === 'collaboration_in_progress' ||
+                pendingDeliveries > 0 ||
+                blockedDeliveries > 0
+              ? '持牌券商 / 中介机构'
+              : '发行方';
 
   const issuerPrimaryAction =
-    workflowState.issuerSubmissionStage === 'submitted_to_broker'
+    workflowState.investorListingStatus === 'approved'
       ? {
-          key: 'wait_broker',
-          label: '当前主动作：等待持牌券商逐项审核资料',
-          hint: '发行方已提交项目资料，当前应关注持牌券商逐项审核进度，并及时响应补件或驳回意见。',
+          key: 'live_ops',
+          label: '当前主动作：持续运营与信息披露',
+          hint: '项目已通过管理后台上线审核并上线投资者门户，发行方关注持续运营、分红与信息披露。',
         }
-      : workflowState.issuerSubmissionStage === 'submitted_to_admin'
+      : workflowState.investorListingStatus === 'pending_admin_review' ||
+          workflowState.issuerSubmissionStage === 'submitted_to_admin'
         ? {
-            key: 'wait_admin',
-            label: '当前主动作：等待管理后台完成首发审核',
-            hint: '持牌券商已完成项目复核并提交管理后台首发审核，当前应重点关注后台审核结论与补正反馈。',
+            key: 'wait_admin_listing',
+            label: '当前主动作：等待管理后台上线审核',
+            hint: '持牌券商已发起上线投资者门户申请并同步提交项目基础信息资料，当前等待管理后台上线审核结论。',
           }
-        : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
+        : workflowState.investorListingStatus === 'ready_to_apply' || workflowState.sfcReviewStatus === 'sfc_approved'
           ? {
-              key: 'wait_tokenization_apply',
-              label: '当前主动作：等待持牌券商提交RWA代币化申请',
-              hint: '管理后台首发审核已通过，后续应由持牌券商发起RWA代币化申请。',
+              key: 'wait_broker_listing_apply',
+              label: '当前主动作：等待持牌券商发起上线申请',
+              hint: '证监会审核已通过，等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料，提交后进入管理后台上线审核。',
             }
-          : workflowState.tokenizationStatus === 'tokenizing'
+          : workflowState.sfcReviewStatus === 'pending_sfc_review'
             ? {
-                key: 'wait_deployment',
-                label: '当前主动作：等待管理后台完成合约部署',
-                hint: '持牌券商已提交RWA代币化申请，当前由管理后台执行合约部署。',
+                key: 'wait_sfc',
+                label: '当前主动作：等待证监会审核',
+                hint: '持牌券商已逐项复核通过并提交证监会审核，当前等待证监会审核结论。',
               }
-            : workflowState.investorListingStatus === 'ready_to_apply'
+            : workflowState.sfcReviewStatus === 'sfc_rejected'
               ? {
-                  key: 'wait_listing_apply',
-                  label: '当前主动作：等待持牌券商申请上线投资者门户',
-                  hint: '项目已完成RWA代币化，下一步应由持牌券商提交上线申请。',
+                  key: 'fix_sfc',
+                  label: '当前主动作：协调持牌券商补正后重新提交证监会',
+                  hint: '证监会审核未通过，持牌券商需根据驳回原因修改资料后重新提交证监会审核。',
                 }
-              : workflowState.investorListingStatus === 'pending_admin_review'
-              ? {
-                  key: 'wait_listing_review',
-                  label: '当前主动作：等待管理后台审核投资者门户上线申请',
-                  hint: '持牌券商已提交投资者门户上线申请，当前由管理后台给出上线审核结论。',
-                }
+              : workflowState.issuerSubmissionStage === 'broker_approved'
+                ? {
+                    key: 'broker_submit_sfc',
+                    label: '当前主动作：等待持牌券商提交证监会审核',
+                    hint: '持牌券商已完成中介资料逐项复核，准备连接权限钱包签名后提交证监会审核。',
+                  }
                 : blockedDeliveries > 0
                   ? {
                       key: 'fix_deliveries',
@@ -1925,24 +1969,37 @@ export default function IssuerAssetDetailPage() {
                         label: '当前主动作：继续跟进中介协作交付',
                         hint: '仍有中介机构任务、文件或钱包报备未完成，发行方需继续催办并查看最新进度。',
                       }
-                    : {
-                        key: 'auto_broker',
-                        label: '当前主动作：等待系统自动流转持牌券商复核',
-                        hint: '所有中介协作资料已齐备后，系统会自动流转到持牌券商审核阶段，发行方无需手动提交。',
-                      };
+                    : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+                        workflowState.issuerSubmissionStage === 'collaboration_in_progress'
+                      ? {
+                          key: 'broker_takeover',
+                          label: '当前主动作：等待持牌券商接管与中介协作',
+                          hint: '发行方已提交资产并指定持牌券商，当前由持牌券商指派中介机构、派发任务并补全资料。',
+                        }
+                      : {
+                          key: 'issuer_submit',
+                          label: '当前主动作：发行方提交资产发行申请',
+                          hint: '发行方需填写资产名称并选择持牌券商后提交，资产进入“待券商接管”状态。',
+                        };
 
   const issuerSubmitButtonStateLabel =
-    workflowState.adminInitialReviewStatus === 'approved'
-      ? '已完成'
-      : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-        ? '已流转后台'
-        : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-          ? '审核中'
-          : canSubmitBrokerReview
-            ? '自动流转'
-            : issuerPrimaryAction.key === 'auto_broker'
-              ? '自动流转中'
-              : '未到步骤';
+    workflowState.investorListingStatus === 'approved'
+      ? '已上线'
+      : workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
+          workflowState.investorListingStatus === 'pending_admin_review'
+        ? '已提交后台'
+        : workflowState.sfcReviewStatus === 'pending_sfc_review'
+          ? '证监会审核中'
+          : workflowState.issuerSubmissionStage === 'broker_approved'
+            ? '待提交证监会'
+            : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+                workflowState.issuerSubmissionStage === 'collaboration_in_progress'
+              ? '券商接管中'
+              : canSubmitBrokerReview
+                ? '自动流转'
+                : issuerPrimaryAction.key === 'broker_takeover'
+                  ? '自动流转中'
+                  : '未到步骤';
 
   const issuerUpdateReviewSummary = launched && issuerUpdateReviews.length > 0
     ? issuerUpdateReviews.reduce(
@@ -1958,67 +2015,80 @@ export default function IssuerAssetDetailPage() {
 
   const issuerApplicationFlowSteps = [
     {
-      key: 'issuer_collaboration',
-      title: '1. 中介协作',
-      description: '发行方跟进各中介机构上传资料、钱包报备与维护数据。',
+      key: 'issuer_submit',
+      title: '1. 发行方提交',
+      description: '发行方填写资产名称并选择持牌券商后提交，资产进入待券商接管状态。',
       state:
-        blockedDeliveries > 0
-          ? '待补正'
-          : pendingDeliveries > 0
-            ? '进行中'
-            : workflowState.issuerSubmissionStage === 'submitted_to_broker' || workflowState.issuerSubmissionStage === 'submitted_to_admin' || workflowState.adminInitialReviewStatus === 'approved'
-              ? '已完成'
-              : '待开始',
+        workflowState.issuerSubmissionStage === 'collaboration_in_progress' ||
+        workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+        workflowState.issuerSubmissionStage === 'broker_approved' ||
+        workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
+        workflowState.issuerSubmissionStage === 'admin_approved'
+          ? '已完成'
+          : '进行中',
+      active: workflowState.issuerSubmissionStage === 'draft' || !workflowState.issuerSubmissionStage,
+    },
+    {
+      key: 'broker_takeover_collaboration',
+      title: '2. 持牌券商接管与中介协作',
+      description: '券商指派律所/会所/基金秘书/合约技术/安全审计等中介，中介上传资料。',
+      state:
+        workflowState.issuerSubmissionStage === 'broker_approved' ||
+        workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
+        workflowState.issuerSubmissionStage === 'admin_approved' ||
+        workflowState.sfcReviewStatus !== 'not_submitted'
+          ? '已完成'
+          : blockedDeliveries > 0
+            ? '待补正'
+            : pendingDeliveries > 0
+              ? '进行中'
+              : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+                  workflowState.issuerSubmissionStage === 'collaboration_in_progress'
+                ? '进行中'
+                : '待开始',
       active:
-        workflowState.issuerSubmissionStage !== 'submitted_to_broker' &&
-        workflowState.issuerSubmissionStage !== 'submitted_to_admin' &&
-        workflowState.adminInitialReviewStatus !== 'approved',
+        (workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
+          workflowState.issuerSubmissionStage === 'collaboration_in_progress') &&
+        workflowState.sfcReviewStatus === 'not_submitted',
     },
     {
-      key: 'broker_review',
-      title: '2. 持牌券商复核',
-      description: '中介协作资料齐备后，系统自动流转至持牌券商逐项复核发行方与参与机构资料。',
+      key: 'broker_review_and_sfc',
+      title: '3. 持牌券商复核 + 证监会审核',
+      description: '券商逐项审核中介资料，通过后通过权限钱包签名提交证监会审核。',
       state:
-        workflowState.issuerSubmissionStage === 'submitted_to_admin' || workflowState.adminInitialReviewStatus === 'approved'
+        workflowState.sfcReviewStatus === 'sfc_approved'
           ? '已通过'
-          : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-            ? '审核中'
-            : canSubmitBrokerReview
-              ? '自动流转'
-              : '未开始',
-      active: workflowState.issuerSubmissionStage === 'submitted_to_broker',
+          : workflowState.sfcReviewStatus === 'sfc_rejected'
+            ? '已驳回'
+            : workflowState.sfcReviewStatus === 'pending_sfc_review'
+              ? '证监会审核中'
+              : workflowState.issuerSubmissionStage === 'broker_approved'
+                ? '待提交证监会'
+                : '未开始',
+      active:
+        workflowState.issuerSubmissionStage === 'broker_approved' ||
+        workflowState.sfcReviewStatus === 'pending_sfc_review' ||
+        workflowState.sfcReviewStatus === 'sfc_rejected',
     },
     {
-      key: 'admin_initial_review',
-      title: '3. 管理后台首发审核',
-      description: '持牌券商通过后，项目进入管理后台首发审核。',
-      state:
-        workflowState.adminInitialReviewStatus === 'approved'
-          ? '已通过'
-          : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-            ? '审核中'
-            : '未开始',
-      active: workflowState.issuerSubmissionStage === 'submitted_to_admin' && workflowState.adminInitialReviewStatus !== 'approved',
-    },
-    {
-      key: 'tokenization_and_listing',
-      title: '4. 代币化与上线申请',
-      description: '首发审核通过后，由持牌券商发起RWA代币化申请、等待管理后台部署，并申请上线投资者门户。',
+      key: 'admin_listing_review',
+      title: '4. 管理后台上线审核',
+      description: '证监会审核通过后，持牌券商发起上线投资者门户申请并同步提交项目基础信息资料，管理后台单次审核通过即上线投资者门户。',
       state:
         workflowState.investorListingStatus === 'approved'
           ? '已上线'
           : workflowState.investorListingStatus === 'pending_admin_review'
-            ? '待上线审核'
-            : workflowState.investorListingStatus === 'ready_to_apply'
-              ? '待券商申请上线'
-              : workflowState.tokenizationStatus === 'tokenizing'
-                ? '部署合约中'
-                : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
-                  ? '待券商发起代币化'
-                  : '未开始',
+            ? '审核中'
+            : workflowState.investorListingStatus === 'rejected'
+              ? '已驳回'
+              : workflowState.sfcReviewStatus === 'sfc_approved'
+                ? '待券商发起上线申请'
+                : '未开始',
       active:
-        workflowState.adminInitialReviewStatus === 'approved' &&
-        workflowState.investorListingStatus !== 'approved',
+        workflowState.investorListingStatus === 'pending_admin_review' ||
+        (workflowState.sfcReviewStatus === 'sfc_approved' &&
+          workflowState.investorListingStatus !== 'approved' &&
+          workflowState.investorListingStatus !== 'rejected'),
     },
   ];
 
@@ -2033,13 +2103,6 @@ export default function IssuerAssetDetailPage() {
           label: '当前主动作：持续查看更新与留痕',
           hint: '当前没有需要发行方处理的更新项，可继续查看历史更新记录、归档内容和补正意见。',
         };
-
-  const showProjectStatusDetails = () => {
-    setActiveTab('project-status');
-    window.setTimeout(() => {
-      document.getElementById('project-status-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 0);
-  };
 
   return (
     <div className="space-y-6">
@@ -2206,18 +2269,6 @@ export default function IssuerAssetDetailPage() {
               <p className="mt-2 text-2xl font-bold text-red-700">{taskStatusSummary.blocked}</p>
             </div>
           </div>
-          <div className="flex flex-col gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-blue-900">查看明细</p>
-              <p className="mt-1 text-sm text-blue-800">
-                项目内容审核由持牌券商和管理后台处理。发行方在下方查看协作明细、钱包资料状态、补件要求和审核链路进度。
-              </p>
-            </div>
-            <Button type="button" variant="outline" className="w-full gap-2 bg-white lg:w-auto" onClick={showProjectStatusDetails}>
-              <Clock className="h-4 w-4" />
-              查看项目状态明细
-            </Button>
-          </div>
         </CardContent>
       </Card>
 
@@ -2225,7 +2276,6 @@ export default function IssuerAssetDetailPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">概览</TabsTrigger>
-          <TabsTrigger value="project-status">项目状态</TabsTrigger>
           <TabsTrigger value="investors">投资者同步数据</TabsTrigger>
           <TabsTrigger value="transactions">交易同步记录</TabsTrigger>
           <TabsTrigger value="documents">文件资料</TabsTrigger>
@@ -2412,7 +2462,7 @@ export default function IssuerAssetDetailPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="mb-4 rounded-lg border border-emerald-100 bg-emerald-50/60 p-4 text-sm text-emerald-800">
-                    该模块用于快速摘要查看。更完整的运营联动指标、当前阶段含义和跟流程状态的关系，请看「项目状态」页中的运营联动观察。
+                    该模块用于快速摘要查看运营联动指标、当前阶段含义和跟流程状态的关系。
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -2499,328 +2549,6 @@ export default function IssuerAssetDetailPage() {
                 </div>
               </CardContent>
             </Card>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent id="project-status-detail" value="project-status" className="space-y-4 scroll-mt-20">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-            <div className="space-y-4">
-              {licensedBrokerDelivery && (
-                <Card className="border-0 shadow-lg">
-                  <CardHeader>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <CardTitle>项目状态与协作看板</CardTitle>
-                        <CardDescription>发行方查看当前卡点、协作进度和补件要求；项目内容审核由持牌券商与管理后台完成。</CardDescription>
-                      </div>
-                      <Badge className="bg-amber-100 text-amber-800">
-                        首次任务包审核
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.45fr)]">
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                        <div className="flex items-start gap-3">
-                          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-                          <div>
-                            <p className="font-semibold text-amber-950">
-                              当前卡点：{licensedBrokerWalletSummary.pending > 0
-                                ? `持牌券商需补齐 ${licensedBrokerWalletSummary.pending} 类钱包资料`
-                                : licensedBrokerWalletSummary.rejected > 0
-                                  ? `有 ${licensedBrokerWalletSummary.rejected} 类钱包资料需补正`
-                                  : '6 类钱包资料已完成复核'}
-                            </p>
-                            <p className="mt-1 text-sm text-amber-900">
-                              {licensedBrokerWalletSummary.pending > 0 || licensedBrokerWalletSummary.rejected > 0
-                                ? '发行方只跟进缺失项并提醒持牌券商在任务中心补交；资料齐备后由持牌券商和管理后台继续审核。'
-                                : '当前钱包资料包已满足流转条件，可继续关注持牌券商复核和平台审核状态。'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-blue-700">下一步动作</p>
-                        <p className="mt-2 font-semibold text-blue-950">{issuerPrimaryAction.label.replace('当前主动作：', '')}</p>
-                        <p className="mt-1 text-sm text-blue-800">{issuerPrimaryAction.hint}</p>
-                      </div>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                      <div className="rounded-xl border bg-white p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">任务总数</p>
-                        <p className="mt-2 text-2xl font-semibold text-slate-900">{licensedBrokerWalletSummary.total}</p>
-                      </div>
-                      <div className="rounded-xl border bg-white p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">待跟进</p>
-                        <p className="mt-2 text-2xl font-semibold text-amber-700">{licensedBrokerWalletSummary.pending}</p>
-                      </div>
-                      <div className="rounded-xl border bg-white p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">已通过</p>
-                        <p className="mt-2 text-2xl font-semibold text-emerald-700">{licensedBrokerWalletSummary.approved}</p>
-                      </div>
-                      <div className="rounded-xl border bg-white p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">已驳回</p>
-                        <p className="mt-2 text-2xl font-semibold text-red-700">{licensedBrokerWalletSummary.rejected}</p>
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-white">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 text-sm">
-                        <span className="text-slate-600">资料包来源：{licensedBrokerDelivery.institution} · {licensedBrokerDelivery.ownerCode}</span>
-                        <span className="text-slate-500">{licensedBrokerWalletSummary.approved}/{licensedBrokerWalletSummary.total} 已通过</span>
-                      </div>
-                      <div className="grid gap-4 p-4">
-                        {licensedBrokerWalletGroups.map((group) => {
-                          const approvedCount = group.files.filter((file) => file.status === 'completed').length;
-                          return (
-                            <div key={group.key} className="rounded-xl border border-slate-200">
-                              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-                                <div>
-                                  <p className="font-semibold text-slate-900">{group.title}</p>
-                                  <p className="text-xs text-slate-500">责任方：{group.owner}</p>
-                                </div>
-                                <Badge variant="outline">{approvedCount}/{group.files.length} 已通过</Badge>
-                              </div>
-                              <div className="divide-y divide-slate-100">
-                                {group.files.map((file) => (
-                                  <div key={file.name} className="space-y-3 px-4 py-3">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <FileText className="h-4 w-4 text-slate-400" />
-                                      <p className="font-medium text-slate-900">{file.name}</p>
-                                      <Badge className={deliveryStatusConfig[file.status].className}>
-                                        {deliveryStatusConfig[file.status].label}
-                                      </Badge>
-                                    </div>
-                                    <div className="grid gap-2 text-sm text-slate-600 sm:grid-cols-[1fr_auto] sm:items-center">
-                                      <div>
-                                        <p>{file.note}</p>
-                                        {file.updatedAt !== '-' && <p className="mt-1 text-xs text-slate-500">更新：{file.updatedAt}</p>}
-                                      </div>
-                                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                        <Badge className="bg-slate-100 text-slate-600">发行方仅查看</Badge>
-                                        <Badge className="bg-blue-100 text-blue-700">由持牌券商/管理后台审核</Badge>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              <Card className="border-0 shadow-lg">
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <CardTitle>中介机构交付详情</CardTitle>
-                      <CardDescription>只读查看每个被指派机构的资料上传、审核、补正和最新更新时间。</CardDescription>
-                    </div>
-                    <Badge className="bg-slate-100 text-slate-700">信息查看区</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                    这里集中查看各参与方的非钱包类交付。持牌券商钱包资料包已在上方看板单独处理，避免同一批资料重复展开。
-                  </div>
-                  {hiddenLicensedBrokerDeliveryCount > 0 && (
-                    <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
-                      已合并 {hiddenLicensedBrokerDeliveryCount} 个持牌券商重复模块；本区仅保留一个持牌券商交付摘要，完整钱包资料包在上方看板统一处理。
-                    </div>
-                  )}
-                  {projectStatusIntermediaryDeliveries.map((delivery) => {
-                    const visibleFiles = getVisibleDeliveryFiles(delivery);
-                    const hiddenWalletFileCount = delivery.files.length - visibleFiles.length;
-                    const visibleApprovedFiles = visibleFiles.filter((file) => file.status === 'completed').length;
-                    const visibleUploadedFiles = visibleFiles.filter((file) => file.status !== 'not_started').length;
-
-                    return (
-                      <div key={delivery.role} className="rounded-xl border p-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-semibold text-gray-900">{delivery.role}</p>
-                              <Badge className={deliveryStatusConfig[delivery.status].className}>
-                                {deliveryStatusConfig[delivery.status].label}
-                              </Badge>
-                            </div>
-                            <p className="mt-1 text-sm text-gray-500">{delivery.institution} · {delivery.ownerCode}</p>
-                            <p className="mt-2 text-sm text-gray-700">{delivery.pendingAction}</p>
-                          </div>
-                          <div className="text-sm text-gray-500 lg:text-right">
-                            <p>{visibleUploadedFiles}/{visibleFiles.length} 非钱包文件已上传</p>
-                            <p className="mt-1">{visibleApprovedFiles} 个非钱包文件已通过</p>
-                          </div>
-                        </div>
-                        {hiddenWalletFileCount > 0 && (
-                          <div className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                            已隐藏 {hiddenWalletFileCount} 项钱包资料包明细，请在上方「项目状态与协作看板」统一查看。
-                          </div>
-                        )}
-                        <div className="mt-4 space-y-2">
-                          {visibleFiles.map((file) => (
-                            <div key={file.name} className="flex flex-col gap-2 rounded-lg bg-slate-50 p-3 md:flex-row md:items-center md:justify-between">
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <FileText className="h-4 w-4 text-gray-400" />
-                                  <p className="font-medium text-gray-900">{file.name}</p>
-                                  <Badge className={deliveryStatusConfig[file.status].className}>
-                                    {deliveryStatusConfig[file.status].label}
-                                  </Badge>
-                                </div>
-                                <p className="mt-1 text-xs text-gray-500">{file.note}</p>
-                              </div>
-                              <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
-                                <p className="text-xs text-gray-500">更新：{file.updatedAt}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="space-y-4">
-              <Card className="border-0 shadow-lg">
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <CardTitle>协作时间线</CardTitle>
-                      <CardDescription>按时间倒序查看谁提交了什么、当前节点是否阻塞主流程。</CardDescription>
-                    </div>
-                    <Badge className="bg-slate-100 text-slate-700">信息查看区</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex items-start gap-3">
-                      <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                      <div className="text-sm text-slate-700">
-                        <p className="font-medium text-slate-900">最近协作留痕</p>
-                        <p className="mt-1">默认展示最新 5 条，完整文件级明细保留在左侧交付详情中。</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="relative pl-5">
-                    <div className="absolute bottom-0 left-[7px] top-1 w-0.5 bg-slate-200" />
-                    {visibleProjectUpdates.map((update) => (
-                      <div key={update.id} className="relative pb-4 last:pb-0">
-                        <div className={`absolute left-[-20px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white ${
-                          update.status === 'completed' ? 'bg-emerald-500' : update.status === 'rejected' ? 'bg-red-500' : 'bg-blue-500'
-                        }`} />
-                        <div className="rounded-lg border bg-white p-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="font-medium text-gray-900">{update.title}</p>
-                              <p className="mt-1 text-xs text-gray-500">{update.source} · {update.updatedAt}</p>
-                            </div>
-                            <Badge className={deliveryStatusConfig[update.status].className}>
-                              {deliveryStatusConfig[update.status].label}
-                            </Badge>
-                          </div>
-                          <p className="mt-2 text-sm text-gray-600">{update.description}</p>
-                          <div className="mt-3 flex items-center gap-1 text-xs text-slate-500">
-                            <ArrowRight className="h-3.5 w-3.5" />
-                            <span>{update.status === 'rejected' ? '阻塞主流程，需补正' : update.status === 'completed' ? '已归档，可继续流转' : '处理中，等待下一节点'}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {hiddenProjectUpdateCount > 0 && (
-                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm text-slate-600">
-                      还有 {hiddenProjectUpdateCount} 条历史动态，可在中介机构交付详情中继续回看。
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {launched && issuerUpdateReviews.length > 0 && (
-                <Card className="border border-slate-200 shadow-lg">
-                  <CardHeader>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <CardTitle>运营更新留痕</CardTitle>
-                        <CardDescription>发行方只查看已上线资产的文件更新、资料补充、分红与运营类更新留痕，不参与审核或发布确认。</CardDescription>
-                      </div>
-                      <Badge className="bg-slate-100 text-slate-700">只读查看区</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {issuerUpdateReviews.map((record) => (
-                      <div key={record.id} className="rounded-lg border bg-white p-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-medium text-gray-900">{record.title}</p>
-                              <Badge className={record.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : record.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}>
-                                {record.status === 'approved' ? '已归档' : record.status === 'rejected' ? '需补正' : '平台处理中'}
-                              </Badge>
-                              <Badge className="bg-slate-100 text-slate-600">发行方仅查看</Badge>
-                            </div>
-                            <p className="mt-1 text-xs text-gray-500">{record.source} · {record.updatedAt}</p>
-                            <p className="mt-2 text-sm text-gray-700">{record.description}</p>
-                            {record.reviewNote && <p className="mt-2 text-xs text-gray-500">处理备注：{record.reviewNote}</p>}
-                          </div>
-                          <div className="flex shrink-0">
-                            <Badge className="bg-blue-100 text-blue-700">由持牌券商/管理后台处理</Badge>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-
-              <Card className="border-0 shadow-lg">
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <CardTitle>运营联动观察</CardTitle>
-                      <CardDescription>这里展示发行方在当前项目阶段最需要同步关注的持牌券商侧运营指标，用于判断项目是否具备进入下一流程节点的条件。</CardDescription>
-                    </div>
-                    <Badge className="bg-slate-100 text-slate-700">信息查看区</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-                    该区域不是发行方直接维护的数据，而是持牌券商后台同步回来的只读运营视角。发行方可结合白名单数量、认购进度和投资者数量，判断项目当前的上线准备度和运营成熟度。
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">管理市值</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">${asset.marketCap.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">投资者数量</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">{asset.investorCount.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">白名单数量</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">{operationalMetrics.whitelistCount.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">发行总量</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">{asset.totalShares.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">已认购数量</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">{operationalMetrics.subscribedShares.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs text-gray-500">待认购数量</p>
-                      <p className="mt-1 text-lg font-semibold text-gray-900">{operationalMetrics.pendingSubscriptionShares.toLocaleString()}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </TabsContent>

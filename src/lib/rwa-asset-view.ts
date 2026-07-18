@@ -21,6 +21,7 @@ export const SERVICE_PROVIDER_TYPE_LABELS: Record<string, string> = {
   security_audit_firm: '技术审计机构',
   fund_secretary: '基金秘书',
   licensed_entity: '持牌券商',
+  contract_tech_firm: '合约技术服务机构',
 };
 
 const SERVICE_PROVIDER_RESPONSIBILITIES: Record<string, string[]> = {
@@ -29,6 +30,7 @@ const SERVICE_PROVIDER_RESPONSIBILITIES: Record<string, string[]> = {
   security_audit_firm: ['智能合约安全审计', '漏洞复测报告', '链上部署核验'],
   fund_secretary: ['董事会/投决会纪要归档', '法定申报台账维护', 'NAV与年化收益披露维护'],
   licensed_entity: ['募资钱包报备', '白名单与投资者运营', '公告通知模板'],
+  contract_tech_firm: ['智能合约开发方案', '合约部署记录', '合约升级说明'],
 };
 
 export interface RwaServiceProviderView {
@@ -76,6 +78,7 @@ export interface RwaDocumentView {
   previewUrl?: string;
   hash?: string;
   isLatest: boolean;
+  discloseToInvestor?: boolean;
   history: Array<{
     version: string;
     updatedAt: string;
@@ -87,7 +90,7 @@ export interface RwaDocumentView {
   }>;
 }
 
-export type RwaDocumentGroupKey = 'issuer' | 'law_firm' | 'accounting_firm' | 'licensed_entity' | 'security_audit_firm' | 'fund_secretary' | 'other';
+export type RwaDocumentGroupKey = 'issuer' | 'law_firm' | 'accounting_firm' | 'licensed_entity' | 'security_audit_firm' | 'fund_secretary' | 'contract_tech_firm' | 'other';
 
 export const RWA_DOCUMENT_GROUP_META: Record<RwaDocumentGroupKey, { title: string; description: string; badgeClassName: string }> = {
   issuer: {
@@ -119,6 +122,11 @@ export const RWA_DOCUMENT_GROUP_META: Record<RwaDocumentGroupKey, { title: strin
     title: '基金秘书',
     description: '董事会/投决会纪要、法定申报台账与 NAV / 年化收益披露资料。',
     badgeClassName: 'bg-sky-100 text-sky-700',
+  },
+  contract_tech_firm: {
+    title: '合约技术服务机构',
+    description: '智能合约开发方案、合约部署记录与合约升级说明资料。',
+    badgeClassName: 'bg-indigo-100 text-indigo-700',
   },
   other: {
     title: '其他资料',
@@ -241,6 +249,7 @@ export function getRwaDocumentGroup(
   if (matchedProvider.type === 'licensed_entity') return 'licensed_entity';
   if (matchedProvider.type === 'security_audit_firm') return 'security_audit_firm';
   if (matchedProvider.type === 'fund_secretary') return 'fund_secretary';
+  if (matchedProvider.type === 'contract_tech_firm') return 'contract_tech_firm';
   return 'other';
 }
 
@@ -708,7 +717,7 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
       documents.push(createRwaDocumentView({
         id: `${product.id}_${provider.id}_agreement`,
         name: agreementName,
-        type: provider.type === 'licensed_entity' ? 'operations' : provider.type === 'security_audit_firm' ? 'security' : provider.type === 'law_firm' ? 'legal' : 'audit',
+        type: provider.type === 'licensed_entity' ? 'operations' : provider.type === 'security_audit_firm' ? 'security' : provider.type === 'law_firm' ? 'legal' : provider.type === 'contract_tech_firm' ? 'security' : 'audit',
         typeLabel: `${provider.typeLabel}合作协议`,
         source: provider.name,
         status,
@@ -844,6 +853,46 @@ function buildBaseDocuments(product: Product, providers: RwaServiceProviderView[
           status,
           updatedAt,
           description: '基金秘书维护的 NAR1 / BR / SCR 等法定申报计划与执行台账。',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
+        }),
+      ];
+    }
+    if (provider.type === 'contract_tech_firm') {
+      return [
+        createRwaDocumentView({
+          id: `${product.id}_${provider.id}_contract_dev`,
+          name: `${product.code}_智能合约开发方案.pdf`,
+          type: 'security',
+          typeLabel: '合约开发',
+          source: provider.name,
+          status,
+          updatedAt,
+          description: '智能合约架构设计、功能实现与测试方案。',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
+        }),
+        createRwaDocumentView({
+          id: `${product.id}_${provider.id}_contract_deploy`,
+          name: `${product.code}_合约部署记录.pdf`,
+          type: 'security',
+          typeLabel: '合约部署',
+          source: provider.name,
+          status,
+          updatedAt,
+          description: '合约部署地址、部署交易哈希与初始化参数记录。',
+          previewUrl: '/documents/sample-asset-document.pdf',
+      downloadUrl: '/documents/sample-asset-document.pdf',
+        }),
+        createRwaDocumentView({
+          id: `${product.id}_${provider.id}_contract_upgrade`,
+          name: `${product.code}_合约升级说明.pdf`,
+          type: 'security',
+          typeLabel: '合约升级',
+          source: provider.name,
+          status,
+          updatedAt,
+          description: '合约升级方案、代理模式与升级执行记录。',
           previewUrl: '/documents/sample-asset-document.pdf',
       downloadUrl: '/documents/sample-asset-document.pdf',
         }),

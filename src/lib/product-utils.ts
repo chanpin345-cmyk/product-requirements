@@ -5,7 +5,7 @@ import { getRwaWorkflowState, isWorkflowInvestorVisible } from '@/lib/rwa-workfl
 import { ASSIGNABLE_INTERMEDIARY_TYPES, INTERMEDIARY_TYPE_CONFIG, type AssignableIntermediaryType } from '@/lib/intermediary-utils';
 
 // 产品审核状态
-export type ProductStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'suspended';
+export type ProductStatus = 'draft' | 'pending_review' | 'issuer_handover' | 'approved' | 'rejected' | 'suspended';
 
 export type LicensedWalletStatus = 'approved' | 'pending' | 'draft' | 'rejected';
 export type LicensedWalletType = 'fundraising' | 'reserve' | 'mint_receipt' | 'operation';
@@ -127,6 +127,7 @@ export interface Product {
   chainAllocationSummary?: string;
   issuanceSummary?: string;
   licensedEntityWalletConfig?: LicensedEntityWalletConfig;
+  sfcReferenceNumber?: string;
 }
 
 export type ProductServiceProvider = NonNullable<Product['serviceProviders']>[number];
@@ -313,12 +314,12 @@ export function getPendingProducts(): Product[] {
 }
 
 // Create a new product (for issuer portal)
-export function createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'status'>): Product {
+export function createProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'status'>, status: ProductStatus = 'issuer_handover'): Product {
   const products = getStoredProducts();
   const newProduct: Product = {
     ...product,
     id: 'product_' + Date.now(),
-    status: 'pending_review',
+    status,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -1190,6 +1191,84 @@ function getMockProducts(): Product[] {
       minSubscription: 50000,
       currency: 'USD',
       maturity: '7年封闭期',
+    },
+
+    // === 新流程：发行方提交待券商接管的演示数据 ===
+    {
+      id: 'handover_demo_1',
+      name: '亚太绿色债券基金 2026',
+      code: 'DRAFT-1749000001',
+      ticker: '',
+      issuerName: '亚太绿色资本有限公司',
+      issuerEmail: 'ops@apac-green-cap.com',
+      type: '',
+      totalValue: 0,
+      expectedReturn: 0,
+      riskLevel: 'medium',
+      status: 'issuer_handover',
+      createdAt: '2026-07-15T09:30:00Z',
+      updatedAt: '2026-07-15T09:30:00Z',
+      description: '发行方提交的资产名称，待券商接管后补全底层资产、代币参数、合规配置等全部资料。',
+      underlyingAsset: '',
+      underlyingAssetJurisdiction: '',
+      chains: [],
+      minSubscription: 0,
+      maxSubscription: 0,
+      currency: 'USD',
+      maturity: '',
+      serviceProviders: [
+        {
+          id: 'intermediary_1',
+          name: '香港虚拟资产服务有限公司',
+          type: 'licensed_entity',
+          licenseNumber: 'VASP-2024-001',
+          contactPerson: '张明',
+          contactEmail: 'contact@hkvasp.com',
+          isPrimary: true,
+          agreement: null,
+        },
+      ],
+      primaryServiceProviderId: 'intermediary_1',
+      primaryServiceProviderIdsByType: { licensed_entity: 'intermediary_1' },
+      enabledServiceProviderTypes: ['licensed_entity'],
+    },
+    {
+      id: 'handover_demo_2',
+      name: '数字基础设施收益权基金',
+      code: 'DRAFT-1749000002',
+      ticker: '',
+      issuerName: '星海数字基建投资合伙',
+      issuerEmail: 'invest@starrysea-infra.com',
+      type: '',
+      totalValue: 0,
+      expectedReturn: 0,
+      riskLevel: 'medium',
+      status: 'issuer_handover',
+      createdAt: '2026-07-16T14:00:00Z',
+      updatedAt: '2026-07-16T14:00:00Z',
+      description: '发行方提交的资产名称，待券商接管后补全全部资料。',
+      underlyingAsset: '',
+      underlyingAssetJurisdiction: '',
+      chains: [],
+      minSubscription: 0,
+      maxSubscription: 0,
+      currency: 'USD',
+      maturity: '',
+      serviceProviders: [
+        {
+          id: 'intermediary_1',
+          name: '香港虚拟资产服务有限公司',
+          type: 'licensed_entity',
+          licenseNumber: 'VASP-2024-001',
+          contactPerson: '张明',
+          contactEmail: 'contact@hkvasp.com',
+          isPrimary: true,
+          agreement: null,
+        },
+      ],
+      primaryServiceProviderId: 'intermediary_1',
+      primaryServiceProviderIdsByType: { licensed_entity: 'intermediary_1' },
+      enabledServiceProviderTypes: ['licensed_entity'],
     },
   ];
 }

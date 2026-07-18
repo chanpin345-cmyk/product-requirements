@@ -745,7 +745,7 @@ export default function AdminAssetAttributesPage() {
                 </CardHeader>
               <CardContent className="space-y-5">
                 <Tabs value={String(selectedStep.id)} onValueChange={(value) => setSelectedStepId(Number(value))}>
-                  <TabsList className="grid h-auto w-full grid-cols-3 gap-2 bg-transparent p-0 lg:grid-cols-6">
+                  <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
                     {working.steps.map((step) => (
                       <TabsTrigger
                         key={step.id}
@@ -789,109 +789,6 @@ export default function AdminAssetAttributesPage() {
                       <Plus className="h-4 w-4" />
                       新增流程字段
                     </Button>
-                  </div>
-                )}
-
-                {selectedStep.id === 5 && (
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900">中介角色配置</h3>
-                        <p className="mt-1 text-xs text-gray-500">在这里配置发行方在“发行新资产”流程中允许出现的中介机构角色。发行方页面会只展示已启用的角色。</p>
-                      </div>
-                      <Badge className="bg-emerald-100 text-emerald-700">角色维度</Badge>
-                    </div>
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                      {(selectedStep.meta?.roleSelections || []).map((role) => (
-                        <div key={role.role} className={cn(
-                          'rounded-xl border p-3',
-                          role.enabled ? 'border-emerald-200 bg-white' : 'border-slate-200 bg-slate-50',
-                        )}>
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="space-y-1">
-                              <Input
-                                value={role.label}
-                                onChange={(event) =>
-                                  updateStep(selectedStep.id, (step) => ({
-                                    ...step,
-                                    meta: {
-                                      ...(step.meta || {}),
-                                      roleSelections: (step.meta?.roleSelections || []).map((item) =>
-                                        item.role === role.role ? { ...item, label: event.target.value } : item,
-                                      ),
-                                    },
-                                  }))
-                                }
-                                className="h-9 border-0 bg-transparent px-0 text-sm font-semibold text-gray-900 shadow-none focus-visible:ring-0"
-                              />
-                              <p className="text-[11px] text-gray-500">{role.role}</p>
-                            </div>
-                            <Switch
-                              checked={role.enabled}
-                              onCheckedChange={(checked) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  meta: {
-                                    ...(step.meta || {}),
-                                    roleSelections: (step.meta?.roleSelections || []).map((item) =>
-                                      item.role === role.role ? { ...item, enabled: checked } : item,
-                                    ),
-                                  },
-                                }))
-                              }
-                            />
-                          </div>
-                          <Textarea
-                            value={role.description}
-                            onChange={(event) =>
-                              updateStep(selectedStep.id, (step) => ({
-                                ...step,
-                                meta: {
-                                  ...(step.meta || {}),
-                                  roleSelections: (step.meta?.roleSelections || []).map((item) =>
-                                    item.role === role.role ? { ...item, description: event.target.value } : item,
-                                  ),
-                                },
-                              }))
-                            }
-                            className="mt-2 min-h-20 resize-none border-slate-200 bg-white text-xs"
-                          />
-                          <div className="mt-3 space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-[11px] font-medium text-gray-600">首发协作内容</p>
-                              <span className="text-[10px] text-gray-400">每行一项</span>
-                            </div>
-                            <Textarea
-                              value={(role.taskItems || []).join('\n')}
-                              onChange={(event) =>
-                                updateStep(selectedStep.id, (step) => ({
-                                  ...step,
-                                  meta: {
-                                    ...(step.meta || {}),
-                                    roleSelections: (step.meta?.roleSelections || []).map((item) =>
-                                      item.role === role.role
-                                        ? {
-                                            ...item,
-                                            taskItems: event.target.value
-                                              .split('\n')
-                                              .map((line) => line.trim())
-                                              .filter(Boolean),
-                                          }
-                                        : item,
-                                    ),
-                                  },
-                                }))
-                              }
-                              className="min-h-28 resize-none border-slate-200 bg-white text-xs"
-                              placeholder="例如：\n法律意见书\n风险披露条款审阅意见"
-                            />
-                          </div>
-                          <p className="mt-2 text-[11px] text-gray-500">
-                            {role.enabled ? '已启用，发行方流程中会展示该角色。' : '已停用，发行方流程中不会展示该角色。'}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 )}
 

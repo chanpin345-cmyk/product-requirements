@@ -49,7 +49,7 @@ const MOCK_LOGS: AuditLog[] = [
   { id: '2', action: 'approve', category: 'kyb', target: '北京创新资本 - KYB', operator: '管理员A', reason: '企业注册信息核实通过', timestamp: '2025-01-15 11:20:15' },
   { id: '3', action: 'reject', category: 'kyc', target: '赵伟 - Accredited KYC', operator: '管理员B', reason: '收入证明材料不完整，需补充税单', timestamp: '2025-01-14 16:45:30' },
   { id: '4', action: 'approve', category: 'intermediary', target: '金诚律师事务所', operator: '管理员A', reason: '执业许可证和资质材料已核实', timestamp: '2025-01-14 10:15:00' },
-  { id: '5', action: 'approve', category: 'asset', target: '华泰货币市场基金 I', operator: '管理员B', reason: '资产首发审核通过', timestamp: '2025-01-13 15:30:45' },
+  { id: '5', action: 'approve', category: 'asset', target: '华泰货币市场基金 I', operator: '管理员B', reason: '资产上线审核通过', timestamp: '2025-01-13 15:30:45' },
   { id: '6', action: 'freeze', category: 'investor', target: '赵伟 (3个白名单钱包)', operator: '管理员A', reason: '可疑交易行为，暂时冻结待调查', timestamp: '2025-01-12 09:00:00' },
   { id: '7', action: 'unfreeze', category: 'investor', target: '刘芳 (2个白名单钱包)', operator: '管理员B', reason: '调查完成，未发现违规行为', timestamp: '2025-01-11 14:20:30' },
   { id: '8', action: 'reject', category: 'intermediary', target: '未名审计有限公司', operator: '管理员A', reason: 'CPA执业证书编号无法在官方系统查到', timestamp: '2025-01-10 11:00:00' },

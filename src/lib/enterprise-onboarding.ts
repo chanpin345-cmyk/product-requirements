@@ -13,6 +13,7 @@ export interface EnterpriseProfileInfo {
   companyAddress: string;
   contactName: string;
   contactPhone: string;
+  contactEmail?: string;
 }
 
 export interface EnterpriseOnboardingMaterial {

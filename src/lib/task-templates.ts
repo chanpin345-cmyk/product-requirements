@@ -9,7 +9,7 @@ export interface TaskTemplate {
   name: string;
   description: string;
   applicableAssetTypes: string[];
-  applicableIntermediaryTypes: ('law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary')[];
+  applicableIntermediaryTypes: ('law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'contract_tech_firm')[];
   taskType: string;
   taskDescriptionTemplate: string;
   dueDateOffsetDays: number;
@@ -134,6 +134,23 @@ const DEFAULT_TEMPLATES: TaskTemplate[] = [
     updatedAt: '2026-07-02',
     usageCount: 10,
   },
+  {
+    id: 'tpl_007',
+    name: '合约技术服务',
+    description: '智能合约开发、部署与升级维护服务',
+    applicableAssetTypes: ['全部'],
+    applicableIntermediaryTypes: ['contract_tech_firm'],
+    taskType: '合约技术服务',
+    taskDescriptionTemplate: '请为{项目名称}提供合约技术服务，发行方为{发行方}，截止日期为{截止日期}。需包含智能合约开发方案、合约部署与初始化、合约升级与维护说明。',
+    dueDateOffsetDays: 21,
+    deliverables: ['智能合约开发方案', '合约部署与初始化记录', '合约升级与维护说明'],
+    priority: 'high',
+    periodicity: 'none',
+    isEnabled: true,
+    createdAt: '2026-06-15',
+    updatedAt: '2026-07-10',
+    usageCount: 0,
+  },
 ];
 
 function getStoredTemplates(): TaskTemplate[] {
@@ -168,7 +185,7 @@ export function getEnabledTaskTemplates(): TaskTemplate[] {
 }
 
 export function getTaskTemplatesByIntermediaryType(
-  intermediaryType: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary'
+  intermediaryType: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'contract_tech_firm'
 ): TaskTemplate[] {
   return getEnabledTaskTemplates().filter(
     t => t.applicableIntermediaryTypes.includes(intermediaryType)
@@ -287,4 +304,5 @@ export const INTERMEDIARY_TYPE_LABELS: Record<string, string> = {
   accounting_firm: '会计师事务所',
   security_audit_firm: '技术审计机构',
   fund_secretary: '基金秘书',
+  contract_tech_firm: '合约技术服务机构',
 };

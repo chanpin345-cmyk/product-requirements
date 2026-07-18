@@ -541,7 +541,7 @@ export default function HomePage() {
                     <div className="mt-5 rounded-2xl border border-emerald-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(236,253,245,0.92)_100%)] p-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <PhaseGoalBadge>一期入口</PhaseGoalBadge>
-                        <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">首发审核 + 上线审核</span>
+                        <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">管理后台上线审核</span>
                       </div>
                       <div className="mt-4 grid grid-cols-1 gap-2.5">
                         <Link href="/auth/admin/login">

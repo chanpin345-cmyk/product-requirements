@@ -52,7 +52,7 @@ export default function MintPage() {
             <Badge className="bg-blue-100 text-blue-700">发行方提交资料</Badge>
             <Badge className="bg-cyan-100 text-cyan-700">中介机构协作交付</Badge>
             <Badge className="bg-indigo-100 text-indigo-700">持牌券商复核</Badge>
-            <Badge className="bg-purple-100 text-purple-700">管理后台首发审核</Badge>
+            <Badge className="bg-purple-100 text-purple-700">管理后台上线审核</Badge>
             <Badge className="bg-emerald-100 text-emerald-700">持牌券商发起 RWA 代币化</Badge>
             <Badge className="bg-slate-100 text-slate-700">管理后台完成部署与上线审核</Badge>
           </div>

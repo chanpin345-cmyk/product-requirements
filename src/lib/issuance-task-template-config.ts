@@ -40,6 +40,7 @@ export const ISSUANCE_INTERMEDIARY_TYPE_LABELS: Record<string, string> = {
   fund_secretary: '基金秘书',
   rating_agency: '评级机构',
   valuation_agency: '评估机构',
+  contract_tech_firm: '合约技术服务机构',
 };
 
 export const ISSUANCE_INTERMEDIARY_TYPES: IntermediaryType[] = [
@@ -48,6 +49,7 @@ export const ISSUANCE_INTERMEDIARY_TYPES: IntermediaryType[] = [
   'accounting_firm',
   'security_audit_firm',
   'fund_secretary',
+  'contract_tech_firm',
 ];
 
 const DEFAULT_TEMPLATES: IssuanceTaskTemplate[] = [
@@ -116,6 +118,20 @@ const DEFAULT_TEMPLATES: IssuanceTaskTemplate[] = [
     descriptionTemplate: '为 {项目名称}（发行方：{发行方}）维护首发代币化钱包任务包（主/副募资钱包、备用金钱包、铸币接收钱包、运营钱包、Owner/Agent 权限钱包），并提交代币化方案。截止日期 {截止日期}。',
     deliverables: ['首发代币化钱包任务包.pdf', '代币化运营方案.pdf'],
     dueDateOffsetDays: 18,
+    priority: 'high',
+    isEnabled: true,
+    createdAt: '2026-06-01',
+    updatedAt: '2026-06-01',
+  },
+  {
+    id: 'tpl_contract_tech',
+    name: '合约技术服务任务模板',
+    applicableAssetTypes: ['全部'],
+    intermediaryType: 'contract_tech_firm',
+    taskType: '合约技术服务',
+    descriptionTemplate: '为 {项目名称}（发行方：{发行方}）提供合约技术服务，包含智能合约开发方案、合约部署与初始化、合约升级与维护说明。截止日期 {截止日期}。',
+    deliverables: ['智能合约开发方案', '合约部署与初始化记录', '合约升级与维护说明'],
+    dueDateOffsetDays: 21,
     priority: 'high',
     isEnabled: true,
     createdAt: '2026-06-01',

@@ -78,10 +78,8 @@ type WorkflowFilter =
   | 'materials_in_progress'
   | 'broker_review_pending'
   | 'submitted_to_broker'
-  | 'submitted_to_admin'
-  | 'pending_tokenization_application'
-  | 'tokenization_deploying'
-  | 'tokenized_ready'
+  | 'sfc_review_pending'
+  | 'sfc_approved_pending_listing'
   | 'pending_listing_review';
 type ProductUpdateStatus = 'pending' | 'approved' | 'rejected';
 type ProductUpdateType = 'info_update' | 'audit_report' | 'dividend_update' | 'contract_update';
@@ -198,11 +196,11 @@ interface ProductUpdate {
 }
 
 interface AdminWorkflowActionButtonConfig {
-  key: 'review' | 'initial_approve' | 'deployment' | 'listing_approve' | 'reject';
+  key: 'review' | 'sfc_passed' | 'initial_approve' | 'deployment' | 'listing_approve' | 'reject';
   label: string;
   enabled: boolean;
   active: boolean;
-  tone?: 'emerald' | 'purple' | 'blue' | 'red' | 'slate';
+  tone?: 'emerald' | 'purple' | 'blue' | 'red' | 'slate' | 'amber' | 'teal';
   hint: string;
   stateLabel: string;
 }
@@ -263,7 +261,7 @@ interface Asset {
 }
 
 const statusConfig: Record<AssetStatus, { label: string; color: string; icon: React.ComponentType<{ className?: string }> }> = {
-  pending_launch: { label: '待首发审核', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
+  pending_launch: { label: '待上线审核', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
   active: { label: '已上线', color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
   suspended: { label: '已驳回/暂停', color: 'bg-red-100 text-red-700', icon: XCircle },
   closed: { label: '已关闭', color: 'bg-gray-100 text-gray-700', icon: FileText },
@@ -316,8 +314,8 @@ const submitterAudienceLabel: Record<SubmitterKey, string> = {
 };
 
 const ASSET_CENTER_TABS: Array<{ key: AssetCenterTab; label: string; description: string }> = [
-  { key: 'initial-review', label: '首发审核', description: '处理待上架、补正中的首发申请与参与方资料。' },
-  { key: 'registry', label: '资产台账', description: '查看所有已建产品的状态、首发审核结果与后续台账信息。' },
+  { key: 'initial-review', label: '上线审核', description: '处理券商提交的投资者门户上线申请。' },
+  { key: 'registry', label: '资产台账', description: '查看所有已建产品的上线审核结果与后续台账信息。' },
 ];
 
 const WORKFLOW_FILTER_OPTIONS: Array<{
@@ -326,15 +324,13 @@ const WORKFLOW_FILTER_OPTIONS: Array<{
   description: string;
   badgeClassName: string;
 }> = [
-  { key: 'all', label: '全部工作流', description: '查看所有首发申请阶段', badgeClassName: 'bg-slate-100 text-slate-700' },
+  { key: 'all', label: '全部工作流', description: '查看新发行流程下的全部项目阶段', badgeClassName: 'bg-slate-100 text-slate-700' },
   { key: 'materials_in_progress', label: '机构上传中', description: '中介机构仍在上传或补正材料', badgeClassName: 'bg-amber-100 text-amber-700' },
   { key: 'broker_review_pending', label: '待持牌券商复核', description: '协作资料已齐备，等待持牌券商逐项复核', badgeClassName: 'bg-cyan-100 text-cyan-700' },
-  { key: 'submitted_to_broker', label: '待券商审核', description: '发行方已提交持牌券商后台审核', badgeClassName: 'bg-indigo-100 text-indigo-700' },
-  { key: 'submitted_to_admin', label: '待后台首发审核', description: '持牌券商已确认代币化信息并提交后台', badgeClassName: 'bg-violet-100 text-violet-700' },
-  { key: 'pending_tokenization_application', label: '待券商发起代币化', description: '管理后台首发审核通过，等待持牌券商提交RWA代币化申请', badgeClassName: 'bg-sky-100 text-sky-700' },
-  { key: 'tokenization_deploying', label: '部署合约中', description: '持牌券商已提交RWA代币化申请，管理后台正在部署合约', badgeClassName: 'bg-purple-100 text-purple-700' },
-  { key: 'tokenized_ready', label: '待申请上线投资者门户', description: '首发审核通过，代币化完成，待券商提交投资者门户上线申请', badgeClassName: 'bg-blue-100 text-blue-700' },
-  { key: 'pending_listing_review', label: '待上线申请审核', description: '持牌券商已申请上线投资者门户', badgeClassName: 'bg-emerald-100 text-emerald-700' },
+  { key: 'submitted_to_broker', label: '券商接管中', description: '发行方已指定持牌券商，等待券商完成资料准备和任务审核', badgeClassName: 'bg-indigo-100 text-indigo-700' },
+  { key: 'sfc_review_pending', label: '证监会审核中', description: '持牌券商已通过 Agent 钱包签名提交证监会审批，等待证监会结论', badgeClassName: 'bg-orange-100 text-orange-700' },
+  { key: 'sfc_approved_pending_listing', label: '证监会已通过待提交上线', description: '证监会审批通过，等待持牌券商提交上线审核申请', badgeClassName: 'bg-teal-100 text-teal-700' },
+  { key: 'pending_listing_review', label: '待上线审核', description: '持牌券商已提交上线审核申请，管理后台可审核上线', badgeClassName: 'bg-emerald-100 text-emerald-700' },
 ];
 
 const productUpdateStatusConfig: Record<ProductUpdateStatus, { label: string; color: string }> = {
@@ -962,7 +958,7 @@ function createAdminAssetFromProduct(product: Product): Asset {
     annualYield: `${product.expectedReturn.toFixed(1)}%`,
     chains: assetView.chains.map((chain) => chain.charAt(0).toUpperCase() + chain.slice(1)),
     totalSupply: assetView.totalShares ? `${Math.round(assetView.totalShares).toLocaleString()}` : (product.totalValue ? `${product.totalValue.toLocaleString()}` : '待确认'),
-    description: assetView.description || '发行方新提交的 RWA 资产发行申请，待管理后台完成首发审核。',
+    description: assetView.description || '发行方新提交的 RWA 资产发行申请，待管理后台完成上线审核。',
     underlyingAssetJurisdiction: assetView.underlyingAssetJurisdiction,
     minInvestment: product.minSubscription ? `${product.currency || ''} ${product.minSubscription.toLocaleString()}`.trim() : '待确认',
     riskLevel: product.riskLevel === 'low' ? '低' : product.riskLevel === 'medium' ? '中' : '高',
@@ -1033,7 +1029,7 @@ function createFallbackAdminAsset(overview: AdminAssetOverview): Asset {
     overview.status === 'active'
       ? '已上线运行，待持续监管'
       : overview.status === 'pending_launch'
-        ? '资料齐备，待首发审核'
+        ? '资料齐备，待上线审核'
         : overview.status === 'suspended'
           ? '暂停或驳回后待补正'
           : '已进入关闭或清算阶段';
@@ -1418,7 +1414,7 @@ function toAuditReviewDocument(report: AuditReport, owner: SubmitterKey): Review
     meta: `${report.auditor} · ${report.date} · ${report.status}`,
     status: report.reviewStatus || 'uploaded',
     rejectReason: report.rejectReason,
-    description: `由${report.auditor}出具的${report.name}，用于对资产进行审计/估值确认，是首发审核必备的第三方文件。`,
+    description: `由${report.auditor}出具的${report.name}，用于对资产进行审计/估值确认，是上线审核必备的第三方文件。`,
     startAt,
     dueAt,
     completedAt,
@@ -1445,7 +1441,7 @@ function toIntermediaryReviewDocument(file: IntermediaryFile, owner: Intermediar
     meta: `${file.required ? '必需' : '可选'}${file.uploadedAt ? ` · ${file.uploadedAt}` : ''}`,
     status: file.status,
     rejectReason: file.rejectReason,
-    description: `由中介机构提交的${file.name}${file.required ? '（必需材料）' : '（辅助材料）'}，用于支持首发审核过程中对应环节的合规与尽调要求。`,
+    description: `由中介机构提交的${file.name}${file.required ? '（必需材料）' : '（辅助材料）'}，用于支持上线审核过程中对应环节的合规与尽调要求。`,
     startAt,
     dueAt,
     completedAt,
@@ -1582,11 +1578,17 @@ function matchesWorkflowFilter(asset: Asset, workflowFilter: WorkflowFilter) {
   const workflow = getRwaWorkflowState(asset.id);
   if (workflowFilter === 'materials_in_progress') return workflow.collaborationStatus === 'materials_in_progress';
   if (workflowFilter === 'broker_review_pending') return workflow.collaborationStatus === 'broker_review_pending';
-  if (workflowFilter === 'submitted_to_broker') return workflow.issuerSubmissionStage === 'submitted_to_broker';
-  if (workflowFilter === 'submitted_to_admin') return workflow.issuerSubmissionStage === 'submitted_to_admin';
-  if (workflowFilter === 'pending_tokenization_application') return workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization';
-  if (workflowFilter === 'tokenization_deploying') return workflow.tokenizationStatus === 'tokenizing';
-  if (workflowFilter === 'tokenized_ready') return workflow.tokenizationStatus === 'tokenized' && workflow.investorListingStatus === 'ready_to_apply';
+  if (workflowFilter === 'submitted_to_broker') {
+    // 券商接管中但尚未提交证监会（证监会状态为 not_submitted）
+    return workflow.issuerSubmissionStage === 'submitted_to_broker' && workflow.sfcReviewStatus === 'not_submitted';
+  }
+  if (workflowFilter === 'sfc_review_pending') {
+    // 已提交证监会，等待证监会审核结论
+    return workflow.sfcReviewStatus === 'pending_sfc_review';
+  }
+  if (workflowFilter === 'sfc_approved_pending_listing') {
+    return workflow.sfcReviewStatus === 'sfc_approved' && workflow.investorListingStatus === 'ready_to_apply';
+  }
   if (workflowFilter === 'pending_listing_review') return workflow.investorListingStatus === 'pending_admin_review';
   return true;
 }
@@ -1599,10 +1601,8 @@ function isAssetInInitialReviewScope(asset: Asset) {
     workflow.collaborationStatus === 'materials_in_progress' ||
     workflow.collaborationStatus === 'broker_review_pending' ||
     workflow.issuerSubmissionStage === 'submitted_to_broker' ||
-    workflow.issuerSubmissionStage === 'submitted_to_admin' ||
-    (workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization') ||
-    workflow.tokenizationStatus === 'tokenizing' ||
-    (workflow.tokenizationStatus === 'tokenized' && workflow.investorListingStatus === 'ready_to_apply') ||
+    workflow.sfcReviewStatus === 'pending_sfc_review' ||
+    workflow.investorListingStatus === 'ready_to_apply' ||
     workflow.investorListingStatus === 'pending_admin_review'
   );
 }
@@ -1613,66 +1613,47 @@ function getAdminWorkflowActionButtons(
   workflow: ReturnType<typeof getRwaWorkflowState>,
 ): AdminWorkflowActionButtonConfig[] {
   const isListingStage = workflow.investorListingStatus === 'pending_admin_review';
-  const isDeploymentStage = workflow.tokenizationStatus === 'tokenizing';
-  const isInitialApprovalStage = workflow.issuerSubmissionStage === 'submitted_to_admin';
-  const hasPassedInitialReview =
-    workflow.adminInitialReviewStatus === 'approved' ||
-    workflow.tokenizationStatus === 'tokenizing' ||
-    workflow.tokenizationStatus === 'tokenized' ||
-    workflow.investorListingStatus !== 'not_ready';
-  const hasPassedDeployment =
-    workflow.tokenizationStatus === 'tokenized' ||
-    workflow.investorListingStatus !== 'not_ready';
 
   return [
     {
       key: 'review',
-      label: '审核资料',
+      label: '审核上线',
       enabled: true,
-      active: !isInitialApprovalStage && !isDeploymentStage && !isListingStage,
-      tone: !isInitialApprovalStage && !isDeploymentStage && !isListingStage ? 'slate' : 'slate',
-      hint: '查看当前项目资料、参与方文件、钱包报备和审核台账。',
-      stateLabel: !isInitialApprovalStage && !isDeploymentStage && !isListingStage ? '当前步骤' : '查看区',
+      active: !isListingStage,
+      tone: 'slate',
+      hint: '查看券商提交的资产概况、底层资产信息、代币参数、合规信息与参与方文件。',
+      stateLabel: isListingStage ? '查看区' : '当前步骤',
     },
     {
-      key: 'initial_approve',
-      label: '通过首发审核',
-      enabled: isInitialApprovalStage && review.canApproveAsset,
-      active: isInitialApprovalStage,
-      tone: 'emerald',
-      hint: isInitialApprovalStage
-        ? review.canApproveAsset
-          ? '当前已进入管理后台首发审核步骤，可执行通过。'
-          : '已到首发审核步骤，但资料或钱包仍有阻断项，暂不可通过。'
-        : '未到管理后台首发审核步骤。',
+      key: 'sfc_passed',
+      label: '证监会审批',
+      enabled: false,
+      active: workflow.sfcReviewStatus === 'pending_sfc_review',
+      tone: 'amber',
+      hint:
+        workflow.sfcReviewStatus === 'sfc_approved'
+          ? '证监会已审批通过，等待或查看券商提交管理后台上线审核。'
+          : workflow.sfcReviewStatus === 'pending_sfc_review'
+            ? '持牌券商已通过 Agent 钱包签名提交证监会审批，当前等待证监会审核结论（管理后台仅作状态跟踪）。'
+            : workflow.sfcReviewStatus === 'sfc_rejected'
+              ? '证监会审批未通过，持牌券商需根据驳回原因修改资料后重新提交证监会审核。'
+              : '持牌券商尚未提交证监会审批。新发行流程下，证监会审批通过是上线审核前置条件。',
       stateLabel:
-        workflow.adminInitialReviewStatus === 'approved'
-          ? '已完成'
-          : isInitialApprovalStage
-            ? review.canApproveAsset ? '当前步骤' : '待补正'
-            : '未到步骤',
-    },
-    {
-      key: 'deployment',
-      label: '完成合约部署',
-      enabled: isDeploymentStage,
-      active: isDeploymentStage,
-      tone: 'purple',
-      hint: isDeploymentStage ? '持牌券商已提交RWA代币化申请，当前应由管理后台完成合约部署。' : '未到合约部署步骤。',
-      stateLabel:
-        hasPassedDeployment
-          ? '已完成'
-          : isDeploymentStage
-            ? '当前步骤'
-            : '未到步骤',
+        workflow.sfcReviewStatus === 'sfc_approved'
+          ? '已通过'
+          : workflow.sfcReviewStatus === 'sfc_rejected'
+            ? '未通过'
+            : workflow.sfcReviewStatus === 'pending_sfc_review'
+              ? '审核中'
+              : '未提交',
     },
     {
       key: 'listing_approve',
-      label: '通过上线申请',
+      label: '通过上线审核',
       enabled: isListingStage,
       active: isListingStage,
-      tone: 'blue',
-      hint: isListingStage ? '持牌券商已申请上线投资者门户，当前应由管理后台完成上线审核。' : '未到投资者门户上线审核步骤。',
+      tone: 'emerald',
+      hint: isListingStage ? '持牌券商已提交上线审核申请，管理后台审核通过后资产将上线投资者门户。' : '需等待券商在证监会审批通过后提交上线审核申请。',
       stateLabel:
         workflow.investorListingStatus === 'approved'
           ? '已完成'
@@ -1680,16 +1661,16 @@ function getAdminWorkflowActionButtons(
             ? '待重提'
             : isListingStage
               ? '当前步骤'
-            : '未到步骤',
+              : '未到步骤',
     },
     {
       key: 'reject',
-      label: isListingStage ? '驳回上线申请' : '驳回',
-      enabled: isInitialApprovalStage || isListingStage,
-      active: isInitialApprovalStage || isListingStage,
+      label: '驳回上线申请',
+      enabled: isListingStage,
+      active: isListingStage,
       tone: 'red',
-      hint: isListingStage ? '如上线申请资料不满足要求，可在此驳回并通知持牌券商补正。' : isInitialApprovalStage ? '如首发申请资料不满足要求，可在此驳回并通知发行方补正。' : '当前步骤不属于管理后台可驳回节点。',
-      stateLabel: isInitialApprovalStage || isListingStage ? '当前可用' : '未到步骤',
+      hint: isListingStage ? '如上线申请资料不满足要求，可在此驳回并通知持牌券商补正。' : '当前步骤不属于管理后台可驳回节点。',
+      stateLabel: isListingStage ? '当前可用' : '未到步骤',
     },
   ];
 }
@@ -1699,7 +1680,7 @@ function getWorkflowUrgency(asset: Asset) {
   const workflow = getRwaWorkflowState(asset.id);
   const issues = getCompletenessIssues(asset);
 
-  if (asset.status === 'suspended' || workflow.adminInitialReviewStatus === 'rejected') {
+  if (asset.status === 'suspended' || workflow.investorListingStatus === 'rejected') {
     return {
       level: 'high' as const,
       label: '需立即补正',
@@ -1711,45 +1692,27 @@ function getWorkflowUrgency(asset: Asset) {
   if (workflow.investorListingStatus === 'pending_admin_review') {
     return {
       level: 'high' as const,
-      label: '待上线申请审核',
+      label: '待上线审核',
       tone: 'bg-emerald-100 text-emerald-700',
-      reason: '持牌券商已提交上线投资者门户申请，需尽快给出上线结论',
+      reason: '持牌券商已提交上线审核申请，需尽快给出上线结论',
     };
   }
 
-  if (workflow.tokenizationStatus === 'tokenizing') {
-    return {
-      level: 'high' as const,
-      label: '管理后台部署中',
-      tone: 'bg-purple-100 text-purple-700',
-      reason: '持牌券商已提交RWA代币化申请，当前需由管理后台执行合约部署并确认结果。',
-    };
-  }
-
-  if (workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization') {
+  if (workflow.sfcReviewStatus === 'pending_sfc_review') {
     return {
       level: 'medium' as const,
-      label: '待券商发起代币化',
-      tone: 'bg-sky-100 text-sky-700',
-      reason: '管理后台首发审核已通过，等待持牌券商确认项目资料后发起RWA代币化申请。',
+      label: '证监会审核中',
+      tone: 'bg-orange-100 text-orange-700',
+      reason: '持牌券商已提交证监会审批，等待证监会审核结论。',
     };
   }
 
-  if (workflow.tokenizationStatus === 'tokenized' && workflow.investorListingStatus === 'ready_to_apply') {
+  if (workflow.sfcReviewStatus === 'sfc_approved' && workflow.investorListingStatus === 'ready_to_apply') {
     return {
       level: 'medium' as const,
-      label: '待申请上线投资者门户',
-      tone: 'bg-blue-100 text-blue-700',
-      reason: '管理后台已完成合约部署，项目已完成RWA代币化，待持牌券商申请上线投资者门户。',
-    };
-  }
-
-  if (workflow.issuerSubmissionStage === 'submitted_to_admin') {
-    return {
-      level: 'medium' as const,
-      label: '待后台首发审核',
-      tone: 'bg-violet-100 text-violet-700',
-      reason: '持牌券商已完成项目复核并提交管理后台，管理员可开始首发审核。',
+      label: '待券商提交上线审核',
+      tone: 'bg-teal-100 text-teal-700',
+      reason: '证监会审批已通过，等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。',
     };
   }
 
@@ -1758,7 +1721,7 @@ function getWorkflowUrgency(asset: Asset) {
       level: 'medium' as const,
       label: '待持牌券商复核',
       tone: 'bg-indigo-100 text-indigo-700',
-      reason: '发行方已完成内部复核，当前等待持牌券商逐项审核项目资料、合作关系与参与方交付物。',
+      reason: '发行方已指定持牌券商，当前等待持牌券商逐项审核项目资料、合作关系与参与方交付物。',
     };
   }
 
@@ -1767,7 +1730,7 @@ function getWorkflowUrgency(asset: Asset) {
       level: 'medium' as const,
       label: '钱包报备待跟进',
       tone: 'bg-amber-100 text-amber-700',
-      reason: '募资钱包或运营钱包资料未齐备，会阻断首发审核闭环',
+      reason: '募资钱包或运营钱包资料未齐备，会阻断上线审核闭环',
     };
   }
 
@@ -1878,14 +1841,10 @@ export default function AdminAssetsPage() {
   const summary = useMemo(() => {
     const pendingAssets = assets.filter(asset => asset.status === 'pending_launch');
     const pendingWallets = assets.flatMap(asset => asset.fundraisingWallets).filter(wallet => wallet.status === 'pending').length;
-    const pendingTokenizationApplication = assets.filter((asset) => {
+    const sfcReviewing = assets.filter((asset) => getRwaWorkflowState(asset.id).sfcReviewStatus === 'pending_sfc_review').length;
+    const sfcApprovedPendingListing = assets.filter((asset) => {
       const state = getRwaWorkflowState(asset.id);
-      return state.adminInitialReviewStatus === 'approved' && state.tokenizationStatus === 'pending_tokenization';
-    }).length;
-    const tokenizationDeploying = assets.filter((asset) => getRwaWorkflowState(asset.id).tokenizationStatus === 'tokenizing').length;
-    const tokenizedReady = assets.filter((asset) => {
-      const state = getRwaWorkflowState(asset.id);
-      return state.tokenizationStatus === 'tokenized' && state.investorListingStatus === 'ready_to_apply';
+      return state.sfcReviewStatus === 'sfc_approved' && state.investorListingStatus === 'ready_to_apply';
     }).length;
     const pendingListing = assets.filter((asset) => getRwaWorkflowState(asset.id).investorListingStatus === 'pending_admin_review').length;
     return {
@@ -1893,9 +1852,8 @@ export default function AdminAssetsPage() {
       pending: pendingAssets.length,
       pendingWallets,
       investors: assets.reduce((sum, asset) => sum + asset.investorCount, 0),
-      pendingTokenizationApplication,
-      tokenizationDeploying,
-      tokenizedReady,
+      sfcReviewing,
+      sfcApprovedPendingListing,
       pendingListing,
     };
   }, [assets]);
@@ -1904,18 +1862,13 @@ export default function AdminAssetsPage() {
     const inScopeAssets = assets.filter((asset) => isAssetInInitialReviewScope(asset));
     const blockedAssets = inScopeAssets.filter((asset) => {
       const workflow = getRwaWorkflowState(asset.id);
-      return asset.status === 'suspended' || workflow.adminInitialReviewStatus === 'rejected';
+      return asset.status === 'suspended' || workflow.investorListingStatus === 'rejected';
     });
     const brokerReviewAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).issuerSubmissionStage === 'submitted_to_broker');
-    const readyForAdminAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).issuerSubmissionStage === 'submitted_to_admin');
-    const pendingTokenizationApplicationAssets = inScopeAssets.filter((asset) => {
+    const sfcReviewingAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).sfcReviewStatus === 'pending_sfc_review');
+    const sfcApprovedPendingListingAssets = inScopeAssets.filter((asset) => {
       const state = getRwaWorkflowState(asset.id);
-      return state.adminInitialReviewStatus === 'approved' && state.tokenizationStatus === 'pending_tokenization';
-    });
-    const tokenizationDeployingAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).tokenizationStatus === 'tokenizing');
-    const tokenizedReadyAssets = inScopeAssets.filter((asset) => {
-      const state = getRwaWorkflowState(asset.id);
-      return state.tokenizationStatus === 'tokenized' && state.investorListingStatus === 'ready_to_apply';
+      return state.sfcReviewStatus === 'sfc_approved' && state.investorListingStatus === 'ready_to_apply';
     });
     const pendingListingAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).investorListingStatus === 'pending_admin_review');
     const topUrgentAssets = [...inScopeAssets]
@@ -1933,10 +1886,8 @@ export default function AdminAssetsPage() {
     return {
       blockedAssets,
       brokerReviewAssets,
-      readyForAdminAssets,
-      pendingTokenizationApplicationAssets,
-      tokenizationDeployingAssets,
-      tokenizedReadyAssets,
+      sfcReviewingAssets,
+      sfcApprovedPendingListingAssets,
       pendingListingAssets,
       topUrgentAssets,
     };
@@ -1968,20 +1919,18 @@ export default function AdminAssetsPage() {
     upsertRwaWorkflowState(asset.id, {
       collaborationStatus: 'ready_for_admin_review',
       issuerSubmissionStage: 'admin_approved',
-      adminInitialReviewStatus: 'approved',
-      tokenizationStatus: 'pending_tokenization',
-      investorListingStatus: 'not_ready',
-      latestStatusNote: '管理后台已通过首发审核，待持牌券商提交RWA代币化申请，随后由管理后台执行合约部署。',
+      investorListingStatus: 'approved',
+      latestStatusNote: '管理后台已通过上线审核，项目现已在投资者门户展示。',
       lastUpdatedBy: '管理后台',
     });
     updateAsset(asset.id, current => ({
       ...current,
-      status: 'pending_launch',
+      status: 'active',
       mintStatus: 'ready_to_mint',
     }));
     setSelectedAsset(null);
-    toast.success('首发审核已通过', {
-      description: `${asset.name} 已进入待持牌券商发起 RWA代币化申请阶段。`,
+    toast.success('上线审核已通过', {
+      description: `${asset.name} 现已上线投资者门户。`,
     });
   };
 
@@ -2025,7 +1974,7 @@ export default function AdminAssetsPage() {
     } else if (submitter === 'issuer') {
       updateProductStatus(asset.id, 'rejected');
       upsertRwaWorkflowState(asset.id, {
-        adminInitialReviewStatus: 'rejected',
+        investorListingStatus: 'rejected',
         issuerSubmissionStage: 'admin_rejected',
         latestStatusNote: `管理后台已驳回该项目：${reason}`,
         lastUpdatedBy: '管理后台',
@@ -2265,7 +2214,7 @@ export default function AdminAssetsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">资产中心</h1>
-        <p className="mt-1 text-gray-500">统一处理发行方产品的首发审核与资产台账。已上线资产的资料更新、文件补充和更新确认由发行方在发行方后台处理。</p>
+        <p className="mt-1 text-gray-500">统一处理券商提交的投资者门户上线审核与资产台账。已上线资产的资料更新、文件补充和更新确认由发行方在发行方后台处理。</p>
         <p className="mt-2 text-sm text-primary">当前视图：{activeTabMeta.label} · {activeTabMeta.description}</p>
       </div>
 
@@ -2289,7 +2238,7 @@ export default function AdminAssetsPage() {
               <div>
                 <p className="text-2xl font-bold">{summary.pending}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm text-gray-500">首发待审核</p>
+                  <p className="text-sm text-gray-500">待上线审核</p>
                   <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
@@ -2303,9 +2252,9 @@ export default function AdminAssetsPage() {
                 <Wallet className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{summary.tokenizedReady}</p>
+                <p className="text-2xl font-bold">{summary.sfcApprovedPendingListing}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm text-gray-500">待申请上线投资者门户</p>
+                  <p className="text-sm text-gray-500">证监会已通过待提交上线</p>
                   <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
@@ -2321,7 +2270,7 @@ export default function AdminAssetsPage() {
               <div>
                 <p className="text-2xl font-bold">{summary.pendingListing}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm text-gray-500">待投资者门户上线审核</p>
+                  <p className="text-sm text-gray-500">待管理后台上线审核</p>
                   <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
@@ -2425,7 +2374,7 @@ export default function AdminAssetsPage() {
         <Card className="border-0 shadow-lg">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
-              <span>首发审核队列 ({initialReviewAssets.length})</span>
+              <span>上线审核队列 ({initialReviewAssets.length})</span>
               <PhaseGoalBadge>一期</PhaseGoalBadge>
             </CardTitle>
           </CardHeader>
@@ -2436,9 +2385,6 @@ export default function AdminAssetsPage() {
                   <TableHead>资产</TableHead>
                   <TableHead>发行方</TableHead>
                   <TableHead>类型</TableHead>
-                  <TableHead>首发工作流</TableHead>
-                  <TableHead>中介文件</TableHead>
-                  <TableHead>募资钱包</TableHead>
                   <TableHead className="text-right">NAV</TableHead>
                   <TableHead className="text-right">AUM</TableHead>
                   <TableHead className="text-right">操作</TableHead>
@@ -2452,16 +2398,12 @@ export default function AdminAssetsPage() {
                   const workflow = getRwaWorkflowState(asset.id);
                   const workflowLabel = getWorkflowBadgeLabel(workflow);
                   const workflowTone =
-                    workflow.adminInitialReviewStatus === 'rejected'
-                      ? 'bg-red-100 text-red-700'
-                      : workflow.tokenizationStatus === 'tokenizing'
-                        ? 'bg-purple-100 text-purple-700'
-                        : workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization'
-                          ? 'bg-sky-100 text-sky-700'
-                      : workflow.tokenizationStatus === 'pending_tokenization'
-                        ? 'bg-blue-100 text-blue-700'
-                        : workflow.collaborationStatus === 'ready_for_admin_review'
-                          ? 'bg-emerald-100 text-emerald-700'
+                    workflow.investorListingStatus === 'pending_admin_review'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : workflow.investorListingStatus === 'ready_to_apply'
+                        ? 'bg-teal-100 text-teal-700'
+                        : workflow.sfcReviewStatus === 'pending_sfc_review'
+                          ? 'bg-orange-100 text-orange-700'
                           : workflow.collaborationStatus === 'broker_review_pending'
                             ? 'bg-cyan-100 text-cyan-700'
                             : workflow.collaborationStatus === 'materials_in_progress'
@@ -2482,36 +2424,6 @@ export default function AdminAssetsPage() {
                         </div>
                       </TableCell>
                       <TableCell><span className="text-sm text-gray-600">{asset.type}</span></TableCell>
-                      <TableCell>
-                        <div className="space-y-2">
-                          <Badge className={workflowTone}>{workflowLabel}</Badge>
-                          <div className="flex flex-wrap gap-1">
-                            <Badge className={status.color}>
-                              <StatusIcon className="mr-1 h-3 w-3" />
-                              {status.label}
-                            </Badge>
-                            {workflow.collaborationStatus === 'materials_in_progress' && <Badge className="bg-amber-50 text-amber-700 border border-amber-200">机构上传中</Badge>}
-                            {workflow.collaborationStatus === 'broker_review_pending' && <Badge className="bg-cyan-50 text-cyan-700 border border-cyan-200">待持牌券商复核</Badge>}
-                            {workflow.issuerSubmissionStage === 'submitted_to_broker' && <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200">待券商审核</Badge>}
-                            {workflow.issuerSubmissionStage === 'submitted_to_admin' && <Badge className="bg-violet-50 text-violet-700 border border-violet-200">待后台首发审核</Badge>}
-                            {workflow.adminInitialReviewStatus === 'approved' && workflow.tokenizationStatus === 'pending_tokenization' && <Badge className="bg-sky-50 text-sky-700 border border-sky-200">待券商发起代币化</Badge>}
-                            {workflow.tokenizationStatus === 'tokenizing' && <Badge className="bg-purple-50 text-purple-700 border border-purple-200">部署合约中</Badge>}
-                            {workflow.tokenizationStatus === 'tokenized' && workflow.investorListingStatus === 'ready_to_apply' && <Badge className="bg-blue-50 text-blue-700 border border-blue-200">待申请上线投资者门户</Badge>}
-                            {workflow.investorListingStatus === 'pending_admin_review' && <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200">待上线申请审核</Badge>}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className={cn('text-sm', review.missingFiles > 0 ? 'text-red-600' : 'text-emerald-600')}>
-                          {review.uploadedFiles}/{review.files.length || 0}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className={cn('text-sm', review.pendingWallets > 0 ? 'text-amber-600' : review.incompleteWallets > 0 ? 'text-red-600' : 'text-emerald-600')}>
-                          {review.approvedWallets}/{asset.fundraisingWallets.length || 0}
-                          {review.pendingWallets > 0 && ` · ${review.pendingWallets}待审`}
-                        </span>
-                      </TableCell>
                       <TableCell className="text-right">
                         <div className="font-semibold">${asset.nav.toFixed(4)}</div>
                         <div className={cn('text-xs', asset.navChange.startsWith('-') ? 'text-red-500' : 'text-emerald-600')}>
@@ -2524,7 +2436,9 @@ export default function AdminAssetsPage() {
                       <TableCell className="text-right">
                         <div className="space-y-2">
                           <div className="flex flex-wrap justify-end gap-2">
-                          {getAdminWorkflowActionButtons(asset, review, workflow).map((button) => {
+                          {getAdminWorkflowActionButtons(asset, review, workflow)
+                            .filter((button) => button.key === 'review')
+                            .map((button) => {
                             const className =
                               !button.enabled
                                 ? 'border-slate-200 bg-slate-100 text-slate-400 hover:bg-slate-100'
@@ -2545,46 +2459,19 @@ export default function AdminAssetsPage() {
                                 setSelectedAsset(asset);
                                 return;
                               }
-                              if (button.key === 'initial_approve') {
+                              if (button.key === 'listing_approve') {
                                 handleApproveAsset(asset);
                                 return;
                               }
-                              if (button.key === 'deployment') {
-                                upsertRwaWorkflowState(asset.id, {
-                                  tokenizationStatus: 'tokenized',
-                                  investorListingStatus: 'ready_to_apply',
-                                  latestStatusNote: '管理后台已完成合约部署，项目已完成RWA代币化，进入待上线状态。',
-                                  lastUpdatedBy: '管理后台',
-                                });
-                                toast.success('合约部署已完成', {
-                                  description: `${asset.name} 已完成 RWA代币化，待持牌券商申请上线投资者门户。`,
-                                });
-                                return;
-                              }
-                              if (button.key === 'listing_approve') {
-                                upsertRwaWorkflowState(asset.id, {
-                                  investorListingStatus: 'approved',
-                                  latestStatusNote: '管理后台已通过投资者门户上线申请，项目现已在投资者门户展示。',
-                                  lastUpdatedBy: '管理后台',
-                                });
-                                toast.success('已通过投资者门户上线申请', {
-                                  description: `${asset.name} 现已在投资者门户展示。`,
-                                });
-                                return;
-                              }
                               if (button.key === 'reject') {
-                                if (workflow.investorListingStatus === 'pending_admin_review') {
-                                  upsertRwaWorkflowState(asset.id, {
-                                    investorListingStatus: 'rejected',
-                                    latestStatusNote: '管理后台驳回了投资者门户上线申请，待持牌券商补充说明后重新申请。',
-                                    lastUpdatedBy: '管理后台',
-                                  });
-                                  toast.success('已驳回投资者门户上线申请', {
-                                    description: '持牌券商将在其中介后台看到补正要求并重新提交。',
-                                  });
-                                  return;
-                                }
-                                openRejectDialog(asset, 'issuer');
+                                upsertRwaWorkflowState(asset.id, {
+                                  investorListingStatus: 'rejected',
+                                  latestStatusNote: '管理后台驳回了上线审核申请，待持牌券商补充说明后重新提交。',
+                                  lastUpdatedBy: '管理后台',
+                                });
+                                toast.success('已驳回上线申请', {
+                                  description: '持牌券商将在其中介后台看到补正要求并重新提交。',
+                                });
                               }
                             };
 
@@ -2600,8 +2487,6 @@ export default function AdminAssetsPage() {
                                 onClick={onClick}
                               >
                                 {button.key === 'review' && <Eye className="h-3.5 w-3.5" />}
-                                {button.key === 'initial_approve' && <CheckCircle2 className="h-3.5 w-3.5" />}
-                                {button.key === 'deployment' && <RefreshCw className="h-3.5 w-3.5" />}
                                 {button.key === 'listing_approve' && <CheckCircle2 className="h-3.5 w-3.5" />}
                                 {button.key === 'reject' && <XCircle className="h-3.5 w-3.5" />}
                                 {button.label}
@@ -2609,10 +2494,6 @@ export default function AdminAssetsPage() {
                             );
                           })}
                           </div>
-                          <p className="text-right text-xs text-slate-500">
-                            {getAdminWorkflowActionButtons(asset, review, workflow).find((button) => button.active)?.hint
-                              || '当前可先进入审核资料，查看项目资料与历史审核记录。'}
-                          </p>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -2680,7 +2561,7 @@ export default function AdminAssetsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
-                          {asset.issuerSubmissionStatus === 'approved' ? '首发审核通过' : asset.issuerSubmissionStatus === 'rejected' ? '首发驳回待补正' : '首发待审核'}
+                          {asset.issuerSubmissionStatus === 'approved' ? '上线审核通过' : asset.issuerSubmissionStatus === 'rejected' ? '上线驳回待补正' : '待上线审核'}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -2747,7 +2628,7 @@ export default function AdminAssetsPage() {
               {selectedAsset?.name}
               {selectedAsset && <Badge>{selectedAsset.code}</Badge>}
             </DialogTitle>
-            <DialogDescription>管理后台首发审核：逐项查看发行方与各中介机构提交的资料，并给出审核结论。</DialogDescription>
+            <DialogDescription>管理后台上线审核：查看券商提交的资产概况、底层资产信息、代币参数、合规信息与参与方资料，并给出上线结论。</DialogDescription>
           </DialogHeader>
           {selectedAsset && (
             <div className="h-[calc(92vh-96px)] overflow-y-auto px-6 pt-5 pb-6">
@@ -2916,24 +2797,19 @@ function AssetReviewDetail({
   };
   const workflowState = getRwaWorkflowState(asset.id);
   const canApproveListing = workflowState.investorListingStatus === 'pending_admin_review';
-  const canCompleteTokenizationDeployment = workflowState.tokenizationStatus === 'tokenizing';
   const actionButtons = getAdminWorkflowActionButtons(asset, review, workflowState);
   const currentWorkflowBlocker =
     completenessIssues.length > 0
       ? completenessIssues[0]?.action || '仍有资料或钱包阻断项待补正。'
-      : workflowState.tokenizationStatus === 'tokenizing'
-        ? '持牌券商已提交RWA代币化申请，当前需由管理后台完成合约部署。'
-        : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
-          ? '管理后台首发审核已通过，当前等待持牌券商提交RWA代币化申请。'
-          : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-            ? '持牌券商已完成项目复核，当前等待管理后台进行首发审核。'
-            : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-              ? '发行方已提交持牌券商复核，当前等待券商逐项复核资料。'
-              : workflowState.investorListingStatus === 'ready_to_apply'
-                ? '项目已完成RWA代币化，当前等待持牌券商申请上线投资者门户。'
       : workflowState.investorListingStatus === 'pending_admin_review'
-        ? '持牌券商已提交上线申请，当前等待管理后台审核结论。'
-        : '当前流程可继续推进。';
+        ? '持牌券商已提交上线审核申请，当前等待管理后台给出上线结论。'
+        : workflowState.sfcReviewStatus === 'pending_sfc_review'
+          ? '持牌券商已提交证监会审批，当前等待证监会审核结论。'
+          : workflowState.sfcReviewStatus === 'sfc_approved' && workflowState.investorListingStatus === 'ready_to_apply'
+            ? '证监会审批已通过，当前等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。'
+            : workflowState.issuerSubmissionStage === 'submitted_to_broker'
+              ? '发行方已指定持牌券商，当前等待券商逐项审核资料。'
+              : '当前流程可继续推进。';
 
   const nextResponsibleParty =
     workflowState.investorListingStatus === 'approved'
@@ -2942,51 +2818,39 @@ function AssetReviewDetail({
         ? '管理后台'
         : workflowState.investorListingStatus === 'ready_to_apply'
           ? '持牌券商'
-          : workflowState.tokenizationStatus === 'tokenizing'
-            ? '管理后台'
-            : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
+          : workflowState.sfcReviewStatus === 'pending_sfc_review'
+            ? '证监会'
+            : workflowState.issuerSubmissionStage === 'submitted_to_broker'
               ? '持牌券商'
-              : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-                ? '管理后台'
-                : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-                  ? '持牌券商'
-                  : completenessIssues.length > 0
-                    ? '发行方 / 相关中介机构'
-                    : '发行方';
+              : completenessIssues.length > 0
+                ? '发行方 / 相关中介机构'
+                : '发行方';
 
   const currentAdminPrimaryAction =
     canApproveListing
       ? {
           key: 'listing_review',
           label: '当前主动作：审核投资者门户上线申请',
-          hint: '持牌券商已提交投资者门户上线申请，当前应由管理后台给出上线审核结论。',
+          hint: '持牌券商已提交上线审核申请，当前应由管理后台给出上线审核结论。',
         }
-      : canCompleteTokenizationDeployment
+      : workflowState.sfcReviewStatus === 'pending_sfc_review'
         ? {
-            key: 'deployment',
-            label: '当前主动作：完成合约部署并更新状态',
-            hint: '持牌券商已提交RWA代币化申请，当前应由管理后台完成合约部署，并将项目推进到待申请上线投资者门户阶段。',
+            key: 'monitoring',
+            label: '当前主动作：等待证监会审核结论',
+            hint: '持牌券商已提交证监会审批，管理后台当前以查看状态和台账为主，待证监会结论后继续推进。',
           }
-        : workflowState.issuerSubmissionStage === 'submitted_to_admin'
+        : workflowState.sfcReviewStatus === 'sfc_approved' && workflowState.investorListingStatus === 'ready_to_apply'
           ? {
-              key: 'initial_review',
-              label: '当前主动作：执行首发审核',
-              hint: review.canApproveAsset
-                ? '发行方、参与方、钱包报备与逐项审核结果已齐备，当前可直接给出首发审核结论。'
-                : '当前仍有首发审核阻断项，请先逐项查看并处理缺失或补正内容，再决定是否通过首发审核。',
+              key: 'monitoring',
+              label: '当前主动作：等待持牌券商提交上线审核',
+              hint: '证监会审批已通过，当前等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。',
             }
-          : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-            ? {
-                key: 'monitoring',
-                label: '当前主动作：等待持牌券商复核完成',
-                hint: '发行方已提交持牌券商复核，管理后台当前以查看状态和台账为主，待券商提交首发审核后再处理。',
-              }
-            : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
-              ? {
-                  key: 'monitoring',
-                  label: '当前主动作：等待持牌券商发起RWA代币化申请',
-                  hint: '管理后台首发审核已完成，当前等待持牌券商提交RWA代币化申请。',
-                }
+        : workflowState.issuerSubmissionStage === 'submitted_to_broker'
+          ? {
+              key: 'monitoring',
+              label: '当前主动作：等待持牌券商复核完成',
+              hint: '发行方已指定持牌券商，管理后台当前以查看状态和台账为主，待券商完成资料审核并提交证监会后再处理。',
+            }
           : {
               key: 'monitoring',
               label: '当前主动作：持续监管与台账查看',
@@ -2996,10 +2860,10 @@ function AssetReviewDetail({
   const handleApproveInvestorListing = () => {
     upsertRwaWorkflowState(asset.id, {
       investorListingStatus: 'approved',
-      latestStatusNote: '管理后台已通过投资者门户上线申请，项目现已在投资者门户展示。',
+      latestStatusNote: '管理后台已通过上线审核，项目现已在投资者门户展示。',
       lastUpdatedBy: '管理后台',
     });
-    toast.success('已通过投资者门户上线申请', {
+    toast.success('已通过上线审核', {
       description: `${asset.name} 现已在投资者门户展示。`,
     });
   };
@@ -3007,23 +2871,11 @@ function AssetReviewDetail({
   const handleRejectInvestorListing = () => {
     upsertRwaWorkflowState(asset.id, {
       investorListingStatus: 'rejected',
-      latestStatusNote: '管理后台驳回了投资者门户上线申请，待持牌券商补充说明后重新申请。',
+      latestStatusNote: '管理后台驳回了上线审核申请，待持牌券商补充说明后重新提交。',
       lastUpdatedBy: '管理后台',
     });
-    toast.success('已驳回投资者门户上线申请', {
+    toast.success('已驳回上线申请', {
       description: '持牌券商将在其中介后台看到补正要求并重新提交。',
-    });
-  };
-
-  const handleCompleteTokenizationDeployment = () => {
-    upsertRwaWorkflowState(asset.id, {
-      tokenizationStatus: 'tokenized',
-      investorListingStatus: 'ready_to_apply',
-      latestStatusNote: '管理后台已完成合约部署，项目已完成RWA代币化，进入待上线状态。',
-      lastUpdatedBy: '管理后台',
-    });
-    toast.success('合约部署已完成', {
-      description: `${asset.name} 已完成 RWA代币化，待持牌券商申请上线投资者门户。`,
     });
   };
 
@@ -3039,15 +2891,8 @@ function AssetReviewDetail({
   const handleWorkflowAction = (button: AdminWorkflowActionButtonConfig) => {
     if (!button.enabled) return;
     if (button.key === 'review') return;
-    if (button.key === 'initial_approve') return onApproveAsset(asset);
-    if (button.key === 'deployment') return handleCompleteTokenizationDeployment();
-    if (button.key === 'listing_approve') return handleApproveInvestorListing();
-    if (button.key === 'reject') {
-      if (workflowState.investorListingStatus === 'pending_admin_review') {
-        return handleRejectInvestorListing();
-      }
-      return onRejectAsset(asset);
-    }
+    if (button.key === 'listing_approve') return onApproveAsset(asset);
+    if (button.key === 'reject') return handleRejectInvestorListing();
   };
 
   const [selectedReviewGroupKey, setSelectedReviewGroupKey] = useState<string | null>(null);
@@ -3133,7 +2978,7 @@ function AssetReviewDetail({
           <div>
             <p className="text-sm font-semibold text-gray-900">审核操作台</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              请先完成发行方与中介机构资料的逐项查看，再在此给出审核结论。只有全部资料通过且无驳回项，才可继续通过首发审核。
+              请先完成券商提交的资产概况、底层资产信息、代币参数、合规信息与参与方资料的逐项查看，再在此给出上线审核结论。只有全部资料通过且无驳回项，才可通过上线审核。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -3746,28 +3591,28 @@ function AssetReviewDetail({
         </div>
       </div>
 
-      {/* 首发审核操作 */}
-      {asset.status === 'pending_launch' && (
+      {/* 上线审核操作 */}
+      {asset.status === 'pending_launch' && workflowState.investorListingStatus === 'pending_admin_review' && (
         <div className="rounded-xl border bg-white p-4">
-          <p className="text-sm font-semibold text-gray-900">首发审核操作</p>
+          <p className="text-sm font-semibold text-gray-900">上线审核操作</p>
           <div className="mt-3 flex gap-3">
             <Button
               className={cn(
                 'flex-1',
-                currentAdminPrimaryAction.key === 'initial_review' && review.canApproveAsset
+                currentAdminPrimaryAction.key === 'listing_review' && review.canApproveAsset
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : '',
               )}
-              variant={currentAdminPrimaryAction.key === 'initial_review' ? 'default' : 'outline'}
+              variant={currentAdminPrimaryAction.key === 'listing_review' ? 'default' : 'outline'}
               disabled={!review.canApproveAsset}
               onClick={() => onApproveAsset(asset)}
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
-              通过首发审核
+              通过上线审核
             </Button>
             <Button variant="destructive" className="flex-1" onClick={() => onRejectAsset(asset)}>
               <XCircle className="mr-2 h-4 w-4" />
-              驳回资产
+              驳回上线申请
             </Button>
           </div>
         </div>

@@ -128,9 +128,9 @@ export default function IssuerAssetsPage() {
     platform_approved: { label: '待持牌券商复核', color: 'bg-cyan-100 text-cyan-700' },
     platform_rejected: { label: '发行方退回补正', color: 'bg-orange-100 text-orange-700' },
     pending_sfc_review: { label: '持牌券商复核中', color: 'bg-indigo-100 text-indigo-700' },
-    sfc_approved: { label: '待管理后台首发审核', color: 'bg-green-100 text-green-700' },
+    sfc_approved: { label: '待管理后台上线审核', color: 'bg-green-100 text-green-700' },
     sfc_rejected: { label: '持牌券商退回补正', color: 'bg-red-100 text-red-700' },
-    approved: { label: '首发审核通过', color: 'bg-green-100 text-green-700' },
+    approved: { label: '上线审核通过', color: 'bg-green-100 text-green-700' },
     rejected: { label: '已拒绝', color: 'bg-red-100 text-red-700' },
     revision: { label: '待修改', color: 'bg-amber-100 text-amber-700' },
     minting: { label: 'RWA代币化中', color: 'bg-purple-100 text-purple-700' },
@@ -324,11 +324,11 @@ export default function IssuerAssetsPage() {
         <Card className="border-0 shadow-lg">
           <CardContent className="p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm text-gray-500">待管理后台首发审核</p>
+              <p className="text-sm text-gray-500">待管理后台上线审核</p>
               <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-2 text-2xl font-bold text-violet-600">{assetsWaitingAdminReview}</p>
-            <p className="mt-1 text-xs text-gray-500">含待后台首发审核与待券商发起代币化两类项目</p>
+            <p className="mt-1 text-xs text-gray-500">含待后台上线审核与待券商发起代币化两类项目</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-lg">

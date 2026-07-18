@@ -37,6 +37,7 @@ import {
   ClipboardList,
   Star,
   LineChart,
+  Cog,
 } from 'lucide-react';
 
 // Mock intermediary profile data
@@ -180,6 +181,25 @@ const MOCK_PROFILES: Record<IntermediaryType, {
       { id: 'doc1', name: '资产评估资质证书.pdf', type: 'qualification', size: 960000, uploadedAt: '2024-05-20' },
     ],
   },
+  contract_tech_firm: {
+    name: '链合约技术服务有限公司',
+    type: 'contract_tech_firm',
+    licenseNumber: 'TECH-2025-007',
+    licenseExpiry: '2027-08-31',
+    regulator: '深圳市科技创新委员会 / 工信部备案',
+    contactPerson: '孙工',
+    email: 'tech@chaincontract.io',
+    phone: '+86 755 8800 6688',
+    website: 'https://www.chaincontract.io',
+    address: '深圳市南山区科技园南区数字技术产业园A座12楼',
+    description: '专注智能合约开发、部署、升级维护和技术方案设计的技术服务机构',
+    status: 'active',
+    documents: [
+      { id: 'doc1', name: '公司注册证书.pdf', type: 'registration', size: 1843200, uploadedAt: '2025-03-12' },
+      { id: 'doc2', name: '专业技术资质证书.pdf', type: 'qualification', size: 1228800, uploadedAt: '2025-03-12' },
+      { id: 'doc3', name: '合规与安全规范证书.pdf', type: 'compliance', size: 921600, uploadedAt: '2025-03-12' },
+    ],
+  },
 };
 
 const STATUS_CONFIG = {
@@ -196,6 +216,7 @@ const TYPE_ICON_MAP: Record<IntermediaryType, React.ComponentType<{ className?: 
   fund_secretary: ClipboardList,
   rating_agency: Star,
   valuation_agency: LineChart,
+  contract_tech_firm: Cog,
 };
 
 export default function IntermediaryProfilePage() {

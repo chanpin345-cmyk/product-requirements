@@ -394,7 +394,7 @@ function buildAssetDetailFromProduct(product: ReturnType<typeof getProductsForIn
         ...provider,
         typeLabel: provider.typeLabel || SERVICE_PROVIDER_TYPE_LABELS[provider.type] || provider.type,
     }));
-    const publishedDocuments = (product.documents || []).filter((doc) => doc.status === "approved").map((doc) => ({
+    const publishedDocuments = (product.documents || []).filter((doc) => doc.status === "approved" && doc.discloseToInvestor !== false).map((doc) => ({
         ...doc,
         previewUrl: doc.downloadUrl && doc.downloadUrl !== "#" ? doc.downloadUrl : "/documents/sample-asset-document.pdf",
     }));

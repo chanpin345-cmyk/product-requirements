@@ -12,7 +12,7 @@ export interface IssuerTaskAssignment {
   assetLifecycleStatus: string;
   intermediaryId: string;
   intermediaryName: string;
-  intermediaryType: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity';
+  intermediaryType: 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity' | 'contract_tech_firm';
   taskType: string;
   sourceNode: string;
   assignmentMode: 'broker_operation';

@@ -28,7 +28,7 @@ export const ADMIN_PERMISSION_DEFINITIONS: AdminPermissionDefinition[] = [
   { id: 'intermediary_review', label: '中介机构准入审核', category: 'user' },
   { id: 'whitelist_view', label: '白名单查看', category: 'user' },
   { id: 'whitelist_manage', label: '白名单管理', category: 'user' },
-  { id: 'asset_review', label: '资产首发审核', category: 'asset' },
+  { id: 'asset_review', label: '资产上线审核', category: 'asset' },
   { id: 'tokenization_review', label: '代币化申请审核', category: 'asset' },
   { id: 'listing_review', label: '上线申请审核', category: 'asset' },
   { id: 'asset_attributes_manage', label: '资产属性配置', category: 'asset' },

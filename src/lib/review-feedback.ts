@@ -1,6 +1,6 @@
 'use client';
 
-export type ReviewFeedbackAudience = 'issuer' | 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity';
+export type ReviewFeedbackAudience = 'issuer' | 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity' | 'contract_tech_firm';
 export type ReviewFeedbackStatus = 'rejected' | 'resubmitted';
 
 export interface ReviewFeedback {

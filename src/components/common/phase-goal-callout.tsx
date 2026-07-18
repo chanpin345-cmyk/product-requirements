@@ -17,7 +17,7 @@ export function PhaseGoalCallout({
   items = [
     '发行方提交 RWA 资产发行申请',
     '中介机构完成协作任务并归档至资料中心',
-    '管理后台完成首发审核与上线审核',
+    '管理后台完成上线审核',
     '投资者查看产品并完成申购闭环',
   ],
   className,

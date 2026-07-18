@@ -51,9 +51,9 @@ import { getAllApprovedIntermediaries, type Intermediary } from '@/lib/intermedi
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
 import { toast } from 'sonner';
 
-type IntermediaryType = 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary';
+type IntermediaryType = 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'contract_tech_firm';
 
-const ALL_INTERMEDIARY_TYPES: IntermediaryType[] = ['law_firm', 'accounting_firm', 'security_audit_firm', 'fund_secretary'];
+const ALL_INTERMEDIARY_TYPES: IntermediaryType[] = ['law_firm', 'accounting_firm', 'security_audit_firm', 'fund_secretary', 'contract_tech_firm'];
 
 export default function TaskTemplatesPage() {
   const router = useRouter();

@@ -115,6 +115,15 @@ const mockDocuments: Document[] = [
   { id: '28', intermediaryType: 'licensed_entity', name: '标普500指数ETF发行合作协议', type: 'agreement', project: '标普500指数ETF', client: '富通资管', status: 'final', version: 'v1.0', updatedAt: '2026-05-16', size: '1.9 MB' },
   { id: '29', intermediaryType: 'law_firm', name: '全球不动产收益基金关联方交易法律意见', type: 'legal_opinion', project: '全球不动产收益基金', client: '基金秘书', status: 'draft', version: 'v0.6', updatedAt: '2026-05-27', size: '3.0 MB' },
   { id: '30', intermediaryType: 'accounting_firm', name: '全球不动产收益基金公允价值评估报告', type: 'valuation_report', project: '全球不动产收益基金', client: '基金秘书', status: 'submitted', version: 'v1.0', updatedAt: '2026-05-21', size: '4.0 MB' },
+  { id: '31', intermediaryType: 'contract_tech_firm', name: '亚太投资级债券基金代币合约开发方案', type: 'security_audit_report', project: '亚太投资级债券基金', client: '环球资本', status: 'submitted', version: 'v2.1.0', updatedAt: '2026-06-03', size: '3.6 MB' },
+  { id: '32', intermediaryType: 'contract_tech_firm', name: '全球美元货币市场基金资金池合约部署记录', type: 'operation_report', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'under_review', version: 'v1.3.0', updatedAt: '2026-05-25', size: '2.5 MB' },
+  { id: '33', intermediaryType: 'contract_tech_firm', name: '绿色能源基础设施基金白名单注册合约说明', type: 'security_audit_report', project: '绿色能源基础设施基金', client: '绿源资本', status: 'final', version: 'v1.1.0', updatedAt: '2026-05-20', size: '1.9 MB' },
+  { id: '34', intermediaryType: 'contract_tech_firm', name: '科技创新股权基金治理合约部署文档', type: 'security_audit_report', project: '科技创新股权基金', client: '科创投资管理有限公司', status: 'submitted', version: 'v1.0.0', updatedAt: '2026-05-15', size: '2.8 MB' },
+  { id: '35', intermediaryType: 'contract_tech_firm', name: '标普500指数ETF NAV预言机合约方案', type: 'security_audit_report', project: '标普500指数ETF', client: '富通资管', status: 'draft', version: 'v0.9.0', updatedAt: '2026-06-05', size: '2.2 MB' },
+  { id: '36', intermediaryType: 'contract_tech_firm', name: '全球不动产收益基金收益分配合约草稿', type: 'operation_report', project: '全球不动产收益基金', client: '基金秘书', status: 'draft', version: 'v2.0.0-rc1', updatedAt: '2026-06-18', size: '1.7 MB' },
+  { id: '37', intermediaryType: 'contract_tech_firm', name: '亚太投资级债券基金代币合约升级说明', type: 'operation_report', project: '亚太投资级债券基金', client: '环球资本', status: 'under_review', version: 'v2.2.0', updatedAt: '2026-06-28', size: '2.1 MB' },
+  { id: '38', intermediaryType: 'contract_tech_firm', name: '全球美元货币市场基金合约部署初始化记录', type: 'agreement', project: '全球美元货币市场基金', client: 'Global Asset Management', status: 'submitted', version: 'v1.0', updatedAt: '2026-06-15', size: '1.5 MB' },
+  { id: '39', intermediaryType: 'contract_tech_firm', name: '亚太投资级债券基金 ERC-3643 合约设计稿', type: 'other', project: '亚太投资级债券基金', client: '环球资本', status: 'final', version: 'v2.0', updatedAt: '2026-04-12', size: '5.4 MB' },
 ];
 
 const taskTypeToDocumentType: Record<string, Document['type']> = {
@@ -276,12 +285,15 @@ export default function IntermediaryFilesPage() {
       if (doc.sourceTask) appendTask(doc.project, doc.sourceTask);
     });
 
-    const defaultTasksByType: Record<IntermediaryType, string[]> = {
+    const defaultTasksByType: Record<string, string[]> = {
       law_firm: ['补充法律意见书', '合规咨询备忘录', '反洗钱法律意见'],
       accounting_firm: ['出具审计报告', '出具估值报告', '补充财务鉴证材料'],
       security_audit_firm: ['提交安全审计报告', '上传漏洞复测说明', '补充权限审计记录'],
       fund_secretary: ['维护 NAV 披露', '上传分红方案说明', '归档治理文件'],
       licensed_entity: ['维护募资钱包报备', '提交运营报告', '更新白名单执行记录'],
+      rating_agency: ['出具信用评级报告', '更新评级跟踪说明'],
+      valuation_agency: ['出具资产估值报告', '更新估值方法说明'],
+      contract_tech_firm: ['提交智能合约开发方案', '上传合约部署与初始化记录', '更新合约升级与维护说明'],
     };
 
     projectOptions.forEach((option) => {

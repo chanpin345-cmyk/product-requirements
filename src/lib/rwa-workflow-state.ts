@@ -19,8 +19,14 @@ export type IssuerSubmissionStage =
   | 'admin_rejected'
   | 'admin_approved';
 
+/**
+ * @deprecated 新资产发行流程下不再作为独立流转节点，UI 判断应基于 `investorListingStatus` + `issuerSubmissionStage` + `sfcReviewStatus` 推导。字段保留以兼容历史数据写入。
+ */
 export type AdminInitialReviewStatus = 'pending' | 'approved' | 'rejected';
 
+/**
+ * @deprecated 新资产发行流程下不再作为独立流转节点，代币化与上线判断统一由 `investorListingStatus` + `issuerSubmissionStage` + `sfcReviewStatus` 推导。字段保留以兼容历史数据写入。
+ */
 export type TokenizationWorkflowStatus =
   | 'not_ready'
   | 'pending_tokenization'
@@ -34,6 +40,12 @@ export type InvestorListingStatus =
   | 'pending_admin_review'
   | 'approved'
   | 'rejected';
+
+export type SfcReviewStatus =
+  | 'not_submitted'
+  | 'pending_sfc_review'
+  | 'sfc_approved'
+  | 'sfc_rejected';
 
 export interface SecretaryMaintenanceRecord {
   nav?: number;
@@ -49,9 +61,16 @@ export interface RwaWorkflowState {
   assetId: string;
   collaborationStatus: CollaborationStatus;
   issuerSubmissionStage: IssuerSubmissionStage;
+  /**
+   * @deprecated 新资产发行流程下不再作为独立流转节点，UI 判断应基于 `investorListingStatus` + `issuerSubmissionStage` + `sfcReviewStatus` 推导。字段保留以兼容历史数据写入。
+   */
   adminInitialReviewStatus: AdminInitialReviewStatus;
+  /**
+   * @deprecated 新资产发行流程下不再作为独立流转节点，UI 不再读取此字段。字段保留以兼容历史数据写入。
+   */
   tokenizationStatus: TokenizationWorkflowStatus;
   investorListingStatus: InvestorListingStatus;
+  sfcReviewStatus: SfcReviewStatus;
   latestStatusNote?: string;
   lastUpdatedAt: string;
   lastUpdatedBy: string;
@@ -146,6 +165,7 @@ export function deriveDefaultWorkflowState(product?: WorkflowProductLike | null,
       adminInitialReviewStatus: 'pending',
       tokenizationStatus: 'not_ready',
       investorListingStatus: 'not_ready',
+      sfcReviewStatus: 'not_submitted',
       latestStatusNote: '项目尚未进入协作与审核流程。',
       lastUpdatedAt: timestamp,
       lastUpdatedBy: '系统',
@@ -160,7 +180,8 @@ export function deriveDefaultWorkflowState(product?: WorkflowProductLike | null,
       adminInitialReviewStatus: 'approved',
       tokenizationStatus: 'tokenized',
       investorListingStatus: 'approved',
-      latestStatusNote: '历史已上线项目，默认按已完成协作、代币化与投资者门户上线处理。',
+      sfcReviewStatus: 'sfc_approved',
+      latestStatusNote: '历史已上线项目，默认按已完成协作、证监会审核、代币化与投资者门户上线处理。',
       lastUpdatedAt: timestamp,
       lastUpdatedBy: '系统迁移',
       secretaryMaintenance: {
@@ -183,9 +204,26 @@ export function deriveDefaultWorkflowState(product?: WorkflowProductLike | null,
       adminInitialReviewStatus: 'rejected',
       tokenizationStatus: 'not_ready',
       investorListingStatus: 'not_ready',
+      sfcReviewStatus: 'not_submitted',
       latestStatusNote: '管理后台已驳回当前申请，待发行方与中介机构补正后重新提交。',
       lastUpdatedAt: timestamp,
       lastUpdatedBy: '管理后台',
+    };
+  }
+
+  // 新流程：发行方提交后 status 为 issuer_handover，券商接管补全资料
+  if (product.status === 'issuer_handover') {
+    return {
+      assetId: product.id,
+      collaborationStatus: 'materials_in_progress',
+      issuerSubmissionStage: 'submitted_to_broker',
+      adminInitialReviewStatus: 'pending',
+      tokenizationStatus: 'not_ready',
+      investorListingStatus: 'not_ready',
+      sfcReviewStatus: 'not_submitted',
+      latestStatusNote: '发行方已提交资产并指定持牌券商，待券商接管补全资料、选派中介、逐项审核后提交证监会。',
+      lastUpdatedAt: timestamp,
+      lastUpdatedBy: '发行方首发提交',
     };
   }
 
@@ -196,6 +234,7 @@ export function deriveDefaultWorkflowState(product?: WorkflowProductLike | null,
     adminInitialReviewStatus: 'pending',
     tokenizationStatus: 'not_ready',
     investorListingStatus: 'not_ready',
+    sfcReviewStatus: 'not_submitted',
     latestStatusNote: '发行方已发起项目协作，中介机构正在上传与补充资料。',
     lastUpdatedAt: timestamp,
     lastUpdatedBy: '系统',
@@ -271,18 +310,18 @@ export function isWorkflowInvestorVisible(
 
 export function getWorkflowBadgeLabel(state: RwaWorkflowState) {
   if (state.investorListingStatus === 'approved') return '已上线投资者门户';
-  if (state.investorListingStatus === 'pending_admin_review') return '待管理后台审核投资者门户上线申请';
-  if (state.investorListingStatus === 'ready_to_apply') return '已完成RWA代币化，待申请上线投资者门户';
-  if (state.tokenizationStatus === 'tokenizing') return '管理后台部署合约中';
-  if (state.adminInitialReviewStatus === 'approved' && state.tokenizationStatus === 'pending_tokenization') {
-    return '待持牌券商提交RWA代币化申请';
-  }
-  if (state.tokenizationStatus === 'pending_admin_initial_review') return '待管理后台首发审核';
-  if (state.tokenizationStatus === 'pending_tokenization') return '待RWA代币化';
-  if (state.adminInitialReviewStatus === 'approved') return '首发审核通过';
-  if (state.issuerSubmissionStage === 'submitted_to_admin') return '待管理后台首发审核';
-  if (state.issuerSubmissionStage === 'broker_approved') return '持牌券商已复核通过';
-  if (state.issuerSubmissionStage === 'submitted_to_broker') return '持牌券商复核中';
+  if (state.investorListingStatus === 'rejected') return '管理后台上线审核已驳回';
+  if (state.investorListingStatus === 'pending_admin_review') return '待管理后台上线审核';
+  if (state.investorListingStatus === 'ready_to_apply') return '证监会已通过，待提交上线审核';
+  if (state.issuerSubmissionStage === 'admin_rejected') return '管理后台上线审核已驳回';
+  if (state.issuerSubmissionStage === 'admin_approved') return '管理后台上线审核已通过';
+  if (state.issuerSubmissionStage === 'submitted_to_admin') return '待管理后台上线审核';
+  if (state.issuerSubmissionStage === 'collaboration_in_progress') return '中介协作中';
+  if (state.sfcReviewStatus === 'sfc_rejected') return '证监会审核已驳回，待券商补正后重新提交';
+  if (state.sfcReviewStatus === 'sfc_approved') return '证监会审核已通过，待提交上线审核';
+  if (state.sfcReviewStatus === 'pending_sfc_review') return '证监会审核中';
+  if (state.issuerSubmissionStage === 'broker_approved') return '持牌券商已复核通过，待提交证监会审核';
+  if (state.issuerSubmissionStage === 'submitted_to_broker') return '持牌券商接管中，待券商补全资料与审核';
   if (state.collaborationStatus === 'ready_for_broker_review') return '待持牌券商复核';
   if (state.collaborationStatus === 'ready_for_admin_review') return '资料已齐备';
   if (state.collaborationStatus === 'broker_review_pending') return '待持牌券商复核';
@@ -311,54 +350,38 @@ export function getWorkflowStepSummary(state: RwaWorkflowState) {
       key: 'broker_review',
       label: '持牌券商复核',
       value:
-        state.issuerSubmissionStage === 'submitted_to_admin' || state.adminInitialReviewStatus === 'approved' || state.tokenizationStatus === 'tokenizing' || state.tokenizationStatus === 'tokenized'
+        state.issuerSubmissionStage === 'submitted_to_admin' || state.issuerSubmissionStage === 'admin_approved'
           ? '已完成'
           : state.issuerSubmissionStage === 'broker_approved'
             ? '已通过'
             : state.issuerSubmissionStage === 'submitted_to_broker'
-            ? '复核中'
+            ? '券商接管中'
               : state.collaborationStatus === 'ready_for_broker_review'
                 ? '待处理'
                 : '未提交',
     },
     {
-      key: 'platform_initial_review',
-      label: '管理后台首发审核',
+      key: 'sfc_review',
+      label: '证监会审核',
       value:
-        state.adminInitialReviewStatus === 'approved'
+        state.sfcReviewStatus === 'sfc_approved'
           ? '已通过'
-          : state.adminInitialReviewStatus === 'rejected'
+          : state.sfcReviewStatus === 'sfc_rejected'
             ? '已驳回'
-            : state.issuerSubmissionStage === 'submitted_to_admin' || state.tokenizationStatus === 'pending_admin_initial_review'
+            : state.sfcReviewStatus === 'pending_sfc_review'
               ? '审核中'
-              : '未提交',
-    },
-    {
-      key: 'tokenization',
-      label: 'RWA代币化',
-      value:
-        state.tokenizationStatus === 'tokenized'
-          ? '已完成'
-          : state.tokenizationStatus === 'tokenizing'
-            ? '部署合约中'
-            : state.adminInitialReviewStatus === 'approved' && state.tokenizationStatus === 'pending_tokenization'
-              ? '待券商发起代币化'
-            : state.tokenizationStatus === 'pending_admin_initial_review'
-              ? '待管理后台首发审核'
-            : state.tokenizationStatus === 'pending_tokenization'
-              ? '待RWA代币化'
-              : '未就绪',
+              : state.issuerSubmissionStage === 'broker_approved'
+                ? '待提交证监会'
+                : '未提交',
     },
     {
       key: 'listing',
-      label: '投资者门户上线',
+      label: '管理后台上线审核',
       value:
         state.investorListingStatus === 'approved'
           ? '已上线'
           : state.investorListingStatus === 'pending_admin_review'
-            ? '待上线申请审核'
-            : state.investorListingStatus === 'ready_to_apply'
-              ? '待申请上线投资者门户'
+            ? '审核中'
             : state.investorListingStatus === 'rejected'
                 ? '已驳回'
                 : '未开始',

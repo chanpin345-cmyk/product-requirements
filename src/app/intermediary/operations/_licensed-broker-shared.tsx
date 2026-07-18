@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Clock, FileUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getStoredProducts, type Product } from '@/lib/product-utils';
 
 export type WalletStatus = 'approved' | 'pending' | 'draft' | 'rejected';
 export type LaunchStatus = 'pre_launch' | 'wallet_pending' | 'ready' | 'launched';
@@ -60,6 +61,7 @@ export interface RwaProject {
       summary: string;
       isLatest: boolean;
     }>;
+    discloseToInvestor?: boolean;
   }>;
 }
 
@@ -98,7 +100,7 @@ export const WALLET_TYPE_META: Record<WalletType, { label: string; help: string;
   },
   mint_receipt_broker: {
     label: 'RWA代币铸币接收钱包（持牌券商）',
-    help: '由持牌券商维护，RWA 代币化完成后首先接收份额代币。',
+    help: '由持牌券商维护，资产上线后首先接收份额代币。',
     allowMultiple: false,
   },
   operation_broker: {
@@ -135,8 +137,8 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     launchStatus: 'wallet_pending',
     expectedLaunch: '2026-06-20',
     mintStatus: 'pending_wallet_setup',
-    mintNote: '管理后台已通过首发审核，待持牌券商补齐项目方/券商侧权限钱包后发起 RWA 代币化。',
-    walletPackageApprovalFile: 'GEIF_首次代币化钱包任务包审批报备文件.pdf',
+    mintNote: '管理后台已通过上线审核，资产已上线投资者门户。',
+    walletPackageApprovalFile: 'GEIF_首发钱包任务包审批报备文件.pdf',
     reviewItems: [
       {
         id: 'geif-issuer-brief',
@@ -182,7 +184,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
         id: 'geif-wallet-plan',
         title: '募资钱包与运营方案',
         owner: '持牌券商',
-        category: '代币化与运营',
+        category: '钱包与运营',
         summary: '主募资钱包、备用金钱包、代币运营钱包、白名单与公告通知方案。',
         updatedAt: '2026-06-01 09:50',
         status: 'pending',
@@ -225,7 +227,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
         chain: 'Ethereum',
         address: '',
         currency: 'RWA Token',
-        purpose: '由持牌券商接收首次代币化份额代币，并进入后续运营分发流程。',
+        purpose: '由持牌券商接收首发份额代币，并进入后续运营分发流程。',
         status: 'draft',
         updatedAt: '2026-05-29 11:20',
         isActive: true,
@@ -284,8 +286,8 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     launchStatus: 'ready',
     expectedLaunch: '2026-06-08',
     mintStatus: 'ready_to_mint',
-    mintNote: '全部钱包、权限钱包与审批材料已齐备，可由持牌券商发起 RWA 代币化。',
-    walletPackageApprovalFile: 'GMMF_首次代币化钱包任务包审批报备文件.pdf',
+    mintNote: '全部钱包、权限钱包与审批材料已齐备，可由持牌券商提交管理后台上线审核。',
+    walletPackageApprovalFile: 'GMMF_首发钱包任务包审批报备文件.pdf',
     reviewItems: [
       {
         id: 'gmmf-issuer-brief',
@@ -348,7 +350,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
         chain: 'Ethereum',
         address: '0x1222333444555666777888999000AaBbCcDdEeFf',
         currency: 'RWA Token',
-        purpose: '持牌券商接收首次代币化份额，用于后续运营转入。',
+        purpose: '持牌券商接收首发份额，用于后续运营转入。',
         status: 'approved',
         updatedAt: '2026-05-24 12:10',
         isActive: true,
@@ -407,15 +409,15 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     launchStatus: 'launched',
     expectedLaunch: '2026-07-10',
     mintStatus: 'minted',
-    mintNote: 'RWA 代币化已完成，项目进入持续运营期。当前由持牌券商维护白名单、投资者运营与公告通知。',
-    walletPackageApprovalFile: 'SP500_首次代币化钱包任务包审批报备文件.pdf',
+    mintNote: '资产已上线，项目进入持续运营期。当前由持牌券商维护白名单、投资者运营与公告通知。',
+    walletPackageApprovalFile: 'SP500_首发钱包任务包审批报备文件.pdf',
     reviewItems: [
       {
         id: 'sp500-launch-pack',
         title: '上线归档资料包',
         owner: '发行方 / 持牌券商',
         category: '上线归档',
-        summary: '项目全套上线归档文件，含发行资料、钱包报备、代币化确认和投资者上线申请。',
+        summary: '项目全套上线归档文件，含发行资料、钱包报备、上线确认和投资者上线申请。',
         updatedAt: '2026-05-21 16:30',
         status: 'approved',
         fileName: 'SP500_上线归档资料包.zip',
@@ -458,7 +460,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
         chain: 'Base',
         address: '0x223344556677889900AaBbCcDdEeFf0011223344',
         currency: 'RWA Token',
-        purpose: '由持牌券商接收首批代币化份额代币并转入运营链路。',
+        purpose: '由持牌券商接收首批首发份额代币并转入运营链路。',
         status: 'approved',
         updatedAt: '2026-05-18 18:15',
         isActive: true,
@@ -517,17 +519,17 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     launchStatus: 'wallet_pending',
     expectedLaunch: '2026-07-18',
     mintStatus: 'pending_wallet_setup',
-    mintNote: '发行方已指派持牌券商维护首次代币化钱包任务，当前 6 类钱包均待提交，提交后将进入持牌券商审核流转。',
+    mintNote: '发行方已指派持牌券商维护首发钱包任务，当前 6 类钱包均待提交，提交后将进入持牌券商审核流转。',
     reviewItems: [
       {
         id: 'gblw-token-wallet-task',
-        title: '首次代币化钱包任务指派单',
+        title: '首发钱包任务指派单',
         owner: '发行方',
-        category: '代币化前置任务',
+        category: '钱包前置任务',
         summary: '发行方指派持牌券商维护主/副募资钱包、主/副备用金钱包、铸币接收钱包、运营钱包及权限钱包。',
         updatedAt: '2026-06-16 09:30',
         status: 'pending',
-        fileName: 'GBLW_首次代币化钱包任务指派单.pdf',
+        fileName: 'GBLW_首发钱包任务指派单.pdf',
         history: [
           { version: 'v1.0', updatedAt: '2026-06-16 09:30', status: 'pending', summary: '发行方已下发钱包维护任务，等待持牌券商提交。', isLatest: true },
         ],
@@ -593,7 +595,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
         chain: 'Ethereum',
         address: '',
         currency: 'RWA Token',
-        purpose: '持牌券商接收首次代币化份额代币，并进入运营分发流程。',
+        purpose: '持牌券商接收首发份额代币，并进入运营分发流程。',
         status: 'draft',
         updatedAt: '2026-06-16 09:50',
         isActive: true,
@@ -674,4 +676,51 @@ export function ReadOnlyItem({ label, children, className }: { label: string; ch
       <div className="mt-1 text-sm font-medium text-gray-900">{children}</div>
     </div>
   );
+}
+
+// 从 getStoredProducts() 动态派生券商负责的项目。
+// 取 status=issuer_handover（发行方提交待券商接管）或 serviceProviders 含 licensed_entity 的产品，
+// 映射成 RwaProject 结构，合并硬编码的 INITIAL_PROJECTS 作为演示 fallback。
+export function buildDynamicProjects(): RwaProject[] {
+  if (typeof window === 'undefined') return INITIAL_PROJECTS;
+  const products = getStoredProducts();
+  const dynamic: RwaProject[] = [];
+
+  products.forEach((product) => {
+    const hasBroker = (product.serviceProviders || []).some(
+      (sp) => sp.type === 'licensed_entity' && !sp.isRemoved,
+    );
+    const isHandover = product.status === 'issuer_handover';
+    if (!hasBroker && !isHandover) return;
+
+    // 跳过已存在于 INITIAL_PROJECTS 硬编码列表的 assetId（避免重复）
+    if (INITIAL_PROJECTS.some((p) => p.assetId === product.id)) return;
+
+    const nav = product.initialNav || 1;
+    const tokenSupply = product.tokenSupply || product.totalValue || 0;
+    dynamic.push({
+      id: `dyn_${product.id}`,
+      assetId: product.id,
+      name: product.name || '未命名资产',
+      issuer: product.issuerName || '未知发行方',
+      assetCode: product.code || `DRAFT-${product.id}`,
+      targetRaise: `${product.currency || 'USD'} ${(product.totalValue || 0).toLocaleString()}`,
+      marketCap: product.totalValue || 0,
+      investorCount: 0,
+      whitelistCount: 0,
+      tokenSupply,
+      subscribedShares: 0,
+      pendingSubscriptionShares: 0,
+      launchStatus: 'pre_launch',
+      expectedLaunch: '待券商补全',
+      mintStatus: 'not_started',
+      mintNote: isHandover
+        ? '发行方已提交资产并指定持牌券商，待券商接管补全资料、选派中介、逐项审核后提交证监会。'
+        : '项目待券商补全资料后推进上线审核流程。',
+      wallets: [],
+      reviewItems: [],
+    });
+  });
+
+  return [...dynamic, ...INITIAL_PROJECTS];
 }

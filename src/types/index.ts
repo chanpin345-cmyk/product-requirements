@@ -7,19 +7,36 @@
 // ============================================
 
 // 产品审核流程状态 - 完整的多级审核流程
-export type ProductAuditStatus = 
+//
+// 说明：admin-prd V1.7 已将旧的「平台初审 + SFC审核 + 平台终审 + 代币铸造」
+// 合并为「持牌券商接管 → 证监会审核 → 券商发起上线申请并同步提交项目基础信息资料由管理后台上线审核」一次上线审核。
+// 下方标注 @deprecated 的旧状态仍被部分页面（issuer/assets、audit-progress、rwa-asset-view 等）
+// 按旧流程渲染，故暂保留以避免编译错误；新代码请使用新状态：
+//   - pending_broker_takeover  待持牌券商接管
+//   - broker_in_progress       持牌券商处理中
+//   - broker_supplementing     券商准备发起上线申请中
+//   - pending_listing_review   待管理后台上线审核
+//   - listing_review_approved  上线审核通过
+//   - listing_review_rejected  上线审核驳回
+export type ProductAuditStatus =
   | 'draft'                        // 草稿状态
+  /** @deprecated 旧「平台初审」流程已合并至持牌券商接管环节，新代码应迁移到 'pending_broker_takeover' */
   | 'pending_platform_review'      // 待平台初审
+  /** @deprecated 旧「平台初审通过」已合并至持牌券商接管环节，新代码应迁移到 'broker_in_progress' 或 'pending_sfc_review' */
   | 'platform_approved'            // 平台初审通过，待SFC审核
+  /** @deprecated 旧「平台初审驳回」已合并至持牌券商接管环节，新代码应迁移到 'revision' */
   | 'platform_rejected'            // 平台初审驳回
-  | 'pending_sfc_review'           // 平台通过，提交SFC审核中
-  | 'sfc_approved'                 // SFC审核通过
-  | 'sfc_rejected'                 // SFC审核驳回
+  | 'pending_sfc_review'           // 持牌券商复核通过，提交证监会审核中
+  | 'sfc_approved'                 // 证监会审核通过
+  | 'sfc_rejected'                 // 证监会审核驳回
+  /** @deprecated 旧「平台终审通过」已由「管理后台上线审核」取代，新代码应迁移到 'pending_listing_review' 或 'listing_review_approved' */
   | 'platform_final_approved'      // 平台根据SFC结果终审通过
+  /** @deprecated 旧「平台终审驳回」已由「管理后台上线审核」取代，新代码应迁移到 'listing_review_rejected' */
   | 'platform_final_rejected'      // 平台根据SFC结果终审驳回
-  | 'approved'                      // 完全通过，待上架
+  | 'approved'                     // 完全通过，待上架
   | 'rejected'                     // 被永久拒绝
   | 'revision'                     // 待发行方修改
+  /** @deprecated 旧「代币铸造」独立步骤已合并至「上线」环节，新代码应迁移到 'trading' */
   | 'minting'                      // 代币铸造中
   | 'trading';                     // 已上线交易
 

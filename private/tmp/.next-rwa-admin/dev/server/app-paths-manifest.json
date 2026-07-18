@@ -1,0 +1,7 @@
+{
+  "/issuer/page": "app/issuer/page.js",
+  "/issuer/assets/page": "app/issuer/assets/page.js",
+  "/intermediary/operations/fundraising-wallets/page": "app/intermediary/operations/fundraising-wallets/page.js",
+  "/issuer/assets/[id]/audit-progress/page": "app/issuer/assets/[id]/audit-progress/page.js",
+  "/issuer/assets/[id]/page": "app/issuer/assets/[id]/page.js"
+}

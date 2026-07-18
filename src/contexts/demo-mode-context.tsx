@@ -24,10 +24,11 @@ export type DemoRole =
   | 'intermediary_security'      // 技术审计机构
   | 'intermediary_secretary'     // 基金秘书
   | 'intermediary_licensed'      // 持牌券商（接管 RWA 运营）
+  | 'intermediary_contract_tech'
   | 'admin';
 
 // ===== 中介机构身份判定 =====
-export type IntermediaryType = 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity';
+export type IntermediaryType = 'law_firm' | 'accounting_firm' | 'security_audit_firm' | 'fund_secretary' | 'licensed_entity' | 'contract_tech_firm';
 
 export function getIntermediaryType(role: DemoRole | null): IntermediaryType | null {
   switch (role) {
@@ -37,6 +38,7 @@ export function getIntermediaryType(role: DemoRole | null): IntermediaryType | n
     case 'intermediary_secretary': return 'fund_secretary';
     case 'intermediary_licensed':
     case 'issuer_intermediary': return 'licensed_entity';
+    case 'intermediary_contract_tech': return 'contract_tech_firm';
     default: return null;
   }
 }
@@ -51,6 +53,10 @@ export function isLicensedIntermediary(role: DemoRole | null): boolean {
 
 export function isFundSecretary(role: DemoRole | null): boolean {
   return getIntermediaryType(role) === 'fund_secretary';
+}
+
+export function isContractTechFirm(role: DemoRole | null): boolean {
+  return getIntermediaryType(role) === 'contract_tech_firm';
 }
 
 export interface DemoRoleConfig {
@@ -146,6 +152,14 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
     bgClass: 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100',
   },
   {
+    key: 'intermediary_contract_tech',
+    label: '合约技术服务机构',
+    description: '智能合约开发 / 部署 / 技术方案',
+    icon: '🔧',
+    color: 'text-orange-600',
+    bgClass: 'bg-orange-50 border-orange-200 hover:bg-orange-100',
+  },
+  {
     key: 'admin',
     label: '平台管理员',
     description: '管理后台，审核KYC/KYB和资产发行',
@@ -167,6 +181,7 @@ const DEMO_WALLETS: Record<DemoRole, DemoWallet> = {
   intermediary_security: { address: '0xA3B4...5C6D', chain: 'ethereum', balance: '24.700 ETH', connected: false },
   intermediary_secretary: { address: '0xA5B6...7C8D', chain: 'ethereum', balance: '32.400 ETH', connected: false },
   intermediary_licensed: { address: '0xA4B5...6C7D', chain: 'ethereum', balance: '156.800 ETH', connected: false },
+  intermediary_contract_tech: { address: '0xA6B7...8C9E', chain: 'ethereum', balance: '28.900 ETH', connected: false },
   admin: { address: '0x0000...0000', chain: 'ethereum', balance: '0.000 ETH', connected: false },
 };
 

@@ -8,7 +8,8 @@ export type IntermediaryType =
   | 'security_audit_firm'  // 安全审计机构
   | 'fund_secretary'       // 基金秘书
   | 'rating_agency'        // 评级机构
-  | 'valuation_agency';    // 评估机构
+  | 'valuation_agency'     // 评估机构
+  | 'contract_tech_firm';  // 合约技术服务机构
 
 // 中介机构状态
 export type IntermediaryStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
@@ -103,6 +104,12 @@ export const INTERMEDIARY_TYPE_CONFIG: Record<IntermediaryType, {
     icon: '📈',
     requiredDocuments: ['business_license', 'professional_license', 'audit_report'],
   },
+  contract_tech_firm: {
+    label: '合约技术服务机构',
+    desc: '负责智能合约开发、部署、维护和技术方案设计的技术服务机构',
+    icon: '🔧',
+    requiredDocuments: ['business_license', 'professional_license', 'compliance_certificate'],
+  },
 };
 
 export const ASSIGNABLE_INTERMEDIARY_TYPES = [
@@ -111,6 +118,7 @@ export const ASSIGNABLE_INTERMEDIARY_TYPES = [
   'accounting_firm',
   'security_audit_firm',
   'fund_secretary',
+  'contract_tech_firm',
 ] as const;
 
 export type AssignableIntermediaryType = (typeof ASSIGNABLE_INTERMEDIARY_TYPES)[number];
@@ -222,6 +230,7 @@ export function upsertIntermediaryEnterpriseDocument(input: {
     address: string;
     contactPerson: string;
     contactPhone: string;
+    contactEmail?: string;
   };
   authorizationLetterFileName?: string;
   authorizedSignerIdFrontFileName?: string;
@@ -292,6 +301,7 @@ export function upsertIntermediaryEnterpriseDocument(input: {
     name: input.profile.companyName,
     contactPerson: input.profile.contactPerson,
     contactPhone: input.profile.contactPhone,
+    contactEmail: input.profile.contactEmail || intermediaries[index].contactEmail,
     address: input.profile.address,
     documents: [
       nextDoc,
@@ -683,6 +693,27 @@ function getMockIntermediaries(): Intermediary[] {
       status: 'approved',
       registeredAt: '2024-05-18T09:20:00Z',
       updatedAt: '2024-05-25T11:50:00Z',
+    },
+    {
+      id: 'intermediary_18',
+      name: '链合约技术服务有限公司',
+      type: 'contract_tech_firm',
+      licenseNumber: 'TECH-2025-007',
+      licenseExpiry: '2027-08-31',
+      contactPerson: '孙工',
+      contactEmail: 'tech@chaincontract.io',
+      loginEmails: ['tech@chaincontract.io'],
+      contactPhone: '+86 755 8800 6688',
+      address: '深圳市南山区科技园南区数字技术产业园A座12楼',
+      description: '专注智能合约开发、部署、升级维护和技术方案设计的技术服务机构',
+      documents: [
+        { id: 'doc_25', type: 'business_license', name: '公司注册证书', fileName: 'chaincontract_business_license.pdf', fileSize: '1.8 MB', uploadDate: '2025-03-12', status: 'approved' },
+        { id: 'doc_26', type: 'professional_license', name: '专业技术资质证书', fileName: 'chaincontract_tech_license.pdf', fileSize: '1.2 MB', uploadDate: '2025-03-12', status: 'approved' },
+        { id: 'doc_27', type: 'compliance_certificate', name: '合规与安全规范证书', fileName: 'chaincontract_compliance.pdf', fileSize: '0.9 MB', uploadDate: '2025-03-12', status: 'approved' },
+      ],
+      status: 'approved',
+      registeredAt: '2025-03-08T09:00:00Z',
+      updatedAt: '2025-03-15T14:30:00Z',
     },
   ];
 }

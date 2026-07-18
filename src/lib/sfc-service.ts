@@ -217,18 +217,18 @@ export function createAuditRecord(
 export function getAuditStatusText(status: string): string {
   const statusMap: Record<string, string> = {
     'draft': '草稿',
-    'pending_platform_review': '待平台初审',
-    'platform_approved': '平台初审通过',
-    'platform_rejected': '平台初审驳回',
-    'pending_sfc_review': '待SFC审核',
-    'sfc_approved': 'SFC审核通过',
-    'sfc_rejected': 'SFC审核驳回',
-    'platform_final_approved': '平台终审通过',
-    'platform_final_rejected': '平台终审驳回',
+    'pending_broker_takeover': '待持牌券商接管',
+    'broker_in_progress': '持牌券商处理中',
+    'pending_sfc_review': '待证监会审核',
+    'sfc_approved': '证监会审核通过',
+    'sfc_rejected': '证监会审核驳回',
+    'broker_supplementing': '券商准备发起上线申请中',
+    'pending_listing_review': '待管理后台上线审核',
+    'listing_review_approved': '上线审核通过',
+    'listing_review_rejected': '上线审核驳回',
     'approved': '审核通过',
-    'rejected': '已拒绝',
+    'rejected': '已驳回',
     'revision': '待修改',
-    'minting': '铸造中',
     'trading': '已上线',
   };
   return statusMap[status] || status;
@@ -240,18 +240,18 @@ export function getAuditStatusText(status: string): string {
 export function getAuditStatusColor(status: string): string {
   const colorMap: Record<string, string> = {
     'draft': 'bg-gray-100 text-gray-700',
-    'pending_platform_review': 'bg-blue-100 text-blue-700',
-    'platform_approved': 'bg-cyan-100 text-cyan-700',
-    'platform_rejected': 'bg-orange-100 text-orange-700',
+    'pending_broker_takeover': 'bg-blue-100 text-blue-700',
+    'broker_in_progress': 'bg-cyan-100 text-cyan-700',
     'pending_sfc_review': 'bg-indigo-100 text-indigo-700',
     'sfc_approved': 'bg-green-100 text-green-700',
     'sfc_rejected': 'bg-red-100 text-red-700',
-    'platform_final_approved': 'bg-emerald-100 text-emerald-700',
-    'platform_final_rejected': 'bg-red-100 text-red-700',
+    'broker_supplementing': 'bg-amber-100 text-amber-700',
+    'pending_listing_review': 'bg-violet-100 text-violet-700',
+    'listing_review_approved': 'bg-emerald-100 text-emerald-700',
+    'listing_review_rejected': 'bg-red-100 text-red-700',
     'approved': 'bg-green-100 text-green-700',
     'rejected': 'bg-red-100 text-red-700',
     'revision': 'bg-amber-100 text-amber-700',
-    'minting': 'bg-purple-100 text-purple-700',
     'trading': 'bg-green-100 text-green-700',
   };
   return colorMap[status] || 'bg-gray-100 text-gray-700';
@@ -259,44 +259,82 @@ export function getAuditStatusColor(status: string): string {
 
 /**
  * 获取流程步骤
+ *
+ * 新5步上线流程（原"持牌券商补充上线资料"步骤合并至发起上线申请时同步提交）：
+ * 1. 发行方提交 → 2. 持牌券商接管 → 3. 证监会审核
+ * 4. 管理后台上线审核（券商发起上线申请时同步提交项目基础信息资料） → 5. 上线
  */
-export function getAuditFlowSteps(currentStatus: string): { step: number; title: string; status: 'completed' | 'current' | 'pending' | 'rejected' }[] {
+export function getAuditFlowSteps(currentStatus: string): {
+  step: number;
+  key: string;
+  title: string;
+  description: string;
+  status: 'completed' | 'current' | 'pending' | 'rejected';
+}[] {
   const allSteps = [
-    { step: 1, title: '发行方提交' },
-    { step: 2, title: '平台初审' },
-    { step: 3, title: 'SFC审核' },
-    { step: 4, title: '平台终审' },
-    { step: 5, title: '代币铸造' },
-    { step: 6, title: '上线交易' },
+    {
+      step: 1,
+      key: 'issuer_submit',
+      title: '发行方提交',
+      description: '发行方填写资产名称，并选择持牌券商后提交上线申请',
+    },
+    {
+      step: 2,
+      key: 'broker_takeover',
+      title: '持牌券商接管',
+      description: '持牌券商接管项目，指派中介机构并派发各机构任务',
+    },
+    {
+      step: 3,
+      key: 'sfc_review',
+      title: '证监会审核',
+      description: '持牌券商复核通过后，将项目材料提交至香港证监会进行审核',
+    },
+    {
+      step: 4,
+      key: 'listing_review',
+      title: '管理后台上线审核',
+      description: '证监会审核通过后，持牌券商发起上线投资者门户申请并同步提交项目基础信息资料，管理后台进行单次合并审核',
+    },
+    {
+      step: 5,
+      key: 'listing',
+      title: '上线',
+      description: '审核通过后产品正式上线交易',
+    },
   ];
-  
+
   const statusStepMap: Record<string, number> = {
     'draft': 0,
-    'pending_platform_review': 1,
-    'platform_approved': 2,
-    'platform_rejected': -1,
+    'pending_broker_takeover': 1,
+    'broker_in_progress': 2,
     'pending_sfc_review': 2,
     'sfc_approved': 3,
-    'sfc_rejected': -2,
-    'platform_final_approved': 4,
-    'platform_final_rejected': -3,
-    'approved': 4,
+    'sfc_rejected': -3,
+    'broker_supplementing': 3,
+    'pending_listing_review': 4,
+    'listing_review_approved': 5,
+    'listing_review_rejected': -4,
+    'approved': 5,
     'rejected': -4,
     'revision': 0,
-    'minting': 5,
-    'trading': 6,
+    'trading': 5,
   };
-  
+
   const currentStep = statusStepMap[currentStatus] || 0;
-  
+
   return allSteps.map(s => {
+    let status: 'completed' | 'current' | 'pending' | 'rejected';
     if (currentStep < 0) {
-      // 拒绝状态
-      return { ...s, status: s.step === Math.abs(currentStep) - 1 ? 'rejected' : (s.step < Math.abs(currentStep) - 1 ? 'completed' : 'pending') as any };
+      const rejectedStep = Math.abs(currentStep) - 1;
+      status = s.step === rejectedStep
+        ? 'rejected'
+        : (s.step < rejectedStep ? 'completed' : 'pending');
+    } else {
+      status = s.step < currentStep
+        ? 'completed'
+        : (s.step === currentStep ? 'current' : 'pending');
     }
-    return {
-      ...s,
-      status: s.step < currentStep ? 'completed' : (s.step === currentStep ? 'current' : 'pending'),
-    };
+    return { ...s, status };
   });
 }

@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 interface Document {
   id: string;
   name: string;
-  type: 'legal_opinion' | 'audit_report' | 'compliance_certificate' | 'due_diligence';
+  type: 'legal_opinion' | 'audit_report' | 'compliance_certificate' | 'due_diligence' | 'contract_development';
   projectName: string;
   status: 'draft' | 'review' | 'signed' | 'archived';
   version: string;
@@ -34,9 +34,13 @@ const MOCK_DOCS: Document[] = [
   { id: 'd4', name: '货币市场基金合规证书', type: 'compliance_certificate', projectName: '全球美元货币市场基金', status: 'archived', version: 'v3.0', createdAt: '2025-06-15', updatedAt: '2025-12-01', size: '1.2 MB' },
   { id: 'd5', name: '标普500指数ETF法律意见书', type: 'legal_opinion', projectName: '标普500指数ETF', status: 'draft', version: 'v1.0', createdAt: '2026-04-01', updatedAt: '2026-05-10', size: '2.8 MB' },
   { id: 'd6', name: '绿色能源基金年度审计报告', type: 'audit_report', projectName: '绿色能源基础设施基金', status: 'signed', version: 'v1.0', createdAt: '2026-01-20', updatedAt: '2026-02-28', size: '6.3 MB' },
+  { id: 'd7', name: '亚太投资级债券基金代币合约合作协议', type: 'contract_development', projectName: '亚太投资级债券基金', status: 'signed', version: 'v2.1', createdAt: '2026-04-10', updatedAt: '2026-06-03', size: '2.0 MB' },
+  { id: 'd8', name: '全球美元货币市场基金资金池合约部署确认书', type: 'contract_development', projectName: '全球美元货币市场基金', status: 'review', version: 'v1.3', createdAt: '2026-03-15', updatedAt: '2026-05-25', size: '1.6 MB' },
+  { id: 'd9', name: '科技创新股权基金治理合约授权文件', type: 'contract_development', projectName: '科技创新股权基金', status: 'archived', version: 'v1.0', createdAt: '2026-05-10', updatedAt: '2026-05-15', size: '1.8 MB' },
+  { id: 'd10', name: '标普500指数ETF预言机合约服务说明', type: 'contract_development', projectName: '标普500指数ETF', status: 'draft', version: 'v0.9', createdAt: '2026-06-01', updatedAt: '2026-06-05', size: '1.5 MB' },
 ];
 
-const typeLabels: Record<string, string> = { legal_opinion: '法律意见书', audit_report: '审计报告', compliance_certificate: '合规证书', due_diligence: '尽调报告' };
+const typeLabels: Record<string, string> = { legal_opinion: '法律意见书', audit_report: '审计报告', compliance_certificate: '合规证书', due_diligence: '尽调报告', contract_development: '合约开发文件' };
 
 export default function ESignaturePage() {
   const PAGE_SIZE = 5;

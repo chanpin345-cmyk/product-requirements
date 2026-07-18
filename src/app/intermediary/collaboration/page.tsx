@@ -13,13 +13,12 @@ import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
 import {
   getStoredIssuerTaskAssignments,
-  updateIssuerTaskAssignmentById,
   type IssuerTaskAssignment,
 } from '@/lib/intermediary-task-assignments';
 import { getAllApprovedIntermediaries, INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getStoredProducts } from '@/lib/product-utils';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { Calendar, CheckCircle2, ClipboardList, Download, Eye, FileCheck2, Send, XCircle } from 'lucide-react';
+import { ClipboardList, Download, Eye, Send, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 type CollaborationProviderType = Exclude<IssuerTaskAssignment['intermediaryType'], 'licensed_entity'>;
@@ -199,9 +198,10 @@ export default function IntermediaryCollaborationPage() {
     date.setDate(date.getDate() + 7);
     return date.toISOString().slice(0, 10);
   });
-const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
 const [selectedTask, setSelectedTask] = useState<CollaborationTask | null>(null);
 const [previewFile, setPreviewFile] = useState<SubmittedTaskFile | null>(null);
+const [searchKeyword, setSearchKeyword] = useState('');
+const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_progress' | 'approved' | 'pending_review'>('all');
 
   const products = useMemo(
     () => getStoredProducts().filter((product) => (product.serviceProviders || []).some((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)),
@@ -265,9 +265,40 @@ const [previewFile, setPreviewFile] = useState<SubmittedTaskFile | null>(null);
     }));
   }, [assignments]);
 
- const submittedAssignments = assignments.filter((assignment) => getTaskBucket(assignment) === 'pendingReview');
+  const filteredProjectSummaries = useMemo(() => {
+    const keyword = searchKeyword.trim().toLowerCase();
+    return projectSummaries
+      .map((project) => {
+        const projectMatched = !keyword || project.assetName.toLowerCase().includes(keyword);
+        const filteredTasks = project.tasks.filter((task) => {
+          const taskMatched = !keyword || projectMatched
+            || task.taskType.toLowerCase().includes(keyword)
+            || task.intermediaryName.toLowerCase().includes(keyword);
+          const bucket = getTaskBucket(task);
+          const statusMatched = statusFilter === 'all'
+            || (statusFilter === 'unfinished' && bucket === 'unfinished')
+            || (statusFilter === 'in_progress' && task.status === 'in_progress')
+            || (statusFilter === 'pending_review' && bucket === 'pendingReview')
+            || (statusFilter === 'approved' && bucket === 'approved');
+          return taskMatched && statusMatched;
+        });
+        const approved = filteredTasks.filter((t) => getTaskBucket(t) === 'approved');
+        const unfinished = filteredTasks.filter((t) => getTaskBucket(t) === 'unfinished');
+        const pendingReview = filteredTasks.filter((t) => getTaskBucket(t) === 'pendingReview');
+        return {
+          ...project,
+          tasks: filteredTasks,
+          total: filteredTasks.length,
+          approved,
+          unfinished,
+          pendingReview,
+          completionRate: filteredTasks.length ? Math.round((approved.length / filteredTasks.length) * 100) : 0,
+        };
+      })
+      .filter((project) => project.tasks.length > 0);
+  }, [projectSummaries, searchKeyword, statusFilter]);
 
-  const publishTask = () => {
+ const publishTask = () => {
     const target = providerDirectory.find((provider) => provider.id === effectiveIntermediaryId);
     if (!selectedProduct || !target) {
       toast.error('请先选择 RWA 项目和目标中介机构');
@@ -297,29 +328,6 @@ const [previewFile, setPreviewFile] = useState<SubmittedTaskFile | null>(null);
     });
   };
 
-  const approveSubmittedTask = (assignment: IssuerTaskAssignment) => {
-    toast.success('任务资料已确认', {
-      description: `${assignment.intermediaryName} 提交的「${assignment.taskType}」已确认通过。`,
-    });
-  };
-
-  const rejectSubmittedTask = (assignment: IssuerTaskAssignment) => {
-    const reason = rejectReasons[assignment.id]?.trim();
-    if (!reason) {
-      toast.error('请填写驳回原因');
-      return;
-    }
-    updateIssuerTaskAssignmentById(assignment.id, {
-      status: 'blocked',
-      rejectReason: reason,
-      rejectedAt: new Date().toISOString(),
-    });
-    setRefreshKey((prev) => prev + 1);
- toast.success('已驳回任务资料', {
- description: `${assignment.intermediaryName} 将在任务中心看到驳回原因并重新提交。`,
- });
- };
-
 const downloadSubmittedFile = (file: SubmittedTaskFile) => {
 const blob = new Blob([
 `文件名称：${file.name}\n文件大小：${file.size}\n上传时间：${file.uploadedAt}\n\n当前下载内容为任务文件摘要。`,
@@ -340,7 +348,7 @@ return (
           <h1 className="text-2xl font-bold text-gray-900">机构协作</h1>
           <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
-        <p className="mt-1 text-gray-500">持牌券商在这里给指定 RWA 项目的指定中介机构分配任务、审核提交资料，并查看各项目中介任务完成情况。</p>
+        <p className="mt-1 text-gray-500">持牌券商在这里给指定 RWA 项目的指定中介机构分配任务，并查看各项目中介任务完成情况。</p>
       </div>
 
       <Card>
@@ -396,66 +404,37 @@ return (
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <FileCheck2 className="h-5 w-5 text-blue-600" />
-            任务资料审核
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {submittedAssignments.map((assignment) => (
-            <div key={assignment.id} className="rounded-lg border p-3">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-gray-900">{assignment.assetName} · {assignment.taskType}</p>
-                    <Badge variant="outline">{assignment.intermediaryName}</Badge>
-                    <Badge className={getStatusClassName('task', assignment.status)}>{getStatusLabel('task', assignment.status)}</Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-gray-500">{assignment.description}</p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-gray-400"><Calendar className="h-3 w-3" /> 截止日期 {assignment.dueDate}</p>
-                </div>
-                <div className="flex flex-col gap-2 lg:w-[360px]">
-                  <Input
-                    placeholder="驳回时填写原因，例如资料缺少签章或版本不一致"
-                    value={rejectReasons[assignment.id] || ''}
-                    onChange={(event) => setRejectReasons((prev) => ({ ...prev, [assignment.id]: event.target.value }))}
-                  />
-	                  <div className="flex justify-end gap-2">
-	                    <Button size="sm" variant="outline" className="gap-1" onClick={() => setSelectedTask(assignment)}>
-	                      <Eye className="h-4 w-4" />
-	                      查看
-	                    </Button>
-	                    <Button size="sm" variant="outline" className="gap-1" onClick={() => rejectSubmittedTask(assignment)}>
-	                      <XCircle className="h-4 w-4" />
-                      驳回
-                    </Button>
-                    <Button size="sm" className="gap-1" onClick={() => approveSubmittedTask(assignment)}>
-                      <CheckCircle2 className="h-4 w-4" />
-                      确认通过
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-          {submittedAssignments.length === 0 && (
-            <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">暂无待审核的中介机构提交资料。</div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle className="text-lg">项目中介任务完成情况</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {projectSummaries.map((project) => (
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px]">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Input
+                placeholder="搜索项目名称 / 任务名称 / 负责机构"
+                value={searchKeyword}
+                onChange={(event) => setSearchKeyword(event.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}>
+              <SelectTrigger><SelectValue placeholder="按状态筛选" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部状态</SelectItem>
+                <SelectItem value="unfinished">未完成</SelectItem>
+                <SelectItem value="in_progress">进行中</SelectItem>
+                <SelectItem value="pending_review">待审核</SelectItem>
+                <SelectItem value="approved">已完成</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {filteredProjectSummaries.map((project) => (
             <div key={project.assetId} className="rounded-lg border">
               <div className="flex flex-col gap-3 border-b bg-gray-50 px-4 py-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   <p className="font-semibold text-gray-900">{project.assetName}</p>
                   <p className="text-xs text-gray-500">
-                    总任务 {project.total} · 已完成 {project.approved.length} · 未完成 {project.unfinished.length} · 待审核 {project.pendingReview.length}
+                    当前筛选下：总任务 {project.total} · 已完成 {project.approved.length} · 未完成 {project.unfinished.length} · 待审核 {project.pendingReview.length}
                   </p>
                 </div>
                 <Badge className={project.completionRate >= 80 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>{project.completionRate}% 完成</Badge>
@@ -497,8 +476,8 @@ return (
               </div>
             </div>
           ))}
-          {projectSummaries.length === 0 && (
-            <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">暂无项目中介任务记录。</div>
+          {filteredProjectSummaries.length === 0 && (
+            <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">当前检索条件下暂无匹配的项目中介任务记录。</div>
           )}
         </CardContent>
  </Card>

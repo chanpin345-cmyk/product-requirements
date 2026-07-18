@@ -68,6 +68,7 @@ const TYPE_CODE_PREFIX: Record<IntermediaryType, string> = {
   fund_secretary: 'FSC',
   rating_agency: 'RAT',
   valuation_agency: 'VAL',
+  contract_tech_firm: 'TECH',
 };
 
 // 生成机构码：RWA-{TYPE}-{6位大写字母数字}

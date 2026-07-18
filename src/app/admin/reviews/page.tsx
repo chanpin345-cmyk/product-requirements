@@ -203,7 +203,7 @@ export default function AdminReviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">审核工作台</h1>
-        <p className="text-muted-foreground mt-1">专注处理用户与机构准入待办。发行方产品首发审核、募资钱包和代币化衔接请前往资产中心。</p>
+        <p className="text-muted-foreground mt-1">专注处理用户与机构准入待办。发行方产品上线审核、募资钱包等请前往资产中心。</p>
       </div>
 
       {/* Stats */}
@@ -241,7 +241,7 @@ export default function AdminReviewPage() {
                 <FileText className="h-5 w-5 text-green-600" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">资产首发审核</p>
+                <p className="text-sm text-muted-foreground">资产上线审核</p>
                 <p className="text-xl font-bold">{pendingQueues.products.length}</p>
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function AdminReviewPage() {
           <CardContent className="p-5">
             <p className="text-sm text-muted-foreground">高优先级积压</p>
             <p className="mt-2 text-2xl font-bold text-rose-600">{priorityQueue.high.length}</p>
-            <p className="mt-1 text-xs text-muted-foreground">资产首发审核、发行方准入</p>
+            <p className="mt-1 text-xs text-muted-foreground">资产上线审核、发行方准入</p>
           </CardContent>
         </Card>
         <Card>

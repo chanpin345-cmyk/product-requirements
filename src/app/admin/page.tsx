@@ -183,7 +183,7 @@ export default function AdminDashboard() {
                     <p className="font-semibold text-gray-900">资产中心</p>
                     <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </div>
-                  <p className="text-sm text-gray-500">处理发行方产品首发审核、代币化衔接和资产台账</p>
+                  <p className="text-sm text-gray-500">处理发行方产品上线审核、代币化衔接和资产台账</p>
                 </div>
                 <ArrowRight className="h-5 w-5 text-gray-400 ml-auto" />
               </div>

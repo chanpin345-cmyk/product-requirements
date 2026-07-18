@@ -27,6 +27,7 @@ const INTERMEDIARY_ROLE_LABEL_MAP: Record<DemoRole, string> = {
   intermediary_security: '技术审计机构',
   intermediary_secretary: '基金秘书',
   intermediary_licensed: '持牌券商',
+  intermediary_contract_tech: '合约技术服务机构',
   admin: '管理员',
 };
 
@@ -41,6 +42,7 @@ export default function IntermediaryOnboardingPage() {
   const [companyAddress, setCompanyAddress] = useState('香港湾仔港湾道 18 号 12 楼');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('+852 6234 5678');
+  const [contactEmail, setContactEmail] = useState('');
   const [companyCertificateFileName, setCompanyCertificateFileName] = useState('营业执照_示例.pdf');
   const [authorizationLetterFileName, setAuthorizationLetterFileName] = useState('公司授权书_示例.pdf');
   const [authorizedSignerIdFrontFileName, setAuthorizedSignerIdFrontFileName] = useState('被授权人身份证正面照_示例.jpg');
@@ -76,12 +78,14 @@ export default function IntermediaryOnboardingPage() {
     const nextCompanyAddress = companyAddress.trim() || registeredIntermediary?.address || '';
     const nextContactName = contactName.trim() || registeredIntermediary?.contactPerson || '';
     const nextContactPhone = contactPhone.trim() || registeredIntermediary?.contactPhone || '';
+    const nextContactEmail = contactEmail.trim() || registeredIntermediary?.contactEmail || '';
     if (
       !email ||
       !nextCompanyName ||
       !nextCompanyAddress ||
       !nextContactName ||
       !nextContactPhone ||
+      !nextContactEmail ||
       !companyCertificateFileName.trim() ||
       !authorizationLetterFileName.trim() ||
       !authorizedSignerIdFrontFileName.trim() ||
@@ -100,6 +104,7 @@ export default function IntermediaryOnboardingPage() {
         companyAddress: nextCompanyAddress,
         contactName: nextContactName,
         contactPhone: nextContactPhone,
+        contactEmail: nextContactEmail,
       },
       materials: [
         {
@@ -133,6 +138,7 @@ export default function IntermediaryOnboardingPage() {
         address: nextCompanyAddress,
         contactPerson: nextContactName,
         contactPhone: nextContactPhone,
+        contactEmail: nextContactEmail,
       },
       authorizationLetterFileName: authorizationLetterFileName.trim(),
       authorizedSignerIdFrontFileName: authorizedSignerIdFrontFileName.trim(),
@@ -220,6 +226,15 @@ export default function IntermediaryOnboardingPage() {
                   value={contactPhone}
                   onChange={(event) => setContactPhone(event.target.value)}
                   placeholder={registeredIntermediary?.contactPhone || '请输入联系人手机号'}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>联系邮箱 *</Label>
+                <Input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(event) => setContactEmail(event.target.value)}
+                  placeholder={registeredIntermediary?.contactEmail || '请输入联系邮箱（用于发行方/平台联系）'}
                 />
               </div>
             </div>

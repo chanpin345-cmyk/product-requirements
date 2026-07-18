@@ -19,6 +19,7 @@ import {
   FileText,
   CheckCircle2,
   Circle,
+  Cog,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDemoMode, DEMO_ROLE_CONFIGS, type DemoRole } from '@/contexts/demo-mode-context';
@@ -50,6 +51,7 @@ export function DemoModeSwitcher() {
         intermediary_accounting: 'accounting-firm',
         intermediary_security: 'security-audit',
         intermediary_secretary: 'fund-secretary',
+        intermediary_contract_tech: 'contract-tech',
       };
       const slug = slugMap[role] || 'licensed-broker';
       return `/intermediary?role=${slug}`;
@@ -77,6 +79,8 @@ export function DemoModeSwitcher() {
         return FileText;
       case 'intermediary_licensed':
         return Landmark;
+      case 'intermediary_contract_tech':
+        return Cog;
       case 'admin':
         return Shield;
       default:

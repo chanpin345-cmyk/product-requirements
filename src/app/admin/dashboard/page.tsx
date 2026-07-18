@@ -57,7 +57,7 @@ const WEEKLY_STATS = {
 const REVIEW_ENTRIES = [
   { label: '合格投资者审核', count: 17, icon: Users, href: '/admin/kyc', cardClassName: 'bg-blue-50', iconClassName: 'bg-blue-100 text-blue-600' },
   { label: '中介机构', count: 3, icon: Shield, href: '/admin/intermediaries', cardClassName: 'bg-amber-50', iconClassName: 'bg-amber-100 text-amber-600' },
-  { label: '资产首发审核', count: 7, icon: Layers, href: '/admin/assets?tab=initial-review', cardClassName: 'bg-emerald-50', iconClassName: 'bg-emerald-100 text-emerald-600' },
+  { label: '资产上线审核', count: 7, icon: Layers, href: '/admin/assets?tab=initial-review', cardClassName: 'bg-emerald-50', iconClassName: 'bg-emerald-100 text-emerald-600' },
   { label: '发行方审核', count: 2, icon: CheckCircle2, href: '/admin/issuers', cardClassName: 'bg-rose-50', iconClassName: 'bg-rose-100 text-rose-600' },
 ] as const;
 

@@ -14,6 +14,7 @@ const DEMO_INTERMEDIARY_EMAILS = [
   'audit@kpmg.com',
   'secretary@victoriafund.hk',
   'security@securechain.io',
+  'tech@chaincontract.io',
 ];
 
 function normalizeEmail(email: string) {
@@ -37,6 +38,8 @@ function getDemoIntermediaryEmailByRole(role: DemoRole | null): string | null {
       return 'security@securechain.io';
     case 'intermediary_secretary':
       return 'secretary@victoriafund.hk';
+    case 'intermediary_contract_tech':
+      return 'tech@chaincontract.io';
     default:
       return null;
   }
@@ -96,6 +99,8 @@ export function mapIntermediaryTypeToDemoRole(type: IntermediaryType): DemoRole 
       return 'intermediary_accounting';
     case 'security_audit_firm':
       return 'intermediary_security';
+    case 'contract_tech_firm':
+      return 'intermediary_contract_tech';
     case 'licensed_entity':
     case 'rating_agency':
     case 'valuation_agency':

@@ -28,7 +28,7 @@ interface RevenueRecord {
   id: string;
   project: string;
   client: string;
-  type: 'audit' | 'legal_opinion' | 'valuation' | 'compliance';
+  type: 'audit' | 'legal_opinion' | 'valuation' | 'compliance' | 'contract_development';
   amount: number;
   currency: string;
   status: 'pending' | 'invoiced' | 'paid' | 'overdue';
@@ -50,6 +50,13 @@ const mockRevenues: RevenueRecord[] = [
   { id: '4', project: '绿色能源基础设施基金ESG认证', client: 'Green Finance Ltd.', type: 'compliance', amount: 150000, currency: 'HKD', status: 'paid', date: '2024-07-15', dueDate: '2024-08-15' },
   { id: '5', project: '标普500指数ETF合规审查', client: 'Index Fund Partners', type: 'legal_opinion', amount: 200000, currency: 'HKD', status: 'overdue', date: '2024-06-01', dueDate: '2024-07-01' },
   { id: '6', project: '亚太投资级债券基金审计', client: 'Asia Bond Partners', type: 'audit', amount: 160000, currency: 'HKD', status: 'invoiced', date: '2024-08-25', dueDate: '2024-09-25' },
+  { id: '7', project: '亚太投资级债券基金代币合约开发', client: '环球资本', type: 'contract_development', amount: 380000, currency: 'HKD', status: 'paid', date: '2026-04-12', dueDate: '2026-04-30' },
+  { id: '8', project: '全球美元货币市场基金资金池合约部署', client: 'Global Asset Management', type: 'contract_development', amount: 420000, currency: 'HKD', status: 'invoiced', date: '2026-03-20', dueDate: '2026-04-20' },
+  { id: '9', project: '绿色能源基础设施基金白名单合约升级', client: '绿源资本', type: 'contract_development', amount: 180000, currency: 'HKD', status: 'paid', date: '2026-05-20', dueDate: '2026-06-05' },
+  { id: '10', project: '科技创新股权基金治理合约部署', client: 'TechVenture Capital', type: 'contract_development', amount: 350000, currency: 'HKD', status: 'pending', date: '2026-05-15', dueDate: '2026-06-15' },
+  { id: '11', project: '标普500指数ETF NAV预言机合约', client: '富通资管', type: 'contract_development', amount: 280000, currency: 'HKD', status: 'invoiced', date: '2026-06-05', dueDate: '2026-07-05' },
+  { id: '12', project: '亚太投资级债券基金代币合约升级 v2.2', client: '环球资本', type: 'contract_development', amount: 120000, currency: 'HKD', status: 'pending', date: '2026-06-28', dueDate: '2026-07-28' },
+  { id: '13', project: '全球不动产收益基金收益分配合约', client: '基金秘书', type: 'contract_development', amount: 240000, currency: 'HKD', status: 'invoiced', date: '2026-06-18', dueDate: '2026-08-18' },
 ];
 
 const mockMonthly: MonthlyStats[] = [
@@ -59,6 +66,10 @@ const mockMonthly: MonthlyStats[] = [
   { month: '2024-06', revenue: 380000, expenses: 125000, projects: 2 },
   { month: '2024-07', revenue: 510000, expenses: 150000, projects: 4 },
   { month: '2024-08', revenue: 630000, expenses: 160000, projects: 5 },
+  { month: '2026-03', revenue: 420000, expenses: 140000, projects: 2 },
+  { month: '2026-04', revenue: 580000, expenses: 160000, projects: 3 },
+  { month: '2026-05', revenue: 730000, expenses: 180000, projects: 4 },
+  { month: '2026-06', revenue: 920000, expenses: 210000, projects: 5 },
 ];
 
 export default function IntermediaryRevenuePage() {
@@ -99,6 +110,7 @@ export default function IntermediaryRevenuePage() {
       case 'legal_opinion': return '法律意见书';
       case 'valuation': return '估值';
       case 'compliance': return '合规';
+      case 'contract_development': return '合约开发';
       default: return t;
     }
   };

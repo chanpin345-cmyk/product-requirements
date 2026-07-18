@@ -35,6 +35,7 @@ import {
   ClipboardList,
   Upload,
   LineChart,
+  Cog,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
@@ -198,12 +199,20 @@ const mockTasks: Task[] = [
   { id: '19', intermediaryType: 'law_firm', project: '全球不动产收益基金', type: 'legal_opinion', status: 'pending', priority: 'medium', deadline: '2026-07-28', client: '环球资产管理有限公司', description: '年度合规法律意见书（待审核）' },
   { id: '20', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '富通资管', description: 'Q3 NAV 净值更新（待审核）' },
   { id: '21', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: 'Q2 预估年化收益更新', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-12', client: 'Green Finance Ltd.', description: '根据最新市场利率和底层资产收益情况，更新 Q2 预估年化收益率，并上传收益测算说明和董事会确认函。' },
-  { id: '22', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: '季度分红方案维护', type: 'operation', status: 'in_progress', priority: 'high', deadline: '2026-07-18', client: 'Green Finance Ltd.', description: '提交 2026 年 Q2 季度分红方案，包括分红比例、除息日、派息日等信息，并上传董事会决议和分红测算说明。' },
+  { id: '22', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: '季度分红方案维护', type: 'operation', status: 'review', priority: 'high', deadline: '2026-07-18', client: 'Green Finance Ltd.', description: '提交 2026 年 Q2 季度分红方案，包括分红比例、除息日、派息日等信息，并上传董事会决议和分红测算说明。' },
   { id: '23', intermediaryType: 'fund_secretary', project: '全球不动产收益基金', taskName: '月度 NAV 净值披露', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-15', client: '环球资产管理有限公司', description: '更新 6 月末 NAV 净值，上传估值底稿和托管行确认函，同步到投资者披露页。' },
   { id: '24', intermediaryType: 'fund_secretary', project: '科技创新股权基金', taskName: '年化收益口径更新', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-20', client: 'TechVenture Capital', description: '根据最新项目退出预期调整预估年化收益口径，更新收益测算模型说明文件并上传。' },
   { id: '25', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', taskName: '半年分红公告维护', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '富通资管', description: '2026 年上半年分红公告已完成维护并同步披露，包括分红金额、到账时间和税务说明。' },
   { id: '26', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: 'Q2 NAV 净值更新', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-08', client: '环球资本', description: 'Q2 末 NAV 净值更新', rejectReason: '净值波动较大（超过 3%），请补充底层资产估值变动说明及外部审计师确认函后重新提交。' },
   { id: '27', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: '分红政策更新', type: 'compliance', status: 'pending', priority: 'low', deadline: '2026-07-25', client: '环球资本', description: '更新基金分红政策说明文档，明确分红频率、分红比例和分红条件，并上传合规审核确认。' },
+  { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成代币合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
+  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 USDC/USDT 双币种入金、份额记账与 NAV 同步初始化。' },
+  { id: '30', intermediaryType: 'contract_tech_firm', project: '绿色能源基础设施基金', taskName: '白名单注册合约升级', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-26', client: '绿源资本', description: '升级 Polygon 白名单注册合约至 v1.2.0，新增 KYC 到期自动失效与批量同步优化逻辑。' },
+  { id: '31', intermediaryType: 'contract_tech_firm', project: '科技创新股权基金', taskName: '治理合约部署', type: 'security_audit', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '科创投资管理有限公司', description: '基于 Arbitrum 部署股权基金治理合约，集成提案、投票、执行三段式流程与多重签名时间锁。' },
+  { id: '32', intermediaryType: 'contract_tech_firm', project: '标普500指数ETF', taskName: 'NAV预言机合约开发', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-10', client: '富通资管', description: 'NAV 预言机合约开发与多签保护方案评审。', rejectReason: '多签阈值设置偏低（2/3），安全审计建议提升为 3/5 多签后再重新部署。' },
+  { id: '33', intermediaryType: 'contract_tech_firm', project: '全球不动产收益基金', taskName: '收益分配合约草稿', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-08-05', client: '基金秘书', description: '面向不动产基金的收益分配合约草稿评审，尚未正式部署上链，待内部评审通过后安排部署。' },
+  { id: '34', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-07-28', client: '环球资本', description: '将代币合约从 v2.1.0 升级到 v2.2.0，修复批量转让事件顺序问题并优化 Gas 消耗。' },
+  { id: '35', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '合约部署与初始化记录归档', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-15', client: 'Global Asset Management', description: '资金池合约部署记录、初始化参数与 TxHash 已整理归档并交付发行方存档。' },
 ];
 
 const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
@@ -286,6 +295,21 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
       { label: '白名单管理', href: '/intermediary/operations/whitelist', icon: Snowflake },
     ],
   },
+  contract_tech_firm: {
+    name: '链合约技术服务有限公司',
+    type: '合约技术服务机构',
+    institutionCode: 'RWA-TECH-T3C9H7',
+    approvedAt: '2026-03-15 14:30',
+    contactPerson: '孙工',
+    accent: 'from-orange-500 via-amber-500 to-yellow-600',
+    icon: Cog,
+    quickNav: [
+      { label: '合约工作台', href: '/intermediary/contract-projects', icon: Cog },
+      { label: '资料中心', href: '/intermediary/files', icon: FileText },
+      { label: '任务中心', href: '/intermediary/workbench', icon: Briefcase },
+      { label: '知识库', href: '/intermediary/knowledge-base', icon: FileText },
+    ],
+  },
 };
 
 const INTERMEDIARY_ROLE_LINK_SLUG: Record<IntermediaryType, string> = {
@@ -294,6 +318,7 @@ const INTERMEDIARY_ROLE_LINK_SLUG: Record<IntermediaryType, string> = {
   accounting_firm: 'accounting-firm',
   security_audit_firm: 'security-audit',
   fund_secretary: 'fund-secretary',
+  contract_tech_firm: 'contract-tech',
 };
 
 function withRoleParam(href: string, type: IntermediaryType) {

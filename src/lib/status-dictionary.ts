@@ -49,8 +49,8 @@ export const STATUS_DICTIONARY: Record<StatusDictionaryGroup, Record<string, Sta
   },
   workflow: {
     submitted_to_broker: { label: '待券商审核', className: 'bg-indigo-100 text-indigo-700', description: '发行方已提交持牌券商后台审核。', order: 10 },
-    submitted_to_admin: { label: '待后台首发审核', className: 'bg-violet-100 text-violet-700', description: '持牌券商已完成复核并提交管理后台首发审核。', order: 20 },
-    pending_tokenization_application: { label: '待券商发起代币化', className: 'bg-sky-100 text-sky-700', description: '首发审核已通过，等待持牌券商提交 RWA 代币化申请。', order: 30 },
+    submitted_to_admin: { label: '待后台上线审核', className: 'bg-violet-100 text-violet-700', description: '持牌券商已完成复核并提交管理后台上线审核。', order: 20 },
+    pending_tokenization_application: { label: '待券商发起代币化', className: 'bg-sky-100 text-sky-700', description: '上线审核已通过，等待持牌券商提交 RWA 代币化申请。', order: 30 },
     tokenization_deploying: { label: '部署合约中', className: 'bg-purple-100 text-purple-700', description: '管理后台正在执行合约部署与代币化确认。', order: 40 },
     tokenized_ready: { label: '待申请上线投资者门户', className: 'bg-blue-100 text-blue-700', description: '代币化完成，等待持牌券商申请上线。', order: 50 },
     pending_listing_review: { label: '待上线申请审核', className: 'bg-emerald-100 text-emerald-700', description: '持牌券商已提交上线申请，等待管理后台审核。', order: 60 },

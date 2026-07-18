@@ -71,10 +71,10 @@ const getRejectionTypeLabel = (status: ProductAuditStatus): string => {
     platform_approved: '待持牌券商复核',
     platform_rejected: '发行方退回补正',
     pending_sfc_review: '持牌券商复核中',
-    sfc_approved: '待管理后台首发审核',
+    sfc_approved: '待管理后台上线审核',
     sfc_rejected: '持牌券商退回补正',
-    platform_final_approved: '管理后台首发审核通过',
-    platform_final_rejected: '管理后台首发审核驳回',
+    platform_final_approved: '管理后台上线审核通过',
+    platform_final_rejected: '管理后台上线审核驳回',
     rejected: '已被拒绝',
     revision: '待修改',
     approved: '审核通过',
@@ -87,7 +87,7 @@ const getRejectionTypeLabel = (status: ProductAuditStatus): string => {
 const getStageLabel = (stage: string) => {
   if (stage === 'platform_first') return '发行方提报/复核';
   if (stage === 'sfc') return '持牌券商复核';
-  if (stage === 'platform_final') return '管理后台首发审核';
+  if (stage === 'platform_final') return '管理后台上线审核';
   return stage;
 };
 
@@ -250,7 +250,7 @@ function buildAuditInfoFromMainProduct(product: MainProduct): ProductAuditInfo {
         operatorName: '持牌券商后台',
         operatorRole: 'sfc',
         result: 'approved',
-        comment: '持牌券商复核通过，已提交管理后台进行首发审核。',
+        comment: '持牌券商复核通过，已提交管理后台进行上线审核。',
         createdAt: platformApprovedAt,
       },
       {
@@ -261,7 +261,7 @@ function buildAuditInfoFromMainProduct(product: MainProduct): ProductAuditInfo {
         operatorName: '平台合规管理员',
         operatorRole: 'platform_compliance',
         result: 'approved',
-        comment: '管理后台首发审核通过，项目可进入 RWA 代币化及上线申请阶段。',
+        comment: '管理后台上线审核通过，项目可进入 RWA 代币化及上线申请阶段。',
         createdAt: platformApprovedAt,
       },
     );
@@ -365,7 +365,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_compliance',
         result: 'approved',
-        comment: '管理后台首发审核通过，产品进入后续部署与上线准备',
+        comment: '管理后台上线审核通过，产品进入后续部署与上线准备',
         createdAt: '2024-03-15T11:00:00Z',
       },
     ],
@@ -508,7 +508,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_compliance',
         result: 'approved',
-        comment: '管理后台首发审核通过',
+        comment: '管理后台上线审核通过',
         createdAt: '2024-04-20T11:00:00Z',
       },
     ],
@@ -626,7 +626,7 @@ const demoProducts: ProductAuditInfo[] = [
         operatorName: '平台管理员',
         operatorRole: 'platform_compliance',
         result: 'approved',
-        comment: '管理后台首发审核通过',
+        comment: '管理后台上线审核通过',
         createdAt: '2024-04-22T11:00:00Z',
       },
     ],
@@ -745,7 +745,7 @@ export default function AuditProgressPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 lg:grid-cols-5">
+          <div className="grid gap-3 lg:grid-cols-4">
             {workflowSteps.map((step) => (
               <div key={step.key} className="rounded-lg border bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -1074,12 +1074,12 @@ export default function AuditProgressPage() {
         <CardContent className="p-4">
           <h4 className="font-medium text-gray-900 mb-2">统一发行流程说明</h4>
           <ul className="text-sm text-gray-600 space-y-1">
-            <li>1. <strong>发行方提交项目资料</strong>：发行方录入基础信息并指派参与的中介机构。</li>
-            <li>2. <strong>中介机构协作交付</strong>：律师、会计、基金秘书、持牌券商分别在各自后台完成文件与任务提交。</li>
-            <li>3. <strong>自动流转持牌券商复核</strong>：参与方交付内容齐备后，系统自动流转到持牌券商后台复核。</li>
-            <li>4. <strong>持牌券商复核</strong>：持牌券商统一复核发行方及各中介机构的资料，并向管理后台提交首发审核。</li>
-            <li>5. <strong>管理后台首发审核</strong>：管理后台完成首发审核后，项目进入待持牌券商发起 RWA代币化申请阶段。</li>
-            <li>6. <strong>RWA代币化与合约部署</strong>：持牌券商发起 RWA代币化申请，由管理后台执行合约部署。</li>
+            <li>1. <strong>发行方提交发行申请</strong>：发行方在发行方门户填写资产名称并选择持牌券商后提交，资产进入"待券商接管"状态。</li>
+            <li>2. <strong>持牌券商接管</strong>：持牌券商在券商后台指派其他中介机构（律所、会所、技术审计、基金秘书等）、派发首发任务，并补全资产概况、底层资产、代币参数、合规信息等资料。</li>
+            <li>3. <strong>中介机构协作交付</strong>：各中介机构在各自任务中心接收任务、上传文件与信息，持牌券商逐项审核全部参与方资料。</li>
+            <li>4. <strong>提交证监会审核</strong>：资料审核全部通过后，持牌券商连接 Agent 权限钱包签名，将全部资料通过 API 提交证监会审批。</li>
+            <li>5. <strong>管理后台上线审核</strong>：证监会审批通过后，持牌券商完成六类钱包配置并提交管理后台上线审核，管理员审核发行申请与参与方资料。</li>
+            <li>6. <strong>RWA代币化与合约部署</strong>：管理后台上线审核通过后，持牌券商发起 RWA代币化申请，由管理后台执行合约部署。</li>
             <li>7. <strong>申请上线投资者门户</strong>：代币化完成后，持牌券商申请上线投资者门户。</li>
             <li>8. <strong>管理后台上线审核</strong>：管理后台审核通过后，项目完成上线流程并对投资者可见。</li>
           </ul>

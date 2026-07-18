@@ -52,6 +52,7 @@ import {
   CircleAlert,
   LayoutTemplate,
   Headphones,
+  Cog,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -75,6 +76,7 @@ import {
   isLicensedIntermediary,
   isAnyIntermediary,
   isFundSecretary,
+  isContractTechFirm,
   type DemoRole,
   type IntermediaryType,
 } from '@/contexts/demo-mode-context';
@@ -250,12 +252,32 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
   },
 ];
 
+const getContractTechFirmNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
+  {
+    title: '工作台',
+    items: [
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
+      { href: '/intermediary/contract-projects', label: '合约工作台', icon: Cog, phase2: true },
+      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
+    ],
+  },
+  {
+    title: '支持能力',
+    items: [
+      { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
+      { href: '/intermediary/knowledge-base', label: '知识库', icon: BookOpen },
+      { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
+    ],
+  },
+];
+
 const INTERMEDIARY_ROLE_LINK_META: Record<IntermediaryType, { slug: string; label: string; shortLabel: string }> = {
   licensed_entity: { slug: 'licensed-broker', label: '持牌券商', shortLabel: '券商' },
   law_firm: { slug: 'law-firm', label: '律师事务所', shortLabel: '律所' },
   accounting_firm: { slug: 'accounting-firm', label: '会计事务所', shortLabel: '会计' },
   security_audit_firm: { slug: 'security-audit', label: '技术审计机构', shortLabel: '技审' },
   fund_secretary: { slug: 'fund-secretary', label: '基金秘书', shortLabel: '秘书' },
+  contract_tech_firm: { slug: 'contract-tech', label: '合约技术服务机构', shortLabel: '合约技术' },
 };
 
 const ROLE_BY_INTERMEDIARY_SLUG: Record<string, DemoRole> = {
@@ -264,6 +286,7 @@ const ROLE_BY_INTERMEDIARY_SLUG: Record<string, DemoRole> = {
   'accounting-firm': 'intermediary_accounting',
   'security-audit': 'intermediary_security',
   'fund-secretary': 'intermediary_secretary',
+  'contract-tech': 'intermediary_contract_tech',
 };
 
 const DEMO_INTERMEDIARY_EMAIL_BY_ROLE: Partial<Record<DemoRole, string>> = {
@@ -272,6 +295,7 @@ const DEMO_INTERMEDIARY_EMAIL_BY_ROLE: Partial<Record<DemoRole, string>> = {
   intermediary_accounting: 'audit@kpmg.com',
   intermediary_security: 'security@securechain.io',
   intermediary_secretary: 'secretary@victoriafund.hk',
+  intermediary_contract_tech: 'tech@chaincontract.io',
 };
 
 function getIntermediaryRoleMeta(role: DemoRole | null) {
@@ -525,6 +549,7 @@ export function AppShell({ children }: AppShellProps) {
     if (isIntermediaryPath) {
       if (isLicensedIntermediary(currentRole)) return getLicensedEntityNavSections(t);
       if (isFundSecretary(currentRole)) return getFundSecretaryNavSections(t);
+      if (isContractTechFirm(currentRole)) return getContractTechFirmNavSections(t);
       return getIntermediaryNavSections(t);
     }
     return [{ title: undefined, items: getInvestorNavItems(t) }];

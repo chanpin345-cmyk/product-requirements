@@ -13,6 +13,7 @@ import {
   Eye,
   ExternalLink,
   FileCheck2,
+  FileCode2,
   FileUp,
   Landmark,
   Mail,
@@ -26,8 +27,10 @@ import {
   Trash2,
   Users,
   Wallet,
+  Scale,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -39,6 +42,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import {
   INITIAL_PROJECTS,
+  buildDynamicProjects,
   isValidEvmAddress,
   LAUNCH_CONFIG,
   type LicensedWallet,
@@ -50,7 +54,7 @@ import {
   STATUS_CONFIG,
   WALLET_TYPE_META,
 } from '@/app/intermediary/operations/_licensed-broker-shared';
-import { getRolePrimaryProviderSummaries, getStoredProducts } from '@/lib/product-utils';
+import { getRolePrimaryProviderSummaries, getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
 import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
 import { cn } from '@/lib/utils';
@@ -62,17 +66,32 @@ import {
   useRwaWorkflowStateSignal,
 } from '@/lib/rwa-workflow-state';
 import { upsertLicensedBrokerWalletPackage } from '@/lib/licensed-broker-wallets';
+import {
+  useAssetAttributeConfig,
+  type IssuanceStepFieldConfig,
+  type AssetTypeConfig,
+} from '@/lib/asset-attribute-config';
 import { toast } from 'sonner';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
+import {
+  ASSIGNABLE_INTERMEDIARY_TYPES,
+  getAllApprovedIntermediaries,
+  INTERMEDIARY_TYPE_CONFIG,
+  type AssignableIntermediaryType,
+  type Intermediary,
+} from '@/lib/intermediary-utils';
+import { assignTaskAndNotify, updateProductServiceProviders } from '@/lib/issuer-service-provider-ops';
+import { submitToSFCReview, simulateSFCReviewProcess, type SFCReviewRequest } from '@/lib/sfc-service';
+import { getEnabledIssuanceTaskTemplates, applyIssuanceTemplateVariables } from '@/lib/issuance-task-template-config';
 
 const BROKER_REVIEW_STATUS_STORAGE_KEY = 'starrysea_broker_review_status_map';
 
 type BrokerWorkflowActionConfig = {
-  key: 'broker_review' | 'initial_review_submit' | 'tokenization_apply' | 'listing_apply';
+  key: 'broker_review' | 'sfc_submit' | 'listing_apply';
   label: string;
   enabled: boolean;
   active: boolean;
-  tone: 'slate' | 'emerald' | 'blue';
+  tone: 'slate' | 'emerald' | 'blue' | 'amber';
   hint: string;
   stateLabel: string;
 };
@@ -156,29 +175,15 @@ function getBrokerWorkflowStatusMeta(
 
   if (workflowState.investorListingStatus === 'ready_to_apply') {
     return {
-      launch: { label: '待申请上线', className: 'bg-blue-100 text-blue-700' },
-      execution: { label: '待申请上线投资者门户', className: 'bg-blue-100 text-blue-700' },
-    };
-  }
-
-  if (workflowState.tokenizationStatus === 'tokenizing') {
-    return {
-      launch: { label: '代币化进行中', className: 'bg-purple-100 text-purple-700' },
-      execution: { label: '管理后台部署合约中', className: 'bg-purple-100 text-purple-700' },
-    };
-  }
-
-  if (workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization') {
-    return {
-      launch: { label: '待RWA代币化', className: 'bg-sky-100 text-sky-700' },
-      execution: { label: '待提交代币化申请', className: 'bg-sky-100 text-sky-700' },
+      launch: { label: '待提交上线审核', className: 'bg-blue-100 text-blue-700' },
+      execution: { label: '待提交管理后台上线审核', className: 'bg-blue-100 text-blue-700' },
     };
   }
 
   if (workflowState.issuerSubmissionStage === 'submitted_to_admin') {
     return {
-      launch: { label: '待后台首发审核', className: 'bg-violet-100 text-violet-700' },
-      execution: { label: '等待后台审核', className: 'bg-violet-100 text-violet-700' },
+      launch: { label: '待上线审核', className: 'bg-violet-100 text-violet-700' },
+      execution: { label: '等待管理后台上线审核', className: 'bg-violet-100 text-violet-700' },
     };
   }
 
@@ -221,12 +226,15 @@ export default function FundraisingWalletsPage() {
       isLatest: boolean;
     }>;
     source: 'project_review' | 'issuer_submission' | 'intermediary_submission';
+    discloseToInvestor?: boolean;
   };
 
-  const [projects, setProjects] = useState(INITIAL_PROJECTS);
-const [selectedProjectId, setSelectedProjectId] = useState(INITIAL_PROJECTS[1].id);
+  const [projects, setProjects] = useState<RwaProject[]>(() => {
+    if (typeof window !== 'undefined') return buildDynamicProjects();
+    return INITIAL_PROJECTS;
+  });
+const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
 const [savedAt, setSavedAt] = useState<string | null>(null);
-const [showTokenizationDialog, setShowTokenizationDialog] = useState(false);
 const [showProjectReviewDialog, setShowProjectReviewDialog] = useState(false);
 const [selectedReviewGroupKey, setSelectedReviewGroupKey] = useState<string | null>(null);
 const [previewReviewItemId, setPreviewReviewItemId] = useState<string | null>(null);
@@ -240,9 +248,76 @@ const [remindingItem, setRemindingItem] = useState<DialogReviewItem | null>(null
 const [remindMethods, setRemindMethods] = useState<string[]>(['站内信']);
 const [remindMessage, setRemindMessage] = useState('');
 const [remindSent, setRemindSent] = useState<Record<string, boolean>>({});
+const [discloseConfirmItem, setDiscloseConfirmItem] = useState<DialogReviewItem | null>(null);
+const [discloseConfirmItems, setDiscloseConfirmItems] = useState<DialogReviewItem[]>([]);
+const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
+  // 提交证监会审核：钱包签名 + 提交确认弹框
+  const [showSfcSubmitDialog, setShowSfcSubmitDialog] = useState(false);
+  // 提交上线审核：确认弹框
+  const [showListingSubmitDialog, setShowListingSubmitDialog] = useState(false);
+  const [listingFormTab, setListingFormTab] = useState<'overview' | 'underlying' | 'token' | 'compliance'>('overview');
+  const [overviewProviderTab, setOverviewProviderTab] = useState<string>('');
+  const [listingFormData, setListingFormData] = useState<Record<string, string | string[]>>({});
+  const [listingSubmissionData, setListingSubmissionData] = useState<Record<string, string | string[]>>({});
+  const { config: assetAttrConfig } = useAssetAttributeConfig();
+
+  const listingConfigSteps = useMemo(() => {
+    const steps = assetAttrConfig.steps;
+    return {
+      overview: steps.find((s) => s.id === 1),
+      underlying: steps.find((s) => s.id === 2),
+      token: steps.find((s) => s.id === 3),
+      compliance: steps.find((s) => s.id === 4),
+    };
+  }, [assetAttrConfig.steps]);
+
+  const listingAssetTypes = useMemo(
+    () => assetAttrConfig.assetTypes.filter((t) => t.enabled),
+    [assetAttrConfig.assetTypes],
+  );
+
+  const updateListingForm = (fieldId: string, value: string | string[]) => {
+    setListingFormData((prev) => ({ ...prev, [fieldId]: value }));
+  };
+
+  const listingFormErrors = useMemo(() => {
+    const errors: Record<string, string> = {};
+    const allSteps = [listingConfigSteps.overview, listingConfigSteps.underlying, listingConfigSteps.token, listingConfigSteps.compliance];
+    for (const step of allSteps) {
+      if (!step) continue;
+      for (const field of step.fields) {
+        if (!field.enabled || !field.required) continue;
+        const val = listingFormData[field.id];
+        const isEmpty = val === undefined || val === '' || (Array.isArray(val) && val.length === 0);
+        if (isEmpty) errors[field.id] = `请填写${field.label}`;
+      }
+    }
+    return errors;
+  }, [listingConfigSteps, listingFormData]);
+
+  const listingFormValid = Object.keys(listingFormErrors).length === 0;
+  const listingFormErrorCount = Object.keys(listingFormErrors).length;
+  const [sfcAgentConnected, setSfcAgentConnected] = useState(false);
+  const [sfcAgentAddress, setSfcAgentAddress] = useState('');
+  const [sfcAgentMethod, setSfcAgentMethod] = useState<'plugin' | 'walletconnect'>('plugin');
+  const [sfcSubmitting, setSfcSubmitting] = useState(false);
+  // 券商指派中介机构 + 派发首发任务
+  const [showAssignIntermediaryDialog, setShowAssignIntermediaryDialog] = useState(false);
+  const [assignIntermediaryType, setAssignIntermediaryType] = useState<AssignableIntermediaryType>('law_firm');
+  const [assignIntermediaryId, setAssignIntermediaryId] = useState('');
+  const [assignTaskTemplateId, setAssignTaskTemplateId] = useState('');
+  const [assignDueDate, setAssignDueDate] = useState('');
   const workflowSignal = useRwaWorkflowStateSignal();
 
   const selectedProject = projects.find(project => project.id === selectedProjectId) || projects[0];
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`starrysea_listing_submission_${selectedProject.assetId}`);
+      setListingSubmissionData(raw ? JSON.parse(raw) : {});
+    } catch {
+      setListingSubmissionData({});
+    }
+  }, [selectedProject.assetId]);
   const walletPackageApprovalFile = selectedProject.walletPackageApprovalFile || selectedProject.wallets.find(wallet => wallet.approvalFile)?.approvalFile || '';
   const linkedProduct = getStoredProducts().find((product) => product.id === selectedProject.assetId);
   const linkedAssetView = useMemo(() => (linkedProduct ? buildRwaAssetView(linkedProduct) : null), [linkedProduct]);
@@ -254,11 +329,12 @@ void workflowVersion;
   const workflowState = getRwaWorkflowState(selectedProject.assetId, linkedProduct);
   const useApprovedReviewDefaultsForCurrentProject =
     selectedProject.assetId === '1' &&
-    workflowState.adminInitialReviewStatus === 'approved' &&
-    workflowState.tokenizationStatus === 'pending_tokenization';
+    (workflowState.investorListingStatus === 'approved' ||
+      workflowState.issuerSubmissionStage === 'admin_approved');
 
   useEffect(() => {
-    const readyProject = INITIAL_PROJECTS[1];
+    const readyProject = projects.find((p) => p.assetId === '1') || projects[0];
+    if (!readyProject) return;
     const existing = getStoredRwaWorkflowStates().find((item) => item.assetId === readyProject.assetId);
     if (existing) return;
     const product = getStoredProducts().find((entry) => entry.id === readyProject.assetId);
@@ -268,7 +344,7 @@ void workflowVersion;
       adminInitialReviewStatus: 'pending',
       tokenizationStatus: 'not_ready',
       investorListingStatus: 'not_ready',
-      latestStatusNote: '发行方已提交持牌券商后台审核，可由持牌券商逐项审核资料并确认代币化信息。',
+      latestStatusNote: '发行方已提交持牌券商后台审核，可由持牌券商逐项审核资料并确认上线信息。',
       lastUpdatedBy: '系统',
     }, product);
     setWorkflowVersion((prev) => prev + 1);
@@ -282,6 +358,8 @@ void workflowVersion;
     writeBrokerReviewStatusMap(selectedProject.assetId, extraReviewStatusMap);
   }, [extraReviewStatusMap, selectedProject.assetId]);
 
+  // 切换项目时，用已保存的产品资料回填"补全资产资料"表单
+  void workflowSignal;
   const updateProject = (updater: (project: RwaProject) => RwaProject) => {
     setProjects(prev => prev.map(project => (project.id === selectedProject.id ? updater(project) : project)));
   };
@@ -300,7 +378,7 @@ void workflowVersion;
         owner: '发行方',
         category: '估值资料',
         summary: `会计事务所提交的估值复核报告：${linkedProduct.initialNavReport.name}`,
-        description: '由发行方提交的估值复核报告，用于支持本项目首发审核的估值资料环节。',
+        description: '由发行方提交的估值复核报告，用于支持本项目上线审核的估值资料环节。',
         startAt: '2026-01-05',
         dueAt: '2026-04-30',
         completedAt: navStatus === 'approved' ? updatedAt : undefined,
@@ -404,7 +482,7 @@ const nativeItems = (selectedProject.reviewItems || [])
         return {
           ...item,
           status,
-          description: item.summary || `由${item.owner}提交的${item.title}，用于支持本项目首发审核的对应环节。`,
+          description: item.summary || `由${item.owner}提交的${item.title}，用于支持本项目上线审核的对应环节。`,
           startAt: item.updatedAt,
           dueAt: '2026-04-30',
           completedAt: status === 'approved' ? item.updatedAt : undefined,
@@ -431,7 +509,7 @@ const walletUpdatedAt = selectedProject.wallets[0]?.updatedAt || '刚刚';
 const walletPackageStatus = extraReviewStatusMap[`${selectedProject.id}-wallet-package`] || (useApprovedReviewDefaultsForCurrentProject ? 'approved' : 'pending');
 const walletPackageItem: DialogReviewItem = {
 id: `${selectedProject.id}-wallet-package`,
-title: '首次代币化 6 类钱包资料包',
+title: '首发钱包配置 6 类钱包资料包',
 owner: walletOwner,
 category: '钱包与权限资料',
 summary: `由持牌券商在首发任务中一次性提交。共用审批/报备文件：${walletPackageApprovalFile || '待在任务中心上传'}；包含钱包/权限项：${selectedProject.wallets.map((wallet) => wallet.label).join('、')}。`,
@@ -442,7 +520,7 @@ completedAt: walletPackageStatus === 'approved' ? walletUpdatedAt : undefined,
 fileMeta: 'PDF 资料包',
 updatedAt: walletUpdatedAt,
 status: walletPackageStatus,
-fileName: walletPackageApprovalFile || `${selectedProject.assetCode}_首次代币化钱包资料包.pdf`,
+fileName: walletPackageApprovalFile || `${selectedProject.assetCode}_首发钱包资料包.pdf`,
 source: 'intermediary_submission',
 history: [
 { version: 'v1.0', updatedAt: walletUpdatedAt, status: walletPackageStatus, summary: walletPackageStatus === 'approved' ? '持牌券商钱包资料包已复核通过。' : walletPackageStatus === 'rejected' ? '钱包资料包已驳回，待持牌券商补正。' : '待持牌券商提交或复核。', isLatest: true },
@@ -693,7 +771,7 @@ const institutionReviewGroups = useMemo(() => {
       ...(reviewProviders.map((provider) => provider.name)),
     ];
 
-    return Array.from(groups.entries())
+    const result = Array.from(groups.entries())
       .sort(([a], [b]) => {
         const aIndex = providerOrder.indexOf(a);
         const bIndex = providerOrder.indexOf(b);
@@ -703,6 +781,49 @@ const institutionReviewGroups = useMemo(() => {
         return a.localeCompare(b, 'zh-CN');
       })
       .map(([, value]) => value);
+
+    const demoRoleSpecs: { tag: string; providerName: string; items: DialogReviewItem[] }[] = [];
+    const existingTags = new Set(result.map((g) => g.tag));
+    const demoDefinitions: { tag: string; providerName: string; title: string; desc: string; fileName: string }[] = [
+      { tag: '律师事务所', providerName: '金杜律师事务所（香港）', title: '法律意见书与销售辖区合规报告', desc: '律师事务所出具的资产合规法律意见书，包含底层资产权属确认、销售辖区限制清单、风险披露条款审阅意见，确认资产发行符合香港证券法及目标销售辖区监管要求。', fileName: 'GBLW-2026_法律意见书_金杜.pdf' },
+      { tag: '会计师事务所', providerName: '德勤·关黄陈方会计师行', title: '初始审计报告与估值复核报告', desc: '会计师事务所对底层资产财务状况进行审计，出具初始审计报告与估值复核报告，核实资产规模、应收账款真实性及资产配置比例。', fileName: 'GBLW-2026_审计报告_德勤.pdf' },
+      { tag: '基金秘书', providerName: '时富金融服务有限公司', title: '董事会纪要与NAV维护机制说明', desc: '基金秘书负责董事会/投决会纪要、法定申报计划、NAV维护机制说明及年化收益披露口径，确保基金治理与信息披露合规。', fileName: 'GBLW-2026_基金秘书文件_时富.pdf' },
+      { tag: '合约技术服务', providerName: 'Starrysea Labs 合约技术团队', title: '智能合约开发方案与部署记录', desc: '合约技术服务机构提交智能合约开发方案、合约部署与初始化记录、合约升级与维护说明，涵盖代币合约、权限管理合约及资金流向合约。', fileName: 'GBLW-2026_合约技术方案_Starrysea.pdf' },
+      { tag: '安全审计机构', providerName: 'CertiK 安全审计', title: '智能合约安全审计报告', desc: '安全审计机构对智能合约进行代码审计，出具审计报告与漏洞复测报告、权限配置检查清单，确认合约无高危漏洞、权限配置合理。', fileName: 'GBLW-2026_安全审计报告_CertiK.pdf' },
+    ];
+    for (const def of demoDefinitions) {
+      if (existingTags.has(def.tag)) continue;
+      const extraItems: { id: string; title: string; desc: string; fileName: string }[] = def.tag === '合约技术服务' ? [
+        { id: `demo-合约技术服务-file`, title: '合约源代码与部署记录文件包', desc: '合约技术服务机构上传的合约源代码压缩包、部署脚本、初始化参数配置文件及部署交易记录，包含代币合约、权限管理合约、资金流向合约、白名单合约与预言机喂价合约的完整源码与 ABI。', fileName: 'GBLW-2026_合约源码与部署记录_Starrysea.zip' },
+        { id: `demo-合约技术服务-contract`, title: '已部署合约信息登记表（链上地址与权限配置）', desc: '合约技术服务机构录入的已部署合约信息，包含5个合约的链上地址、部署交易哈希、合约标准、版本号、权限配置与用途说明，用于链上资产核验与权限管理。', fileName: 'GBLW-2026_合约信息登记表_Starrysea.xlsx' },
+      ] : [];
+      const allDefs = [
+        { id: `demo-${def.tag}`, title: def.title, desc: def.desc, fileName: def.fileName },
+        ...extraItems,
+      ];
+      demoRoleSpecs.push({
+        tag: def.tag,
+        providerName: def.providerName,
+        items: allDefs.map((d) => ({
+          id: d.id,
+          title: d.title,
+          owner: def.providerName,
+          submittedAt: '2026-06-16 10:30',
+          updatedAt: '2026-06-16 10:30',
+          category: def.tag,
+          description: d.desc,
+          summary: d.desc,
+          fileName: d.fileName,
+          status: 'pending',
+          adminReviewStatus: 'pending',
+          history: [
+            { version: 1, uploadedAt: '2026-06-16 10:30', uploadedBy: def.providerName, note: `${def.tag}首次提交${d.title}`, previewUrl: '/documents/sample-asset-document.pdf' },
+          ],
+        } as DialogReviewItem)),
+      });
+    }
+    const demoGroups = demoRoleSpecs.map((spec) => ({ title: spec.providerName, tag: spec.tag, items: spec.items }));
+    return [...result, ...demoGroups];
 }, [linkedProduct?.issuerName, projectDialogReviewItems, reviewProviders, selectedProject.issuer]);
 
 const activeInstitutionReviewGroup = useMemo(() => {
@@ -724,8 +845,16 @@ useEffect(() => {
 }, [institutionReviewGroups, selectedReviewGroupKey]);
 
 const dialogPreviewReviewItem = useMemo(
-    () => projectDialogReviewItems.find((item) => item.id === previewReviewItemId) || null,
-    [previewReviewItemId, projectDialogReviewItems],
+    () => {
+      const fromProject = projectDialogReviewItems.find((item) => item.id === previewReviewItemId);
+      if (fromProject) return fromProject;
+      for (const group of institutionReviewGroups) {
+        const found = group.items.find((item) => item.id === previewReviewItemId);
+        if (found) return found;
+      }
+      return null;
+    },
+    [previewReviewItemId, projectDialogReviewItems, institutionReviewGroups],
   );
 
   const renderDialogReviewItem = (item: DialogReviewItem) => {
@@ -850,11 +979,9 @@ const dialogPreviewReviewItem = useMemo(
                           : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50',
                   )}
                   onClick={() => {
-                    if (item.status === 'approved' && !isAdminRejected) {
-                      updateDialogReviewItemStatus(item, 'approved');
-                    } else {
-                      updateDialogReviewItemStatus(item, 'approved');
-                    }
+                    setDiscloseConfirmItem(item);
+                    setDiscloseConfirmItems([]);
+                    setDiscloseToInvestor(true);
                   }}
                 >
                   {isAdminRejected ? '重审通过' : item.status === 'approved' ? '再次通过' : '通过'}
@@ -1017,7 +1144,7 @@ const dialogPreviewReviewItem = useMemo(
     }
     if (!walletPackageApprovalFile) {
       toast.error('请先上传共用审批/报备文件', {
-        description: '首次代币化钱包任务包只需上传一份文件，所有钱包共用该附件提交至持牌券商项目审核台流转。',
+        description: '首发钱包任务包只需上传一份文件，所有钱包共用该附件提交至持牌券商项目审核台流转。',
       });
       return;
     }
@@ -1036,90 +1163,255 @@ const dialogPreviewReviewItem = useMemo(
     });
   };
 
-const submitAdminInitialReview = () => {
+const openListingSubmitDialog = () => {
     if (!reviewStatusSummary.reviewReady) {
-      toast.error('请先完成项目资料审核', {
-        description: reviewStatusSummary.rejected > 0 ? '当前仍有被驳回资料待补正。' : '当前仍有待审核资料未处理。',
+      toast.info('当前资料审核尚未完成', {
+        description: reviewStatusSummary.rejected > 0 ? '当前仍有被驳回资料待补正，可先预览上线资料表单。' : '当前仍有待审核资料未处理，可先预览上线资料表单。',
+      });
+    } else if (workflowState.sfcReviewStatus !== 'sfc_approved') {
+      toast.info('证监会尚未审批通过', {
+        description: '证监会审批通过后才能正式提交，可先预览上线资料表单。',
+      });
+    }
+    const initial: Record<string, string | string[]> = {};
+    for (const step of assetAttrConfig.steps) {
+      if (![1, 2, 3, 4].includes(step.id)) continue;
+      for (const field of step.fields) {
+        if (!field.enabled) continue;
+        if (field.id === 'name') {
+          initial[field.id] = selectedProject.name || field.defaultValue || '';
+        } else if (field.defaultValue) {
+          initial[field.id] = field.selectionMode === 'multiple'
+            ? field.defaultValue.split(',').filter(Boolean)
+            : field.defaultValue;
+        } else if (field.selectionMode === 'multiple') {
+          initial[field.id] = [];
+        } else {
+          initial[field.id] = '';
+        }
+      }
+    }
+    setListingFormData(initial);
+    setListingFormTab('overview');
+    setShowListingSubmitDialog(true);
+  };
+
+  const confirmListingSubmit = () => {
+    if (!listingFormValid) {
+      toast.error('请先填写完整的上线审核资料', {
+        description: `还有 ${listingFormErrorCount} 项必填字段未填写，请逐项补全后再提交。`,
       });
       return;
     }
-    if (!mintReady) {
-      toast.error('请先完成六类钱包与权限钱包配置', {
-        description: '所有当前启用的钱包需先完成录入并提交审核。',
-      });
-      return;
-    }
+    try {
+      localStorage.setItem(`starrysea_listing_submission_${selectedProject.assetId}`, JSON.stringify(listingFormData));
+      setListingSubmissionData(listingFormData);
+    } catch {}
     upsertRwaWorkflowState(selectedProject.assetId, {
       collaborationStatus: 'ready_for_admin_review',
       issuerSubmissionStage: 'submitted_to_admin',
       adminInitialReviewStatus: 'pending',
-      tokenizationStatus: 'pending_admin_initial_review',
-      latestStatusNote: '持牌券商已审核项目所有参与方资料，并提交管理后台进行首发审核。',
+      tokenizationStatus: 'not_ready',
+      investorListingStatus: 'pending_admin_review',
+      latestStatusNote: '持牌券商已提交资产概况、底层资产信息、代币参数与合规信息，等待管理后台上线审核。',
       lastUpdatedBy: '持牌券商',
-    });
+    }, linkedProduct);
     updateProject(project => ({
       ...project,
       mintStatus: 'ready_to_mint',
       launchStatus: 'ready',
-      mintNote: '持牌券商已完成项目复核并提交管理后台首发审核。',
+      mintNote: '持牌券商已提交上线审核申请，管理后台将审核资产概况、底层资产信息、代币参数与合规信息。',
     }));
-    setSavedAt('已提交管理后台首发审核');
     setWorkflowVersion((prev) => prev + 1);
-    toast.success('已提交管理后台首发审核', {
-      description: '管理后台资产中心会看到该项目进入首发审核队列。',
+    setSavedAt('已提交上线审核');
+    setShowListingSubmitDialog(false);
+    toast.success('已提交上线审核', {
+      description: '管理后台资产中心会看到该项目进入上线审核队列。',
     });
   };
 
-  const submitTokenizationApplication = () => {
-    if (workflowState.adminInitialReviewStatus !== 'approved') {
-      toast.error('请先等待管理后台完成首发审核');
+  // 当前项目备案的 Agent 权限钱包地址（演示用：基于 assetId 派生稳定地址）
+  const brokerAgentWalletAddress = useMemo(() => {
+    const base = selectedProject.assetId === '1'
+      ? '0x7c7D8e8F9a9B0011223344556677889900AaBbCc'
+      : `0x${String(selectedProject.assetId || '0').slice(0, 2).padStart(2, '0')}AA0011223344556677889900AaBbCcDdEeFf`;
+    return base;
+  }, [selectedProject.assetId]);
+
+  // 券商可指派的中介机构候选（按当前所选类型过滤已审核通过的机构）
+  const approvedIntermediaries = useMemo(() => getAllApprovedIntermediaries(), [workflowVersion]);
+  const assignableIntermediaryOptions = useMemo(
+    () => approvedIntermediaries.filter((item) => item.type === assignIntermediaryType),
+    [approvedIntermediaries, assignIntermediaryType],
+  );
+  // 当前所选中介类型下可用的首发任务模板
+  const assignableTaskTemplates = useMemo(
+    () => getEnabledIssuanceTaskTemplates().filter((t) => t.intermediaryType === assignIntermediaryType),
+    [],
+  );
+
+  // 券商把选定中介加入项目服务机构，并派发首发任务
+  const handleAssignIntermediary = () => {
+    if (!linkedProduct) return;
+    const intermediary = approvedIntermediaries.find((item) => item.id === assignIntermediaryId);
+    if (!intermediary) {
+      toast.error('请选择一家中介机构');
       return;
     }
-    if (!reviewStatusSummary.reviewReady || !mintReady) {
-      toast.error('当前仍不满足 RWA代币化申请条件', {
-        description: '请先确认项目资料逐项审核完成，并确保六类钱包已配置就绪。',
+    // 组装新的 providerGroups：保留现有各类型，追加本次新增
+    const providerGroups: Partial<Record<AssignableIntermediaryType, Array<{ intermediary: Intermediary; isPrimary: boolean }>>> = {};
+    const existingByType = new Map<AssignableIntermediaryType, Intermediary[]>();
+    (linkedProduct.serviceProviders || []).forEach((sp) => {
+      if (sp.isRemoved) return;
+      if (!ASSIGNABLE_INTERMEDIARY_TYPES.includes(sp.type as AssignableIntermediaryType)) return;
+      const t = sp.type as AssignableIntermediaryType;
+      const inter: Intermediary = {
+        id: sp.id, name: sp.name, type: t,
+        licenseNumber: sp.licenseNumber, contactPerson: sp.contactPerson, contactEmail: sp.contactEmail,
+      } as Intermediary;
+      if (!existingByType.has(t)) existingByType.set(t, []);
+      existingByType.get(t)!.push(inter);
+    });
+    ASSIGNABLE_INTERMEDIARY_TYPES.forEach((t) => {
+      const list = existingByType.get(t) || [];
+      if (t === assignIntermediaryType && !list.some((i) => i.id === intermediary.id)) list.push(intermediary);
+      if (list.length) providerGroups[t] = list.map((i, idx) => ({ intermediary: i, isPrimary: idx === 0 }));
+    });
+    updateProductServiceProviders({
+      productId: linkedProduct.id,
+      providerGroups,
+      changedBy: '持牌券商',
+      reason: `持牌券商在项目管理页指派 ${INTERMEDIARY_TYPE_CONFIG[assignIntermediaryType].label}（${intermediary.name}）参与本项目。`,
+    });
+
+    // 派发首发任务：优先用所选模板，否则用该类型的所有启用模板
+    const templates = assignTaskTemplateId
+      ? assignableTaskTemplates.filter((t) => t.id === assignTaskTemplateId)
+      : assignableTaskTemplates;
+    const due = assignDueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    templates.forEach((tpl) => {
+      const filled = applyIssuanceTemplateVariables(tpl, {
+        projectName: linkedProduct.name,
+        issuerName: linkedProduct.issuerName,
+        dueDate: due,
+      });
+      assignTaskAndNotify({
+        productId: linkedProduct.id,
+        intermediary,
+        taskType: filled.taskType,
+        description: filled.description,
+        dueDate: due,
+        assignedBy: '持牌券商',
+        deliverables: filled.deliverables,
+      });
+    });
+    setWorkflowVersion((prev) => prev + 1);
+    setSavedAt(`已指派 ${INTERMEDIARY_TYPE_CONFIG[assignIntermediaryType].label} 并派发任务`);
+    toast.success('已指派中介机构并派发首发任务', {
+      description: `${intermediary.name} 已收到通知，请前往其任务中心处理。`,
+    });
+    setShowAssignIntermediaryDialog(false);
+    setAssignIntermediaryId('');
+    setAssignTaskTemplateId('');
+    setAssignDueDate('');
+  };
+
+  // 券商补全资产资料：把表单回写到 product 持久化
+  // 提交证监会前连接 Agent 权限钱包（复用 whitelist 的连接+错误提示模式）
+  const connectSfcAgentWallet = (method: 'plugin' | 'walletconnect') => {
+    const isCorrectWallet = Math.random() > 0.3;
+    const actualAddress = isCorrectWallet
+      ? brokerAgentWalletAddress
+      : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
+    if (!isCorrectWallet) {
+      toast.error('Agent 钱包连接错误', {
+        description: `当前连接的钱包地址（${actualAddress.slice(0, 10)}…${actualAddress.slice(-6)}）与该 RWA 资产备案的 Agent 权限钱包不匹配，请切换至正确钱包后重试。`,
       });
       return;
     }
-    upsertRwaWorkflowState(selectedProject.assetId, {
-      tokenizationStatus: 'tokenizing',
-      latestStatusNote: '持牌券商已提交 RWA 代币化申请，等待管理后台执行合约部署。',
-      lastUpdatedBy: '持牌券商',
-    });
-    updateProject(project => ({
-      ...project,
-      mintStatus: 'minting',
-      launchStatus: 'ready',
-      mintNote: '持牌券商已提交 RWA 代币化申请，管理后台正在执行合约部署。',
-    }));
-    setSavedAt('已提交RWA代币化申请，等待管理后台部署');
-    setShowTokenizationDialog(false);
-    setWorkflowVersion((prev) => prev + 1);
-    toast.success('RWA代币化申请已提交', {
-      description: '管理后台将根据当前项目资料和钱包配置执行合约部署。',
+    setSfcAgentAddress(brokerAgentWalletAddress);
+    setSfcAgentMethod(method);
+    setSfcAgentConnected(true);
+    toast.success(method === 'plugin' ? '插件钱包连接成功' : 'WalletConnect 连接成功', {
+      description: 'Agent 权限钱包已登录，可对本次证监会提交进行签名。',
     });
   };
 
-  const requestInvestorPortalListing = () => {
-    if (workflowState.tokenizationStatus !== 'tokenized') {
-      toast.error('项目尚未完成 RWA代币化', {
-        description: '请先等待管理后台完成合约部署，再申请上线投资者门户。',
-      });
+  // 提交证监会审核：钱包签名 → 调用 SFC mock → 写状态 → 模拟审核通过
+  const submitSfcReview = async () => {
+    if (!linkedProduct) return;
+    if (!sfcAgentConnected) {
+      toast.error('请先连接 Agent 权限钱包', { description: '提交证监会审核需券商使用 Agent 权限钱包签名授权。' });
       return;
     }
+    if (reviewStatusSummary.rejected > 0) {
+      toast.error('请先处理被驳回的资料', { description: '证监会提交前需确保无被驳回的参与方资料。' });
+      return;
+    }
+    setSfcSubmitting(true);
     upsertRwaWorkflowState(selectedProject.assetId, {
-      investorListingStatus: 'pending_admin_review',
-      latestStatusNote: '持牌券商已提交投资者门户上线申请，等待管理后台审核。',
+      sfcReviewStatus: 'pending_sfc_review',
+      latestStatusNote: '持牌券商已通过 Agent 钱包签名，将项目资料提交证监会审核。',
       lastUpdatedBy: '持牌券商',
-    });
+    }, linkedProduct);
     setWorkflowVersion((prev) => prev + 1);
-    setSavedAt('已申请上线投资者门户');
-    toast.success('已申请上线投资者门户', {
-      description: '管理后台将继续审核该项目的投资者门户上线申请。',
-    });
+    const referenceNumber = `${Date.now().toString().slice(-6)}`;
+    const request: SFCReviewRequest = {
+      referenceNumber,
+      productName: linkedProduct.name,
+      productCode: linkedProduct.code || `DRAFT-${linkedProduct.id}`,
+      issuerName: linkedProduct.issuerName,
+      issuerRegistration: linkedProduct.issuerKYB?.registrationNumber || 'N/A',
+      productType: linkedProduct.type || '未指定',
+      totalValue: linkedProduct.totalValue || 0,
+      targetInvestors: linkedProduct.allowedInvestors || ['合格投资者'],
+      jurisdiction: linkedProduct.underlyingAssetJurisdiction || '香港',
+      documents: (linkedProduct.auditFiles || []).map((f) => ({ type: f.type, name: f.name, sha256Hash: '0x' + f.name.length.toString(16) })),
+      submissionDate: new Date().toISOString(),
+      platformReviewResult: '持牌券商已完成资料审核',
+      platformReviewComment: '所有参与方资料已逐项审核通过，申请证监会审批。',
+    };
+    try {
+      const submitRes = await submitToSFCReview(request);
+      if (!submitRes.success || !submitRes.referenceNumber) {
+        toast.error('提交证监会失败', { description: submitRes.error || '请稍后重试。' });
+        setSfcSubmitting(false);
+        return;
+      }
+      const sfcRef = submitRes.referenceNumber;
+      // 写回 SFC 审核编号到产品
+      const products = getStoredProducts();
+      const idx = products.findIndex((p) => p.id === linkedProduct.id);
+      if (idx >= 0) {
+        products[idx] = { ...products[idx], sfcReferenceNumber: sfcRef, updatedAt: new Date().toISOString() };
+        saveStoredProducts(products);
+      }
+      toast.success('已提交证监会审核', { description: `SFC 审核编号：${sfcRef}，正在模拟审核流程…` });
+      // 模拟证监会审核通过
+      const result = await simulateSFCReviewProcess(sfcRef, 'approved');
+      const approved = result.result === 'approved';
+      upsertRwaWorkflowState(selectedProject.assetId, {
+        sfcReviewStatus: approved ? 'sfc_approved' : 'sfc_rejected',
+        investorListingStatus: approved ? 'ready_to_apply' : workflowState.investorListingStatus,
+        latestStatusNote: approved
+          ? `证监会审核已通过（编号 ${sfcRef}），券商可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。`
+          : `证监会审核未通过（编号 ${sfcRef}），请根据反馈修改后重新提交。`,
+        lastUpdatedBy: '证监会',
+      }, linkedProduct);
+      setWorkflowVersion((prev) => prev + 1);
+      setSavedAt(approved ? '证监会审核已通过' : '证监会审核未通过');
+      toast[approved ? 'success' : 'error'](approved ? '证监会审核已通过' : '证监会审核未通过', {
+        description: approved ? '现在可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。' : (result.rejectionReasons?.join('；') || '请查看驳回原因。'),
+      });
+      setShowSfcSubmitDialog(false);
+      setSfcSubmitting(false);
+    } catch (err) {
+      setSfcSubmitting(false);
+      toast.error('提交证监会审核异常', { description: String(err) });
+    }
   };
 
-const updateReviewItemStatus = (itemId: string, status: 'approved' | 'rejected', rejectionReason?: string) => {
+const updateReviewItemStatus = (itemId: string, status: 'approved' | 'rejected', rejectionReason?: string, discloseToInvestorFlag?: boolean) => {
     setExtraReviewStatusMap((prev) => ({ ...prev, [itemId]: status }));
     updateProject((project) => ({
       ...project,
@@ -1129,13 +1421,14 @@ const updateReviewItemStatus = (itemId: string, status: 'approved' | 'rejected',
               ...item,
               status,
               updatedAt: '刚刚',
+              discloseToInvestor: status === 'approved' ? (discloseToInvestorFlag ?? true) : item.discloseToInvestor,
               history: item.history.map((historyItem, index) => (
                 index === item.history.length - 1
                   ? {
                       ...historyItem,
                       status,
                       updatedAt: '刚刚',
-summary: status === 'approved' ? '持牌券商已审核通过。' : `持牌券商已驳回，待资料提供方补正。驳回原因：${rejectionReason || '未填写'}`,
+summary: status === 'approved' ? `持牌券商已审核通过。${discloseToInvestorFlag === false ? '不向投资者披露。' : '向投资者披露。'}` : `持牌券商已驳回，待资料提供方补正。驳回原因：${rejectionReason || '未填写'}`,
                     }
                   : historyItem
               )),
@@ -1147,15 +1440,15 @@ summary: status === 'approved' ? '持牌券商已审核通过。' : `持牌券�
     toast.success(status === 'approved' ? '已通过项目资料审核' : '已驳回项目资料');
   };
 
-const updateDialogReviewItemStatus = (item: DialogReviewItem, status: 'approved' | 'rejected', rejectionReason?: string) => {
+const updateDialogReviewItemStatus = (item: DialogReviewItem, status: 'approved' | 'rejected', rejectionReason?: string, discloseToInvestorFlag?: boolean) => {
     if (item.source === 'project_review') {
-updateReviewItemStatus(item.id, status, rejectionReason);
+updateReviewItemStatus(item.id, status, rejectionReason, discloseToInvestorFlag);
       return;
     }
     setExtraReviewStatusMap((prev) => ({ ...prev, [item.id]: status }));
     setSavedAt(status === 'approved' ? '已通过项目资料审核' : '已驳回项目资料');
 toast.success(status === 'approved' ? '已通过项目资料审核' : '已驳回项目资料', {
-description: status === 'rejected' ? `${item.owner} 提交的「${item.title}」已驳回。原因：${rejectionReason}` : `${item.owner} 提交的「${item.title}」已更新审核状态。`,
+description: status === 'rejected' ? `${item.owner} 提交的「${item.title}」已驳回。原因：${rejectionReason}` : `${item.owner} 提交的「${item.title}」已更新审核状态。${discloseToInvestorFlag === false ? '不向投资者披露。' : '向投资者披露。'}`,
 });
 };
 const openRejectReviewDialog = (item: DialogReviewItem) => {
@@ -1186,22 +1479,9 @@ const approveAllPendingReviewItems = () => {
       return;
     }
 
-    const nextStatusMap: Record<string, DialogReviewStatus> = {};
-    pendingItems.forEach((item) => {
-      if (item.source === 'project_review') {
-        updateReviewItemStatus(item.id, 'approved');
-      } else {
-        nextStatusMap[item.id] = 'approved';
-      }
-    });
-
-    if (Object.keys(nextStatusMap).length > 0) {
-      setExtraReviewStatusMap((prev) => ({ ...prev, ...nextStatusMap }));
-    }
-    setSavedAt('已批量通过待审核资料');
-    toast.success('已批量通过待审核资料', {
-      description: `本次共通过 ${pendingItems.length} 项资料。`,
-    });
+    setDiscloseConfirmItem(null);
+    setDiscloseConfirmItems(pendingItems);
+    setDiscloseToInvestor(true);
   };
 
   const handleDownloadReviewItem = (fileName: string) => {
@@ -1282,27 +1562,26 @@ const approveAllPendingReviewItems = () => {
     };
   }, [projectDialogReviewItems]);
 
-  const canSubmitAdminInitialReview =
-    walletTaskSummary.canEnterProjectManagement &&
-    mintReady &&
-    reviewStatusSummary.reviewReady &&
+  const canSubmitSfcReview =
     workflowState.issuerSubmissionStage === 'submitted_to_broker' &&
-    workflowState.adminInitialReviewStatus !== 'approved' &&
-    workflowState.tokenizationStatus !== 'tokenized';
+    reviewStatusSummary.rejected === 0 &&
+    workflowState.sfcReviewStatus !== 'sfc_approved' &&
+    workflowState.sfcReviewStatus !== 'pending_sfc_review' &&
+    workflowState.investorListingStatus !== 'pending_admin_review' &&
+    workflowState.investorListingStatus !== 'approved';
 
-  const canSubmitTokenizationApplication =
+  const canSubmitListingReview =
     walletTaskSummary.canEnterProjectManagement &&
-    mintReady &&
     reviewStatusSummary.reviewReady &&
-    workflowState.adminInitialReviewStatus === 'approved' &&
-    workflowState.tokenizationStatus === 'pending_tokenization';
+    workflowState.sfcReviewStatus === 'sfc_approved' &&
+    workflowState.investorListingStatus === 'ready_to_apply';
 
   const workflowActionSteps = useMemo(() => {
     return [
       {
         key: 'broker_review',
-        title: '1. 项目审核',
-        description: '先逐项审核发行方与各中介机构提交的全部资料。',
+        title: '1. 资料准备与任务审核',
+        description: '券商指定中介机构、分配任务，并逐项审核发行方与各中介机构提交的资料。',
         state:
           reviewStatusSummary.reviewReady
             ? '已完成'
@@ -1313,172 +1592,148 @@ const approveAllPendingReviewItems = () => {
                 : '待开始',
         active:
           workflowState.issuerSubmissionStage === 'submitted_to_broker' &&
-          workflowState.adminInitialReviewStatus !== 'approved',
+          workflowState.sfcReviewStatus !== 'sfc_approved' &&
+          workflowState.investorListingStatus !== 'pending_admin_review' &&
+          workflowState.investorListingStatus !== 'approved',
       },
       {
-        key: 'initial_review_submit',
-        title: '2. 提交管理后台首发审核',
-        description: '审核资料无误后，提交管理后台进行首发审核。',
+        key: 'sfc_submit',
+        title: '2. 提交证监会审核',
+        description: '任务审核全部通过后，券商用 Agent 权限钱包签名，并通过 API 提交证监会审批。',
         state:
-          workflowState.adminInitialReviewStatus === 'approved'
+          workflowState.sfcReviewStatus === 'sfc_approved'
             ? '已通过'
-            : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-              ? '待后台首发审核'
-            : canSubmitAdminInitialReview
-              ? '可提交'
-              : '未就绪',
+            : workflowState.sfcReviewStatus === 'sfc_rejected'
+              ? '待补正'
+              : workflowState.sfcReviewStatus === 'pending_sfc_review'
+                ? '证监会审核中'
+                : canSubmitSfcReview
+                  ? '可提交'
+                  : '未就绪',
         active:
-          workflowState.issuerSubmissionStage === 'submitted_to_broker' &&
-          workflowState.adminInitialReviewStatus !== 'approved',
-      },
-      {
-        key: 'tokenization_apply',
-        title: '3. 提交代币化申请',
-        description: '管理后台首发审核通过后，由持牌券商发起RWA代币化申请。',
-        state:
-          workflowState.tokenizationStatus === 'tokenized'
-            ? '已完成'
-            : workflowState.tokenizationStatus === 'tokenizing'
-              ? '部署合约中'
-            : canSubmitTokenizationApplication
-              ? '可提交'
-              : '未开始',
-        active:
-          workflowState.adminInitialReviewStatus === 'approved' &&
-          workflowState.tokenizationStatus === 'pending_tokenization',
+          reviewStatusSummary.reviewReady &&
+          workflowState.sfcReviewStatus !== 'sfc_approved' &&
+          workflowState.investorListingStatus !== 'pending_admin_review' &&
+          workflowState.investorListingStatus !== 'approved',
       },
       {
         key: 'listing_apply',
-        title: '4. 申请上线投资者门户',
-        description: '合约部署完成后，由持牌券商申请上线投资者门户，随后等待管理后台审核。',
+        title: '3. 发起上线申请并同步提交项目基础信息资料',
+        description: '证监会审批通过后，券商发起上线投资者门户申请，同步提交资产概况、底层资产信息、代币参数与合规信息等项目基础信息资料，由管理后台进行单次上线审核，通过后完成上线投资者门户。',
         state:
           workflowState.investorListingStatus === 'approved'
             ? '已上线'
             : workflowState.investorListingStatus === 'pending_admin_review'
-              ? '待上线申请审核'
-            : workflowState.investorListingStatus === 'ready_to_apply'
-                ? '待申请上线投资者门户'
+              ? '待上线审核'
+              : canSubmitListingReview
+                ? '可提交'
                 : '未开始',
         active: workflowState.investorListingStatus === 'ready_to_apply',
       },
     ];
-  }, [canSubmitAdminInitialReview, canSubmitTokenizationApplication, reviewStatusSummary, workflowState]);
+  }, [canSubmitListingReview, canSubmitSfcReview, reviewStatusSummary, workflowState]);
 
   const brokerNextOwnerLabel =
     workflowState.investorListingStatus === 'approved'
       ? '投资者门户 / 持续运营'
       : workflowState.investorListingStatus === 'pending_admin_review'
         ? '管理后台'
-        : workflowState.investorListingStatus === 'ready_to_apply'
+        : workflowState.sfcReviewStatus === 'sfc_approved'
           ? '持牌券商'
-          : workflowState.tokenizationStatus === 'tokenizing'
-            ? '管理后台'
-            : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
+          : workflowState.sfcReviewStatus === 'pending_sfc_review'
+            ? '证监会'
+            : workflowState.issuerSubmissionStage === 'submitted_to_broker'
               ? '持牌券商'
-              : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-                ? '管理后台'
-                : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-                  ? '持牌券商'
-                  : walletTaskSummary.pending > 0
-                    ? '发行方'
-                    : '持牌券商';
+              : walletTaskSummary.pending > 0
+                ? '发行方'
+                : '持牌券商';
 
   const brokerBlockingReason =
     workflowState.investorListingStatus === 'pending_admin_review'
-      ? '已提交投资者门户上线申请，当前等待管理后台审核。'
+      ? '已提交管理后台上线审核，当前等待管理员审核资产概况、底层资产信息、代币参数与合规信息。'
       : workflowState.investorListingStatus === 'ready_to_apply'
-        ? '项目已完成RWA代币化，当前待持牌券商申请上线投资者门户。'
-        : workflowState.tokenizationStatus === 'tokenizing'
-          ? 'RWA代币化申请已提交，当前由管理后台执行合约部署。'
-          : workflowState.adminInitialReviewStatus === 'approved' && workflowState.tokenizationStatus === 'pending_tokenization'
-            ? '管理后台首发审核已通过，当前可由持牌券商提交RWA代币化申请。'
-            : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-              ? '项目已提交管理后台首发审核，当前等待后台处理。'
+        ? '证监会已通过，当前可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。'
+        : workflowState.sfcReviewStatus === 'pending_sfc_review'
+          ? '证监会审核中，请等待审批结果。'
+          : workflowState.sfcReviewStatus === 'sfc_rejected'
+            ? '证监会审核未通过，请根据驳回原因修改资料后重新提交证监会审核。'
+            : workflowState.sfcReviewStatus !== 'sfc_approved' && reviewStatusSummary.reviewReady && canSubmitSfcReview
+              ? '项目资料已逐项审核通过，当前可由持牌券商提交证监会审核。'
               : walletTaskSummary.rejected > 0
-                ? '首次代币化钱包任务中存在被发行方驳回项，需补正后重新提交。'
-              : walletTaskSummary.draft > 0
-    ? '仍有首次代币化钱包任务未在任务中心完成，暂不可进入后续项目管理流程。'
-              : walletTaskSummary.pending > 0
-                ? '首次代币化钱包任务已提交，当前等待持牌券商复核通过后再进入后续项目管理流程。'
-              : reviewStatusSummary.rejected > 0
-      ? '存在被驳回资料，需等待发行方或相关中介机构补正后再继续推进。'
-        : reviewStatusSummary.pending > 0
-          ? '仍有项目资料未完成审核，需先完成全部逐项审核。'
-          : !mintReady
-            ? '六类钱包或权限钱包尚未完成启用配置并通过审核。'
-            : '当前可继续推进下一步。';
+                ? '首次钱包任务中存在被发行方驳回项，需补正后重新提交。'
+                : walletTaskSummary.draft > 0
+                  ? '仍有钱包任务未在任务中心完成，暂不可进入后续项目管理流程。'
+                  : walletTaskSummary.pending > 0
+                    ? '钱包任务已提交，当前等待持牌券商复核通过后再进入后续项目管理流程。'
+                    : reviewStatusSummary.rejected > 0
+                      ? '存在被驳回资料，需等待发行方或相关中介机构补正后再继续推进。'
+                      : reviewStatusSummary.pending > 0
+                        ? '仍有项目资料未完成审核，需先完成全部逐项审核。'
+                        : '当前可继续推进下一步。';
 
   const currentPrimaryAction = useMemo(() => {
     if (!walletTaskSummary.canEnterProjectManagement) {
       return {
         key: 'broker_review',
-        label: '当前主动作：完成首次代币化钱包任务并等待持牌券商复核',
+        label: '当前主动作：完成钱包资料准备并等待持牌券商复核',
         hint: walletTaskSummary.pending > 0
-        ? '六类钱包任务已在任务中心提交，请等待复核通过后再进入后续项目管理流程。'
+          ? '钱包任务已在任务中心提交，请等待复核通过后再进入后续项目管理流程。'
           : walletTaskSummary.rejected > 0
             ? '存在被驳回的钱包任务，请先补正并重新提交。'
-          : '请先到任务中心完成六类钱包与权限钱包维护及资料上传。这是发行方指派给持牌券商的首次代币化前置任务。',
+            : '请先到任务中心完成钱包与权限钱包维护及资料上传。',
       };
     }
     if (workflowState.investorListingStatus === 'pending_admin_review') {
       return {
         key: 'listing_apply',
-        label: '当前主动作：等待管理后台审核上线申请',
-        hint: '持牌券商已提交投资者门户上线申请，当前等待管理后台审核。',
+        label: '当前主动作：等待管理后台上线审核',
+        hint: '持牌券商已提交上线审核申请，当前等待管理后台审核。',
       };
     }
-    if (workflowState.investorListingStatus === 'ready_to_apply') {
+    if (canSubmitListingReview) {
       return {
         key: 'listing_apply',
-        label: '当前主动作：提交投资者门户上线申请',
-        hint: '项目已完成RWA代币化，当前应由持牌券商向管理后台提交投资者门户上线申请。',
+        label: '当前主动作：提交管理后台上线审核',
+        hint: '证监会审批已通过，请确认资产概况、底层资产信息、代币参数与合规信息后提交上线审核。',
       };
     }
-    if (workflowState.tokenizationStatus === 'tokenizing') {
+    if (workflowState.sfcReviewStatus === 'pending_sfc_review') {
       return {
-        key: 'tokenization_apply',
-        label: '当前主动作：等待管理后台完成合约部署',
-        hint: 'RWA代币化申请已提交，当前由管理后台执行合约部署。',
+        key: 'sfc_submit',
+        label: '当前主动作：等待证监会审核结果',
+        hint: '项目资料已通过 Agent 钱包签名提交证监会，当前等待证监会审核结果。',
       };
     }
-    if (canSubmitTokenizationApplication) {
+    if (canSubmitSfcReview) {
       return {
-        key: 'tokenization_apply',
-        label: '当前主动作：提交RWA代币化申请',
-        hint: '管理后台首发审核已通过，当前应提交RWA代币化申请，由管理后台执行合约部署。',
-      };
-    }
-    if (canSubmitAdminInitialReview) {
-      return {
-        key: 'initial_review_submit',
-        label: '当前主动作：提交管理后台首发审核',
-        hint: '发行方与参与方资料、逐项审核结果及钱包配置已齐备，当前应提交管理后台进入首发审核阶段。',
+        key: 'sfc_submit',
+        label: '当前主动作：提交证监会审核',
+        hint: '项目资料已逐项审核通过，当前应由持牌券商连接 Agent 权限钱包签名后提交证监会审核。',
       };
     }
     if (workflowState.issuerSubmissionStage === 'submitted_to_broker' || reviewStatusSummary.pending > 0 || reviewStatusSummary.rejected > 0) {
       return {
         key: 'broker_review',
         label: '当前主动作：逐项审核发行方与参与方资料',
-        hint: '请先逐项审核发行方与各参与机构提交的资料，确认无误后再推进管理后台首发审核。',
+        hint: '请先逐项审核发行方与各参与机构提交的资料，确认无误后再提交证监会审核。',
       };
     }
     return {
       key: 'broker_review',
-      label: '当前主动作：等待发行方提交持牌券商复核',
-      hint: '项目尚未进入持牌券商执行阶段，当前应等待发行方完成协作收集、内部复核并提交复核。',
+      label: '当前主动作：等待发行方提交持牌券商接管',
+      hint: '项目尚未进入持牌券商执行阶段，当前应等待发行方创建资产并指定持牌券商。',
     };
   }, [
-    canSubmitAdminInitialReview,
-    canSubmitTokenizationApplication,
+    canSubmitListingReview,
+    canSubmitSfcReview,
     walletTaskSummary.canEnterProjectManagement,
     walletTaskSummary.pending,
     walletTaskSummary.rejected,
     reviewStatusSummary.pending,
     reviewStatusSummary.rejected,
-    workflowState.adminInitialReviewStatus,
     workflowState.investorListingStatus,
     workflowState.issuerSubmissionStage,
-    workflowState.tokenizationStatus,
+    workflowState.sfcReviewStatus,
   ]);
 
   const brokerActionButtons = useMemo<BrokerWorkflowActionConfig[]>(() => [
@@ -1489,11 +1744,8 @@ const approveAllPendingReviewItems = () => {
       active: currentPrimaryAction.key === 'broker_review',
       tone: 'slate',
       hint: !walletTaskSummary.canEnterProjectManagement
-        ? '需先完成首次代币化钱包任务，并经持牌券商复核通过后，才能进入项目审核台。'
-        : workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
-            workflowState.adminInitialReviewStatus === 'approved' ||
-            workflowState.tokenizationStatus !== 'not_ready' ||
-            workflowState.investorListingStatus !== 'not_ready'
+        ? '需先完成钱包资料任务，并经持牌券商复核通过后，才能进入项目审核台。'
+        : workflowState.investorListingStatus === 'pending_admin_review' || workflowState.investorListingStatus === 'approved'
           ? '当前可查看已审核资料、历史结论和参与方提交内容。'
           : '查看并逐项审核发行方与各中介机构提交的资料。',
       stateLabel:
@@ -1501,56 +1753,49 @@ const approveAllPendingReviewItems = () => {
           ? '当前步骤'
           : !walletTaskSummary.canEnterProjectManagement
             ? '未到步骤'
-            : workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
-                workflowState.adminInitialReviewStatus === 'approved' ||
-                workflowState.tokenizationStatus !== 'not_ready' ||
-                workflowState.investorListingStatus !== 'not_ready'
+            : workflowState.investorListingStatus === 'pending_admin_review' || workflowState.investorListingStatus === 'approved'
               ? '查看区'
               : '可执行',
     },
     {
-      key: 'initial_review_submit',
-      label: '提交管理后台首发审核',
-      enabled: canSubmitAdminInitialReview,
-      active: currentPrimaryAction.key === 'initial_review_submit',
-      tone: 'emerald',
-      hint: canSubmitAdminInitialReview ? '发行方已通过钱包任务，且资料审核已完成，可提交管理后台首发审核。' : '未到提交管理后台首发审核步骤，或前置条件未满足。',
+      key: 'sfc_submit',
+      label: '提交证监会审核',
+      enabled: canSubmitSfcReview,
+      active: currentPrimaryAction.key === 'sfc_submit',
+      tone: 'amber',
+      hint: canSubmitSfcReview
+        ? '资料逐项审核已通过，连接 Agent 权限钱包签名后提交证监会审批。'
+        : workflowState.sfcReviewStatus === 'sfc_approved'
+          ? '证监会审核已通过，可继续提交管理后台上线审核。'
+          : workflowState.sfcReviewStatus === 'pending_sfc_review'
+            ? '证监会审核中，请等待审核结果。'
+            : '需先完成项目资料逐项审核，才能提交证监会审核。',
       stateLabel:
-        workflowState.adminInitialReviewStatus === 'approved'
-          ? '已完成'
-          : workflowState.issuerSubmissionStage === 'submitted_to_admin'
-            ? '审核中'
-          : currentPrimaryAction.key === 'initial_review_submit'
-            ? '当前步骤'
-            : canSubmitAdminInitialReview
-              ? '可执行'
-              : '未到步骤',
-    },
-    {
-      key: 'tokenization_apply',
-      label: '提交RWA代币化申请',
-      enabled: canSubmitTokenizationApplication,
-      active: currentPrimaryAction.key === 'tokenization_apply',
-      tone: 'blue',
-      hint: canSubmitTokenizationApplication ? '管理后台首发审核已通过，可提交RWA代币化申请。' : '未到提交RWA代币化申请步骤。',
-      stateLabel:
-        workflowState.tokenizationStatus === 'tokenized' || workflowState.investorListingStatus !== 'not_ready'
-          ? '已完成'
-          : workflowState.tokenizationStatus === 'tokenizing'
-            ? '处理中'
-            : currentPrimaryAction.key === 'tokenization_apply'
-              ? '当前步骤'
-              : canSubmitTokenizationApplication
-                ? '可执行'
-                : '未到步骤',
+        workflowState.sfcReviewStatus === 'sfc_approved'
+          ? '已通过'
+          : workflowState.sfcReviewStatus === 'sfc_rejected'
+            ? '待补正'
+            : workflowState.sfcReviewStatus === 'pending_sfc_review'
+              ? '审核中'
+              : currentPrimaryAction.key === 'sfc_submit'
+                ? '当前步骤'
+                : canSubmitSfcReview
+                  ? '可执行'
+                  : '未到步骤',
     },
     {
       key: 'listing_apply',
-      label: '申请上线投资者门户',
-      enabled: workflowState.investorListingStatus === 'ready_to_apply',
+      label: '提交上线审核',
+      enabled: canSubmitListingReview,
       active: currentPrimaryAction.key === 'listing_apply',
       tone: 'emerald',
-      hint: workflowState.investorListingStatus === 'ready_to_apply' ? '项目已完成RWA代币化，可申请上线投资者门户。' : '未到申请上线投资者门户步骤。',
+      hint: canSubmitListingReview
+        ? '证监会审批已通过，可将资产概况、底层资产信息、代币参数与合规信息提交管理后台上线审核。'
+        : workflowState.investorListingStatus === 'pending_admin_review'
+          ? '上线审核申请已提交，等待管理后台审核。'
+          : workflowState.investorListingStatus === 'approved'
+            ? '项目已上线投资者门户。'
+            : '需先完成资料审核并通过证监会审批。',
       stateLabel:
         workflowState.investorListingStatus === 'approved'
           ? '已完成'
@@ -1558,18 +1803,17 @@ const approveAllPendingReviewItems = () => {
             ? '审核中'
             : currentPrimaryAction.key === 'listing_apply'
               ? '当前步骤'
-              : workflowState.investorListingStatus === 'ready_to_apply'
+              : canSubmitListingReview
                 ? '可执行'
                 : '未到步骤',
     },
   ], [
-    canSubmitAdminInitialReview,
-    canSubmitTokenizationApplication,
+    canSubmitListingReview,
+    canSubmitSfcReview,
     currentPrimaryAction.key,
     walletTaskSummary.canEnterProjectManagement,
-    workflowState.adminInitialReviewStatus,
     workflowState.investorListingStatus,
-    workflowState.tokenizationStatus,
+    workflowState.sfcReviewStatus,
   ]);
 
   const effectiveMintStatus = useMemo(() => {
@@ -1580,17 +1824,14 @@ const approveAllPendingReviewItems = () => {
   }, [workflowState.tokenizationStatus, selectedProject.mintStatus]);
 
   const tokenizationStatusLabel = useMemo(() => {
-    const status = workflowState.tokenizationStatus;
-    if (status === 'tokenized') return '已完成铸造';
-    if (status === 'tokenizing') return '铸造中';
-    if (status === 'pending_tokenization') return '待发起铸造';
-    if (status === 'pending_admin_initial_review') return '待管理后台首发审核';
-    if (status === 'not_ready') {
-      if (!walletTaskSummary.canEnterProjectManagement) return '待钱包准备';
-      return '待发起铸造';
-    }
-    return MINT_STATUS_CONFIG[selectedProject.mintStatus].label;
-  }, [workflowState.tokenizationStatus, walletTaskSummary.canEnterProjectManagement, selectedProject.mintStatus]);
+    const listingStatus = workflowState.investorListingStatus;
+    if (listingStatus === 'approved') return '已上线';
+    if (listingStatus === 'pending_admin_review') return '待上线审核';
+    if (listingStatus === 'ready_to_apply') return '待提交上线审核';
+    if (listingStatus === 'rejected') return '上线审核已驳回';
+    if (!walletTaskSummary.canEnterProjectManagement) return '待钱包准备';
+    return '未准备';
+  }, [workflowState.investorListingStatus, walletTaskSummary.canEnterProjectManagement]);
 
   const mintedSupply = useMemo(() => {
     switch (effectiveMintStatus) {
@@ -1629,9 +1870,9 @@ const approveAllPendingReviewItems = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">项目管理与代币化执行</h1>
+          <h1 className="text-2xl font-bold text-gray-900">项目管理与上线执行</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            当前页面已拆为两段：先完成发行方指派的首次代币化钱包任务，并经持牌券商复核通过；随后才进入后续项目管理、项目审核、首发审核提交流程。运营数据总览已独立到「运营数据仪表」页面。
+            当前页面已拆为两段：先完成发行方指派的首发钱包任务，并经持牌券商复核通过；随后才进入后续项目管理、项目审核、证监会审核与上线审核提交流程。运营数据总览已独立到「运营数据仪表」页面。
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1646,7 +1887,7 @@ const approveAllPendingReviewItems = () => {
               <h2 className="text-lg font-semibold text-gray-900">当前项目执行面板</h2>
               <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
-<p className="text-sm text-muted-foreground">先选项目，首次代币化钱包维护与资料上传需在任务中心完成，通过后再进入项目管理主流程。</p>
+<p className="text-sm text-muted-foreground">先选项目，首发钱包维护与资料上传需在任务中心完成，通过后再进入项目管理主流程。</p>
           </div>
           <Badge variant="outline" className="w-fit">当前项目：{selectedProject.assetCode}</Badge>
         </div>
@@ -1849,57 +2090,64 @@ const approveAllPendingReviewItems = () => {
                     <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </CardTitle>
                   <CardDescription>
-                    围绕单个项目按固定顺序推进：项目审核、提交管理后台首发审核、提交RWA代币化申请、申请上线投资者门户并等待管理后台审核。
-                    未完成上方首次代币化钱包任务并通过持牌券商复核前，本区仅作预览，不可推进。
+                    围绕单个项目按固定顺序推进：资料准备与任务审核、提交证监会审核、发起上线申请并同步提交项目基础信息资料由管理后台上线审核。
+                    发行方新流程只填资产名称并选择持牌券商，后续由券商在此接管补全资料、选派中介、逐项审核后提交证监会，证监会通过后再提交一次上线审核。
+                    未完成钱包资料任务并通过持牌券商复核前，本区仅作预览，不可推进。
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className={cn('space-y-4', !walletTaskSummary.canEnterProjectManagement && 'pointer-events-none opacity-60')}>
-                    <div className="grid gap-3 xl:grid-cols-4">
-                      {workflowActionSteps.map((step) => (
-                        <div
-                          key={step.key}
-                          className={cn(
-                            'rounded-lg border bg-white p-4',
-                            step.active && 'border-primary/40 bg-primary/5',
-                            step.state === '待后台首发审核' && 'border-amber-200 bg-amber-50/60',
-                            step.state === '部署合约中' && 'border-purple-200 bg-purple-50/60',
-                            step.state === '已通过' && 'border-emerald-200 bg-emerald-50/60',
-                            step.state === '已完成' && 'border-emerald-200 bg-emerald-50/60',
-                            step.state === '已上线' && 'border-emerald-200 bg-emerald-50/60',
-                            step.state === '可提交' && 'border-blue-200 bg-blue-50/60',
-                            step.state === '待申请上线投资者门户' && 'border-blue-200 bg-blue-50/60',
-                            step.state === '待补正' && 'border-red-200 bg-red-50/60',
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900">{step.title}</p>
-                            </div>
-                            <Badge variant="outline" className={cn(
-                              step.state === '已完成' || step.state === '已通过' || step.state === '已上线' ? 'border-emerald-200 text-emerald-700' :
-                              step.state === '可提交' || step.state === '待申请上线投资者门户' ? 'border-blue-200 text-blue-700' :
-                              step.state === '审核中' || step.state === '进行中' || step.state === '待后台首发审核' ? 'border-amber-200 text-amber-700' :
-                              step.state === '部署合约中' ? 'border-purple-200 text-purple-700' :
-                              step.state === '待补正' ? 'border-red-200 text-red-700' :
-                              'border-slate-200 text-slate-600'
-                            )}>
-                              {step.state}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
+                  <div className={cn('space-y-4', workflowState.issuerSubmissionStage !== 'submitted_to_broker' && workflowState.investorListingStatus !== 'approved' && workflowState.issuerSubmissionStage !== 'submitted_to_admin' && 'pointer-events-none opacity-60')}>
                     <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
                       <ReadOnlyItem label="审核资料总数">{reviewStatusSummary.total}</ReadOnlyItem>
                       <ReadOnlyItem label="已通过">{reviewStatusSummary.approved}</ReadOnlyItem>
                       <ReadOnlyItem label="待审核">{reviewStatusSummary.pending}</ReadOnlyItem>
                       <ReadOnlyItem label="已驳回">{reviewStatusSummary.rejected}</ReadOnlyItem>
                       <ReadOnlyItem label="当前工作流">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
-                      <ReadOnlyItem label="代币化状态">{tokenizationStatusLabel}</ReadOnlyItem>
+                      <ReadOnlyItem label="上线准备状态">{tokenizationStatusLabel}</ReadOnlyItem>
                     </div>
 
+                    {linkedProduct && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <Users className="h-4 w-4 text-amber-700" />
+                            <p className="text-sm font-semibold text-gray-900">指派中介机构 & 派发首发任务</p>
+                          </div>
+                          <Button
+                            size="sm"
+                            className="bg-amber-600 hover:bg-amber-700"
+                            onClick={() => { setAssignIntermediaryType('law_firm'); setAssignIntermediaryId(''); setAssignTaskTemplateId(''); setAssignDueDate(''); setShowAssignIntermediaryDialog(true); }}
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            指派中介机构
+                          </Button>
+                        </div>
+                        <p className="mt-1 text-xs text-amber-800">
+                          发行方新流程只选了持牌券商，其余中介（律所/会所/技术审计/基金秘书等）由券商在此指派，并按首发任务模板派发任务到各中介任务中心。
+                        </p>
+                        <div className="mt-3 space-y-2">
+                          {(linkedProduct.serviceProviders || []).filter((sp) => !sp.isRemoved).length === 0 ? (
+                            <p className="text-xs text-slate-500">暂无已指派的服务机构，点击右上角"指派中介机构"开始选派。</p>
+                          ) : (
+                            (linkedProduct.serviceProviders || []).filter((sp) => !sp.isRemoved).map((sp) => (
+                              <div key={sp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-white px-3 py-2">
+                                <div className="text-sm">
+                                  <span className="font-medium text-gray-900">{sp.name}</span>
+                                  <span className="ml-2 text-xs text-slate-500">
+                                    {INTERMEDIARY_TYPE_CONFIG[sp.type as AssignableIntermediaryType]?.label || sp.type}
+                                    {sp.isPrimary ? ' · 主服务机构' : ''}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {sp.contactPerson ? `联系人：${sp.contactPerson}` : ''}
+                                  {sp.contactEmail ? ` · ${sp.contactEmail}` : ''}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="rounded-lg border bg-white p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1915,15 +2163,19 @@ const approveAllPendingReviewItems = () => {
                                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                                   : button.tone === 'blue'
                                     ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                    : button.active
-                                      ? 'bg-primary text-white hover:bg-primary/90'
-                                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+                                    : button.tone === 'amber'
+                                      ? 'bg-amber-600 text-white hover:bg-amber-700'
+                                      : button.active
+                                        ? 'bg-primary text-white hover:bg-primary/90'
+                                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
 
                             const onClick = () => {
+                              if (!button.enabled) {
+                                toast.info(button.label, { description: button.hint });
+                              }
                               if (button.key === 'broker_review') return setShowProjectReviewDialog(true);
-                              if (button.key === 'initial_review_submit') return submitAdminInitialReview();
-                              if (button.key === 'tokenization_apply') return setShowTokenizationDialog(true);
-                              if (button.key === 'listing_apply') return requestInvestorPortalListing();
+                              if (button.key === 'sfc_submit') return setShowSfcSubmitDialog(true);
+                              if (button.key === 'listing_apply') return openListingSubmitDialog();
                             };
 
                             return (
@@ -1932,15 +2184,13 @@ const approveAllPendingReviewItems = () => {
                                 data-action-key={button.key}
                                 aria-label={`${button.label}（${button.stateLabel}）`}
                                 variant={button.enabled ? 'default' : 'outline'}
-                                disabled={!button.enabled}
                                 title={button.hint}
                                 onClick={onClick}
                                 className={cn('h-auto min-h-10 flex-col items-start gap-1 px-3 py-2 text-left', className)}
                               >
                                 <span className="flex items-center gap-2">
                                   {button.key === 'broker_review' && <ClipboardCheck className="h-4 w-4" />}
-                                  {button.key === 'initial_review_submit' && <ShieldCheck className="h-4 w-4" />}
-                                  {button.key === 'tokenization_apply' && <Coins className="h-4 w-4" />}
+                                  {button.key === 'sfc_submit' && <Scale className="h-4 w-4" />}
                                   {button.key === 'listing_apply' && <ExternalLink className="h-4 w-4" />}
                                   <span>{button.label}</span>
                                 </span>
@@ -1950,16 +2200,6 @@ const approveAllPendingReviewItems = () => {
                               </Button>
                             );
                           })}
-                        </div>
-                      </div>
-                      <div className="mt-3 grid gap-3 md:grid-cols-2">
-                        <div className="rounded-lg border bg-slate-50 p-3">
-                          <p className="text-xs text-muted-foreground">下一责任方</p>
-                          <p className="mt-2 text-sm font-semibold text-gray-900">{brokerNextOwnerLabel}</p>
-                        </div>
-                        <div className="rounded-lg border bg-slate-50 p-3">
-                          <p className="text-xs text-muted-foreground">当前卡点 / 说明</p>
-                          <p className="mt-2 text-sm font-semibold text-gray-900">{brokerBlockingReason}</p>
                         </div>
                       </div>
                     </div>
@@ -1979,181 +2219,266 @@ const approveAllPendingReviewItems = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Accordion type="single" collapsible className="w-full" defaultValue={undefined}>
-                  <AccordionItem value="project-overview" className="border rounded-xl px-4">
-                    <AccordionTrigger className="text-left">
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900">展开查看项目全量资料</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          默认收起。这里仅用于查看发行方与各参与方提交的完整资料，不提供审核动作；审核请进入下方“项目审核台”。
-                        </p>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="space-y-4 pb-2">
-                        <div className="rounded-lg border border-primary/15 bg-primary/5 p-4">
-                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900">项目全量资料视图</p>
-                              <p className="mt-1 text-sm text-muted-foreground">
-                                这里用于先完整查看项目基础信息、发行方资料和各参与方交付内容。需要逐项给出通过/驳回结论时，请进入下方的“项目审核台”。
-                              </p>
-                            </div>
-                            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                              <ReadOnlyItem label="资料提供方">{institutionReviewGroups.length} 组</ReadOnlyItem>
-                              <ReadOnlyItem label="当前工作流">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
-                              <ReadOnlyItem label="部署链">{tokenizationChains.join(' / ') || '未维护'}</ReadOnlyItem>
-                              <ReadOnlyItem label="各角色主服务机构">
-                                {getRolePrimaryProviderSummaries(linkedProduct || { serviceProviders: [] })
-                                  .map((item) => `${item.label}：${item.providerName}`)
-                                  .join('；') || '未指定'}
-                              </ReadOnlyItem>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="rounded-xl border bg-white p-4">
-                          <p className="text-sm font-semibold text-gray-900">发行方提交信息</p>
-                          <div className="mt-3 rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-sm leading-7 text-gray-700">
-                              发行方：{linkedProduct?.issuerName || selectedProject.issuer}；产品：{linkedProduct?.name || selectedProject.name}；
-                              代码：{linkedProduct?.code || selectedProject.assetCode}；资产类型：{linkedProduct?.type || '未同步'}；
-                              底层资产：{linkedProduct?.underlyingAsset || '未维护'}；法律属地：{linkedProduct?.underlyingAssetJurisdiction || '未维护'}；
-                              代币发行总量：{(linkedProduct?.tokenSupply || selectedProject.tokenSupply || 0).toLocaleString()}；
-                              计价货币：{linkedProduct?.currency || '未维护'}；管理人：{linkedProduct?.manager || '未维护'}；
-                              托管机构：{linkedProduct?.custodian || '未维护'}；审计机构：{linkedProduct?.auditor || '未维护'}；
-                              最小认购额：{linkedProduct?.minSubscription || '未维护'}；产品说明：{linkedProduct?.description || '未维护'}；
-                              当前状态：{getWorkflowBadgeLabel(workflowState)}。
-                            </p>
-                          </div>
-                          <div className="mt-3 space-y-3">
-                            {institutionReviewGroups
-                              .filter((group) => group.tag === '发行方')
-                              .flatMap((group) => group.items)
-                              .map((item) => renderOverviewReviewItem(item))}
-                          </div>
-                        </div>
-
-                        <div className="rounded-xl border bg-white p-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900">各参与方提交信息</p>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                按资料提供机构分组查看。持牌券商自己的运营资料、钱包资料，律师事务所、会计师事务所、基金秘书等提交内容都在这里集中展示。
-                              </p>
-                            </div>
-                            <Badge variant="outline">{institutionReviewGroups.filter((group) => group.tag !== '发行方').length} 家机构</Badge>
-                          </div>
-                          <div className="mt-3 space-y-4">
-                            {(() => {
-                              const nonIssuerGroups = institutionReviewGroups.filter((group) => group.tag !== '发行方');
-                              const mergedGroups: { title: string; tag: string; items: DialogReviewItem[] }[] = [];
-                              const brokerItems: DialogReviewItem[] = [];
-                              nonIssuerGroups.forEach((group) => {
-                                if (group.tag === '持牌券商') {
-                                  brokerItems.push(...group.items);
-                                } else {
-                                  mergedGroups.push(group);
-                                }
-                              });
-                              if (brokerItems.length > 0) {
-                                mergedGroups.unshift({
-                                  title: '持牌券商',
-                                  tag: '持牌券商',
-                                  items: brokerItems,
-                                });
+                <div className="space-y-5 pb-2">
+                  {(() => {
+                          const issuerGroup = institutionReviewGroups.find((g) => g.tag === '发行方');
+                          const nonIssuerGroups = (() => {
+                            const groups = institutionReviewGroups.filter((g) => g.tag !== '发行方');
+                            const merged: { title: string; tag: string; items: DialogReviewItem[] }[] = [];
+                            const brokerItems: DialogReviewItem[] = [];
+                            groups.forEach((group) => {
+                              if (group.tag === '持牌券商') {
+                                brokerItems.push(...group.items);
+                              } else {
+                                merged.push(group);
                               }
-                              return mergedGroups;
-                            })().map((group) => (
-                              <div key={`overview-${group.tag}-${group.title}`} className="rounded-xl border bg-slate-50 p-4">
-                                <div className="mb-3 flex items-center justify-between">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-sm font-semibold text-gray-900">{group.tag}</p>
-                                    <Badge variant="outline">{group.title}</Badge>
-                                  </div>
-                                  <Badge variant="outline">{group.items.length} 项</Badge>
+                            });
+                            if (brokerItems.length > 0) {
+                              merged.unshift({ title: '持牌券商', tag: '持牌券商', items: brokerItems });
+                            }
+                            return merged;
+                          })();
+                          const providerTabs = [
+                            { key: 'issuer', label: '发行方', sub: `${(issuerGroup?.items || []).length} 项` },
+                            ...nonIssuerGroups.map((g, i) => ({ key: `provider_${i}`, label: g.tag, sub: `${g.items.length} 项` })),
+                          ];
+                          const activeTabKey = overviewProviderTab || providerTabs[0]?.key || '';
+                          const activeIndex = providerTabs.findIndex((t) => t.key === activeTabKey);
+                          const activeGroup = activeTabKey === 'issuer' ? issuerGroup : nonIssuerGroups[activeIndex - 1];
+                          return (
+                            <div>
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-semibold text-gray-900">资料提供方</p>
+                                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                                    按资料提供方切换查看。发行方、持牌券商、律师事务所、会计师事务所、基金秘书等提交内容都在这里集中展示。
+                                  </p>
                                 </div>
-                                <div className="space-y-3">
-                                  {group.items.map((item) => renderOverviewReviewItem(item))}
-                                </div>
+                                <Badge variant="outline" className="shrink-0">{providerTabs.length} 个提供方</Badge>
                               </div>
-                            ))}
-                          </div>
-                        </div>
+                              <div className="mt-4 flex flex-wrap gap-2.5 border-b pb-3">
+                                {providerTabs.map((tab) => (
+                                  <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setOverviewProviderTab(tab.key)}
+                                    className={cn(
+                                      'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+                                      activeTabKey === tab.key
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                    )}
+                                  >
+                                    {tab.label}
+                                    <span className={cn('text-xs', activeTabKey === tab.key ? 'text-primary-foreground/70' : 'text-slate-400')}>{tab.sub}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="mt-4">
+                                {activeTabKey === 'issuer' && (
+                                  <div className="space-y-4">
+                                    {(() => {
+                                      const issuerName = linkedProduct?.issuerName || selectedProject.issuer || '发行方';
+                                      const storedKyb = linkedProduct?.issuerKYB;
+                                      const kyb = storedKyb || {
+                                        companyName: issuerName,
+                                        registrationNumber: `CR-${(selectedProject.assetCode || 'RWA').slice(-6).toUpperCase()}`,
+                                        jurisdiction: '香港 (Hong Kong)',
+                                        registrationDate: '2023-06-15',
+                                        registeredAddress: '香港中环金融街8号国际金融中心二期18楼',
+                                        website: `www.${issuerName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+                                        authorizedSignatory: '张伟',
+                                        signatoryId: 'HK-ID-******1234',
+                                        uboInfo: [
+                                          { name: '李建国', ownership: '45%', id: 'HK-ID-******5678' },
+                                          { name: '王秀英', ownership: '20%', id: 'HK-ID-******9012' },
+                                        ],
+                                      };
+                                      const kybStatus = linkedProduct && (linkedProduct.status === 'approved' || linkedProduct.status === 'suspended') ? 'verified' : 'pending';
+                                      return (
+                                        <div className="rounded-lg bg-slate-50 p-4">
+                                          <div className="mb-3 flex items-center justify-between">
+                                            <p className="text-sm font-semibold text-gray-900">发行方 KYB 认证信息</p>
+                                            <Badge variant={kybStatus === 'verified' ? 'default' : 'secondary'} className={kybStatus === 'verified' ? 'bg-emerald-600' : ''}>
+                                              {kybStatus === 'verified' ? '已认证' : '待认证'}
+                                            </Badge>
+                                          </div>
+                                          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">公司名称</p>
+                                              <p className="text-sm text-gray-700">{kyb.companyName || linkedProduct?.issuerName || selectedProject.issuer}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">注册编号</p>
+                                              <p className="text-sm text-gray-700">{kyb.registrationNumber || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">注册司法辖区</p>
+                                              <p className="text-sm text-gray-700">{kyb.jurisdiction || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">注册日期</p>
+                                              <p className="text-sm text-gray-700">{kyb.registrationDate || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1 sm:col-span-2">
+                                              <p className="text-xs text-slate-400">注册地址</p>
+                                              <p className="text-sm leading-6 text-gray-700">{kyb.registeredAddress || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">官方网站</p>
+                                              <p className="text-sm text-gray-700">{kyb.website || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">授权签字人</p>
+                                              <p className="text-sm text-gray-700">{kyb.authorizedSignatory || '未维护'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <p className="text-xs text-slate-400">签字人证件号</p>
+                                              <p className="text-sm text-gray-700">{kyb.signatoryId || '未维护'}</p>
+                                            </div>
+                                            {kyb.uboInfo && kyb.uboInfo.length > 0 && (
+                                              <div className="space-y-1 sm:col-span-2">
+                                                <p className="text-xs text-slate-400">最终受益人（UBO）</p>
+                                                <div className="space-y-1.5">
+                                                  {kyb.uboInfo.map((ubo, i) => (
+                                                    <p key={i} className="text-sm text-gray-700">{ubo.name}（持股 {ubo.ownership}，证件号 {ubo.id}）</p>
+                                                  ))}
+                                                </div>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+                                  </div>
+                                )}
+                                {activeTabKey !== 'issuer' && activeGroup && (
+                                  <div className="space-y-4">
+                                    {activeGroup.tag === '持牌券商' && (() => {
+                                      const hasSubmission = Object.keys(listingSubmissionData).length > 0;
+                                      const allFields = assetAttrConfig.steps
+                                        .filter((s) => [1, 2, 3, 4].includes(s.id))
+                                        .flatMap((s) => s.fields.filter((f) => f.enabled));
+                                      const fieldLabelMap = new Map(allFields.map((f) => [f.id, f.label]));
+                                      const formatValue = (fieldId: string, val: string | string[] | undefined): string => {
+                                        if (val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) return '未维护';
+                                        if (Array.isArray(val)) {
+                                          if (fieldId === 'chainAllocationSummary') {
+                                            try {
+                                              const map: Record<string, string> = JSON.parse(val[0] || '{}');
+                                              return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                                            } catch { return '未维护'; }
+                                          }
+                                          const opts = allFields.find((f) => f.id === fieldId)?.options;
+                                          if (opts) return val.map((v) => opts.find((o) => o.value === v)?.label || v).join('、');
+                                          return val.join('、');
+                                        }
+                                        if (fieldId === 'chainAllocationSummary') {
+                                          try {
+                                            const map: Record<string, string> = JSON.parse(val);
+                                            return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                                          } catch { return '未维护'; }
+                                        }
+                                        const opts = allFields.find((f) => f.id === fieldId)?.options;
+                                        if (opts) return opts.find((o) => o.value === val)?.label || val;
+                                        return val;
+                                      };
+                                      const orderedFieldIds = ['name', 'assetType', 'ticker', 'tokenSupply', 'currency', 'chains', 'chainAllocationSummary', 'totalValue', 'underlyingAsset', 'underlyingAssetJurisdiction', 'manager', 'custodian', 'auditor', 'maturity', 'description', 'riskLevel', 'nationalityList', 'investorTypes', 'holdingLimits', 'complianceMinSubscription', 'complianceMaxSubscription', 'complianceMaxHoldingPerInvestor', 'complianceMaxInvestorCount', 'blacklists'];
+                                      const demoData: Record<string, string | string[]> = {
+                                        name: linkedProduct?.name || selectedProject.name || '湾区物流仓储收益权',
+                                        assetType: 'finance_lease',
+                                        ticker: 'GBLW',
+                                        tokenSupply: '35000000',
+                                        currency: ['HKDR', 'USDC'],
+                                        chains: ['ethereum', 'polygon'],
+                                        chainAllocationSummary: JSON.stringify({ ethereum: '20000000', polygon: '15000000' }),
+                                        totalValue: '50000000',
+                                        underlyingAsset: '核心企业已确认应收账款、保险覆盖应收账款、保理回购增信份额',
+                                        underlyingAssetJurisdiction: '香港 (Hong Kong)',
+                                        manager: '湾区资产管理有限公司',
+                                        custodian: '中银香港信托托管部',
+                                        auditor: '德勤·关黄陈方会计师行',
+                                        maturity: '36个月',
+                                        description: '本资产为湾区物流仓储收益权 RWA，底层资产为核心企业已确认的应收账款组合，覆盖核心企业确权、信用保险及保理回购增信，整体风险可控，适合稳健型合格投资者。',
+                                        riskLevel: 'medium',
+                                        nationalityList: ['HK', 'SG'],
+                                        investorTypes: 'qualified',
+                                        holdingLimits: '单笔最低 1万，单笔最高 500万，累计不超过 1000万',
+                                        complianceMinSubscription: '10000',
+                                        complianceMaxSubscription: '5000000',
+                                        complianceMaxHoldingPerInvestor: '10000000',
+                                        complianceMaxInvestorCount: '200',
+                                        blacklists: '系统强制接入 AML/制裁名单，包含联合国制裁名单、OFAC SDN 名单、EU 制裁名单',
+                                      };
+                                      const displayData = hasSubmission ? listingSubmissionData : demoData;
+                                      return (
+                                        <div className="rounded-lg bg-slate-50 p-4">
+                                          <div className="mb-3 flex items-center justify-between">
+                                            <p className="text-sm font-semibold text-gray-900">资产资料概览（上线审核提交）</p>
+                                            <Badge variant="outline" className={hasSubmission ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}>
+                                              {hasSubmission ? '已提交' : '演示数据'}
+                                            </Badge>
+                                          </div>
+                                          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                            {orderedFieldIds.map((fieldId) => {
+                                              if (!(fieldId in displayData)) return null;
+                                              const label = fieldLabelMap.get(fieldId) || fieldId;
+                                              const val = displayData[fieldId];
+                                              const isLong = fieldId === 'description' || fieldId === 'chainAllocationSummary' || (typeof val === 'string' && val.length > 40);
+                                              return (
+                                                <div key={fieldId} className={cn('space-y-1', isLong && 'sm:col-span-2')}>
+                                                  <p className="text-xs text-slate-400">{label}</p>
+                                                  <p className="text-sm leading-6 text-gray-700">{formatValue(fieldId, val)}</p>
+                                                </div>
+                                              );
+                                            })}
+                                            {Object.keys(displayData).filter((k) => !orderedFieldIds.includes(k) && !k.startsWith('sf_')).map((fieldId) => {
+                                              const label = fieldLabelMap.get(fieldId) || fieldId;
+                                              const val = displayData[fieldId];
+                                              return (
+                                                <div key={fieldId} className="space-y-1">
+                                                  <p className="text-xs text-slate-400">{label}</p>
+                                                  <p className="text-sm text-gray-700">{formatValue(fieldId, val)}</p>
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                          <div className="mt-3 space-y-1 border-t pt-3 sm:col-span-2">
+                                            <p className="text-xs text-slate-400">当前状态</p>
+                                            <p className="text-sm text-gray-700">{getWorkflowBadgeLabel(workflowState)}</p>
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+                                    <div className="rounded-xl border bg-slate-50 p-4">
+                                      <div className="mb-3 flex items-center justify-between">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          <p className="text-sm font-semibold text-gray-900">
+                                            {activeGroup.tag === '持牌券商'
+                                              ? (linkedProduct?.serviceProviders?.find((provider) => provider.type === 'licensed_entity')?.name
+                                                || activeGroup.items[0]?.owner
+                                                || activeGroup.title)
+                                              : activeGroup.title}
+                                          </p>
+                                        </div>
+                                        <Badge variant="outline">{activeGroup.items.length} 项</Badge>
+                                      </div>
+                                      <div className="space-y-3">
+                                        {activeGroup.items.map((item) => renderOverviewReviewItem(item))}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
               </CardContent>
             </Card>
           </div>
         </div>
       </section>
-
-      <Dialog open={showTokenizationDialog} onOpenChange={setShowTokenizationDialog}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>RWA代币化确认</DialogTitle>
-            <DialogDescription>
-              请确认代币关键信息（部署链、分链发行量、合约地址、代币参数）与六类钱包配置。确认无误后提交RWA代币化申请，由管理后台执行合约部署。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-5">
-            <div className="rounded-xl border bg-slate-50 p-4">
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                <ReadOnlyItem label="项目">{selectedProject.name}</ReadOnlyItem>
-                <ReadOnlyItem label="资产代码">{selectedProject.assetCode}</ReadOnlyItem>
-                <ReadOnlyItem label="代币简称">{linkedAssetView?.ticker || linkedProduct?.ticker || linkedProduct?.code || selectedProject.assetCode}</ReadOnlyItem>
-                <ReadOnlyItem label="代币标准">RWA Security Token</ReadOnlyItem>
-                <ReadOnlyItem label="铸造总量">{selectedProject.tokenSupply.toLocaleString()}</ReadOnlyItem>
-                <ReadOnlyItem label="流通量">{circulatingSupply.toLocaleString()}</ReadOnlyItem>
-                <ReadOnlyItem label="锁定量">{lockedSupply.toLocaleString()}</ReadOnlyItem>
-                <ReadOnlyItem label="当前状态">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
-                <ReadOnlyItem label="合约地址" className="md:col-span-2 lg:col-span-4">
-                  <code className="block break-all font-mono text-sm">{linkedAssetView?.contractAddress || '待链上部署后生成'}</code>
-                </ReadOnlyItem>
-                <ReadOnlyItem label="部署链" className="md:col-span-2 lg:col-span-2">
-                  <div className="flex flex-wrap gap-2">
-                    {tokenizationChains.length > 0 ? tokenizationChains.map((chain) => (
-                      <Badge key={chain} variant="outline">{chain}</Badge>
-                    )) : <span className="text-muted-foreground">未配置</span>}
-                  </div>
-                </ReadOnlyItem>
-                <ReadOnlyItem label="分链发行量" className="md:col-span-2 lg:col-span-2">
-                  {linkedProduct?.specificFields?.chainAllocationSummary || '未配置'}
-                </ReadOnlyItem>
-                <ReadOnlyItem label="预计上线">{selectedProject.expectedLaunch}</ReadOnlyItem>
-                <ReadOnlyItem label="首发审核状态">{workflowState.adminInitialReviewStatus === 'approved' ? '首发审核已通过' : '待管理后台首发审核'}</ReadOnlyItem>
-              </div>
-            </div>
-
-            <div className="rounded-xl border bg-white p-4">
-              <p className="mb-3 text-sm font-semibold text-gray-900">六类钱包与权限钱包</p>
-              <div className="grid gap-3 md:grid-cols-2">
-                {selectedProject.wallets.map((wallet) => (
-                  <div key={wallet.id} className="rounded-lg border bg-slate-50 p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-gray-900">{wallet.label}</p>
-                      <Badge className={STATUS_CONFIG[wallet.status].className}>{STATUS_CONFIG[wallet.status].label}</Badge>
-                    </div>
-                    <code className="mt-2 block break-all rounded-md bg-white px-2 py-1 font-mono text-xs text-gray-700">
-                      {wallet.address || '未维护钱包地址'}
-                    </code>
-                    <p className="mt-2 text-xs text-muted-foreground">{wallet.currency} · {wallet.chain}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setShowTokenizationDialog(false)}>取消</Button>
-              <Button onClick={submitTokenizationApplication} className="bg-blue-600 hover:bg-blue-700">
-                确认并提交RWA代币化申请
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
 <Dialog open={showProjectReviewDialog} onOpenChange={setShowProjectReviewDialog}>
 <DialogContent className="h-[92vh] !w-[96vw] !max-w-[1800px] overflow-hidden p-0">
@@ -2171,7 +2496,7 @@ const approveAllPendingReviewItems = () => {
                 <div>
                   <p className="text-sm font-semibold text-gray-900">审核操作台</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {isProjectListed ? '请查看中介机构提交的变更内容，审核通过后将直接在投资者门户展示。管理后台可进行后置审核，驳回后将退回重审。' : '请先完成发行方与中介机构资料的逐项查看，再在此给出审核结论。只有全部资料通过且无驳回项，才可继续提交管理后台首发审核。'}
+                    {isProjectListed ? '请查看中介机构提交的变更内容，审核通过后将直接在投资者门户展示。管理后台可进行后置审核，驳回后将退回重审。' : '请先完成发行方与中介机构资料的逐项查看，再在此给出审核结论。只有全部资料通过且无驳回项，才可继续提交证监会审核。'}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -2392,38 +2717,133 @@ const approveAllPendingReviewItems = () => {
         showDownload={true}
         onDownload={() => dialogPreviewReviewItem && handleDownloadReviewItem(dialogPreviewReviewItem.fileName)}
         contentClassName="!max-w-4xl"
-        children={dialogPreviewReviewItem && dialogPreviewReviewItem.id === `${selectedProject.id}-wallet-package` && (
-          <div className="rounded-lg border bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-gray-900">6 类钱包地址明细</p>
-              <Badge variant="outline">首发任务一次性提交</Badge>
-            </div>
-            <div className="mt-3 space-y-3">
-              {selectedProject.wallets.map((wallet) => (
-                <div key={`${dialogPreviewReviewItem.id}-${wallet.id}`} className="rounded-lg border bg-slate-50 p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{wallet.label}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{WALLET_TYPE_META[wallet.type].label}</p>
-                    </div>
-                    <Badge className={STATUS_CONFIG[wallet.status].className}>{STATUS_CONFIG[wallet.status].label}</Badge>
-                  </div>
-                  <div className="mt-3 grid gap-3 md:grid-cols-2">
-                    <ReadOnlyItem label="钱包地址">
-                      <code className="block break-all font-mono text-xs">{wallet.address || '待持牌券商维护'}</code>
-                    </ReadOnlyItem>
-                    <ReadOnlyItem label="链与资产">{wallet.chain || '未维护'} · {wallet.currency || '未维护'}</ReadOnlyItem>
-                    <ReadOnlyItem label="用途" className="md:col-span-2">
-                      <span className="font-normal text-gray-700">{wallet.purpose || '未维护'}</span>
-                    </ReadOnlyItem>
-                  </div>
-                  {wallet.approvalFile && (
-                    <p className="mt-2 break-all text-xs text-muted-foreground">钱包附件：{wallet.approvalFile}</p>
-                  )}
+        children={dialogPreviewReviewItem && (
+          <>
+            {dialogPreviewReviewItem.id === `${selectedProject.id}-wallet-package` && (() => {
+          const demoWalletAddresses: Record<string, string> = {
+            fundraising_primary: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb1',
+            reserve_issuer: '0x89205A4D5B6d8472bE1cE4cd8a3F69F1F4a9C2e8',
+            mint_receipt_broker: '0x3F8E2a1B5c6D7e8F9a0B1c2D3e4F5a6B7c8D9e0F',
+            operation_broker: '0xA1B2c3D4e5F6a7B8c9D0e1F2a3B4c5D6e7F8a9B0',
+            owner_issuer: '0xC0fFee1234aBcD5678eF9012aBcD3456eF7890aB',
+            agent_broker: '0xDeAd0123aBcD4567eF89012aBcD3456eF7890cD',
+          };
+          const displayWallets = selectedProject.wallets.length > 0 ? selectedProject.wallets : [
+            { id: 'demo-1', type: 'fundraising_primary' as WalletType, label: '主募资钱包', chain: 'Ethereum', address: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb1', currency: 'USDC', purpose: '项目方主募资钱包，用于接收投资者认购资金', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, isPrimary: true, approvalFile: '' },
+            { id: 'demo-2', type: 'reserve_issuer' as WalletType, label: '主备用金钱包', chain: 'Ethereum', address: '0x89205A4D5B6d8472bE1cE4cd8a3F69F1F4a9C2e8', currency: 'USDC', purpose: '项目方备用金钱包，用于资金调剂与应急拨付', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, isPrimary: true, approvalFile: '' },
+            { id: 'demo-3', type: 'mint_receipt_broker' as WalletType, label: 'RWA代币铸币接收钱包', chain: 'Ethereum', address: '0x3F8E2a1B5c6D7e8F9a0B1c2D3e4F5a6B7c8D9e0F', currency: 'RWA Token', purpose: '持牌券商铸币接收钱包，用于接收铸造的RWA代币', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, approvalFile: '' },
+            { id: 'demo-4', type: 'operation_broker' as WalletType, label: 'RWA代币运营钱包', chain: 'Ethereum', address: '0xA1B2c3D4e5F6a7B8c9D0e1F2a3B4c5D6e7F8a9B0', currency: 'RWA Token', purpose: '持牌券商运营钱包，用于代币转让、回购等运营操作', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, approvalFile: '' },
+            { id: 'demo-5', type: 'owner_issuer' as WalletType, label: 'Owner权限钱包', chain: 'Ethereum', address: '0xC0fFee1234aBcD5678eF9012aBcD3456eF7890aB', currency: 'Owner Role', purpose: '项目方Owner权限钱包，拥有合约最高管理权限', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, approvalFile: '' },
+            { id: 'demo-6', type: 'agent_broker' as WalletType, label: 'Agent权限钱包', chain: 'Ethereum', address: '0xDeAd0123aBcD4567eF89012aBcD3456eF7890cD', currency: 'Agent Role', purpose: '持牌券商Agent权限钱包，用于链上操作授权与执行', status: 'pending' as const, updatedAt: '2026-06-16', isActive: true, approvalFile: '' },
+          ];
+          return (
+            <div className="rounded-lg border-2 border-primary/20 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Wallet className="h-5 w-5 text-primary" />
+                  <p className="text-base font-semibold text-gray-900">6 类钱包地址明细</p>
                 </div>
-              ))}
+                <Badge variant="outline" className="bg-primary/5">{displayWallets.length} 个钱包 · 首发任务一次性提交</Badge>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">由持牌券商在首发任务中一次性提交 6 类钱包地址，覆盖募资、备用金、铸币接收、运营、Owner权限、Agent权限，用于完成钱包地址报备与链上操作授权。</p>
+              <div className="mt-4 space-y-3">
+                {displayWallets.map((wallet) => {
+                  const meta = WALLET_TYPE_META[wallet.type];
+                  const demoAddr = demoWalletAddresses[wallet.type] || wallet.address;
+                  return (
+                    <div key={`${dialogPreviewReviewItem.id}-${wallet.id}`} className="rounded-lg border bg-slate-50 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex items-start gap-2">
+                          <span className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md', meta.color)}>
+                            <Wallet className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900">{wallet.label}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">{meta.label}</p>
+                          </div>
+                        </div>
+                        <Badge className={STATUS_CONFIG[wallet.status as keyof typeof STATUS_CONFIG]?.className || 'bg-amber-100 text-amber-700'}>
+                          {STATUS_CONFIG[wallet.status as keyof typeof STATUS_CONFIG]?.label || '待审核'}
+                        </Badge>
+                      </div>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <p className="text-xs text-slate-400">钱包地址</p>
+                          <code className="block break-all rounded bg-white px-2 py-1 font-mono text-xs text-gray-700">{demoAddr || '待维护'}</code>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs text-slate-400">链与资产</p>
+                          <p className="text-sm text-gray-700">{wallet.chain || 'Ethereum'} · {wallet.currency || 'USDC'}</p>
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
+                          <p className="text-xs text-slate-400">用途</p>
+                          <p className="text-sm leading-6 text-gray-700">{wallet.purpose || '未维护'}</p>
+                        </div>
+                      </div>
+                      {wallet.approvalFile && (
+                        <p className="mt-2 break-all text-xs text-muted-foreground">钱包附件：{wallet.approvalFile}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+            );
+          })()}
+            {dialogPreviewReviewItem.id === 'demo-合约技术服务-contract' && (
+              <div className="rounded-lg border-2 border-primary/20 bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-5 w-5 text-primary" />
+                    <p className="text-base font-semibold text-gray-900">合约信息明细</p>
+                  </div>
+                  <Badge variant="outline" className="bg-primary/5">5 个合约 · 已部署</Badge>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">由合约技术服务机构（Starrysea Labs）录入并部署的智能合约清单，涵盖代币合约、权限管理、资金流向、白名单及预言机喂价合约。</p>
+                <div className="mt-4 space-y-3">
+                  {(() => {
+                    const contracts = [
+                      { name: 'GBLW Token 代币合约', address: '0x4A2b3C1d5E6f7A8b9C0d1E2f3A4b5C6d7E8f9A0b', chain: 'Ethereum', standard: 'ERC-3643', version: 'v1.2.0', deployTx: '0xab12cd34ef56...7890', purpose: 'RWA 代币主体合约，实现代币铸造、转移、销毁与强制合规检查' },
+                      { name: '权限管理合约 (AccessManager)', address: '0x8F7e6D5c4B3a2A1b0C9d8E7f6A5b4C3d2E1f0A9b', chain: 'Ethereum', standard: '自定义', version: 'v1.0.3', deployTx: '0xcd34ef56ab12...9078', purpose: '管理 Owner / Agent / 操作员角色与权限，控制铸币、暂停、冻结等敏感操作' },
+                      { name: '资金流向合约 (FundFlow)', address: '0x1a2B3c4D5e6F7a8B9c0D1e2F3a4B5c6D7e8F9a0B', chain: 'Ethereum', standard: '自定义', version: 'v1.1.0', deployTx: '0xef56ab12cd34...0789', purpose: '控制认购资金流向主募资钱包、备用金钱包及托管账户，支持拨付审批与对账' },
+                      { name: '投资者白名单合约 (Whitelist)', address: '0x6D5c4B3a2A1b0C9d8E7f6A5b4C3d2E1f0A9b8F7e', chain: 'Ethereum', standard: '自定义', version: 'v2.0.1', deployTx: '0x56ab12cd34ef...8907', purpose: '链上投资者白名单，与 KYC/AML 系统联动，限制非合格投资者转账' },
+                      { name: '预言机喂价合约 (PriceOracle)', address: '0x9c0D1e2F3a4B5c6D7e8F9a0B1a2B3c4D5e6F7a8B', chain: 'Ethereum', standard: 'Chainlink', version: 'v1.0.0', deployTx: '0x34ef56ab12cd...9078', purpose: '接入链下资产估值数据，为 NAV 披露与代币净值计算提供喂价' },
+                    ];
+                    return contracts.map((c) => (
+                      <div key={c.address} className="rounded-lg border bg-slate-50 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex items-start gap-2">
+                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                              <FileCode2 className="h-4 w-4" />
+                            </span>
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">{c.name}</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">{c.standard} · {c.version} · {c.chain}</p>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">已部署</Badge>
+                        </div>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <p className="text-xs text-slate-400">合约地址</p>
+                            <code className="block break-all rounded bg-white px-2 py-1 font-mono text-xs text-gray-700">{c.address}</code>
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-xs text-slate-400">部署交易哈希</p>
+                            <code className="block break-all rounded bg-white px-2 py-1 font-mono text-xs text-gray-700">{c.deployTx}</code>
+                          </div>
+                          <div className="space-y-1 sm:col-span-2">
+                            <p className="text-xs text-slate-400">合约用途</p>
+                            <p className="text-sm leading-6 text-gray-700">{c.purpose}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                </div>
+              </div>
+            )}
+          </>
         )}
         footer={dialogPreviewReviewItem && (
           <div className="flex justify-end gap-2 border-t bg-white px-6 py-4">
@@ -2435,8 +2855,9 @@ const approveAllPendingReviewItems = () => {
             <Button
               className="bg-emerald-600 hover:bg-emerald-700"
               onClick={() => {
-                updateDialogReviewItemStatus(dialogPreviewReviewItem, 'approved');
-                setPreviewReviewItemId(null);
+                setDiscloseConfirmItem(dialogPreviewReviewItem);
+                setDiscloseConfirmItems([]);
+                setDiscloseToInvestor(true);
               }}
             >
               通过资料
@@ -2498,6 +2919,104 @@ const approveAllPendingReviewItems = () => {
               </Button>
               <Button variant="destructive" onClick={confirmRejectReviewItem}>
                 确认驳回
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!discloseConfirmItem || discloseConfirmItems.length > 0} onOpenChange={(open) => {
+        if (!open) {
+          setDiscloseConfirmItem(null);
+          setDiscloseConfirmItems([]);
+        }
+      }}>
+        <DialogContent className="!max-w-lg">
+          <DialogHeader>
+            <DialogTitle>确认通过并设置投资者披露</DialogTitle>
+            <DialogDescription>
+              审核通过后，请确认是否将该资料向投资者门户披露。默认为披露状态。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-lg border bg-slate-50 px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {discloseConfirmItem ? '当前资料' : `待批量通过资料（共 ${discloseConfirmItems.length} 项）`}
+              </p>
+              {discloseConfirmItem ? (
+                <>
+                  <p className="mt-1 text-sm font-medium text-gray-900">{discloseConfirmItem.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{discloseConfirmItem.owner} · {discloseConfirmItem.category}</p>
+                </>
+              ) : (
+                <ul className="mt-1 space-y-1">
+                  {discloseConfirmItems.slice(0, 5).map((item) => (
+                    <li key={item.id} className="text-sm text-gray-900">
+                      {item.title}
+                      <span className="ml-1 text-xs text-muted-foreground">· {item.owner}</span>
+                    </li>
+                  ))}
+                  {discloseConfirmItems.length > 5 && (
+                    <li className="text-xs text-muted-foreground">…还有 {discloseConfirmItems.length - 5} 项</li>
+                  )}
+                </ul>
+              )}
+            </div>
+            <div className="flex items-start space-x-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+              <Checkbox
+                id="disclose-to-investor"
+                checked={discloseToInvestor}
+                onCheckedChange={(checked) => setDiscloseToInvestor(checked as boolean)}
+              />
+              <div className="space-y-1">
+                <Label htmlFor="disclose-to-investor" className="text-sm font-medium text-gray-900">
+                  向投资者门户披露
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  勾选后，该资料将在投资者门户的项目详情页中展示；取消勾选则仅内部管理可见。
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDiscloseConfirmItem(null);
+                  setDiscloseConfirmItems([]);
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-700"
+                onClick={() => {
+                  if (discloseConfirmItem) {
+                    updateDialogReviewItemStatus(discloseConfirmItem, 'approved', undefined, discloseToInvestor);
+                    if (previewReviewItemId === discloseConfirmItem.id) {
+                      setPreviewReviewItemId(null);
+                    }
+                  } else if (discloseConfirmItems.length > 0) {
+                    const nextStatusMap: Record<string, DialogReviewStatus> = {};
+                    discloseConfirmItems.forEach((item) => {
+                      if (item.source === 'project_review') {
+                        updateReviewItemStatus(item.id, 'approved', undefined, discloseToInvestor);
+                      } else {
+                        nextStatusMap[item.id] = 'approved';
+                      }
+                    });
+                    if (Object.keys(nextStatusMap).length > 0) {
+                      setExtraReviewStatusMap((prev) => ({ ...prev, ...nextStatusMap }));
+                    }
+                    setSavedAt('已批量通过待审核资料');
+                    toast.success('已批量通过待审核资料', {
+                      description: `本次共通过 ${discloseConfirmItems.length} 项资料。${discloseToInvestor ? '全部向投资者披露。' : '全部不向投资者披露。'}`,
+                    });
+                  }
+                  setDiscloseConfirmItem(null);
+                  setDiscloseConfirmItems([]);
+                }}
+              >
+                确认通过
               </Button>
             </div>
           </div>
@@ -2582,6 +3101,594 @@ const approveAllPendingReviewItems = () => {
                 发送提醒
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 提交证监会审核弹框：Agent 钱包签名 + 提交 */}
+      <Dialog open={showSfcSubmitDialog} onOpenChange={(open) => { if (!open) { setShowSfcSubmitDialog(false); setSfcAgentConnected(false); setSfcAgentAddress(''); } }}>
+        <DialogContent className="!max-w-xl">
+          <DialogHeader>
+            <DialogTitle>提交证监会审核</DialogTitle>
+            <DialogDescription>
+              提交证监会审核需券商连接该 RWA 资产备案的 Agent 权限钱包进行签名授权。请勿连接成其他钱包。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+              <p className="text-xs font-medium text-amber-900">本资产应连接的 Agent 权限钱包地址</p>
+              <p className="mt-1 break-all font-mono text-xs text-amber-950">{brokerAgentWalletAddress}</p>
+            </div>
+            <div className="rounded-lg border bg-white p-3">
+              <p className="text-sm font-medium text-gray-900">Agent 钱包连接状态</p>
+              {sfcAgentConnected ? (
+                <div className="mt-2 space-y-1 text-xs text-slate-600">
+                  <p>连接钱包：<span className="font-mono">{sfcAgentAddress}</span></p>
+                  <p>连接方式：{sfcAgentMethod === 'plugin' ? '插件钱包' : 'WalletConnect'}</p>
+                  <p className="text-emerald-600">已连接，可对本次提交签名。</p>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => connectSfcAgentWallet('plugin')}>
+                    <Wallet className="h-4 w-4 mr-1" />插件钱包连接
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => connectSfcAgentWallet('walletconnect')}>
+                    <Smartphone className="h-4 w-4 mr-1" />WalletConnect 连接
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-600">
+              <p>提交后将生成 SFC 审核编号，并模拟证监会审核流程。审核通过后才能发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。</p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => { setShowSfcSubmitDialog(false); setSfcAgentConnected(false); setSfcAgentAddress(''); }}>取消</Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" disabled={!sfcAgentConnected || sfcSubmitting} onClick={submitSfcReview}>
+              <Scale className="h-4 w-4 mr-1" />
+              {sfcSubmitting ? '提交中…' : '签名并提交证监会审核'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 提交上线审核确认弹框 */}
+      <Dialog open={showListingSubmitDialog} onOpenChange={setShowListingSubmitDialog}>
+        <DialogContent className="!max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>提交管理后台上线审核</DialogTitle>
+            <DialogDescription>
+              请根据管理后台资产属性配置逐项填写上线审核资料，填写完整后提交管理后台审核。通过后资产将上线投资者门户。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2 border-b pb-2">
+              {([
+                { key: 'overview', label: listingConfigSteps.overview?.title || '资产概况' },
+                { key: 'underlying', label: listingConfigSteps.underlying?.title || '底层资产' },
+                { key: 'token', label: listingConfigSteps.token?.title || '代币参数' },
+                { key: 'compliance', label: listingConfigSteps.compliance?.title || '合规配置' },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setListingFormTab(tab.key)}
+                  className={cn(
+                    'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                    listingFormTab === tab.key
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {listingFormTab === 'overview' && listingConfigSteps.overview && (
+              <div className="space-y-4">
+                {listingConfigSteps.overview.fields.filter((f) => f.enabled).map((field) => {
+                  if (field.id === 'assetType') {
+                    const currentVal = (listingFormData[field.id] as string) || '';
+                    return (
+                      <div key={field.id} className="space-y-2">
+                        <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                        {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                          {listingAssetTypes.map((at) => (
+                            <button
+                              key={at.id}
+                              type="button"
+                              onClick={() => updateListingForm(field.id, at.id)}
+                              className={cn(
+                                'rounded-lg border-2 p-3 text-left transition-all',
+                                currentVal === at.id ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300',
+                              )}
+                            >
+                              <p className="text-sm font-medium text-slate-900">{at.label}</p>
+                              <p className="text-xs text-slate-400">{at.labelEn}</p>
+                            </button>
+                          ))}
+                        </div>
+                        {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                      </div>
+                    );
+                  }
+                  if (field.id === 'bannerImage') {
+                    return (
+                      <div key={field.id} className="space-y-1">
+                        <Label>{field.label}</Label>
+                        {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                        <div className="flex h-20 items-center justify-center rounded-lg border-2 border-dashed border-slate-200 text-xs text-slate-400">
+                          文件上传（演示版暂不支持）
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={field.id} className="space-y-1">
+                      <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                      <Input
+                        value={(listingFormData[field.id] as string) || ''}
+                        onChange={(e) => updateListingForm(field.id, e.target.value)}
+                        placeholder={field.placeholder}
+                      />
+                      {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                    </div>
+                  );
+                })}
+                {(() => {
+                  const selectedTypeId = listingFormData['assetType'] as string;
+                  if (!selectedTypeId) return null;
+                  const selectedType = listingAssetTypes.find((t) => t.id === selectedTypeId);
+                  if (!selectedType || !selectedType.specificFields || selectedType.specificFields.length === 0) return null;
+                  return (
+                    <div className="border-t pt-4">
+                      <p className="text-sm font-medium text-slate-900 mb-3">{selectedType.label} 特有信息</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {selectedType.specificFields.filter((f) => f.enabled).map((sf) => (
+                          <div key={sf.id} className="space-y-1">
+                            <Label>{sf.label} {sf.required && <span className="text-red-500">*</span>}</Label>
+                            {sf.type === 'textarea' ? (
+                              <Textarea
+                                value={(listingFormData[`sf_${sf.name}`] as string) || ''}
+                                onChange={(e) => updateListingForm(`sf_${sf.name}`, e.target.value)}
+                                placeholder={sf.placeholder}
+                                rows={2}
+                              />
+                            ) : (
+                              <Input
+                                type={sf.type === 'number' ? 'number' : 'text'}
+                                value={(listingFormData[`sf_${sf.name}`] as string) || ''}
+                                onChange={(e) => updateListingForm(`sf_${sf.name}`, e.target.value)}
+                                placeholder={sf.placeholder}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {listingFormTab === 'underlying' && listingConfigSteps.underlying && (
+              <div className="space-y-3">
+                {listingConfigSteps.underlying.fields.filter((f) => f.enabled && f.id !== 'assetSpecificFields' && f.id !== 'assetAllocation').map((field) => {
+                  const val = (listingFormData[field.id] as string) || '';
+                  const inputType = field.dataType === 'number' || field.dataType === 'currency' || field.dataType === 'percentage' ? 'number' : field.dataType === 'date' ? 'date' : 'text';
+                  return (
+                    <div key={field.id} className="space-y-1">
+                      <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                      {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                      {field.dataType === 'textarea' ? (
+                        <Textarea
+                          value={val}
+                          onChange={(e) => updateListingForm(field.id, e.target.value)}
+                          placeholder={field.placeholder}
+                          rows={2}
+                        />
+                      ) : (
+                        <div className="relative">
+                          <Input
+                            type={inputType}
+                            value={val}
+                            onChange={(e) => updateListingForm(field.id, e.target.value)}
+                            placeholder={field.placeholder}
+                          />
+                          {field.unit && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{field.unit}</span>}
+                        </div>
+                      )}
+                      {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {listingFormTab === 'token' && listingConfigSteps.token && (() => {
+              const chainsField = listingConfigSteps.token.fields.find((f) => f.id === 'chains');
+              const chainsValue = (Array.isArray(listingFormData['chains']) ? listingFormData['chains'] : (listingFormData['chains'] ? [listingFormData['chains'] as string] : [])) as string[];
+              const chainOptions = chainsField?.options || [];
+              const chainAllocRaw = listingFormData['chainAllocationSummary'] as string | undefined;
+              const chainAllocMap: Record<string, string> = chainAllocRaw ? (() => { try { return JSON.parse(chainAllocRaw); } catch { return {}; } })() : {};
+              return (
+              <div className="space-y-3">
+                {listingConfigSteps.token.fields.filter((f) => f.enabled && f.id !== 'chainAllocationSummary' && f.id !== 'minSubscription' && f.id !== 'maxSubscription' && f.id !== 'description').map((field) => {
+                  const val = listingFormData[field.id];
+                  if (field.id === 'chains') {
+                    return (
+                      <div key={field.id} className="space-y-2">
+                        <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                        {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                        <div className="flex flex-wrap gap-2">
+                          {chainOptions.map((opt) => {
+                            const selected = chainsValue.includes(opt.value);
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => {
+                                  const next = selected ? chainsValue.filter((v) => v !== opt.value) : [...chainsValue, opt.value];
+                                  updateListingForm(field.id, next);
+                                  const nextAlloc: Record<string, string> = {};
+                                  for (const v of next) nextAlloc[v] = chainAllocMap[v] || '';
+                                  updateListingForm('chainAllocationSummary', JSON.stringify(nextAlloc));
+                                }}
+                                className={cn(
+                                  'rounded-lg border-2 px-3 py-2 text-left transition-all',
+                                  selected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300',
+                                )}
+                              >
+                                <p className="text-sm font-medium text-slate-900">{opt.label}</p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {chainsValue.length > 0 && (
+                          <div className="space-y-2 rounded-lg border bg-slate-50 p-3">
+                            <Label>分链发行量配置</Label>
+                            <p className="text-xs text-slate-400">为已选择的每条链分别填写发行量，各链发行量之和应等于代币发行总量。</p>
+                            <div className="space-y-2">
+                              {chainsValue.map((chainId) => {
+                                const opt = chainOptions.find((o) => o.value === chainId);
+                                return (
+                                  <div key={chainId} className="flex items-center gap-2">
+                                    <span className="w-24 shrink-0 text-sm text-slate-700">{opt?.label || chainId}</span>
+                                    <Input
+                                      type="number"
+                                      value={chainAllocMap[chainId] || ''}
+                                      onChange={(e) => {
+                                        const next = { ...chainAllocMap, [chainId]: e.target.value };
+                                        updateListingForm('chainAllocationSummary', JSON.stringify(next));
+                                      }}
+                                      placeholder="如：10000000"
+                                      className="h-9"
+                                    />
+                                    <span className="shrink-0 text-xs text-slate-400">份</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            {(() => {
+                              const total = Object.values(chainAllocMap).reduce((sum, v) => sum + (Number(v) || 0), 0);
+                              return total > 0 ? (
+                                <p className="text-xs text-slate-500">各链发行量合计：<span className="font-medium text-slate-700">{total.toLocaleString()} 份</span></p>
+                              ) : null;
+                            })()}
+                          </div>
+                        )}
+                        {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                      </div>
+                    );
+                  }
+                  if (field.options && field.options.length > 0) {
+                    const isMultiple = field.selectionMode === 'multiple';
+                    const currentArr = isMultiple ? (Array.isArray(val) ? val : []) : [];
+                    const currentSingle = !isMultiple ? (val as string) || '' : '';
+                    return (
+                      <div key={field.id} className="space-y-2">
+                        <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                        {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                        {field.enumDisplay === 'cards' ? (
+                          <div className="flex flex-wrap gap-2">
+                            {field.options.map((opt) => {
+                              const selected = isMultiple ? currentArr.includes(opt.value) : currentSingle === opt.value;
+                              const disabled = field.locked && !selected;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  disabled={disabled}
+                                  onClick={() => {
+                                    if (isMultiple) {
+                                      updateListingForm(field.id, selected ? currentArr.filter((v) => v !== opt.value) : [...currentArr, opt.value]);
+                                    } else {
+                                      updateListingForm(field.id, opt.value);
+                                    }
+                                  }}
+                                  className={cn(
+                                    'rounded-lg border-2 px-3 py-2 text-left transition-all',
+                                    selected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300',
+                                    disabled && 'cursor-not-allowed opacity-50',
+                                  )}
+                                >
+                                  <p className="text-sm font-medium text-slate-900">{opt.label}</p>
+                                  {opt.description && <p className="text-xs text-slate-400">{opt.description}</p>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <Select
+                            value={currentSingle}
+                            onValueChange={(v) => updateListingForm(field.id, v)}
+                          >
+                            <SelectTrigger><SelectValue placeholder="请选择" /></SelectTrigger>
+                            <SelectContent>
+                              {field.options.map((opt) => (
+                                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                      </div>
+                    );
+                  }
+                  const inputType = field.dataType === 'number' || field.dataType === 'currency' || field.dataType === 'percentage' ? 'number' : field.dataType === 'date' ? 'date' : 'text';
+                  return (
+                    <div key={field.id} className="space-y-1">
+                      <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                      {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
+                      {field.dataType === 'textarea' ? (
+                        <Textarea
+                          value={(val as string) || ''}
+                          onChange={(e) => updateListingForm(field.id, e.target.value)}
+                          placeholder={field.placeholder}
+                          rows={2}
+                        />
+                      ) : (
+                        <div className="relative">
+                          <Input
+                            type={inputType}
+                            value={(val as string) || ''}
+                            onChange={(e) => updateListingForm(field.id, e.target.value)}
+                            placeholder={field.placeholder}
+                          />
+                          {field.unit && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{field.unit}</span>}
+                        </div>
+                      )}
+                      {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                    </div>
+                  );
+                })}
+                <p className="text-xs text-slate-400">代币参数仅作为上线审核资料字段，不触发平台部署合约。</p>
+              </div>
+              );
+            })()}
+
+            {listingFormTab === 'compliance' && listingConfigSteps.compliance && (() => {
+              const step = listingConfigSteps.compliance;
+              const modules = step.meta?.complianceModules || [];
+              const fieldMap = new Map(step.fields.map((f) => [f.id, f]));
+              if (modules.length === 0) {
+                return (
+                  <div className="space-y-3">
+                    {step.fields.filter((f) => f.enabled && f.id !== 'holdingLimits').map((field) => {
+                      const val = (listingFormData[field.id] as string) || '';
+                      return (
+                        <div key={field.id} className="space-y-1">
+                          <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                          <Input
+                            value={val}
+                            onChange={(e) => updateListingForm(field.id, e.target.value)}
+                            placeholder={field.placeholder}
+                            disabled={field.locked}
+                          />
+                          {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+              return (
+                <div className="space-y-4">
+                  {modules.map((mod) => {
+                    const modFields = mod.fieldIds.map((fid) => fieldMap.get(fid)).filter((f): f is NonNullable<typeof f> => !!f && f.enabled && f.id !== 'holdingLimits');
+                    return (
+                      <div key={mod.id} className={cn('rounded-lg border p-4', mod.borderColor || 'border-slate-200')}>
+                        <p className="text-sm font-semibold text-slate-900">{mod.title}</p>
+                        <p className="text-xs text-slate-400 mb-3">{mod.description}</p>
+                        {mod.displayMode === 'readonly' ? (
+                          <p className="text-xs text-slate-500 italic">该模块为系统强制接入，仅在投资者门户展示，发行流程中不可修改。</p>
+                        ) : (
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {modFields.map((field) => {
+                              const val = listingFormData[field.id];
+                              if (field.options && field.options.length > 0) {
+                                const isMultiple = field.selectionMode === 'multiple';
+                                const currentArr = isMultiple ? (Array.isArray(val) ? val : []) : [];
+                                const currentSingle = !isMultiple ? (val as string) || '' : '';
+                                return (
+                                  <div key={field.id} className={cn('space-y-2', isMultiple && 'sm:col-span-2')}>
+                                    <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                                    {field.enumDisplay === 'cards' ? (
+                                      <div className="flex flex-wrap gap-2">
+                                        {field.options.map((opt) => {
+                                          const selected = isMultiple ? currentArr.includes(opt.value) : currentSingle === opt.value;
+                                          const disabled = field.locked && !selected;
+                                          return (
+                                            <button
+                                              key={opt.value}
+                                              type="button"
+                                              disabled={disabled}
+                                              onClick={() => {
+                                                if (isMultiple) {
+                                                  updateListingForm(field.id, selected ? currentArr.filter((v) => v !== opt.value) : [...currentArr, opt.value]);
+                                                } else {
+                                                  updateListingForm(field.id, opt.value);
+                                                }
+                                              }}
+                                              className={cn(
+                                                'rounded-lg border-2 px-3 py-1.5 text-left transition-all',
+                                                selected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-300',
+                                                disabled && 'cursor-not-allowed opacity-50',
+                                              )}
+                                            >
+                                              <span className="text-sm font-medium text-slate-900">{opt.label}</span>
+                                              {opt.description && <span className="ml-1 text-xs text-slate-400">{opt.description}</span>}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    ) : (
+                                      <Select value={currentSingle} onValueChange={(v) => updateListingForm(field.id, v)}>
+                                        <SelectTrigger><SelectValue placeholder="请选择" /></SelectTrigger>
+                                        <SelectContent>
+                                          {field.options.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                                  </div>
+                                );
+                              }
+                              const inputType = field.dataType === 'number' || field.dataType === 'currency' || field.dataType === 'percentage' ? 'number' : field.dataType === 'date' ? 'date' : 'text';
+                              return (
+                                <div key={field.id} className="space-y-1">
+                                  <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
+                                  <div className="relative">
+                                    <Input
+                                      type={inputType}
+                                      value={(val as string) || ''}
+                                      onChange={(e) => updateListingForm(field.id, e.target.value)}
+                                      placeholder={field.placeholder}
+                                      disabled={field.locked}
+                                    />
+                                    {field.unit && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{field.unit}</span>}
+                                  </div>
+                                  {listingFormErrors[field.id] && <p className="text-xs text-red-500">{listingFormErrors[field.id]}</p>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
+            <div className="flex items-center justify-between rounded-lg border bg-slate-50 p-3">
+              <div className="text-xs text-slate-600">
+                <p>证监会审批状态：<span className="font-medium text-emerald-600">已通过</span></p>
+                <p className="mt-0.5">表单字段严格参照管理后台「资产属性配置」动态渲染。管理后台通过后资产直接上线投资者门户。</p>
+              </div>
+              <Badge variant={listingFormValid ? 'default' : 'secondary'} className="shrink-0">
+                {listingFormValid ? '资料已齐' : `还差 ${listingFormErrorCount} 项`}
+              </Badge>
+            </div>
+          </div>
+          {(() => {
+            const tabOrder = ['overview', 'underlying', 'token', 'compliance'] as const;
+            const currentTabIndex = tabOrder.indexOf(listingFormTab);
+            const isLastTab = currentTabIndex === tabOrder.length - 1;
+            return (
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  {currentTabIndex > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setListingFormTab(tabOrder[currentTabIndex - 1])}
+                    >
+                      上一步
+                    </Button>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setShowListingSubmitDialog(false)}>取消</Button>
+                  {isLastTab ? (
+                    <Button
+                      className="bg-emerald-600 hover:bg-emerald-700"
+                      disabled={!listingFormValid}
+                      onClick={confirmListingSubmit}
+                    >
+                      <ExternalLink className="h-4 w-4 mr-1" />
+                      确认提交上线审核
+                    </Button>
+                  ) : (
+                    <Button
+                      className="bg-slate-900 hover:bg-slate-800"
+                      onClick={() => setListingFormTab(tabOrder[currentTabIndex + 1])}
+                    >
+                      下一步
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* 指派中介机构 + 派发首发任务弹框 */}
+      <Dialog open={showAssignIntermediaryDialog} onOpenChange={setShowAssignIntermediaryDialog}>
+        <DialogContent className="!max-w-xl">
+          <DialogHeader>
+            <DialogTitle>指派中介机构 & 派发首发任务</DialogTitle>
+            <DialogDescription>
+              选择中介类型与机构，将其加入本项目服务机构，并按首发任务模板派发任务到其任务中心。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label>中介类型</Label>
+              <Select value={assignIntermediaryType} onValueChange={(v) => { setAssignIntermediaryType(v as AssignableIntermediaryType); setAssignIntermediaryId(''); setAssignTaskTemplateId(''); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {ASSIGNABLE_INTERMEDIARY_TYPES.filter((t) => t !== 'licensed_entity').map((t) => (
+                    <SelectItem key={t} value={t}>{INTERMEDIARY_TYPE_CONFIG[t].label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>选择机构</Label>
+              <Select value={assignIntermediaryId} onValueChange={setAssignIntermediaryId}>
+                <SelectTrigger><SelectValue placeholder={assignableIntermediaryOptions.length ? '请选择已审核通过的机构' : '该类型暂无已审核机构'} /></SelectTrigger>
+                <SelectContent>
+                  {assignableIntermediaryOptions.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>{item.name}{item.contactPerson ? ` · ${item.contactPerson}` : ''}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>首发任务模板（可选，留空则派发该类型全部启用模板）</Label>
+              <Select value={assignTaskTemplateId} onValueChange={setAssignTaskTemplateId}>
+                <SelectTrigger><SelectValue placeholder="使用该类型全部启用模板" /></SelectTrigger>
+                <SelectContent>
+                  {assignableTaskTemplates.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name} · {t.taskType}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {assignableTaskTemplates.length === 0 && (
+                <p className="text-xs text-amber-700">该类型暂无启用的首发任务模板，将在管理后台"首发任务模板配置"中创建后可选。</p>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setShowAssignIntermediaryDialog(false)}>取消</Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleAssignIntermediary}>
+              <Plus className="h-4 w-4 mr-1" />指派并派发任务
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
