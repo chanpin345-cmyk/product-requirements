@@ -12,7 +12,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 import { createProduct } from '@/lib/product-utils';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
@@ -193,7 +192,6 @@ export default function NewAssetPage() {
             <ArrowLeft className="h-4 w-4" />
             返回资产列表
           </Link>
-          <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
 
         {/* 标题 */}

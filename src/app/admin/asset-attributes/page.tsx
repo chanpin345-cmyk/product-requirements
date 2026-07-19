@@ -28,7 +28,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import {
   type AssetAttributeConfigState,
   type AssetTypeConfig,
@@ -552,7 +551,6 @@ export default function AdminAssetAttributesPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">资产属性配置</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500">
             在这里统一维护发行方新资产流程中的资产类型、步骤名称，以及每一步需要填写的字段。
@@ -613,7 +611,6 @@ export default function AdminAssetAttributesPage() {
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
               <span>资产类型清单</span>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </CardTitle>
             <CardDescription>支持新增、删除资产类型，并配置其在发行流程中的基础信息。</CardDescription>
           </CardHeader>
@@ -652,7 +649,6 @@ export default function AdminAssetAttributesPage() {
                   <CardTitle className="flex flex-wrap items-center gap-2">
                     <Settings2 className="h-5 w-5 text-emerald-600" />
                     <span>{selectedAssetType.label} 配置</span>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </CardTitle>
                   <Button
                     variant="outline"
@@ -739,7 +735,6 @@ export default function AdminAssetAttributesPage() {
                 <CardHeader>
                   <CardTitle className="flex flex-wrap items-center gap-2">
                     <span>发行流程字段配置</span>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </CardTitle>
                   <CardDescription>控制发行方新资产流程每一步的标题、说明、字段类型、单位、显隐状态，以及是否在投资者门户披露。</CardDescription>
                 </CardHeader>

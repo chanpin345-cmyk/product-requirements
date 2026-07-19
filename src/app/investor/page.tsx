@@ -28,7 +28,6 @@ import { useInvestorData } from '@/contexts/investor-data-context';
 import { useAuth } from '@/contexts/auth-context';
 import { formatCurrency } from '@/lib/mock-data';
 
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { buildInvestorKycHref } from '@/lib/investor-certification-flow';
 
 function getInvestorReviewState(user: ReturnType<typeof useAuth>['user']) {
@@ -138,7 +137,6 @@ export default function InvestorHomePage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">我的仪表盘</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500 mt-1">资产概览与投资数据</p>
         </div>
@@ -404,7 +402,6 @@ export default function InvestorHomePage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-semibold text-gray-900">认购记录</h3>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
               </div>
               <div className="flex items-baseline gap-2 mt-1">
                 <p className="text-2xl font-bold text-emerald-600">{subscriptions.length}</p>
@@ -466,7 +463,6 @@ export default function InvestorHomePage() {
             <div className="flex items-center justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base font-semibold">最近交易</CardTitle>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
               </div>
               <Link href="/investor/subscriptions" className="text-sm text-blue-600 hover:underline">查看全部</Link>
             </div>

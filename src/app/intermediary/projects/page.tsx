@@ -5,7 +5,6 @@ import { ClipboardList, FolderOpen } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 export default function IntermediaryProjectsDeprecatedPage() {
   return (
@@ -13,7 +12,6 @@ export default function IntermediaryProjectsDeprecatedPage() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-gray-900">项目协作已并入任务中心</h1>
-          <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
         <p className="mt-1 text-gray-500">
           中介机构门户不再单独保留“项目协作”页面。项目任务处理进入任务中心，项目文件与归档资料进入资料中心。

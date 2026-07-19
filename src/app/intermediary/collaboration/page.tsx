@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
 import {
   getStoredIssuerTaskAssignments,
@@ -346,7 +345,6 @@ return (
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-gray-900">机构协作</h1>
-          <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
         <p className="mt-1 text-gray-500">持牌券商在这里给指定 RWA 项目的指定中介机构分配任务，并查看各项目中介任务完成情况。</p>
       </div>

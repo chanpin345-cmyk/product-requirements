@@ -39,7 +39,6 @@ import { getProductsForInvestor } from '@/lib/product-utils';
 import { saveSubscriptionAgreementRecord } from '@/lib/subscription-agreements';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { CrossPortalAssetStatusBar } from '@/components/common/cross-portal-asset-status-bar';
 
 interface Asset {
@@ -444,7 +443,6 @@ export default function SubscribePage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-gray-900">认购资格确认</h1>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="text-sm text-gray-500">{asset.name}</p>
           </div>
@@ -458,7 +456,6 @@ export default function SubscribePage() {
             <div>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <h2 className="text-lg font-bold text-amber-950">认购前需要先完成合格投资者认证</h2>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-amber-800">{accessReason}</p>
             </div>
@@ -553,7 +550,6 @@ export default function SubscribePage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold text-gray-900">认购 {asset.name}</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-sm text-gray-500">{asset.ticker}</p>
         </div>
@@ -590,7 +586,6 @@ export default function SubscribePage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-bold text-gray-900">认购协议书签署</h2>
-                  <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
                 <p className="text-sm text-gray-500">请先阅读并手写签署，签署完成后才能进入认购流程</p>
               </div>
@@ -813,7 +808,6 @@ export default function SubscribePage() {
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-amber-600" />
               <h2 className="text-lg font-bold text-gray-900">大额认购授权</h2>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="text-sm text-gray-500">认购金额达到或超过 $10,000，需要多方授权确认后方可执行支付</p>
 
@@ -895,7 +889,6 @@ export default function SubscribePage() {
           <CardContent className="p-6 space-y-5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-gray-900">确认并支付</h2>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="text-sm text-gray-500">核对认购信息后发起链上支付，支付完成后自动加入白名单并铸造代币</p>
 
@@ -1073,7 +1066,6 @@ export default function SubscribePage() {
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <h2 className="text-xl font-bold text-gray-900">认购成功</h2>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="text-gray-500">您的钱包已自动加入白名单，代币已铸造至您的钱包</p>
 

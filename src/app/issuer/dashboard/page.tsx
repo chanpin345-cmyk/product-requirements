@@ -19,7 +19,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { RoleTaskCenter } from '@/components/common/role-task-center';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
 import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
@@ -165,7 +164,6 @@ function IssuerDashboardContent() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">发行方仪表盘</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500 mt-1">管理您的 RWA 资产和投资者关系</p>
         </div>
@@ -183,7 +181,6 @@ function IssuerDashboardContent() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center gap-2">
               <CardDescription>总资产管理规模</CardDescription>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </CardHeader>
           <CardContent>
@@ -206,7 +203,6 @@ function IssuerDashboardContent() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center gap-2">
               <CardDescription>总投资者数</CardDescription>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </CardHeader>
           <CardContent>
@@ -229,7 +225,6 @@ function IssuerDashboardContent() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center gap-2">
               <CardDescription>活跃资产</CardDescription>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </CardHeader>
           <CardContent>
@@ -249,7 +244,6 @@ function IssuerDashboardContent() {
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center gap-2">
               <CardDescription>待处理事项</CardDescription>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </CardHeader>
           <CardContent>
@@ -267,8 +261,8 @@ function IssuerDashboardContent() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <RoleTaskCenter role="issuer" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
-        <DocumentCenterPanel limit={3} viewerRole="issuer" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
+        <RoleTaskCenter role="issuer" />
+        <DocumentCenterPanel limit={3} viewerRole="issuer" />
       </div>
 
       {/* Quick Actions */}
@@ -276,7 +270,6 @@ function IssuerDashboardContent() {
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-base">快捷操作</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -311,7 +304,6 @@ function IssuerDashboardContent() {
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle>我的资产</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <Link href="/issuer/assets">
               <Button variant="ghost" size="sm" className="gap-1">

@@ -40,7 +40,6 @@ import {
   Mail,
   Globe,
 } from 'lucide-react';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 // Types
 interface WalletHolding {
@@ -444,7 +443,6 @@ export default function UsersManagementPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">用户管理</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500">管理所有用户账户、认证状态、白名单钱包和权限</p>
         </div>
@@ -466,7 +464,6 @@ export default function UsersManagementPage() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-gray-700">准入角色视图</span>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
               <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <TabsList>
                   <TabsTrigger value="all" className="gap-1"><Users className="h-4 w-4" />全部</TabsTrigger>

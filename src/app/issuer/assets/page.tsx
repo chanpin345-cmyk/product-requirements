@@ -49,7 +49,6 @@ import { getRwaWorkflowState } from '@/lib/rwa-workflow-state';
 import { DataPagination } from '@/components/common/data-pagination';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { PendingActivationEmptyState } from '@/components/common/pending-activation-empty-state';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 interface Asset {
   id: string;
@@ -275,7 +274,6 @@ export default function IssuerAssetsPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-red-900">待补正的资产发行资料</p>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </div>
                   <p className="text-xs text-red-700">管理后台驳回后会同步到这里，发行方可修改资料并重新提交审核。</p>
                 </div>
@@ -305,7 +303,6 @@ export default function IssuerAssetsPage() {
           <CardContent className="p-5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm text-gray-500">待中介协作 / 待补正</p>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-2 text-2xl font-bold text-amber-600">{assets.filter((asset) => asset.pendingTaskCount || asset.auditStatus === 'revision').length}</p>
             <p className="mt-1 text-xs text-gray-500">发行方需继续跟进各参与方交付与内部复核</p>
@@ -315,7 +312,6 @@ export default function IssuerAssetsPage() {
           <CardContent className="p-5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm text-gray-500">待持牌券商复核</p>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-2 text-2xl font-bold text-cyan-600">{assetsWaitingBrokerReview}</p>
             <p className="mt-1 text-xs text-gray-500">发行方已完成内部复核，等待持牌券商处理</p>
@@ -325,7 +321,6 @@ export default function IssuerAssetsPage() {
           <CardContent className="p-5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm text-gray-500">待管理后台上线审核</p>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-2 text-2xl font-bold text-violet-600">{assetsWaitingAdminReview}</p>
             <p className="mt-1 text-xs text-gray-500">含待后台上线审核与待券商发起代币化两类项目</p>
@@ -335,7 +330,6 @@ export default function IssuerAssetsPage() {
           <CardContent className="p-5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm text-gray-500">代币化 / 上线阶段</p>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-2 text-2xl font-bold text-emerald-600">{assetsInTokenizationOrListing}</p>
             <p className="mt-1 text-xs text-gray-500">已进入 RWA代币化、待上线或已上线投资者门户</p>
@@ -388,7 +382,6 @@ export default function IssuerAssetsPage() {
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             <span>{t.issuer.myAssets} ({filteredAssets.length})</span>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </CardTitle>
           <CardDescription>{t.issuer.totalAUM || 'Total AUM'}: ${assets.reduce((sum, a) => sum + a.marketCap, 0).toLocaleString()}</CardDescription>
         </CardHeader>

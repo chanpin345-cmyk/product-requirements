@@ -5,7 +5,6 @@ import { ArrowLeft, ClipboardList, Landmark } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 export default function IssuerIntermediariesPage() {
   return (
@@ -14,7 +13,6 @@ export default function IssuerIntermediariesPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">中介协作职责已迁移</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="mt-1 text-gray-500">
             发行方门户不再负责给中介机构指派运营任务。发行方只负责资产发行申请、服务机构清单提交和资料补正。

@@ -55,7 +55,6 @@ import { getRwaWorkflowState, getWorkflowBadgeLabel, upsertRwaWorkflowState, use
 import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 type AssetStatus = 'pending_launch' | 'active' | 'suspended' | 'closed';
 type FileReviewStatus = 'uploaded' | 'approved' | 'pending' | 'missing' | 'rejected';
@@ -2212,7 +2211,6 @@ export default function AdminAssetsPage() {
                 <p className="text-2xl font-bold">{summary.pending}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">待上线审核</p>
-                  <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
             </div>
@@ -2228,7 +2226,6 @@ export default function AdminAssetsPage() {
                 <p className="text-2xl font-bold">{summary.sfcApprovedPendingListing}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">证监会已通过待提交上线</p>
-                  <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
             </div>
@@ -2244,7 +2241,6 @@ export default function AdminAssetsPage() {
                 <p className="text-2xl font-bold">{summary.pendingListing}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">待管理后台上线审核</p>
-                  <PhaseGoalBadge>一期</PhaseGoalBadge>
                 </div>
               </div>
             </div>
@@ -2317,7 +2313,6 @@ export default function AdminAssetsPage() {
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
               <span>上线审核队列 ({initialReviewAssets.length})</span>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </CardTitle>
           </CardHeader>
           <CardContent>

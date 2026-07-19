@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/select';
 import { getProductsForInvestor } from '@/lib/product-utils';
 import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 
 // 产品类型定义
@@ -310,13 +309,11 @@ export default function AssetsPage() {
         <div className="mb-8">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h1 className="text-3xl font-bold text-gray-900">产品列表</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500">浏览并选择适合您的数字化资产投资产品</p>
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             <div className="flex flex-wrap items-center gap-2">
               <span>平台当前执行合格投资者准入规则：普通投资者可浏览产品，发起认购前需完成基础 KYC、资产认证并升级为合格投资者。</span>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
           </div>
         </div>
@@ -464,7 +461,6 @@ export default function AssetsPage() {
           <p className="text-sm text-gray-500">
             共找到 <span className="font-medium text-gray-900">{filteredAssets.length}</span> 个产品
           </p>
-          <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
 
         {/* Asset Grid */}

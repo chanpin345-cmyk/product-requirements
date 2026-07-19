@@ -44,7 +44,6 @@ import {
   type EvidenceFileLike,
 } from '@/components/common/rwa-detail-dialogs';
 import { DOCUMENT_CENTER_ITEMS } from '@/lib/rwa-ops-data';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 // Mock investor data
 interface WhitelistWallet {
@@ -834,7 +833,6 @@ export default function IssuerInvestorsPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">投资者管理</h1>
-            {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
           </div>
           <p className="text-gray-500 mt-1">
             {isLicensedBrokerView
@@ -874,7 +872,6 @@ export default function IssuerInvestorsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">全部投资者</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
               </div>
@@ -888,7 +885,6 @@ export default function IssuerInvestorsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">普通投资者</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-2xl font-bold text-gray-600">{stats.retail}</p>
               </div>
@@ -902,7 +898,6 @@ export default function IssuerInvestorsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">合格投资者</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-2xl font-bold text-amber-600">{stats.accredited}</p>
               </div>
@@ -916,7 +911,6 @@ export default function IssuerInvestorsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">机构投资者</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-2xl font-bold text-blue-600">{stats.institutional}</p>
               </div>
@@ -930,7 +924,6 @@ export default function IssuerInvestorsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-gray-500">待审核</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-2xl font-bold text-amber-600">{stats.pending}</p>
               </div>
@@ -973,7 +966,6 @@ export default function IssuerInvestorsPage() {
           <Filter className="h-4 w-4" />
           筛选
         </Button>
-        {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -993,7 +985,6 @@ export default function IssuerInvestorsPage() {
             <TrendingUp className="h-3 w-3" /> 画像分析
           </TabsTrigger>
           </TabsList>
-          {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
         </div>
 
         {/* Investors List Tab */}

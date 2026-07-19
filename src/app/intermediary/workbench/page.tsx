@@ -39,7 +39,6 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import {
   getReviewFeedbacksForAudience,
   markReviewFeedbackResubmitted,
@@ -754,7 +753,6 @@ const taskCenterCard = (
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-lg">任务中心</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <p className="mt-1 text-sm text-gray-500">
               当前{currentIntermediary.type}被指派的任务在此统一处理，待处理和已处理记录都可在这里查看。
@@ -918,7 +916,6 @@ const onboardingRecord = registeredIntermediary
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-gray-900">中介机构任务中心</h1>
-          <PhaseGoalBadge>一期</PhaseGoalBadge>
         </div>
         <p className="text-gray-500 mt-1">{currentIntermediary.type}后台 · 在这里集中查看待处理和已处理任务，并直接完成被指派事项</p>
       </div>

@@ -52,7 +52,6 @@ import { Separator } from '@/components/ui/separator';
 import { SHARED_ISSUER_WHITELIST_WALLETS, SHARED_WHITELIST_ASSETS } from '@/lib/rwa-demo-shared';
 import { toast } from 'sonner';
 import { DataPagination } from '@/components/common/data-pagination';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 interface RWAAssetHolding {
   assetName: string;
@@ -420,7 +419,6 @@ export default function WhitelistManagementPage() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold">白名单管理</h1>
-          {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
         </div>
         <p className="text-muted-foreground mt-1">
           {isLicensedBrokerView
@@ -452,7 +450,6 @@ export default function WhitelistManagementPage() {
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-primary" />
               <span className="font-medium">选择资产：</span>
-              {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
             </div>
             <Select value={selectedAsset} onValueChange={setSelectedAsset}>
               <SelectTrigger className="w-[320px]">
@@ -483,7 +480,6 @@ export default function WhitelistManagementPage() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium text-cyan-950">Agent 钱包连接状态</p>
-                  <PhaseGoalBadge>一期</PhaseGoalBadge>
                   <Badge className={currentAgentConnection ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}>
                     {currentAgentConnection ? '已连接' : '未连接'}
                   </Badge>
@@ -526,7 +522,6 @@ export default function WhitelistManagementPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-muted-foreground">白名单钱包总数</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-xl font-bold">{assetWallets.length}</p>
               </div>
@@ -542,7 +537,6 @@ export default function WhitelistManagementPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-muted-foreground">活跃</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-xl font-bold text-green-600">{activeCount}</p>
               </div>
@@ -558,7 +552,6 @@ export default function WhitelistManagementPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-muted-foreground">待审核</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-xl font-bold text-amber-600">{pendingCount}</p>
               </div>
@@ -574,7 +567,6 @@ export default function WhitelistManagementPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-muted-foreground">已冻结/已拒绝</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-xl font-bold text-red-600">{frozenCount}/{rejectedCount}</p>
               </div>
@@ -590,7 +582,6 @@ export default function WhitelistManagementPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-muted-foreground">持仓总额</p>
-                  {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
                 </div>
                 <p className="text-xl font-bold">${totalBalance >= 1000000 ? `${(totalBalance / 1000000).toFixed(1)}M` : totalBalance.toLocaleString()}</p>
               </div>
@@ -606,7 +597,6 @@ export default function WhitelistManagementPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-lg">白名单钱包列表</CardTitle>
-                {isLicensedBrokerView && <PhaseGoalBadge>一期</PhaseGoalBadge>}
               </div>
               <CardDescription>{currentAsset?.name} - {currentAsset?.chain}</CardDescription>
             </div>

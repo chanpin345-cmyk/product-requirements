@@ -72,7 +72,6 @@ import {
   type AssetTypeConfig,
 } from '@/lib/asset-attribute-config';
 import { toast } from 'sonner';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import {
   ASSIGNABLE_INTERMEDIARY_TYPES,
   getAllApprovedIntermediaries,
@@ -1885,7 +1884,6 @@ const approveAllPendingReviewItems = () => {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-gray-900">当前项目执行面板</h2>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
 <p className="text-sm text-muted-foreground">先选项目，首发钱包维护与资料上传需在任务中心完成，通过后再进入项目管理主流程。</p>
           </div>
@@ -1897,7 +1895,6 @@ const approveAllPendingReviewItems = () => {
 <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                 <span>持牌运营项目</span>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
               </CardTitle>
               <CardDescription>选择待铸造或待运营的 RWA 资产</CardDescription>
             </CardHeader>
@@ -1950,7 +1947,6 @@ const approveAllPendingReviewItems = () => {
                     <div className="flex items-center gap-2">
                       <Landmark className="h-5 w-5 text-primary" />
                       <h2 className="text-lg font-semibold text-gray-900">{selectedProject.name}</h2>
-                      <PhaseGoalBadge>一期</PhaseGoalBadge>
                       <Badge className={getBrokerWorkflowStatusMeta(
                         workflowState,
                         LAUNCH_CONFIG[selectedProject.launchStatus].className,
@@ -2025,7 +2021,6 @@ const approveAllPendingReviewItems = () => {
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                     <Sparkles className="h-4 w-4 text-primary" />
                     <span>持续运营审核</span>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </CardTitle>
                   <CardDescription>
                     项目已上线投资者门户，当前仅处理中介机构提交的变更审核任务。管理后台可对已展示的变更内容进行后置审核。
@@ -2087,7 +2082,6 @@ const approveAllPendingReviewItems = () => {
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                     <Sparkles className="h-4 w-4 text-primary" />
                     <span>项目管理主流程</span>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </CardTitle>
                   <CardDescription>
                     围绕单个项目按固定顺序推进：资料准备与任务审核、提交证监会审核、发起上线申请并同步提交项目基础信息资料由管理后台上线审核。
@@ -2485,7 +2479,6 @@ const approveAllPendingReviewItems = () => {
           <DialogHeader className="border-b px-6 pt-6 pb-4">
             <DialogTitle className="flex flex-wrap items-center gap-2">
               <span>{isProjectListed ? '持续运营审核台' : '项目审核'}</span>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </DialogTitle>
             <DialogDescription>{isProjectListed ? '审核中介机构提交的变更内容，审核通过后将直接在投资者门户展示。管理后台可进行后置审核。' : '持牌券商可在这里逐项查看发行方提交信息与各中介机构提交信息，并逐项审核。'}</DialogDescription>
           </DialogHeader>

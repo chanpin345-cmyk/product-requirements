@@ -13,7 +13,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 
 import {
   type IssuanceTaskTemplate,
@@ -137,7 +136,6 @@ export default function AdminIssuanceTaskTemplatesPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">首发任务模板配置</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500 mt-1">
             配置发行方首发新资产时，各参与中介角色（律所/会计/技术审计/基金秘书/持牌券商）应完成的首发任务。发行方提交后，系统按"资产类型 + 中介角色"自动派发到各中介机构任务中心。

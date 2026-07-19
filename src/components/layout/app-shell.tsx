@@ -67,7 +67,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/contexts/auth-context';
 import {
@@ -82,6 +81,7 @@ import {
 } from '@/contexts/demo-mode-context';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationCenter } from '@/components/common/notification-center';
+import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { Breadcrumb } from '@/components/common/breadcrumb';
 import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
@@ -387,7 +387,6 @@ function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPen
       {!collapsed && (
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="truncate">{label}</span>
-          {phase1 ? <PhaseGoalBadge>一期</PhaseGoalBadge> : null}
           {phase2 ? <PhaseGoalBadge>二期</PhaseGoalBadge> : null}
         </div>
       )}

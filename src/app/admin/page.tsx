@@ -17,7 +17,6 @@ import { Badge } from '@/components/ui/badge';
 import { getAllIssuers, getPendingIssuers } from '@/contexts/auth-context';
 import type { IssuerUser } from '@/contexts/auth-context';
 import { RoleTaskCenter } from '@/components/common/role-task-center';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { ADMIN_ASSET_OVERVIEW } from '@/lib/admin-asset-overview';
 
 interface StatCardProps {
@@ -108,7 +107,6 @@ export default function AdminDashboard() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-gray-900">管理总览</h1>
-            <PhaseGoalBadge>一期</PhaseGoalBadge>
           </div>
           <p className="text-gray-500">查看平台全局状态、待办分布与关键运营入口</p>
         </div>
@@ -162,7 +160,6 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-gray-900">审核工作台</p>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </div>
                   <p className="text-sm text-gray-500">集中处理合格投资者、发行方准入和中介机构准入</p>
                 </div>
@@ -181,7 +178,6 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-gray-900">资产中心</p>
-                    <PhaseGoalBadge>一期</PhaseGoalBadge>
                   </div>
                   <p className="text-sm text-gray-500">处理发行方产品上线审核、代币化衔接和资产台账</p>
                 </div>
@@ -224,7 +220,7 @@ export default function AdminDashboard() {
         </Link>
       </div>
 
-      <RoleTaskCenter role="admin" title="当前最需要处理的待办" titleBadge={<PhaseGoalBadge>一期</PhaseGoalBadge>} />
+      <RoleTaskCenter role="admin" title="当前最需要处理的待办" />
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -234,7 +230,6 @@ export default function AdminDashboard() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle>待审核发行方</CardTitle>
-                <PhaseGoalBadge>一期</PhaseGoalBadge>
               </div>
               <CardDescription>需要审核发行方准入资料的主体</CardDescription>
             </div>
@@ -285,7 +280,6 @@ export default function AdminDashboard() {
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle>平台状态摘要</CardTitle>
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </div>
             <CardDescription>总览页只保留需要第一眼看到的运行与规模信息。</CardDescription>
           </CardHeader>

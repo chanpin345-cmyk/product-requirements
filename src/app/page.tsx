@@ -30,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/contexts/auth-context';
 import { INTERMEDIARY_TYPE_CONFIG, getAllApprovedIntermediaries, IntermediaryType } from '@/lib/intermediary-utils';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 const heroHighlights = [
@@ -256,7 +255,6 @@ export default function HomePage() {
             >
               <FileText className="h-4 w-4" />
               平台汇总 PRD
-              <PhaseGoalBadge>一期</PhaseGoalBadge>
             </Link>
           </div>
 
@@ -277,7 +275,6 @@ export default function HomePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="text-[28px] leading-none">{t.investor.portal}</CardTitle>
-                      <PhaseGoalBadge>一期</PhaseGoalBadge>
                     </div>
                     <CardDescription className="text-sm leading-6 text-slate-600">
                       {t.landing.investorDesc}
@@ -304,7 +301,6 @@ export default function HomePage() {
                     </ul>
                     <div className="mt-5 rounded-2xl border border-blue-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(239,246,255,0.92)_100%)] p-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">浏览 + 认证 + 申购</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -353,7 +349,6 @@ export default function HomePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="text-[28px] leading-none">{t.issuer.portal}</CardTitle>
-                      <PhaseGoalBadge>一期</PhaseGoalBadge>
                     </div>
                     <CardDescription className="text-sm leading-6 text-slate-600">
                       {t.landing.issuerDesc}
@@ -384,7 +379,6 @@ export default function HomePage() {
                     </ul>
                     <div className="mt-5 rounded-2xl border border-indigo-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(245,243,255,0.92)_100%)] p-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">资产发行主线</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -433,7 +427,6 @@ export default function HomePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="text-[28px] leading-none">中介机构</CardTitle>
-                      <PhaseGoalBadge>一期</PhaseGoalBadge>
                     </div>
                     <CardDescription className="text-sm leading-6 text-slate-600">
                       持牌券商、基金秘书及其他专业中介机构为 RWA 资产提供代币化、治理、审计与合规服务
@@ -460,7 +453,6 @@ export default function HomePage() {
                     </ul>
                     <div className="mt-5 rounded-2xl border border-amber-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(255,247,237,0.92)_100%)] p-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">任务上传 + 审核协作</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -509,7 +501,6 @@ export default function HomePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="text-[28px] leading-none">{t.admin.portal}</CardTitle>
-                      <PhaseGoalBadge>一期</PhaseGoalBadge>
                     </div>
                     <CardDescription className="text-sm leading-6 text-slate-600">
                       {t.landing.adminDesc}
@@ -540,7 +531,6 @@ export default function HomePage() {
                     </ul>
                     <div className="mt-5 rounded-2xl border border-emerald-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92)_0%,rgba(236,253,245,0.92)_100%)] p-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <PhaseGoalBadge>一期入口</PhaseGoalBadge>
                         <span className="rounded-full bg-white/85 px-2.5 py-1 text-[11px] text-slate-500 ring-1 ring-slate-200">管理后台上线审核</span>
                       </div>
                       <div className="mt-4 grid grid-cols-1 gap-2.5">
