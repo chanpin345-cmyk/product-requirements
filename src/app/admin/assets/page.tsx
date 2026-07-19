@@ -75,12 +75,10 @@ type SubmitterKey = 'issuer' | IntermediaryAssignment['type'];
 type AssetCenterTab = 'initial-review' | 'registry';
 type WorkflowFilter =
   | 'all'
-  | 'materials_in_progress'
-  | 'broker_review_pending'
-  | 'submitted_to_broker'
-  | 'sfc_review_pending'
-  | 'sfc_approved_pending_listing'
-  | 'pending_listing_review';
+  | 'pending_listing_review'
+  | 'listed'
+  | 'listing_rejected'
+  | 'closed';
 type ProductUpdateStatus = 'pending' | 'approved' | 'rejected';
 type ProductUpdateType = 'info_update' | 'audit_report' | 'dividend_update' | 'contract_update';
 
@@ -316,21 +314,6 @@ const submitterAudienceLabel: Record<SubmitterKey, string> = {
 const ASSET_CENTER_TABS: Array<{ key: AssetCenterTab; label: string; description: string }> = [
   { key: 'initial-review', label: '上线审核', description: '处理券商提交的投资者门户上线申请。' },
   { key: 'registry', label: '资产台账', description: '查看所有已建产品的上线审核结果与后续台账信息。' },
-];
-
-const WORKFLOW_FILTER_OPTIONS: Array<{
-  key: WorkflowFilter;
-  label: string;
-  description: string;
-  badgeClassName: string;
-}> = [
-  { key: 'all', label: '全部工作流', description: '查看新发行流程下的全部项目阶段', badgeClassName: 'bg-slate-100 text-slate-700' },
-  { key: 'materials_in_progress', label: '机构上传中', description: '中介机构仍在上传或补正材料', badgeClassName: 'bg-amber-100 text-amber-700' },
-  { key: 'broker_review_pending', label: '待持牌券商复核', description: '协作资料已齐备，等待持牌券商逐项复核', badgeClassName: 'bg-cyan-100 text-cyan-700' },
-  { key: 'submitted_to_broker', label: '券商接管中', description: '发行方已指定持牌券商，等待券商完成资料准备和任务审核', badgeClassName: 'bg-indigo-100 text-indigo-700' },
-  { key: 'sfc_review_pending', label: '证监会审核中', description: '持牌券商已通过 Agent 钱包签名提交证监会审批，等待证监会结论', badgeClassName: 'bg-orange-100 text-orange-700' },
-  { key: 'sfc_approved_pending_listing', label: '证监会已通过待提交上线', description: '证监会审批通过，等待持牌券商提交上线审核申请', badgeClassName: 'bg-teal-100 text-teal-700' },
-  { key: 'pending_listing_review', label: '待上线审核', description: '持牌券商已提交上线审核申请，管理后台可审核上线', badgeClassName: 'bg-emerald-100 text-emerald-700' },
 ];
 
 const productUpdateStatusConfig: Record<ProductUpdateStatus, { label: string; color: string }> = {
@@ -1576,20 +1559,18 @@ function isValidAddress(address: string) {
 function matchesWorkflowFilter(asset: Asset, workflowFilter: WorkflowFilter) {
   if (workflowFilter === 'all') return true;
   const workflow = getRwaWorkflowState(asset.id);
-  if (workflowFilter === 'materials_in_progress') return workflow.collaborationStatus === 'materials_in_progress';
-  if (workflowFilter === 'broker_review_pending') return workflow.collaborationStatus === 'broker_review_pending';
-  if (workflowFilter === 'submitted_to_broker') {
-    // 券商接管中但尚未提交证监会（证监会状态为 not_submitted）
-    return workflow.issuerSubmissionStage === 'submitted_to_broker' && workflow.sfcReviewStatus === 'not_submitted';
+  if (workflowFilter === 'pending_listing_review') {
+    return workflow.investorListingStatus === 'pending_admin_review';
   }
-  if (workflowFilter === 'sfc_review_pending') {
-    // 已提交证监会，等待证监会审核结论
-    return workflow.sfcReviewStatus === 'pending_sfc_review';
+  if (workflowFilter === 'listed') {
+    return workflow.investorListingStatus === 'approved' || asset.status === 'active';
   }
-  if (workflowFilter === 'sfc_approved_pending_listing') {
-    return workflow.sfcReviewStatus === 'sfc_approved' && workflow.investorListingStatus === 'ready_to_apply';
+  if (workflowFilter === 'listing_rejected') {
+    return workflow.investorListingStatus === 'rejected' || asset.status === 'suspended';
   }
-  if (workflowFilter === 'pending_listing_review') return workflow.investorListingStatus === 'pending_admin_review';
+  if (workflowFilter === 'closed') {
+    return asset.status === 'closed';
+  }
   return true;
 }
 
@@ -1598,12 +1579,11 @@ function isAssetInInitialReviewScope(asset: Asset) {
   return (
     asset.status === 'pending_launch' ||
     asset.status === 'suspended' ||
-    workflow.collaborationStatus === 'materials_in_progress' ||
-    workflow.collaborationStatus === 'broker_review_pending' ||
-    workflow.issuerSubmissionStage === 'submitted_to_broker' ||
-    workflow.sfcReviewStatus === 'pending_sfc_review' ||
-    workflow.investorListingStatus === 'ready_to_apply' ||
-    workflow.investorListingStatus === 'pending_admin_review'
+    asset.status === 'active' ||
+    asset.status === 'closed' ||
+    workflow.investorListingStatus === 'pending_admin_review' ||
+    workflow.investorListingStatus === 'approved' ||
+    workflow.investorListingStatus === 'rejected'
   );
 }
 
@@ -2340,37 +2320,6 @@ export default function AdminAssetsPage() {
       </Card>
 
       {safeTab === 'initial-review' && (
-        <div className="grid gap-3 lg:grid-cols-3 xl:grid-cols-6">
-          {WORKFLOW_FILTER_OPTIONS.map((item) => {
-            const count = assets.filter((asset) => {
-              const inScope = isAssetInInitialReviewScope(asset);
-              return inScope && matchesWorkflowFilter(asset, item.key);
-            }).length;
-            const active = workflowFilter === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setWorkflowFilter(item.key)}
-                className={cn(
-                  'rounded-xl border px-4 py-4 text-left transition-all',
-                  active ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary/10' : 'border-border bg-card hover:border-primary/40'
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-gray-900">{item.label}</p>
-                    <p className="mt-1 text-xs leading-5 text-gray-500">{item.description}</p>
-                  </div>
-                  <Badge className={cn(item.badgeClassName, 'shrink-0')}>{count}</Badge>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {safeTab === 'initial-review' && (
         <Card className="border-0 shadow-lg">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
@@ -3088,6 +3037,84 @@ function AssetReviewDetail({
                         </p>
                       </div>
                     )}
+                    {activeInstitutionReviewGroup.tag === '持牌券商' && (() => {
+                      const allFields = assetAttributeConfig.steps
+                        .filter((s) => [1, 2, 3, 4].includes(s.id))
+                        .flatMap((s) => s.fields.filter((f) => f.enabled));
+                      const fieldLabelMap = new Map(allFields.map((f) => [f.id, f.label]));
+                      const formatValue = (fieldId: string, val: string | string[] | undefined): string => {
+                        if (val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) return '未维护';
+                        if (Array.isArray(val)) {
+                          if (fieldId === 'chainAllocationSummary') {
+                            try {
+                              const map: Record<string, string> = JSON.parse(val[0] || '{}');
+                              return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                            } catch { return '未维护'; }
+                          }
+                          const opts = allFields.find((f) => f.id === fieldId)?.options;
+                          if (opts) return val.map((v) => opts.find((o) => o.value === v)?.label || v).join('、');
+                          return val.join('、');
+                        }
+                        if (fieldId === 'chainAllocationSummary') {
+                          try {
+                            const map: Record<string, string> = JSON.parse(val);
+                            return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                          } catch { return '未维护'; }
+                        }
+                        const opts = allFields.find((f) => f.id === fieldId)?.options;
+                        if (opts) return opts.find((o) => o.value === val)?.label || val;
+                        return val;
+                      };
+                      const orderedFieldIds = ['name', 'assetType', 'ticker', 'tokenSupply', 'currency', 'chains', 'chainAllocationSummary', 'totalValue', 'underlyingAsset', 'underlyingAssetJurisdiction', 'manager', 'custodian', 'auditor', 'maturity', 'description', 'riskLevel', 'nationalityList', 'investorTypes', 'holdingLimits', 'complianceMinSubscription', 'complianceMaxSubscription', 'complianceMaxHoldingPerInvestor', 'complianceMaxInvestorCount', 'blacklists'];
+                      const demoData: Record<string, string | string[]> = {
+                        name: asset.name || '湾区物流仓储收益权',
+                        assetType: 'finance_lease',
+                        ticker: asset.code || 'GBLW',
+                        tokenSupply: String(asset.totalSupply || '35000000'),
+                        currency: ['HKDR', 'USDC'],
+                        chains: ['ethereum', 'polygon'],
+                        chainAllocationSummary: JSON.stringify({ ethereum: '20000000', polygon: '15000000' }),
+                        totalValue: '50000000',
+                        underlyingAsset: '核心企业已确认应收账款、保险覆盖应收账款、保理回购增信份额',
+                        underlyingAssetJurisdiction: asset.underlyingAssetJurisdiction || '香港 (Hong Kong)',
+                        manager: '湾区资产管理有限公司',
+                        custodian: '中银香港信托托管部',
+                        auditor: '德勤·关黄陈方会计师行',
+                        maturity: asset.lockPeriod || '36个月',
+                        description: asset.description || '本资产为湾区物流仓储收益权 RWA，底层资产为核心企业已确认的应收账款组合，覆盖核心企业确权、信用保险及保理回购增信，整体风险可控，适合稳健型合格投资者。',
+                        riskLevel: asset.riskLevel || 'medium',
+                        nationalityList: ['HK', 'SG'],
+                        investorTypes: 'qualified',
+                        holdingLimits: '单笔最低 1万，单笔最高 500万，累计不超过 1000万',
+                        complianceMinSubscription: '10000',
+                        complianceMaxSubscription: '5000000',
+                        complianceMaxHoldingPerInvestor: '10000000',
+                        complianceMaxInvestorCount: '200',
+                        blacklists: '系统强制接入 AML/制裁名单，包含联合国制裁名单、OFAC SDN 名单、EU 制裁名单',
+                      };
+                      return (
+                        <div className="mt-4 rounded-lg bg-slate-50 p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <p className="text-sm font-semibold text-gray-900">资产资料概览（上线审核提交）</p>
+                            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">演示数据</Badge>
+                          </div>
+                          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                            {orderedFieldIds.map((fieldId) => {
+                              if (!(fieldId in demoData)) return null;
+                              const label = fieldLabelMap.get(fieldId) || fieldId;
+                              const val = demoData[fieldId];
+                              const isLong = fieldId === 'description' || fieldId === 'chainAllocationSummary' || (typeof val === 'string' && val.length > 40);
+                              return (
+                                <div key={fieldId} className={cn('space-y-1', isLong && 'sm:col-span-2')}>
+                                  <p className="text-xs text-slate-400">{label}</p>
+                                  <p className="text-sm leading-6 text-gray-700">{formatValue(fieldId, val)}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {activeInstitutionReviewGroup.walletCount > 0 && (
                       <div className="mt-4 rounded-lg border bg-slate-50 p-4">
                         <p className="mb-2 text-xs font-semibold text-gray-500">关联持牌券商铸造与钱包准备</p>
