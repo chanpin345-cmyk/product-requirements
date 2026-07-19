@@ -18,7 +18,6 @@ import {
   Hash,
   History,
   Layers,
-  MoreHorizontal,
   RefreshCw,
   Search,
   Shield,
@@ -31,12 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -2472,9 +2465,6 @@ export default function AdminAssetsPage() {
                   <TableHead>产品</TableHead>
                   <TableHead>发行方</TableHead>
                   <TableHead>当前状态</TableHead>
-                  <TableHead>当前版本</TableHead>
-                  <TableHead>最近首发结论</TableHead>
-                  <TableHead>最近更新</TableHead>
                   <TableHead>最近更新时间</TableHead>
                   <TableHead className="text-right">NAV</TableHead>
                   <TableHead className="text-right">AUM</TableHead>
@@ -2502,27 +2492,6 @@ export default function AdminAssetsPage() {
                           {status.label}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <p className="font-medium text-gray-800">v{relatedUpdates.length > 0 ? relatedUpdates.length + 1 : 1}.0</p>
-                          <p className="text-xs text-gray-400">{relatedUpdates.length > 0 ? '当前生效版本' : '初始版本'}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          {asset.issuerSubmissionStatus === 'approved' ? '上线审核通过' : asset.issuerSubmissionStatus === 'rejected' ? '上线驳回待补正' : '待上线审核'}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {latestUpdate ? (
-                          <div className="text-sm">
-                            <p className="font-medium text-gray-800">{latestUpdate.updateTypeLabel}</p>
-                            <p className="text-xs text-gray-400">{latestUpdate.submittedAt}</p>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-gray-400">暂无更新记录</span>
-                        )}
-                      </TableCell>
                       <TableCell className="text-sm text-gray-500">
                         {latestUpdate?.reviewedAt || latestUpdate?.submittedAt || asset.navDate}
                       </TableCell>
@@ -2541,17 +2510,6 @@ export default function AdminAssetsPage() {
                             <Eye className="h-3.5 w-3.5" />
                             详情
                           </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setDocAsset(asset)}>
-                                <FileText className="mr-2 h-4 w-4" />
-                                查看文档
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -2901,7 +2859,251 @@ function AssetReviewDetail({
         walletCount: assignment.type === 'licensed_entity' ? asset.fundraisingWallets.length : 0,
       });
     });
-    return groups;
+
+    const existingTypes = new Set(asset.intermediaryAssignments.map((a) => a.type));
+    const hasLicensedEntityGroup = groups.some((g) => g.tag === '持牌券商' || g.tag.includes('合约技术'));
+    if (!existingTypes.has('licensed_entity') && !hasLicensedEntityGroup) {
+      const codeBase = asset.code || 'RWA';
+      const brokerDemoDocs: ReviewDocument[] = [
+        {
+          key: `demo-broker-wallet-package`,
+          owner: 'licensed_entity',
+          source: 'intermediary_file',
+          sourceId: `demo-broker-wallet-package`,
+          name: '首发钱包配置 6 类钱包资料包',
+          fileName: `${codeBase}_首发钱包资料包.pdf`,
+          meta: '钱包与权限资料',
+          status: 'approved',
+          description: '由持牌券商在首发任务中一次性提交 6 类钱包资料包，用于完成钱包地址、签名策略、权限分配及链上操作授权的统一报备。包含主募资钱包、备用金钱包、铸币接收钱包、运营钱包、Owner权限钱包、Agent权限钱包。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: 'PDF 资料包',
+        },
+        {
+          key: `demo-broker-wallet-main`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-main`,
+          name: '主募资钱包',
+          fileName: `${codeBase}_主募资钱包_地址确认资料.pdf`,
+          meta: '募资钱包',
+          status: 'approved',
+          description: '主募资钱包用于接收投资者认购款，链：Ethereum，币种：USDC，由持牌券商按首发任务要求提交地址确认与签名授权。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-wallet-reserve`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-reserve`,
+          name: '备用金钱包',
+          fileName: `${codeBase}_备用金钱包_地址确认资料.pdf`,
+          meta: '备用金钱包',
+          status: 'approved',
+          description: '备用金钱包用于存放募集款项的备用部分，应对赎回等流动性需求，链：Ethereum，币种：USDC。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-wallet-mint`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-mint`,
+          name: '铸币接收钱包',
+          fileName: `${codeBase}_铸币接收钱包_地址确认资料.pdf`,
+          meta: '铸币接收钱包',
+          status: 'approved',
+          description: '铸币接收钱包用于接收代币铸造后的初始分配，链：Ethereum，币种：RWA Token。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-wallet-operation`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-operation`,
+          name: 'RWA代币运营钱包',
+          fileName: `${codeBase}_运营钱包_地址确认资料.pdf`,
+          meta: '运营钱包',
+          status: 'pending',
+          description: '持牌券商运营钱包，用于代币转让、回购等运营操作，链：Ethereum，币种：RWA Token。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-wallet-owner`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-owner`,
+          name: 'Owner权限钱包',
+          fileName: `${codeBase}_Owner权限钱包_地址确认资料.pdf`,
+          meta: 'Owner权限钱包',
+          status: 'approved',
+          description: 'Owner权限钱包用于合约管理与权限授予，链：Ethereum，币种：Owner Role。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-wallet-agent`,
+          owner: 'licensed_entity',
+          source: 'wallet_file',
+          sourceId: `demo-broker-wallet-agent`,
+          name: 'Agent权限钱包',
+          fileName: `${codeBase}_Agent权限钱包_地址确认资料.pdf`,
+          meta: 'Agent权限钱包',
+          status: 'pending',
+          description: '持牌券商Agent权限钱包，用于链上操作授权与执行，链：Ethereum，币种：Agent Role。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          fileMeta: '地址确认资料',
+        },
+        {
+          key: `demo-broker-general-files`,
+          owner: 'licensed_entity',
+          source: 'intermediary_file',
+          sourceId: `demo-broker-general-files`,
+          name: '首发任务常规文件资料',
+          fileName: `${codeBase}_首发任务补充资料.zip`,
+          meta: '任务补充资料',
+          status: 'approved',
+          description: '持牌券商在首发任务中上传的常规文件资料，用于补充说明钱包维护依据、内部审批记录、链上操作授权与任务执行留痕。',
+          startAt: '2026-01-10 09:00',
+          dueAt: '2026-04-30 18:00',
+          completedAt: '2026-06-15 16:30',
+          fileMeta: 'ZIP 压缩包',
+        },
+      ];
+      groups.push({
+        key: `demo-broker`,
+        title: '香港虚拟资产服务有限公司',
+        tag: '持牌券商',
+        docs: brokerDemoDocs,
+        walletCount: 0,
+      });
+    }
+    const demoProviderMap: Record<Exclude<IntermediaryAssignment['type'], 'licensed_entity'>, { name: string; tag: string; docs: Array<{ name: string; fileName: string; desc: string; status: FileReviewStatus }> }> = {
+      law_firm: {
+        name: '金杜律师事务所（香港）',
+        tag: '律所',
+        docs: [
+          { name: '法律意见书与销售辖区合规报告', fileName: `${asset.code}_法律意见书_金杜.pdf`, desc: '律师事务所出具的资产合规法律意见书，包含底层资产权属确认、销售辖区限制清单、风险披露条款审阅意见，确认资产发行符合香港证券法及目标销售辖区监管要求。', status: 'approved' },
+          { name: '风险披露条款审阅意见', fileName: `${asset.code}_风险披露审阅_金杜.pdf`, desc: '对招募说明书、认购协议中的风险披露条款进行审阅，确认披露内容完整、表述合规。', status: 'approved' },
+        ],
+      },
+      accounting_firm: {
+        name: '德勤·关黄陈方会计师行',
+        tag: '会计审计机构',
+        docs: [
+          { name: '初始审计报告与估值复核报告', fileName: `${asset.code}_审计报告_德勤.pdf`, desc: '会计师事务所对底层资产财务状况进行审计，出具初始审计报告与估值复核报告，核实资产规模、应收账款真实性及资产配置比例。', status: 'approved' },
+          { name: '资产负债核验清单', fileName: `${asset.code}_资产负债核验_德勤.xlsx`, desc: '资产负债核验明细，包括应收账款明细、保险覆盖确认、保理回购增信确认等。', status: 'pending' },
+        ],
+      },
+      security_audit_firm: {
+        name: 'CertiK 安全审计',
+        tag: '技术审计机构',
+        docs: [
+          { name: '智能合约安全审计报告', fileName: `${asset.code}_安全审计报告_CertiK.pdf`, desc: '安全审计机构对智能合约进行代码审计，出具审计报告与漏洞复测报告、权限配置检查清单，确认合约无高危漏洞、权限配置合理。', status: 'approved' },
+          { name: '漏洞复测报告', fileName: `${asset.code}_漏洞复测_CertiK.pdf`, desc: '对初次审计发现的中低危漏洞修复情况进行复测，确认所有漏洞已修复或已接受风险。', status: 'approved' },
+        ],
+      },
+      fund_secretary: {
+        name: '时富金融服务有限公司',
+        tag: '基金秘书',
+        docs: [
+          { name: '董事会纪要与NAV维护机制说明', fileName: `${asset.code}_基金秘书文件_时富.pdf`, desc: '基金秘书负责董事会/投决会纪要、法定申报计划、NAV维护机制说明及年化收益披露口径，确保基金治理与信息披露合规。', status: 'approved' },
+          { name: '法定申报台账', fileName: `${asset.code}_法定申报台账_时富.xlsx`, desc: '基金法定申报计划与执行台账，包含证监会申报、税务申报、年报等。', status: 'pending' },
+        ],
+      },
+    };
+    const codeBase = asset.code || 'RWA';
+    const contractTechDemo: { name: string; tag: string; docs: Array<{ name: string; fileName: string; desc: string; status: FileReviewStatus }> } = {
+      name: 'Starrysea Labs 合约技术团队',
+      tag: '合约技术服务机构',
+      docs: [
+        { name: '智能合约开发方案与部署记录', fileName: `${codeBase}_合约技术方案_Starrysea.pdf`, desc: '合约技术服务机构提交智能合约开发方案、合约部署与初始化记录、合约升级与维护说明，涵盖代币合约、权限管理合约及资金流向合约。', status: 'approved' },
+        { name: '合约源代码与部署记录文件包', fileName: `${codeBase}_合约源码与部署记录_Starrysea.zip`, desc: '合约源代码压缩包、部署脚本、初始化参数配置文件及部署交易记录，包含代币合约、权限管理合约、资金流向合约、白名单合约与预言机喂价合约的完整源码与 ABI。', status: 'approved' },
+        { name: '已部署合约信息登记表（链上地址与权限配置）', fileName: `${codeBase}_合约信息登记表_Starrysea.xlsx`, desc: '已部署合约信息，包含5个合约的链上地址、部署交易哈希、合约标准、版本号、权限配置与用途说明，用于链上资产核验与权限管理。', status: 'approved' },
+      ],
+    };
+
+    const allDemoProviders: Array<{ type: IntermediaryAssignment['type']; data: typeof contractTechDemo }> = [
+      { type: 'law_firm', data: demoProviderMap.law_firm },
+      { type: 'accounting_firm', data: demoProviderMap.accounting_firm },
+      { type: 'security_audit_firm', data: demoProviderMap.security_audit_firm },
+      { type: 'fund_secretary', data: demoProviderMap.fund_secretary },
+      { type: 'licensed_entity', data: contractTechDemo },
+    ];
+    const typeToProviderName: Record<IntermediaryAssignment['type'], string> = {
+      law_firm: '金杜律师事务所（香港）',
+      accounting_firm: '德勤·关黄陈方会计师行',
+      security_audit_firm: 'CertiK 安全审计',
+      fund_secretary: '时富金融服务有限公司',
+      licensed_entity: '香港虚拟资产服务有限公司',
+    };
+    for (const provider of allDemoProviders) {
+      if (provider.type === 'licensed_entity') {
+        if (!existingTypes.has('licensed_entity') && groups.findIndex((g) => g.tag.includes('合约技术')) === -1) {
+          const demoDocs: ReviewDocument[] = contractTechDemo.docs.map((d) => ({
+            key: `demo-contract-tech-${d.name}`,
+            owner: 'licensed_entity',
+            source: 'intermediary_file',
+            sourceId: `demo-contract-tech`,
+            name: d.name,
+            fileName: d.fileName,
+            meta: '合约技术服务机构',
+            status: d.status,
+            description: d.desc,
+            startAt: '2026-06-10 09:00',
+            dueAt: '2026-06-20 18:00',
+            completedAt: d.status === 'approved' ? '2026-06-15 16:30' : undefined,
+          }));
+          groups.push({ key: `demo-contract-tech`, title: contractTechDemo.name, tag: '合约技术服务机构', docs: demoDocs, walletCount: 0 });
+        }
+        continue;
+      }
+      if (!existingTypes.has(provider.type)) {
+        const providerData = demoProviderMap[provider.type];
+        const demoDocs: ReviewDocument[] = providerData.docs.map((d) => ({
+          key: `demo-${provider.type}-${d.name}`,
+          owner: provider.type,
+          source: 'intermediary_file',
+          sourceId: `demo-${provider.type}`,
+          name: d.name,
+          fileName: d.fileName,
+          meta: providerData.tag,
+          status: d.status,
+          description: d.desc,
+          startAt: '2026-06-10 09:00',
+          dueAt: '2026-06-20 18:00',
+          completedAt: d.status === 'approved' ? '2026-06-15 16:30' : undefined,
+        }));
+        groups.push({ key: `demo-${provider.type}`, title: providerData.name, tag: providerData.tag, docs: demoDocs, walletCount: 0 });
+      }
+    }
+    const tagOrder = ['持牌券商', '律所', '会计审计机构', '技术审计机构', '基金秘书', '合约技术服务机构'];
+    const issuerIndex = groups.findIndex((g) => g.key === 'issuer');
+    const otherGroups = groups.filter((g) => g.key !== 'issuer');
+    otherGroups.sort((a, b) => {
+      const aIndex = tagOrder.findIndex((t) => a.tag.includes(t));
+      const bIndex = tagOrder.findIndex((t) => b.tag.includes(t));
+      if (aIndex >= 0 && bIndex >= 0) return aIndex - bIndex;
+      if (aIndex >= 0) return -1;
+      if (bIndex >= 0) return 1;
+      return 0;
+    });
+    const issuerGroup = issuerIndex >= 0 ? [groups[issuerIndex]] : [];
+    return [...issuerGroup, ...otherGroups];
   }, [asset]);
 
   const activeInstitutionReviewGroup = useMemo(() => {
@@ -2976,6 +3178,7 @@ function AssetReviewDetail({
               <div className="space-y-2">
                 {institutionReviewGroups.length > 0 ? institutionReviewGroups.map((group) => {
                   const isActive = activeInstitutionReviewGroup?.key === group.key;
+                  const uncompletedCount = group.docs.filter((doc) => doc.status === 'missing').length;
                   const approvedCount = group.docs.filter((doc) => doc.status === 'approved').length;
                   const pendingCount = group.docs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded').length;
                   const rejectedCount = group.docs.filter((doc) => doc.status === 'rejected').length;
@@ -2997,6 +3200,7 @@ function AssetReviewDetail({
                         <Badge variant="outline">{group.docs.length} 项</Badge>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-full bg-gray-50 px-2 py-1 text-gray-700">待完成 {uncompletedCount}</span>
                         <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">已通过 {approvedCount}</span>
                         <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700">待审核 {pendingCount}</span>
                         <span className="rounded-full bg-red-50 px-2 py-1 text-red-700">已驳回 {rejectedCount}</span>
@@ -3020,23 +3224,86 @@ function AssetReviewDetail({
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">当前查看该机构在本项目下提交的全部资料与审核状态。</p>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-3">
+                      <div className="grid gap-2 sm:grid-cols-4">
                         <ReadOnlyItem label="资料总数">{activeInstitutionReviewGroup.docs.length}</ReadOnlyItem>
+                        <ReadOnlyItem label="待完成">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'missing').length}</ReadOnlyItem>
                         <ReadOnlyItem label="待审核">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded').length}</ReadOnlyItem>
+                        <ReadOnlyItem label="已通过">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'approved').length}</ReadOnlyItem>
                         <ReadOnlyItem label="已驳回">{activeInstitutionReviewGroup.docs.filter((doc) => doc.status === 'rejected').length}</ReadOnlyItem>
                       </div>
                     </div>
-                    {activeInstitutionReviewGroup.tag === '发行方' && (
-                      <div className="mt-4 rounded-lg border bg-slate-50 px-4 py-3">
-                        <p className="text-sm leading-7 text-gray-700">
-                          发行方：{asset.issuer}；产品：{asset.name}；代码：{asset.code}；资产类型：{asset.type}；
-                          计价货币：{asset.pricingCurrency || '未维护'}；初始 NAV：{asset.nav.toFixed(4)}；
-                          发行总量：{asset.totalSupply} 份；最低投资：{asset.minInvestment}；
-                          风险等级：{asset.riskLevel}；锁定期：{asset.lockPeriod}；
-                          当前状态：{getWorkflowBadgeLabel(workflowState)}。
-                        </p>
-                      </div>
-                    )}
+                    {activeInstitutionReviewGroup.tag === '发行方' && (() => {
+                      const issuerName = asset.issuer || '发行方';
+                      const kyb = {
+                        companyName: issuerName,
+                        registrationNumber: `CR-${(asset.code || 'RWA').slice(-6).toUpperCase()}`,
+                        jurisdiction: '香港 (Hong Kong)',
+                        registrationDate: '2023-06-15',
+                        registeredAddress: '香港中环金融街8号国际金融中心二期18楼',
+                        website: `www.${issuerName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+                        authorizedSignatory: '张伟',
+                        signatoryId: 'HK-ID-******1234',
+                        uboInfo: [
+                          { name: '李建国', ownership: '45%', id: 'HK-ID-******5678' },
+                          { name: '王秀英', ownership: '20%', id: 'HK-ID-******9012' },
+                        ],
+                      };
+                      const kybStatus = asset.status === 'active' || asset.status === 'pending_launch' ? 'verified' : 'pending';
+                      return (
+                        <div className="mt-4 rounded-lg bg-slate-50 p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <p className="text-sm font-semibold text-gray-900">发行方 KYB 认证信息</p>
+                            <Badge variant={kybStatus === 'verified' ? 'default' : 'secondary'} className={kybStatus === 'verified' ? 'bg-emerald-600' : ''}>
+                              {kybStatus === 'verified' ? '已认证' : '待认证'}
+                            </Badge>
+                          </div>
+                          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">公司名称</p>
+                              <p className="text-sm text-gray-700">{kyb.companyName || asset.issuer}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">注册编号</p>
+                              <p className="text-sm text-gray-700">{kyb.registrationNumber || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">注册司法辖区</p>
+                              <p className="text-sm text-gray-700">{kyb.jurisdiction || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">注册日期</p>
+                              <p className="text-sm text-gray-700">{kyb.registrationDate || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1 sm:col-span-2">
+                              <p className="text-xs text-slate-400">注册地址</p>
+                              <p className="text-sm leading-6 text-gray-700">{kyb.registeredAddress || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">官方网站</p>
+                              <p className="text-sm text-gray-700">{kyb.website || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">授权签字人</p>
+                              <p className="text-sm text-gray-700">{kyb.authorizedSignatory || '未维护'}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-xs text-slate-400">签字人证件号</p>
+                              <p className="text-sm text-gray-700">{kyb.signatoryId || '未维护'}</p>
+                            </div>
+                            {kyb.uboInfo && kyb.uboInfo.length > 0 && (
+                              <div className="space-y-1 sm:col-span-2">
+                                <p className="text-xs text-slate-400">最终受益人（UBO）</p>
+                                <div className="space-y-1.5">
+                                  {kyb.uboInfo.map((ubo, i) => (
+                                    <p key={i} className="text-sm text-gray-700">{ubo.name}（持股 {ubo.ownership}，证件号 {ubo.id}）</p>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {activeInstitutionReviewGroup.tag === '持牌券商' && (() => {
                       const allFields = assetAttributeConfig.steps
                         .filter((s) => [1, 2, 3, 4].includes(s.id))
