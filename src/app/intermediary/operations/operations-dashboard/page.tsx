@@ -43,15 +43,24 @@ export default function LicensedBrokerOperationsDashboardPage() {
       </div>
 
       <section className="space-y-4 rounded-xl border bg-white p-4 md:p-5">
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-8">
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">负责项目</p><p className="mt-1 text-2xl font-bold">{stats.projects}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">管理市值</p><p className="mt-1 text-2xl font-bold">${(stats.marketCap / 1000000).toFixed(1)}M</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">投资者数量</p><p className="mt-1 text-2xl font-bold text-blue-600">{stats.investors.toLocaleString()}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">白名单数量</p><p className="mt-1 text-2xl font-bold text-emerald-600">{stats.whitelists.toLocaleString()}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">发行总量</p><p className="mt-1 text-2xl font-bold text-amber-600">{stats.tokenSupply.toLocaleString()}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">已认购数量</p><p className="mt-1 text-2xl font-bold text-emerald-600">{stats.subscribedShares.toLocaleString()}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">待认购数</p><p className="mt-1 text-2xl font-bold text-amber-600">{stats.pendingSubscriptionShares.toLocaleString()}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">已报备钱包</p><p className="mt-1 text-2xl font-bold text-amber-600">{stats.approved}</p></CardContent></Card>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+          {[
+            { label: '负责项目', value: stats.projects.toLocaleString(), valueClass: 'text-gray-900' },
+            { label: '管理市值', value: `$${(stats.marketCap / 1000000).toFixed(1)}M`, valueClass: 'text-gray-900' },
+            { label: '投资者数量', value: stats.investors.toLocaleString(), valueClass: 'text-blue-600' },
+            { label: '白名单数量', value: stats.whitelists.toLocaleString(), valueClass: 'text-emerald-600' },
+            { label: '发行总量', value: stats.tokenSupply.toLocaleString(), valueClass: 'text-amber-600' },
+            { label: '已认购数量', value: stats.subscribedShares.toLocaleString(), valueClass: 'text-emerald-600' },
+            { label: '待认购数', value: stats.pendingSubscriptionShares.toLocaleString(), valueClass: 'text-amber-600' },
+            { label: '已报备钱包', value: stats.approved.toLocaleString(), valueClass: 'text-amber-600' },
+          ].map((item) => (
+            <Card key={item.label} className="overflow-hidden">
+              <CardContent className="p-3 sm:p-4">
+                <p className="truncate text-xs text-muted-foreground sm:text-sm">{item.label}</p>
+                <p className={cn('mt-1 text-lg font-bold tabular-nums sm:text-2xl', item.valueClass)}>{item.value}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         <Card>
