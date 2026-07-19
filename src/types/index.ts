@@ -479,10 +479,14 @@ export interface Subscription {
   
   chainId: ChainId;
   txHash?: string;
-  
+  paymentTxHash?: string;
+  paymentTxTime?: string;
+  mintTxHash?: string;
+  mintTxTime?: string;
+
   quoteId?: string;
   quoteExpiresAt?: string;
-  
+
   createdAt: string;
   updatedAt: string;
 }
@@ -506,6 +510,8 @@ export interface Redemption {
   chainId: ChainId;
   burnTxHash?: string;
   payoutTxHash?: string;
+  burnTxTime?: string;
+  payoutTxTime?: string;
   
   quoteId?: string;
   quoteExpiresAt?: string;

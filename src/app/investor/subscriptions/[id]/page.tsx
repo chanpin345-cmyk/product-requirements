@@ -7,10 +7,12 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Coins,
   Copy,
   ExternalLink,
   Eye,
   FileText,
+  ArrowUpFromLine,
   Loader2,
   Shield,
   Wallet,
@@ -87,6 +89,10 @@ export default function SubscriptionDetailPage() {
         shares: 48857,
         chainId: 'ethereum',
         txHash: '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+        paymentTxHash: '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+        paymentTxTime: '2026-04-25T10:32:14Z',
+        mintTxHash: '0xfedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321',
+        mintTxTime: '2026-04-25T10:34:47Z',
         quoteId: 'QT-2026APR25',
         quoteExpiresAt: '2026-04-25T11:30:00Z',
         createdAt: '2026-04-25T10:30:00Z',
@@ -393,38 +399,78 @@ ${record.licensedInstitution}<br/>
         <CardHeader>
           <CardTitle className="text-base">链上交易信息</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
           <InfoRow label="部署链" value={CHAIN_NAMES[subscription.chainId] || subscription.chainId} />
-          {subscription.txHash && (
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">交易哈希</span>
-              <div className="flex min-w-0 items-center gap-2">
-                <code className="max-w-[300px] truncate rounded bg-muted px-2 py-1 font-mono text-xs">{subscription.txHash}</code>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(subscription.txHash!)}>
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" asChild>
-                  <a href={`https://etherscan.io/tx/${subscription.txHash}`} target="_blank" rel="noopener noreferrer" title="在 Etherscan 查看">
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
+
+          {/* 认购资金转出交易 */}
+          {subscription.paymentTxHash && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-800 dark:bg-blue-950/20">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ArrowUpFromLine className="h-4 w-4 text-blue-600" />
+                  <span className="text-sm font-medium">认购资金转出交易</span>
+                </div>
+                <Badge variant="outline" className="border-blue-300 text-xs text-blue-700">资金转出</Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">交易哈希</span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <code className="max-w-[260px] truncate rounded border bg-background px-2 py-1 font-mono text-xs">{subscription.paymentTxHash}</code>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" onClick={() => copyToClipboard(subscription.paymentTxHash!)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" asChild>
+                      <a href={`https://etherscan.io/tx/${subscription.paymentTxHash}`} target="_blank" rel="noopener noreferrer" title="在 Etherscan 查看">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">交易时间</span>
+                  <span className="text-xs font-medium">
+                    {subscription.paymentTxTime ? new Date(subscription.paymentTxTime).toLocaleString('zh-CN') : '待确认'}
+                  </span>
+                </div>
               </div>
             </div>
           )}
-          {subscription.quoteId && <InfoRow label="报价编号" value={subscription.quoteId} valueClassName="font-mono text-xs" />}
-          {subscription.quoteExpiresAt && (
-            <InfoRow label="报价有效期至" value={new Date(subscription.quoteExpiresAt).toLocaleString('zh-CN')} />
-          )}
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">时间记录</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <InfoRow label="创建时间" value={new Date(subscription.createdAt).toLocaleString('zh-CN')} />
-          <InfoRow label="更新时间" value={new Date(subscription.updatedAt).toLocaleString('zh-CN')} />
+          {/* RWA 代币到账交易 */}
+          {subscription.mintTxHash && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/20">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Coins className="h-4 w-4 text-emerald-600" />
+                  <span className="text-sm font-medium">RWA 代币到账交易</span>
+                </div>
+                <Badge variant="outline" className="border-emerald-300 text-xs text-emerald-700">代币到账</Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">交易哈希</span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <code className="max-w-[260px] truncate rounded border bg-background px-2 py-1 font-mono text-xs">{subscription.mintTxHash}</code>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" onClick={() => copyToClipboard(subscription.mintTxHash!)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" asChild>
+                      <a href={`https://etherscan.io/tx/${subscription.mintTxHash}`} target="_blank" rel="noopener noreferrer" title="在 Etherscan 查看">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">交易时间</span>
+                  <span className="text-xs font-medium">
+                    {subscription.mintTxTime ? new Date(subscription.mintTxTime).toLocaleString('zh-CN') : '待确认'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

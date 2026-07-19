@@ -395,21 +395,6 @@ export default function RedemptionsPage() {
                             <FileText className="h-3.5 w-3.5" />
                             赎回确认书
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 gap-1"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              if (isCompleted) {
-                                handleViewDocument(redemption, 'payment');
-                              }
-                            }}
-                            disabled={!isCompleted}
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            资金到账证明
-                          </Button>
                         </div>
                       </TableCell>
                       <TableCell>

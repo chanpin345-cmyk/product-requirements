@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
   ArrowLeft,
+  ArrowDownToLine,
   CheckCircle2,
   Clock,
   Loader2,
@@ -88,6 +89,8 @@ export default function RedemptionDetailPage() {
         chainId: 'ethereum',
         burnTxHash: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
         payoutTxHash: '0x9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba',
+        burnTxTime: '2026-04-26T09:42:17Z',
+        payoutTxTime: '2026-04-26T10:03:51Z',
         createdAt: '2026-04-26T09:00:00Z',
         updatedAt: '2026-04-26T10:15:00Z',
       };
@@ -236,12 +239,6 @@ ${isConfirmation ? `<tr><td>销毁交易哈希</td><td>${redemption.burnTxHash |
       status: isCompleted ? '已生成' : '待生成',
       canView: isCompleted,
       content: '本确认书证明投资者已成功赎回「货币市场基金 USD」20,000 份，赎回净值 1.0256，总金额 USD 20,512.00，手续费 USD 102.56，净到账 USD 20,409.44。代币已在 Ethereum 链上销毁。',
-    },
-    {
-      name: '资金到账证明',
-      status: isCompleted ? '已生成' : '待生成',
-      canView: isCompleted,
-      content: '资金到账证明：已将 USD 20,409.44（扣除手续费 USD 102.56 后净额）通过 USDC 转入投资者钱包 0x1b2C...4dE5。支付交易哈希：0x9876543210fedcba...，转账确认数：12。',
     },
   ];
 
@@ -433,64 +430,85 @@ ${isConfirmation ? `<tr><td>销毁交易哈希</td><td>${redemption.burnTxHash |
         <CardHeader>
           <CardTitle className="text-base">链上交易信息</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
           <div className="flex justify-between">
             <span className="text-muted-foreground">部署链</span>
             <span>{CHAIN_NAMES[redemption.chainId] || redemption.chainId}</span>
           </div>
-          {redemption.burnTxHash && (
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">代币销毁交易</span>
-              <div className="flex items-center gap-2">
-                <code className="text-xs bg-muted px-2 py-1 rounded font-mono max-w-[280px] truncate">
-                  {redemption.burnTxHash}
-                </code>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(redemption.burnTxHash!)}>
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="在 Etherscan 查看">
-                  <a href={`https://etherscan.io/tx/${redemption.burnTxHash}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              </div>
-            </div>
-          )}
-          {redemption.payoutTxHash && (
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">资金支付交易</span>
-              <div className="flex items-center gap-2">
-                <code className="text-xs bg-muted px-2 py-1 rounded font-mono max-w-[280px] truncate">
-                  {redemption.payoutTxHash}
-                </code>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => copyToClipboard(redemption.payoutTxHash!)}>
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="在 Etherscan 查看">
-                  <a href={`https://etherscan.io/tx/${redemption.payoutTxHash}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
-      {/* Time Info */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">时间记录</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">创建时间</span>
-            <span>{new Date(redemption.createdAt).toLocaleString('zh-CN')}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">更新时间</span>
-            <span>{new Date(redemption.updatedAt).toLocaleString('zh-CN')}</span>
-          </div>
+          {/* RWA 代币转出（销毁）交易 */}
+          {redemption.burnTxHash && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 p-4">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <Flame className="h-4 w-4 text-amber-600" />
+                  <span className="font-medium text-sm">RWA 代币转出（销毁）交易</span>
+                </div>
+                <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">代币销毁</Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground shrink-0">交易哈希</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <code className="text-xs bg-background px-2 py-1 rounded font-mono border max-w-[260px] truncate">
+                      {redemption.burnTxHash}
+                    </code>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => copyToClipboard(redemption.burnTxHash!)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" title="在 Etherscan 查看">
+                      <a href={`https://etherscan.io/tx/${redemption.burnTxHash}`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground shrink-0">交易时间</span>
+                  <span className="text-xs font-medium">
+                    {redemption.burnTxTime ? new Date(redemption.burnTxTime).toLocaleString('zh-CN') : '待确认'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 赎回资金到账交易 */}
+          {redemption.payoutTxHash && (
+            <div className="rounded-lg border border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20 p-4">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <ArrowDownToLine className="h-4 w-4 text-green-600" />
+                  <span className="font-medium text-sm">赎回资金到账交易</span>
+                </div>
+                <Badge variant="outline" className="text-xs border-green-300 text-green-700">资金到账</Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground shrink-0">交易哈希</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <code className="text-xs bg-background px-2 py-1 rounded font-mono border max-w-[260px] truncate">
+                      {redemption.payoutTxHash}
+                    </code>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" onClick={() => copyToClipboard(redemption.payoutTxHash!)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0" title="在 Etherscan 查看">
+                      <a href={`https://etherscan.io/tx/${redemption.payoutTxHash}`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground shrink-0">交易时间</span>
+                  <span className="text-xs font-medium">
+                    {redemption.payoutTxTime ? new Date(redemption.payoutTxTime).toLocaleString('zh-CN') : '待确认'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
