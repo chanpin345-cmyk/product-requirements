@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -28,6 +28,10 @@ import {
   Users,
   Wallet,
   Scale,
+  XCircle,
+  ImagePlus,
+  Upload,
+  Pencil,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -165,6 +169,13 @@ function getBrokerWorkflowStatusMeta(
     };
   }
 
+  if (workflowState.investorListingStatus === 'rejected') {
+    return {
+      launch: { label: '上线审核已驳回', className: 'bg-red-100 text-red-700' },
+      execution: { label: '管理后台已拒绝上线', className: 'bg-red-100 text-red-700' },
+    };
+  }
+
   if (workflowState.investorListingStatus === 'pending_admin_review') {
     return {
       launch: { label: '待上线审核', className: 'bg-emerald-100 text-emerald-700' },
@@ -257,6 +268,7 @@ const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
   const [listingFormTab, setListingFormTab] = useState<'overview' | 'underlying' | 'token' | 'compliance'>('overview');
   const [overviewProviderTab, setOverviewProviderTab] = useState<string>('');
   const [listingFormData, setListingFormData] = useState<Record<string, string | string[]>>({});
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const [listingSubmissionData, setListingSubmissionData] = useState<Record<string, string | string[]>>({});
   const { config: assetAttrConfig } = useAssetAttributeConfig();
 
@@ -345,6 +357,25 @@ void workflowVersion;
       investorListingStatus: 'not_ready',
       latestStatusNote: '发行方已提交持牌券商后台审核，可由持牌券商逐项审核资料并确认上线信息。',
       lastUpdatedBy: '系统',
+    }, product);
+    setWorkflowVersion((prev) => prev + 1);
+  }, []);
+
+  // 演示场景：标普500指数ETF（assetId='4'）被管理后台拒绝上线，券商可在此查看拒绝原因
+  useEffect(() => {
+    const demoProject = projects.find((p) => p.assetId === '4');
+    if (!demoProject) return;
+    const stored = getStoredRwaWorkflowStates().find((item) => item.assetId === '4');
+    if (stored && stored.investorListingStatus === 'rejected') return;
+    const product = getStoredProducts().find((entry) => entry.id === '4');
+    upsertRwaWorkflowState('4', {
+      collaborationStatus: 'broker_review_pending',
+      issuerSubmissionStage: 'admin_rejected',
+      adminInitialReviewStatus: 'rejected',
+      tokenizationStatus: 'not_ready',
+      investorListingStatus: 'rejected',
+      latestStatusNote: '底层资产估值报告与最新审计报告存在数据差异，且代币化技术审计未完成。请券商协调律所与会计师事务所补正估值依据，并完成技术审计后再重新提交上线审核。',
+      lastUpdatedBy: '管理后台',
     }, product);
     setWorkflowVersion((prev) => prev + 1);
   }, []);
@@ -1682,6 +1713,13 @@ const approveAllPendingReviewItems = () => {
             : '请先到任务中心完成钱包与权限钱包维护及资料上传。',
       };
     }
+    if (workflowState.investorListingStatus === 'rejected') {
+      return {
+        key: 'listing_apply',
+        label: '当前主动作：管理后台已拒绝上线',
+        hint: workflowState.latestStatusNote || '管理后台已拒绝该项目上线申请，请查看拒绝原因并补正后重新提交。',
+      };
+    }
     if (workflowState.investorListingStatus === 'pending_admin_review') {
       return {
         key: 'listing_apply',
@@ -2099,6 +2137,29 @@ const approveAllPendingReviewItems = () => {
                       <ReadOnlyItem label="当前工作流">{getWorkflowBadgeLabel(workflowState)}</ReadOnlyItem>
                       <ReadOnlyItem label="上线准备状态">{tokenizationStatusLabel}</ReadOnlyItem>
                     </div>
+
+                    {workflowState.investorListingStatus === 'rejected' && (
+                      <div className="rounded-lg border border-red-300 bg-red-50 p-4">
+                        <div className="flex items-start gap-3">
+                          <XCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold text-red-900">管理后台已拒绝上线</p>
+                            <p className="mt-1 text-xs text-red-700">
+                              管理后台已拒绝该项目的上线申请，请阅读以下拒绝原因，补正资料后在下方"提交上线审核"重新发起申请。
+                            </p>
+                            <div className="mt-3 rounded-md border border-red-200 bg-white p-3">
+                              <p className="text-xs font-medium text-red-800">拒绝原因</p>
+                              <p className="mt-1 text-sm text-red-900">
+                                {workflowState.latestStatusNote || '管理后台未填写具体拒绝原因，请联系平台管理员确认补正要求。'}
+                              </p>
+                              <p className="mt-2 text-xs text-red-600">
+                                拒绝时间：{workflowState.lastUpdatedAt || '—'}　·　操作方：{workflowState.lastUpdatedBy || '管理后台'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     {linkedProduct && (
                       <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-4">
@@ -3211,13 +3272,115 @@ const approveAllPendingReviewItems = () => {
                     );
                   }
                   if (field.id === 'bannerImage') {
+                    const bannerValue = (listingFormData[field.id] as string) || '';
+                    const handleBannerFileSelect = (file: File) => {
+                      if (!file.type.startsWith('image/')) {
+                        toast.error('请上传图片格式的文件');
+                        return;
+                      }
+                      if (file.size > 5 * 1024 * 1024) {
+                        toast.error('图片大小不能超过 5MB');
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        updateListingForm(field.id, reader.result as string);
+                      };
+                      reader.readAsDataURL(file);
+                    };
                     return (
-                      <div key={field.id} className="space-y-1">
-                        <Label>{field.label}</Label>
+                      <div key={field.id} className="space-y-2">
+                        <Label>{field.label} {field.required && <span className="text-red-500">*</span>}</Label>
                         {field.description && <p className="text-xs text-slate-400">{field.description}</p>}
-                        <div className="flex h-20 items-center justify-center rounded-lg border-2 border-dashed border-slate-200 text-xs text-slate-400">
-                          文件上传（演示版暂不支持）
+                        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+                          <p className="text-xs text-amber-800">
+                            <span className="font-medium">推荐图片尺寸：1200 × 224 像素</span>
+                            （宽 1200px，高 224px，宽高比约 5:1）
+                          </p>
+                          <p className="mt-0.5 text-xs text-amber-700">
+                            该图片将作为投资者门户-资产详情页顶部的 Banner 宣传图，按 object-cover 模式裁剪展示（桌面端高度 224px，移动端高度 192px）。建议上传 2 倍尺寸（2400 × 448）以保证高清屏显示清晰。支持 JPG / PNG / WebP，单张不超过 5MB。
+                          </p>
                         </div>
+                        <input
+                          ref={bannerInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/jpg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleBannerFileSelect(file);
+                            e.target.value = '';
+                          }}
+                        />
+                        {bannerValue ? (
+                          <div className="space-y-2">
+                            <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                              <img
+                                src={bannerValue}
+                                alt="Banner 预览"
+                                className="h-28 w-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                              <div className="absolute bottom-2 left-3 flex items-center gap-2">
+                                <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                                  <CheckCircle2 className="mr-1 h-3 w-3" />
+                                  已上传
+                                </Badge>
+                                <span className="text-xs text-white/90">预览效果（按 5:1 宽高比展示）</span>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => bannerInputRef.current?.click()}
+                              >
+                                <Pencil className="mr-1 h-4 w-4" />
+                                替换图片
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="border-red-200 text-red-700 hover:bg-red-50"
+                                onClick={() => updateListingForm(field.id, '')}
+                              >
+                                <Trash2 className="mr-1 h-4 w-4" />
+                                删除
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => bannerInputRef.current?.click()}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              e.currentTarget.classList.add('border-emerald-400', 'bg-emerald-50');
+                            }}
+                            onDragLeave={(e) => {
+                              e.currentTarget.classList.remove('border-emerald-400', 'bg-emerald-50');
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              e.currentTarget.classList.remove('border-emerald-400', 'bg-emerald-50');
+                              const file = e.dataTransfer.files?.[0];
+                              if (file) handleBannerFileSelect(file);
+                            }}
+                            className="group flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/50"
+                          >
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors group-hover:bg-emerald-100 group-hover:text-emerald-600">
+                              <ImagePlus className="h-6 w-6" />
+                            </div>
+                            <p className="mt-3 text-sm font-medium text-slate-700">
+                              点击上传或拖拽 Banner 宣传图到此区域
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              推荐 1200 × 224 像素 · 支持 JPG / PNG / WebP · 最大 5MB
+                            </p>
+                          </button>
+                        )}
                       </div>
                     );
                   }
