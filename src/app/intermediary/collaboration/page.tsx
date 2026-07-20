@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
+import { getTaskTemplates, type TaskTemplate } from '@/lib/task-templates';
 import {
   getStoredIssuerTaskAssignments,
   type IssuerTaskAssignment,
@@ -17,7 +18,7 @@ import {
 import { getAllApprovedIntermediaries, INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getStoredProducts } from '@/lib/product-utils';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { ClipboardList, Download, Eye, Send, Search } from 'lucide-react';
+import { ClipboardList, Download, Eye, Send, Search, LayoutTemplate, PencilLine } from 'lucide-react';
 import { toast } from 'sonner';
 
 type CollaborationProviderType = Exclude<IssuerTaskAssignment['intermediaryType'], 'licensed_entity'>;
@@ -190,6 +191,8 @@ export default function IntermediaryCollaborationPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [productId, setProductId] = useState('');
   const [intermediaryId, setIntermediaryId] = useState('');
+  const [assignMode, setAssignMode] = useState<'template' | 'manual'>('template');
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [taskType, setTaskType] = useState('补充运营交付材料');
   const [taskDescription, setTaskDescription] = useState('请根据持牌券商运营复核要求补充当前 RWA 项目的专业交付材料。');
   const [dueDate, setDueDate] = useState(() => {
@@ -213,6 +216,11 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
  const assignments = useMemo(() => buildDemoCollaborationTasks(storedAssignments), [storedAssignments]);
   const providerDirectory = useMemo(() => getAllApprovedIntermediaries(), [refreshKey]);
 
+  const taskTemplates = useMemo(() => getTaskTemplates().filter((t) => t.isEnabled), [refreshKey]);
+  const selectedTemplate = useMemo(
+    () => taskTemplates.find((t) => t.id === selectedTemplateId) || null,
+    [taskTemplates, selectedTemplateId],
+  );
   const effectiveProductId = productId || products[0]?.id || '';
   const selectedProduct = products.find((product) => product.id === effectiveProductId);
   const assignableProviders = useMemo(() => {
@@ -307,6 +315,9 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
       toast.error('请填写完整任务信息');
       return;
     }
+    const deliverables = assignMode === 'template' && selectedTemplate
+      ? (selectedTemplate.deliverables.length > 0 ? selectedTemplate.deliverables : ['任务交付材料'])
+      : ['任务交付材料', '专业机构确认说明'];
     const created = assignTaskAndNotify({
       productId: selectedProduct.id,
       intermediary: target,
@@ -314,17 +325,32 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
       description: taskDescription.trim(),
       dueDate,
       assignedBy: '持牌券商运营经理',
-      deliverables: ['任务交付材料', '专业机构确认说明'],
+      deliverables,
     });
     if (!created) {
       toast.error('该机构类型暂不支持任务指派');
       return;
     }
     setIntermediaryId('');
+    setSelectedTemplateId('');
     setRefreshKey((prev) => prev + 1);
     toast.success('协作任务已发布', {
       description: `${target.name} 将在中介机构任务中心收到「${taskType.trim()}」。`,
     });
+  };
+
+  const handleSelectTemplate = (template: TaskTemplate | null) => {
+    if (!template) {
+      setSelectedTemplateId('');
+      return;
+    }
+    setSelectedTemplateId(template.id);
+    setTaskType(template.taskType || template.name);
+    setTaskDescription(template.taskDescriptionTemplate || template.description || '');
+    const offsetDays = template.dueDateOffsetDays > 0 ? template.dueDateOffsetDays : 7;
+    const date = new Date();
+    date.setDate(date.getDate() + offsetDays);
+    setDueDate(date.toISOString().slice(0, 10));
   };
 
 const downloadSubmittedFile = (file: SubmittedTaskFile) => {
@@ -356,42 +382,120 @@ return (
             分配中介机构任务
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 lg:grid-cols-4">
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-500">RWA 项目</p>
-            <Select value={effectiveProductId} onValueChange={(value) => { setProductId(value); setIntermediaryId(''); }}>
-              <SelectTrigger><SelectValue placeholder="选择 RWA 项目" /></SelectTrigger>
-              <SelectContent>
-                {products.map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+        <CardContent className="space-y-4">
+          <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+            <button
+              type="button"
+              onClick={() => setAssignMode('template')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                assignMode === 'template' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <LayoutTemplate className="h-4 w-4" />
+              选择模板指派
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssignMode('manual')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                assignMode === 'manual' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <PencilLine className="h-4 w-4" />
+              直接输入任务
+            </button>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">RWA 项目</p>
+              <Select value={effectiveProductId} onValueChange={(value) => { setProductId(value); setIntermediaryId(''); }}>
+                <SelectTrigger><SelectValue placeholder="选择 RWA 项目" /></SelectTrigger>
+                <SelectContent>
+                  {products.map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">中介机构</p>
+              <Select value={effectiveIntermediaryId} onValueChange={setIntermediaryId}>
+                <SelectTrigger><SelectValue placeholder="选择中介机构" /></SelectTrigger>
+                <SelectContent>
+                  {assignableProviders.map((provider) => (
+                    <SelectItem key={provider.id} value={provider.id}>
+                      {provider.name} · {INTERMEDIARY_TYPE_CONFIG[provider.type].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {assignMode === 'template' ? (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-gray-500">选择任务模板</p>
+                <Select value={selectedTemplateId} onValueChange={(value) => {
+                  const tpl = taskTemplates.find((t) => t.id === value) || null;
+                  handleSelectTemplate(tpl);
+                }}>
+                  <SelectTrigger><SelectValue placeholder="选择已启用的任务模板" /></SelectTrigger>
+                  <SelectContent>
+                    {taskTemplates.length === 0 ? (
+                      <SelectItem value="_empty" disabled>暂无可用模板，请先在「任务模板管理」中创建</SelectItem>
+                    ) : (
+                      taskTemplates.map((tpl) => (
+                        <SelectItem key={tpl.id} value={tpl.id}>
+                          {tpl.name} · {tpl.taskType}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              {selectedTemplate && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-900">
+                  <p className="font-medium">{selectedTemplate.name}</p>
+                  {selectedTemplate.description && <p className="mt-1 text-emerald-700">{selectedTemplate.description}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Badge variant="outline" className="border-emerald-200 bg-white text-emerald-700">
+                      截止偏移 {selectedTemplate.dueDateOffsetDays} 天
+                    </Badge>
+                    {selectedTemplate.deliverables.slice(0, 3).map((d) => (
+                      <Badge key={d} variant="outline" className="border-emerald-200 bg-white text-emerald-700">
+                        交付：{d}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">任务名称</p>
+              <Input
+                value={taskType}
+                onChange={(event) => setTaskType(event.target.value)}
+                placeholder={assignMode === 'template' ? '选择模板后自动填充，可修改' : '请输入任务名称'}
+              />
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">截止日期</p>
+              <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+            </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-500">中介机构</p>
-            <Select value={effectiveIntermediaryId} onValueChange={setIntermediaryId}>
-              <SelectTrigger><SelectValue placeholder="选择中介机构" /></SelectTrigger>
-              <SelectContent>
-                {assignableProviders.map((provider) => (
-                  <SelectItem key={provider.id} value={provider.id}>
-                    {provider.name} · {INTERMEDIARY_TYPE_CONFIG[provider.type].label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-500">任务名称</p>
-            <Input value={taskType} onChange={(event) => setTaskType(event.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-500">截止日期</p>
-            <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-          </div>
-          <div className="space-y-2 lg:col-span-4">
             <p className="text-xs font-medium text-gray-500">任务说明</p>
-            <Textarea value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} className="min-h-20" />
+            <Textarea
+              value={taskDescription}
+              onChange={(event) => setTaskDescription(event.target.value)}
+              className="min-h-20"
+              placeholder={assignMode === 'template' ? '选择模板后自动填充，可修改' : '请输入任务说明'}
+            />
           </div>
-          <div className="flex justify-end lg:col-span-4">
+          <div className="flex justify-end">
             <Button onClick={publishTask} className="gap-2">
               <ClipboardList className="h-4 w-4" />
               发布任务
