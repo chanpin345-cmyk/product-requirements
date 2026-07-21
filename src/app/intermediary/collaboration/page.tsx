@@ -191,6 +191,7 @@ export default function IntermediaryCollaborationPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [productId, setProductId] = useState('');
   const [intermediaryId, setIntermediaryId] = useState('');
+  const [assignIntermediaryType, setAssignIntermediaryType] = useState<CollaborationProviderType | ''>('');
   const [assignMode, setAssignMode] = useState<'template' | 'manual'>('template');
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [taskType, setTaskType] = useState('补充运营交付材料');
@@ -223,12 +224,20 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
   );
   const effectiveProductId = productId || products[0]?.id || '';
   const selectedProduct = products.find((product) => product.id === effectiveProductId);
-  const assignableProviders = useMemo(() => {
+  const projectProviders = useMemo(() => {
     const providerIds = new Set((selectedProduct?.serviceProviders || [])
       .filter((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)
       .map((provider) => provider.id));
     return providerDirectory.filter((provider) => providerIds.has(provider.id) && provider.type !== 'licensed_entity');
   }, [providerDirectory, selectedProduct]);
+  const assignableProviderTypes = useMemo(() => {
+    const types = Array.from(new Set(projectProviders.map((p) => p.type))) as CollaborationProviderType[];
+    return types;
+  }, [projectProviders]);
+  const assignableProviders = useMemo(() => {
+    if (!assignIntermediaryType) return projectProviders;
+    return projectProviders.filter((p) => p.type === assignIntermediaryType);
+  }, [projectProviders, assignIntermediaryType]);
   const effectiveIntermediaryId = intermediaryId || assignableProviders[0]?.id || '';
 
   const projectSummaries = useMemo(() => {
@@ -311,7 +320,7 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
       toast.error('请先选择 RWA 项目和目标中介机构');
       return;
     }
-    if (!taskType.trim() || !taskDescription.trim() || !dueDate.trim()) {
+    if (!taskType.trim() || !taskDescription.trim()) {
       toast.error('请填写完整任务信息');
       return;
     }
@@ -406,10 +415,10 @@ return (
             </button>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-3">
             <div className="space-y-2">
               <p className="text-xs font-medium text-gray-500">RWA 项目</p>
-              <Select value={effectiveProductId} onValueChange={(value) => { setProductId(value); setIntermediaryId(''); }}>
+              <Select value={effectiveProductId} onValueChange={(value) => { setProductId(value); setIntermediaryId(''); setAssignIntermediaryType(''); }}>
                 <SelectTrigger><SelectValue placeholder="选择 RWA 项目" /></SelectTrigger>
                 <SelectContent>
                   {products.map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}
@@ -417,13 +426,24 @@ return (
               </Select>
             </div>
             <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">中介类型</p>
+              <Select value={assignIntermediaryType} onValueChange={(value) => { setAssignIntermediaryType(value as CollaborationProviderType); setIntermediaryId(''); }}>
+                <SelectTrigger><SelectValue placeholder="选择中介类型" /></SelectTrigger>
+                <SelectContent>
+                  {assignableProviderTypes.map((type) => (
+                    <SelectItem key={type} value={type}>{INTERMEDIARY_TYPE_CONFIG[type].label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <p className="text-xs font-medium text-gray-500">中介机构</p>
               <Select value={effectiveIntermediaryId} onValueChange={setIntermediaryId}>
-                <SelectTrigger><SelectValue placeholder="选择中介机构" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={assignIntermediaryType ? '请选择中介机构' : '请先选择中介类型'} /></SelectTrigger>
                 <SelectContent>
                   {assignableProviders.map((provider) => (
                     <SelectItem key={provider.id} value={provider.id}>
-                      {provider.name} · {INTERMEDIARY_TYPE_CONFIG[provider.type].label}
+                      {provider.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -472,19 +492,13 @@ return (
             </div>
           ) : null}
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-gray-500">任务名称</p>
-              <Input
-                value={taskType}
-                onChange={(event) => setTaskType(event.target.value)}
-                placeholder={assignMode === 'template' ? '选择模板后自动填充，可修改' : '请输入任务名称'}
-              />
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-gray-500">截止日期</p>
-              <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-            </div>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-gray-500">任务名称</p>
+            <Input
+              value={taskType}
+              onChange={(event) => setTaskType(event.target.value)}
+              placeholder={assignMode === 'template' ? '选择模板后自动填充，可修改' : '请输入任务名称'}
+            />
           </div>
           <div className="space-y-2">
             <p className="text-xs font-medium text-gray-500">任务说明</p>
