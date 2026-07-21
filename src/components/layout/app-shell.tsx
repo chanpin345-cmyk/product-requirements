@@ -336,7 +336,6 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     items: [
       { href: '/admin/compliance', label: '合规数据中心', icon: FileCheck },
       { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase2: true },
-      { href: '/admin/issuance-task-templates', label: '首发任务模板', icon: LayoutTemplate, phase2: true },
       { href: '/admin/audit-log', label: '操作日志', icon: ScrollText },
       { href: '/admin/risk-alerts', label: '风险预警', icon: AlertTriangle },
       { href: '/admin/risk-rules', label: '风控规则', icon: ShieldAlert },
