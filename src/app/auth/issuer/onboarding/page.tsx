@@ -55,7 +55,7 @@ export default function IssuerOnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const redirect = useMemo(() => searchParams.get('redirect') || '/issuer/dashboard', [searchParams]);
+  const redirect = useMemo(() => searchParams.get('redirect') || '/issuer/assets', [searchParams]);
   const email = user?.email || '';
 
   const fillDemoMaterials = () => {
