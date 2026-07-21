@@ -246,7 +246,6 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
     title: '合规与风控',
     items: [
       { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase2: true },
-      { href: '/admin/issuance-task-templates', label: '首发任务模板', icon: LayoutTemplate, phase2: true },
     ],
   },
   {
