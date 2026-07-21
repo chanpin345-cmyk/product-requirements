@@ -128,6 +128,7 @@ export interface Product {
   issuanceSummary?: string;
   licensedEntityWalletConfig?: LicensedEntityWalletConfig;
   sfcReferenceNumber?: string;
+  sfcApprovalImage?: string;
 }
 
 export type ProductServiceProvider = NonNullable<Product['serviceProviders']>[number];

@@ -32,6 +32,8 @@ import {
   ImagePlus,
   Upload,
   Pencil,
+  ChevronDown,
+  ArrowLeft,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -84,6 +86,7 @@ import {
   type Intermediary,
 } from '@/lib/intermediary-utils';
 import { assignTaskAndNotify, updateProductServiceProviders } from '@/lib/issuer-service-provider-ops';
+import { getStoredIssuerTaskAssignments, getAssignmentStatusLabel } from '@/lib/intermediary-task-assignments';
 import { submitToSFCReview, simulateSFCReviewProcess, type SFCReviewRequest } from '@/lib/sfc-service';
 import { getEnabledIssuanceTaskTemplates, applyIssuanceTemplateVariables } from '@/lib/issuance-task-template-config';
 
@@ -261,11 +264,19 @@ const [remindSent, setRemindSent] = useState<Record<string, boolean>>({});
 const [discloseConfirmItem, setDiscloseConfirmItem] = useState<DialogReviewItem | null>(null);
 const [discloseConfirmItems, setDiscloseConfirmItems] = useState<DialogReviewItem[]>([]);
 const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
-  // 提交证监会审核：钱包签名 + 提交确认弹框
+  // 证监会审核弹框：是否通过 + 审核通过图片
   const [showSfcSubmitDialog, setShowSfcSubmitDialog] = useState(false);
+  const [sfcReviewApproved, setSfcReviewApproved] = useState<'yes' | 'no' | ''>('');
+  const [sfcReviewImage, setSfcReviewImage] = useState('');
+  const sfcReviewImageInputRef = useRef<HTMLInputElement>(null);
   // 提交上线审核：确认弹框
   const [showListingSubmitDialog, setShowListingSubmitDialog] = useState(false);
   const [listingFormTab, setListingFormTab] = useState<'overview' | 'underlying' | 'token' | 'compliance'>('overview');
+  const [listingWalletConnected, setListingWalletConnected] = useState(false);
+  const [listingWalletAddress, setListingWalletAddress] = useState('');
+  const [listingWalletMethod, setListingWalletMethod] = useState<'plugin' | 'walletconnect'>('plugin');
+  const [listingSubmitting, setListingSubmitting] = useState(false);
+  const [showListingSignOverlay, setShowListingSignOverlay] = useState(false);
   const [overviewProviderTab, setOverviewProviderTab] = useState<string>('');
   const [listingFormData, setListingFormData] = useState<Record<string, string | string[]>>({});
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -318,6 +329,7 @@ const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
   const [assignIntermediaryId, setAssignIntermediaryId] = useState('');
   const [assignTaskTemplateId, setAssignTaskTemplateId] = useState('');
   const [assignDueDate, setAssignDueDate] = useState('');
+  const [expandedProviders, setExpandedProviders] = useState<Record<string, boolean>>({});
   const workflowSignal = useRwaWorkflowStateSignal();
 
   const selectedProject = projects.find(project => project.id === selectedProjectId) || projects[0];
@@ -1223,16 +1235,51 @@ const openListingSubmitDialog = () => {
     }
     setListingFormData(initial);
     setListingFormTab('overview');
+    setListingWalletConnected(false);
+    setListingWalletAddress('');
     setShowListingSubmitDialog(true);
   };
 
-  const confirmListingSubmit = () => {
+  // 提交上线审核前连接签名钱包（复用 Agent 权限钱包地址校验）
+  const connectListingWallet = (method: 'plugin' | 'walletconnect') => {
+    const isCorrectWallet = Math.random() > 0.3;
+    const actualAddress = isCorrectWallet
+      ? brokerAgentWalletAddress
+      : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
+    if (!isCorrectWallet) {
+      toast.error('签名钱包连接错误', {
+        description: `当前连接的钱包地址（${actualAddress.slice(0, 10)}…${actualAddress.slice(-6)}）与该 RWA 资产备案的 Agent 权限钱包不匹配，请切换至正确钱包后重试。`,
+      });
+      return;
+    }
+    setListingWalletAddress(brokerAgentWalletAddress);
+    setListingWalletMethod(method);
+    setListingWalletConnected(true);
+    toast.success(method === 'plugin' ? '插件钱包连接成功' : 'WalletConnect 连接成功', {
+      description: '签名钱包已登录，可对本次上线审核提交进行签名。',
+    });
+  };
+
+  // 点击"签名并提交上线审核"：先校验表单，再切换到签名视图
+  const handleListingSubmitClick = () => {
     if (!listingFormValid) {
       toast.error('请先填写完整的上线审核资料', {
         description: `还有 ${listingFormErrorCount} 项必填字段未填写，请逐项补全后再提交。`,
       });
       return;
     }
+    setListingWalletConnected(false);
+    setListingWalletAddress('');
+    setShowListingSignOverlay(true);
+  };
+
+  // 钱包签名连接成功后执行最终提交
+  const confirmListingSubmit = async () => {
+    if (!listingWalletConnected) {
+      toast.error('请先连接签名钱包', { description: '提交上线审核需券商使用 Agent 权限钱包签名授权。' });
+      return;
+    }
+    setListingSubmitting(true);
     try {
       localStorage.setItem(`starrysea_listing_submission_${selectedProject.assetId}`, JSON.stringify(listingFormData));
       setListingSubmissionData(listingFormData);
@@ -1243,7 +1290,7 @@ const openListingSubmitDialog = () => {
       adminInitialReviewStatus: 'pending',
       tokenizationStatus: 'not_ready',
       investorListingStatus: 'pending_admin_review',
-      latestStatusNote: '持牌券商已提交资产概况、底层资产信息、代币参数与合规信息，等待管理后台上线审核。',
+      latestStatusNote: '持牌券商已通过 Agent 钱包签名，提交资产概况、底层资产信息、代币参数与合规信息，等待管理后台上线审核。',
       lastUpdatedBy: '持牌券商',
     }, linkedProduct);
     updateProject(project => ({
@@ -1255,8 +1302,12 @@ const openListingSubmitDialog = () => {
     setWorkflowVersion((prev) => prev + 1);
     setSavedAt('已提交上线审核');
     setShowListingSubmitDialog(false);
+    setShowListingSignOverlay(false);
+    setListingWalletConnected(false);
+    setListingWalletAddress('');
+    setListingSubmitting(false);
     toast.success('已提交上线审核', {
-      description: '管理后台资产中心会看到该项目进入上线审核队列。',
+      description: '签名成功，管理后台资产中心会看到该项目进入上线审核队列。',
     });
   };
 
@@ -1279,6 +1330,23 @@ const openListingSubmitDialog = () => {
     () => getEnabledIssuanceTaskTemplates().filter((t) => t.intermediaryType === assignIntermediaryType),
     [],
   );
+
+  // 当前项目下所有已派发任务（用于按中介机构聚合展示）
+  const projectTaskAssignments = useMemo(
+    () => linkedProduct ? getStoredIssuerTaskAssignments().filter((a) => a.assetId === linkedProduct.id) : [],
+    [linkedProduct, workflowVersion],
+  );
+
+  // 已指派服务机构（按 ID 去重，确保一个中介机构只展示一行）
+  const dedupedServiceProviders = useMemo(() => {
+    const seen = new Set<string>();
+    return (linkedProduct?.serviceProviders || []).filter((sp) => {
+      if (sp.isRemoved) return false;
+      if (seen.has(sp.id)) return false;
+      seen.add(sp.id);
+      return true;
+    });
+  }, [linkedProduct]);
 
   // 券商把选定中介加入项目服务机构，并派发首发任务
   const handleAssignIntermediary = () => {
@@ -1367,78 +1435,62 @@ const openListingSubmitDialog = () => {
     });
   };
 
-  // 提交证监会审核：钱包签名 → 调用 SFC mock → 写状态 → 模拟审核通过
+  // 证监会审核：根据券商选择的审核结论直接写状态
   const submitSfcReview = async () => {
     if (!linkedProduct) return;
-    if (!sfcAgentConnected) {
-      toast.error('请先连接 Agent 权限钱包', { description: '提交证监会审核需券商使用 Agent 权限钱包签名授权。' });
-      return;
-    }
-    if (reviewStatusSummary.rejected > 0) {
-      toast.error('请先处理被驳回的资料', { description: '证监会提交前需确保无被驳回的参与方资料。' });
+    if (!sfcReviewApproved) {
+      toast.error('请选择是否通过证监会审核');
       return;
     }
     setSfcSubmitting(true);
+    const approved = sfcReviewApproved === 'yes';
+    const referenceNumber = `${Date.now().toString().slice(-6)}`;
+    // 写回 SFC 审核编号与审核通过图片到产品
+    const products = getStoredProducts();
+    const idx = products.findIndex((p) => p.id === linkedProduct.id);
+    if (idx >= 0) {
+      products[idx] = {
+        ...products[idx],
+        sfcReferenceNumber: referenceNumber,
+        sfcApprovalImage: approved ? (sfcReviewImage || undefined) : undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      saveStoredProducts(products);
+    }
     upsertRwaWorkflowState(selectedProject.assetId, {
-      sfcReviewStatus: 'pending_sfc_review',
-      latestStatusNote: '持牌券商已通过 Agent 钱包签名，将项目资料提交证监会审核。',
-      lastUpdatedBy: '持牌券商',
+      sfcReviewStatus: approved ? 'sfc_approved' : 'sfc_rejected',
+      investorListingStatus: approved ? 'ready_to_apply' : workflowState.investorListingStatus,
+      latestStatusNote: approved
+        ? `证监会审核已通过（编号 ${referenceNumber}），券商可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。`
+        : `证监会审核未通过（编号 ${referenceNumber}），请根据反馈修改后重新提交。`,
+      lastUpdatedBy: '证监会',
     }, linkedProduct);
     setWorkflowVersion((prev) => prev + 1);
-    const referenceNumber = `${Date.now().toString().slice(-6)}`;
-    const request: SFCReviewRequest = {
-      referenceNumber,
-      productName: linkedProduct.name,
-      productCode: linkedProduct.code || `DRAFT-${linkedProduct.id}`,
-      issuerName: linkedProduct.issuerName,
-      issuerRegistration: linkedProduct.issuerKYB?.registrationNumber || 'N/A',
-      productType: linkedProduct.type || '未指定',
-      totalValue: linkedProduct.totalValue || 0,
-      targetInvestors: linkedProduct.allowedInvestors || ['合格投资者'],
-      jurisdiction: linkedProduct.underlyingAssetJurisdiction || '香港',
-      documents: (linkedProduct.auditFiles || []).map((f) => ({ type: f.type, name: f.name, sha256Hash: '0x' + f.name.length.toString(16) })),
-      submissionDate: new Date().toISOString(),
-      platformReviewResult: '持牌券商已完成资料审核',
-      platformReviewComment: '所有参与方资料已逐项审核通过，申请证监会审批。',
-    };
-    try {
-      const submitRes = await submitToSFCReview(request);
-      if (!submitRes.success || !submitRes.referenceNumber) {
-        toast.error('提交证监会失败', { description: submitRes.error || '请稍后重试。' });
-        setSfcSubmitting(false);
-        return;
-      }
-      const sfcRef = submitRes.referenceNumber;
-      // 写回 SFC 审核编号到产品
-      const products = getStoredProducts();
-      const idx = products.findIndex((p) => p.id === linkedProduct.id);
-      if (idx >= 0) {
-        products[idx] = { ...products[idx], sfcReferenceNumber: sfcRef, updatedAt: new Date().toISOString() };
-        saveStoredProducts(products);
-      }
-      toast.success('已提交证监会审核', { description: `SFC 审核编号：${sfcRef}，正在模拟审核流程…` });
-      // 模拟证监会审核通过
-      const result = await simulateSFCReviewProcess(sfcRef, 'approved');
-      const approved = result.result === 'approved';
-      upsertRwaWorkflowState(selectedProject.assetId, {
-        sfcReviewStatus: approved ? 'sfc_approved' : 'sfc_rejected',
-        investorListingStatus: approved ? 'ready_to_apply' : workflowState.investorListingStatus,
-        latestStatusNote: approved
-          ? `证监会审核已通过（编号 ${sfcRef}），券商可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。`
-          : `证监会审核未通过（编号 ${sfcRef}），请根据反馈修改后重新提交。`,
-        lastUpdatedBy: '证监会',
-      }, linkedProduct);
-      setWorkflowVersion((prev) => prev + 1);
-      setSavedAt(approved ? '证监会审核已通过' : '证监会审核未通过');
-      toast[approved ? 'success' : 'error'](approved ? '证监会审核已通过' : '证监会审核未通过', {
-        description: approved ? '现在可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。' : (result.rejectionReasons?.join('；') || '请查看驳回原因。'),
-      });
-      setShowSfcSubmitDialog(false);
-      setSfcSubmitting(false);
-    } catch (err) {
-      setSfcSubmitting(false);
-      toast.error('提交证监会审核异常', { description: String(err) });
+    setSavedAt(approved ? '证监会审核已通过' : '证监会审核未通过');
+    toast[approved ? 'success' : 'error'](approved ? '证监会审核已通过' : '证监会审核未通过', {
+      description: approved ? '现在可发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。' : '请根据反馈修改资料后重新提交证监会审核。',
+    });
+    setShowSfcSubmitDialog(false);
+    setSfcSubmitting(false);
+    setSfcReviewApproved('');
+    setSfcReviewImage('');
+  };
+
+  // 证监会审核通过图片选择（非必填）
+  const handleSfcReviewImageSelect = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('请上传图片格式的文件');
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('图片大小不能超过 5MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setSfcReviewImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
   };
 
 const updateReviewItemStatus = (itemId: string, status: 'approved' | 'rejected', rejectionReason?: string, discloseToInvestorFlag?: boolean) => {
@@ -1796,7 +1848,7 @@ const approveAllPendingReviewItems = () => {
     },
     {
       key: 'sfc_submit',
-      label: '提交证监会审核',
+      label: '证监会审核',
       enabled: canSubmitSfcReview,
       active: currentPrimaryAction.key === 'sfc_submit',
       tone: 'amber',
@@ -2181,24 +2233,86 @@ const approveAllPendingReviewItems = () => {
                           发行方新流程只选了持牌券商，其余中介（律所/会所/技术审计/基金秘书等）由券商在此指派，并按首发任务模板派发任务到各中介任务中心。
                         </p>
                         <div className="mt-3 space-y-2">
-                          {(linkedProduct.serviceProviders || []).filter((sp) => !sp.isRemoved).length === 0 ? (
+                          {dedupedServiceProviders.length === 0 ? (
                             <p className="text-xs text-slate-500">暂无已指派的服务机构，点击右上角"指派中介机构"开始选派。</p>
                           ) : (
-                            (linkedProduct.serviceProviders || []).filter((sp) => !sp.isRemoved).map((sp) => (
-                              <div key={sp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-white px-3 py-2">
-                                <div className="text-sm">
-                                  <span className="font-medium text-gray-900">{sp.name}</span>
-                                  <span className="ml-2 text-xs text-slate-500">
-                                    {INTERMEDIARY_TYPE_CONFIG[sp.type as AssignableIntermediaryType]?.label || sp.type}
-                                    {sp.isPrimary ? ' · 主服务机构' : ''}
-                                  </span>
+                            dedupedServiceProviders.map((sp) => {
+                              const spTasks = projectTaskAssignments.filter((a) => a.intermediaryId === sp.id);
+                              const isExpanded = !!expandedProviders[sp.id];
+                              const inProgressCount = spTasks.filter((a) => a.status === 'in_progress').length;
+                              const completedCount = spTasks.filter((a) => a.status === 'completed').length;
+                              return (
+                                <div key={sp.id} className="overflow-hidden rounded-md border bg-white">
+                                  <button
+                                    type="button"
+                                    className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left hover:bg-slate-50"
+                                    onClick={() => setExpandedProviders((prev) => ({ ...prev, [sp.id]: !prev[sp.id] }))}
+                                  >
+                                    <div className="flex items-center gap-2 text-sm">
+                                      <ChevronDown className={cn('h-4 w-4 text-slate-400 transition-transform', isExpanded ? '' : '-rotate-90')} />
+                                      <span className="font-medium text-gray-900">{sp.name}</span>
+                                      <span className="text-xs text-slate-500">
+                                        {INTERMEDIARY_TYPE_CONFIG[sp.type as AssignableIntermediaryType]?.label || sp.type}
+                                        {sp.isPrimary ? ' · 主服务机构' : ''}
+                                      </span>
+                                      {spTasks.length > 0 && (
+                                        <Badge variant="secondary" className="ml-1 text-xs">
+                                          {spTasks.length} 项任务{inProgressCount > 0 ? ` · ${inProgressCount} 进行中` : ''}{completedCount > 0 ? ` · ${completedCount} 已完成` : ''}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-slate-500">
+                                      {sp.contactPerson ? `联系人：${sp.contactPerson}` : ''}
+                                      {sp.contactEmail ? ` · ${sp.contactEmail}` : ''}
+                                    </div>
+                                  </button>
+                                  {isExpanded && (
+                                    <div className="border-t bg-slate-50/50 px-3 py-2">
+                                      {spTasks.length === 0 ? (
+                                        <p className="py-2 text-center text-xs text-slate-400">暂无已派发任务</p>
+                                      ) : (
+                                        <div className="space-y-2">
+                                          {spTasks.map((task) => (
+                                            <div key={task.id} className="rounded border bg-white px-3 py-2">
+                                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="text-sm font-medium text-gray-900">{task.taskType}</div>
+                                                <Badge
+                                                  variant="outline"
+                                                  className={cn(
+                                                    'text-xs',
+                                                    task.status === 'completed' && 'border-emerald-300 text-emerald-700',
+                                                    task.status === 'in_progress' && 'border-blue-300 text-blue-700',
+                                                    task.status === 'assigned' && 'border-amber-300 text-amber-700',
+                                                    task.status === 'blocked' && 'border-red-300 text-red-700',
+                                                  )}
+                                                >
+                                                  {getAssignmentStatusLabel(task.status)}
+                                                </Badge>
+                                              </div>
+                                              {task.description && (
+                                                <p className="mt-1 text-xs text-slate-600">{task.description}</p>
+                                              )}
+                                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                                <span>截止日期：{task.dueDate || '—'}</span>
+                                                <span>指派人：{task.assignedBy || '—'}</span>
+                                                {task.sourceRecord && <span>编号：{task.sourceRecord}</span>}
+                                              </div>
+                                              {task.deliverables && task.deliverables.length > 0 && (
+                                                <div className="mt-1 flex flex-wrap gap-1">
+                                                  {task.deliverables.map((d, idx) => (
+                                                    <span key={idx} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{d}</span>
+                                                  ))}
+                                                </div>
+                                              )}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
-                                <div className="text-xs text-slate-500">
-                                  {sp.contactPerson ? `联系人：${sp.contactPerson}` : ''}
-                                  {sp.contactEmail ? ` · ${sp.contactEmail}` : ''}
-                                </div>
-                              </div>
-                            ))
+                              );
+                            })
                           )}
                         </div>
                       </div>
@@ -2554,31 +2668,6 @@ const approveAllPendingReviewItems = () => {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-700"
-                    onClick={approveAllPendingReviewItems}
-                    disabled={reviewStatusSummary.pending === 0}
-                  >
-                    批量通过待审核项
-                  </Button>
-                  <Badge className={cn(
-                    'border',
-                    reviewStatusSummary.rejected > 0
-                      ? 'border-red-200 bg-red-50 text-red-700'
-                      : reviewStatusSummary.pending > 0
-                        ? 'border-amber-200 bg-amber-50 text-amber-700'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  )}>
-                    {reviewStatusSummary.rejected > 0
-                      ? '待补正'
-                      : reviewStatusSummary.pending > 0
-                        ? '当前步骤'
-                        : '已审核完成'}
-                  </Badge>
-                  <Button variant="outline" size="sm" onClick={() => setShowProjectReviewDialog(false)}>
-                    关闭审核台
-                  </Button>
                 </div>
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
@@ -3162,56 +3251,109 @@ const approveAllPendingReviewItems = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 提交证监会审核弹框：Agent 钱包签名 + 提交 */}
-      <Dialog open={showSfcSubmitDialog} onOpenChange={(open) => { if (!open) { setShowSfcSubmitDialog(false); setSfcAgentConnected(false); setSfcAgentAddress(''); } }}>
+      {/* 证监会审核弹框：是否通过 + 审核通过图片 */}
+      <Dialog open={showSfcSubmitDialog} onOpenChange={(open) => { if (!open) { setShowSfcSubmitDialog(false); setSfcReviewApproved(''); setSfcReviewImage(''); } }}>
         <DialogContent className="!max-w-xl">
           <DialogHeader>
-            <DialogTitle>提交证监会审核</DialogTitle>
+            <DialogTitle>证监会审核</DialogTitle>
             <DialogDescription>
-              提交证监会审核需券商连接该 RWA 资产备案的 Agent 权限钱包进行签名授权。请勿连接成其他钱包。
+              请选择证监会审核结论，如审核通过可上传审核通过图片作为凭证（非必填）。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
-              <p className="text-xs font-medium text-amber-900">本资产应连接的 Agent 权限钱包地址</p>
-              <p className="mt-1 break-all font-mono text-xs text-amber-950">{brokerAgentWalletAddress}</p>
+            <div className="space-y-2">
+              <Label>是否通过证监会审核 <span className="text-red-500">*</span></Label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  className={cn(
+                    'flex flex-1 items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors',
+                    sfcReviewApproved === 'yes'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                  )}
+                  onClick={() => setSfcReviewApproved('yes')}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  是，审核通过
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    'flex flex-1 items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors',
+                    sfcReviewApproved === 'no'
+                      ? 'border-red-500 bg-red-50 text-red-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                  )}
+                  onClick={() => setSfcReviewApproved('no')}
+                >
+                  <XCircle className="h-4 w-4" />
+                  否，审核未通过
+                </button>
+              </div>
             </div>
-            <div className="rounded-lg border bg-white p-3">
-              <p className="text-sm font-medium text-gray-900">Agent 钱包连接状态</p>
-              {sfcAgentConnected ? (
-                <div className="mt-2 space-y-1 text-xs text-slate-600">
-                  <p>连接钱包：<span className="font-mono">{sfcAgentAddress}</span></p>
-                  <p>连接方式：{sfcAgentMethod === 'plugin' ? '插件钱包' : 'WalletConnect'}</p>
-                  <p className="text-emerald-600">已连接，可对本次提交签名。</p>
-                </div>
-              ) : (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => connectSfcAgentWallet('plugin')}>
-                    <Wallet className="h-4 w-4 mr-1" />插件钱包连接
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => connectSfcAgentWallet('walletconnect')}>
-                    <Smartphone className="h-4 w-4 mr-1" />WalletConnect 连接
-                  </Button>
-                </div>
-              )}
-            </div>
+            {sfcReviewApproved === 'yes' && (
+              <div className="space-y-2">
+                <Label>提交审核通过图片（非必填）</Label>
+                <input
+                  ref={sfcReviewImageInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleSfcReviewImageSelect(file);
+                    e.target.value = '';
+                  }}
+                />
+                {sfcReviewImage ? (
+                  <div className="relative rounded-md border bg-white p-2">
+                    <img src={sfcReviewImage} alt="审核通过图片" className="max-h-48 w-full rounded object-contain" />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="absolute right-2 top-2"
+                      onClick={() => setSfcReviewImage('')}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => sfcReviewImageInputRef.current?.click()}
+                    className="group flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-6 text-center transition-colors hover:border-amber-400 hover:bg-amber-50/50"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors group-hover:bg-amber-100 group-hover:text-amber-600">
+                      <ImagePlus className="h-5 w-5" />
+                    </div>
+                    <p className="mt-2 text-sm font-medium text-slate-700">
+                      点击上传审核通过图片
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      支持 JPG / PNG / WebP · 最大 5MB
+                    </p>
+                  </button>
+                )}
+              </div>
+            )}
             <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-600">
-              <p>提交后将生成 SFC 审核编号，并模拟证监会审核流程。审核通过后才能发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。</p>
+              <p>提交后将记录证监会审核结论。审核通过后才能发起上线投资者门户申请并同步提交项目基础信息资料，由管理后台进行单次上线审核。</p>
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => { setShowSfcSubmitDialog(false); setSfcAgentConnected(false); setSfcAgentAddress(''); }}>取消</Button>
-            <Button className="bg-amber-600 hover:bg-amber-700" disabled={!sfcAgentConnected || sfcSubmitting} onClick={submitSfcReview}>
+            <Button variant="outline" onClick={() => { setShowSfcSubmitDialog(false); setSfcReviewApproved(''); setSfcReviewImage(''); }}>取消</Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" disabled={!sfcReviewApproved || sfcSubmitting} onClick={submitSfcReview}>
               <Scale className="h-4 w-4 mr-1" />
-              {sfcSubmitting ? '提交中…' : '签名并提交证监会审核'}
+              {sfcSubmitting ? '提交中…' : '确认审核结论'}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* 提交上线审核确认弹框 */}
-      <Dialog open={showListingSubmitDialog} onOpenChange={setShowListingSubmitDialog}>
-        <DialogContent className="!max-w-2xl max-h-[85vh] overflow-y-auto">
+      <Dialog open={showListingSubmitDialog} onOpenChange={(open) => { if (!open) { setShowListingSubmitDialog(false); } }}>
+        <DialogContent className="!max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>提交管理后台上线审核</DialogTitle>
             <DialogDescription>
@@ -3219,6 +3361,7 @@ const approveAllPendingReviewItems = () => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+          <div>
             <div className="flex flex-wrap gap-2 border-b pb-2">
               {([
                 { key: 'overview', label: listingConfigSteps.overview?.title || '资产概况' },
@@ -3775,11 +3918,11 @@ const approveAllPendingReviewItems = () => {
                   {isLastTab ? (
                     <Button
                       className="bg-emerald-600 hover:bg-emerald-700"
-                      disabled={!listingFormValid}
-                      onClick={confirmListingSubmit}
+                      disabled={listingSubmitting}
+                      onClick={handleListingSubmitClick}
                     >
                       <ExternalLink className="h-4 w-4 mr-1" />
-                      确认提交上线审核
+                      {listingSubmitting ? '签名提交中…' : '签名并提交上线审核'}
                     </Button>
                   ) : (
                     <Button
@@ -3793,8 +3936,64 @@ const approveAllPendingReviewItems = () => {
               </div>
             );
           })()}
+          </div>
         </DialogContent>
       </Dialog>
+
+      {/* 签名并提交上线审核 - 钱包签名弹窗（自定义遮罩层，避免嵌套 Dialog 焦点陷阱） */}
+      {showListingSignOverlay && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { if (!listingSubmitting) setShowListingSignOverlay(false); }}>
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">签名并提交上线审核</h3>
+              {!listingSubmitting && (
+                <button className="text-slate-400 hover:text-slate-600" onClick={() => setShowListingSignOverlay(false)}>✕</button>
+              )}
+            </div>
+            <div className="space-y-4">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
+                <p className="text-xs font-medium text-emerald-900">本资产应连接的 Agent 权限钱包地址</p>
+                <p className="mt-1 break-all font-mono text-xs text-emerald-950">{brokerAgentWalletAddress}</p>
+              </div>
+              <div className="rounded-lg border bg-white p-3">
+                <p className="text-sm font-medium text-gray-900">签名钱包连接状态</p>
+                {listingWalletConnected ? (
+                  <div className="mt-2 space-y-1 text-xs text-slate-600">
+                    <p>连接钱包：<span className="font-mono">{listingWalletAddress}</span></p>
+                    <p>连接方式：{listingWalletMethod === 'plugin' ? '插件钱包' : 'WalletConnect'}</p>
+                    <p className="text-emerald-600">已连接，点击下方按钮签名并提交。</p>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => connectListingWallet('plugin')}>
+                      <Wallet className="h-4 w-4 mr-1" />插件钱包连接
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => connectListingWallet('walletconnect')}>
+                      <Smartphone className="h-4 w-4 mr-1" />WalletConnect 连接
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-600">
+                <p>签名后将提交资产概况、底层资产信息、代币参数与合规信息到管理后台进行单次上线审核，通过后资产将上线投资者门户。</p>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <Button variant="outline" disabled={listingSubmitting} onClick={() => setShowListingSignOverlay(false)}>
+                  <ArrowLeft className="h-4 w-4 mr-1" />返回修改
+                </Button>
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                  disabled={!listingWalletConnected || listingSubmitting}
+                  onClick={confirmListingSubmit}
+                >
+                  <ShieldCheck className="h-4 w-4 mr-1" />
+                  {listingSubmitting ? '签名提交中…' : '确认签名并提交'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 指派中介机构 + 派发首发任务弹框 */}
       <Dialog open={showAssignIntermediaryDialog} onOpenChange={setShowAssignIntermediaryDialog}>
