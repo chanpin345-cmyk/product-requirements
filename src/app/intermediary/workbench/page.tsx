@@ -36,6 +36,7 @@ import {
   Upload,
   LineChart,
   Cog,
+  FileCode,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
@@ -212,6 +213,7 @@ const mockTasks: Task[] = [
   { id: '33', intermediaryType: 'contract_tech_firm', project: '全球不动产收益基金', taskName: '收益分配合约草稿', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-08-05', client: '基金秘书', description: '面向不动产基金的收益分配合约草稿评审，尚未正式部署上链，待内部评审通过后安排部署。' },
   { id: '34', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-07-28', client: '环球资本', description: '将代币合约从 v2.1.0 升级到 v2.2.0，修复批量转让事件顺序问题并优化 Gas 消耗。' },
   { id: '35', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '合约部署与初始化记录归档', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-15', client: 'Global Asset Management', description: '资金池合约部署记录、初始化参数与 TxHash 已整理归档并交付发行方存档。' },
+  { id: '36', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '录入代币合约信息', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '环球资本', description: '根据持牌券商提供的代币参数，录入 RWA 代币合约信息，包括合约地址、代币名称、代币符号、精度、供应量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
 ];
 
 const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
@@ -401,6 +403,18 @@ const [uploadFile, setUploadFile] = useState<File | null>(null);
 const [uploadNote, setUploadNote] = useState('');
 const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
   const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
+  const [contractEntryForm, setContractEntryForm] = useState({
+    name: '',
+    chain: 'Ethereum',
+    address: '',
+    version: 'v1.0.0',
+    tokenName: '',
+    tokenSymbol: '',
+    decimals: '18',
+    totalSupply: '',
+    abi: '',
+    description: '',
+  });
 
  useEffect(() => {
  setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
@@ -514,6 +528,8 @@ const isFirstLaunchWalletTask = (task: Task) =>
 
 const isSecretaryTask = (task: Task) =>
   myType === 'fund_secretary' && (task.type === 'operation' || task.type === 'compliance');
+const isContractInfoEntryTask = (task: Task) =>
+  myType === 'contract_tech_firm' && (task.taskName || '').includes('录入') && (task.taskName || '').includes('合约');
 
 const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
   return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
@@ -625,10 +641,68 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
   handleTaskSubmit(task, file, mergedNote);
 };
 
+  const handleContractEntrySubmit = (task: Task, file: File, note: string) => {
+    if (!contractEntryForm.name.trim() || !contractEntryForm.address.trim()) {
+      toast.error('请填写合约名称与合约地址');
+      return;
+    }
+    if (!contractEntryForm.tokenName.trim() || !contractEntryForm.tokenSymbol.trim()) {
+      toast.error('请填写代币名称与代币符号');
+      return;
+    }
+    try {
+      const stored = localStorage.getItem('starrysea_contract_records');
+      const existing = stored ? JSON.parse(stored) : [];
+      const newRecord = {
+        id: `contract_${Date.now()}`,
+        name: contractEntryForm.name.trim(),
+        project: task.project,
+        client: task.client,
+        type: 'token',
+        chain: contractEntryForm.chain,
+        address: contractEntryForm.address.trim(),
+        version: contractEntryForm.version.trim() || 'v1.0.0',
+        status: 'deployed',
+        deployer: '0xA6B7...8C9E',
+        deployDate: new Date().toISOString().slice(0, 10),
+        techLead: currentIntermediary?.contactPerson || '孙工',
+        tokenName: contractEntryForm.tokenName.trim(),
+        tokenSymbol: contractEntryForm.tokenSymbol.trim(),
+        decimals: parseInt(contractEntryForm.decimals) || 18,
+        totalSupply: contractEntryForm.totalSupply.trim(),
+        abi: contractEntryForm.abi.trim(),
+        description: contractEntryForm.description.trim() || task.description,
+        upgradeHistory: [
+          {
+            version: contractEntryForm.version.trim() || 'v1.0.0',
+            date: new Date().toISOString().slice(0, 10),
+            summary: '初始部署：合约开发完成并部署上链',
+            txHash: `0x${Date.now().toString(16).slice(0, 8)}...${Math.random().toString(16).slice(2, 6)}`,
+          },
+        ],
+      };
+      const updated = [newRecord, ...existing];
+      localStorage.setItem('starrysea_contract_records', JSON.stringify(updated));
+      toast.success('合约信息已录入并同步至合约工作台', {
+        description: `${contractEntryForm.name} 已保存，可在合约工作台查看。`,
+      });
+    } catch (e) {
+      toast.success('合约信息已录入（本地模式）');
+    }
+    handleTaskSubmit(task, file, note);
+  };
+
   const openTaskDialog = (task: Task) => {
     setSelectedTask(task);
     setUploadFile(null);
     setUploadNote(getTaskAttachment(task.id)?.note || '');
+    if (isContractInfoEntryTask(task)) {
+      setContractEntryForm({
+        name: '', chain: 'Ethereum', address: '', version: 'v1.0.0',
+        tokenName: '', tokenSymbol: '', decimals: '18', totalSupply: '',
+        abi: '', description: '',
+      });
+    }
     if (isSecretaryTask(task)) {
       const assignment = getAssignmentByTaskId(task.id);
       let nav = '1.0000';
@@ -1115,10 +1189,69 @@ const onboardingRecord = registeredIntermediary
                       </div>
                     </div>
                   )}
+                  {isContractInfoEntryTask(selectedTask) && (
+                    <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
+                      <div className="flex items-center gap-2">
+                        <FileCode className="h-4 w-4 text-blue-700" />
+                        <p className="text-sm font-semibold text-blue-900">录入合约信息</p>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">合约名称 *</Label>
+                          <Input value={contractEntryForm.name} onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })} placeholder="如：亚太投资级债券基金代币合约" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">所在链</Label>
+                          <Select value={contractEntryForm.chain} onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, chain: v })}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Ethereum">Ethereum</SelectItem>
+                              <SelectItem value="Polygon">Polygon</SelectItem>
+                              <SelectItem value="Arbitrum">Arbitrum</SelectItem>
+                              <SelectItem value="Optimism">Optimism</SelectItem>
+                              <SelectItem value="BSC">BSC</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">合约地址 *</Label>
+                          <Input value={contractEntryForm.address} onChange={(e) => setContractEntryForm({ ...contractEntryForm, address: e.target.value })} placeholder="0x..." className="font-mono text-sm" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">版本号</Label>
+                          <Input value={contractEntryForm.version} onChange={(e) => setContractEntryForm({ ...contractEntryForm, version: e.target.value })} placeholder="v1.0.0" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">代币名称 *</Label>
+                          <Input value={contractEntryForm.tokenName} onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenName: e.target.value })} placeholder="如：亚太债券基金代币" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">代币符号 *</Label>
+                          <Input value={contractEntryForm.tokenSymbol} onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenSymbol: e.target.value })} placeholder="如：APBF" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">精度</Label>
+                          <Input value={contractEntryForm.decimals} onChange={(e) => setContractEntryForm({ ...contractEntryForm, decimals: e.target.value })} placeholder="18" />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-600">供应量</Label>
+                          <Input value={contractEntryForm.totalSupply} onChange={(e) => setContractEntryForm({ ...contractEntryForm, totalSupply: e.target.value })} placeholder="如：100000000" />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600">合约 ABI（可选）</Label>
+                        <Textarea value={contractEntryForm.abi} onChange={(e) => setContractEntryForm({ ...contractEntryForm, abi: e.target.value })} placeholder='[{"inputs":[],"name":"totalSupply","outputs":[{"type":"uint256"}],"stateMutability":"view","type":"function"}]' className="min-h-20 font-mono text-xs" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600">合约说明</Label>
+                        <Textarea value={contractEntryForm.description} onChange={(e) => setContractEntryForm({ ...contractEntryForm, description: e.target.value })} placeholder="合约功能说明、部署背景等" className="min-h-16" />
+                      </div>
+                    </div>
+                  )}
 	                  <Textarea
 	                    value={uploadNote}
 	                    onChange={(event) => setUploadNote(event.target.value)}
-	                    placeholder={isFirstLaunchWalletTask(selectedTask) ? '填写钱包维护说明，例如地址来源、审批编号、链网络和需审核人关注的事项' : isSecretaryTask(selectedTask) ? '填写补充说明，例如数据来源、审批编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
+	                    placeholder={isFirstLaunchWalletTask(selectedTask) ? '填写钱包维护说明，例如地址来源、审批编号、链网络和需审核人关注的事项' : isSecretaryTask(selectedTask) ? '填写补充说明，例如数据来源、审批编号、需审核人关注的事项' : isContractInfoEntryTask(selectedTask) ? '填写合约录入说明，例如部署环境、审核编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
 	                    className="min-h-24"
 	                  />
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center hover:bg-gray-50">
@@ -1136,7 +1269,7 @@ const onboardingRecord = registeredIntermediary
                       {uploadFile ? uploadFile.name : '选择任务文件'}
                     </span>
                     <span className="mt-1 text-xs text-gray-500">
-	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : '点击选择本次任务对应的交付文件'}
+	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
                     </span>
                   </label>
                   <div className="flex justify-end">
@@ -1152,11 +1285,15 @@ const onboardingRecord = registeredIntermediary
 	                          handleSecretaryMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
 	                          return;
 	                        }
+	                        if (isContractInfoEntryTask(selectedTask)) {
+	                          handleContractEntrySubmit(selectedTask, uploadFile, uploadNote);
+	                          return;
+	                        }
 	                        handleTaskSubmit(selectedTask, uploadFile, uploadNote);
 	                      }}
 	                    >
 	                      <Upload className="mr-1 h-4 w-4" />
-	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : '上传并提交审核'}
+	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
 	                    </Button>
                   </div>
                 </div>
