@@ -826,6 +826,7 @@ const institutionReviewGroups = useMemo(() => {
       const extraItems: { id: string; title: string; desc: string; fileName: string }[] = def.tag === '合约技术服务' ? [
         { id: `demo-合约技术服务-file`, title: '合约源代码与部署记录文件包', desc: '合约技术服务机构上传的合约源代码压缩包、部署脚本、初始化参数配置文件及部署交易记录，包含代币合约、权限管理合约、资金流向合约、白名单合约与预言机喂价合约的完整源码与 ABI。', fileName: 'GBLW-2026_合约源码与部署记录_Starrysea.zip' },
         { id: `demo-合约技术服务-contract`, title: '已部署合约信息登记表（链上地址与权限配置）', desc: '合约技术服务机构录入的已部署合约信息，包含5个合约的链上地址、部署交易哈希、合约标准、版本号、权限配置与用途说明，用于链上资产核验与权限管理。', fileName: 'GBLW-2026_合约信息登记表_Starrysea.xlsx' },
+        { id: `demo-合约技术服务-token-entry`, title: '录入代币合约信息（代币名称、符号、精度、供应量）', desc: '合约技术服务机构根据持牌券商提供的代币参数录入的 RWA 代币合约信息，包含代币名称、代币符号、精度、供应量、合约地址、所在链及合约 ABI，已提交审核并同步至合约工作台。', fileName: 'GBLW-2026_代币合约信息录入_Starrysea.json' },
       ] : [];
       const allDefs = [
         { id: `demo-${def.tag}`, title: def.title, desc: def.desc, fileName: def.fileName },
@@ -2897,6 +2898,59 @@ const approveAllPendingReviewItems = () => {
                       </div>
                     ));
                   })()}
+                </div>
+              </div>
+            )}
+            {dialogPreviewReviewItem.id === 'demo-合约技术服务-token-entry' && (
+              <div className="rounded-lg border-2 border-blue-200 bg-blue-50/30 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-5 w-5 text-blue-600" />
+                    <p className="text-base font-semibold text-gray-900">代币合约信息录入详情</p>
+                  </div>
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">已录入 · 待审核</Badge>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">由合约技术服务机构（Starrysea Labs）根据持牌券商提供的代币参数录入的 RWA 代币合约信息，已同步至合约工作台。</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">代币名称</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">亚太投资级债券基金代币</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">代币符号</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">APBF</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">精度 (Decimals)</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">18</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">供应量 (Total Supply)</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">100,000,000 APBF</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">所在链</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">Ethereum</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4">
+                    <p className="text-xs text-slate-400">版本号</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">v1.0.0</p>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4 sm:col-span-2">
+                    <p className="text-xs text-slate-400">合约地址</p>
+                    <code className="mt-1 block break-all rounded bg-slate-50 px-2 py-1 font-mono text-xs text-gray-700">0x4A2b3C1d5E6f7A8b9C0d1E2f3A4b5C6d7E8f9A0b</code>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4 sm:col-span-2">
+                    <p className="text-xs text-slate-400">合约 ABI（摘要）</p>
+                    <code className="mt-1 block break-all rounded bg-slate-50 px-2 py-1 font-mono text-xs text-gray-700">{`[{"inputs":[],"name":"totalSupply","outputs":[{"type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"decimals","outputs":[{"type":"uint8"}],"stateMutability":"view","type":"function"},{"inputs":[{"name":"account","type":"address"}],"name":"balanceOf","outputs":[{"type":"uint256"}],"stateMutability":"view","type":"function"}]`}</code>
+                  </div>
+                  <div className="rounded-lg border bg-white p-4 sm:col-span-2">
+                    <p className="text-xs text-slate-400">合约说明</p>
+                    <p className="mt-1 text-sm leading-6 text-gray-700">基于 ERC-3643 标准的 RWA 代币合约，实现代币铸造、转移、销毁与强制合规检查，部署于 Ethereum 主网，由持牌券商审核后上线投资者门户。</p>
+                  </div>
+                </div>
+                <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50/50 p-3 text-xs text-blue-700">
+                  <p>该代币合约信息已同步至合约工作台，券商审核通过后将作为资产上线投资者门户的链上代币依据。</p>
                 </div>
               </div>
             )}
