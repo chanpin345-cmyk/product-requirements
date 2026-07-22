@@ -934,7 +934,7 @@ const onboardingRecord = registeredIntermediary
 
       {/* Task Detail Dialog */}
       <Dialog open={showTaskDialog} onOpenChange={setShowTaskDialog}>
-<DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+<DialogContent className="max-h-[90vh] max-w-4xl sm:max-w-4xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>任务详情</DialogTitle>
           </DialogHeader>
