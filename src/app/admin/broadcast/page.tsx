@@ -33,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 type MessageType = 'info' | 'announcement' | 'warning' | 'urgent';
 type TargetScope =
@@ -307,28 +306,28 @@ export default function AdminBroadcastPage() {
             <CardContent className="space-y-5">
               <div className="space-y-2">
                 <Label>消息类型</Label>
-                <RadioGroup
-                  value={messageType}
-                  onValueChange={(v) => setMessageType(v as MessageType)}
-                  className="grid grid-cols-4 gap-2"
-                >
+                <div className="grid grid-cols-4 gap-2">
                   {(Object.keys(TYPE_CONFIG) as MessageType[]).map(key => {
                     const cfg = TYPE_CONFIG[key];
                     const Icon = cfg.icon;
+                    const selected = messageType === key;
                     return (
-                      <div key={key}>
-                        <RadioGroupItem value={key} id={`type-${key}`} className="peer sr-only" />
-                        <Label
-                          htmlFor={`type-${key}`}
-                          className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-muted p-3 cursor-pointer hover:bg-gray-50 peer-data-[state=checked]:border-blue-500 peer-data-[state=checked]:bg-blue-50/50 transition-colors"
-                        >
-                          <Icon className={`h-5 w-5 ${cfg.color}`} />
-                          <span className="text-xs font-medium">{cfg.label}</span>
-                        </Label>
-                      </div>
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setMessageType(key)}
+                        style={{
+                          borderColor: selected ? '#3b82f6' : '#e5e7eb',
+                          backgroundColor: selected ? 'rgba(239, 246, 255, 0.5)' : 'transparent',
+                        }}
+                        className="flex flex-col items-center gap-1.5 rounded-lg border-2 p-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                      >
+                        <Icon className={`h-5 w-5 ${cfg.color}`} />
+                        <span className="text-xs font-medium">{cfg.label}</span>
+                      </button>
                     );
                   })}
-                </RadioGroup>
+                </div>
               </div>
 
               <div className="space-y-2">
