@@ -1,1 +1,1 @@
-export { default } from '@/app/issuer/communications/page';
+export { default } from '@/app/issuer/notifications/page';
