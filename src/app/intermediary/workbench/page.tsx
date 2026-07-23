@@ -37,6 +37,7 @@ import {
   LineChart,
   Cog,
   FileCode,
+  Search,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
@@ -395,6 +396,7 @@ export default function IntermediaryWorkbenchPage() {
     status: taskStatusOverrides[task.id] || task.status,
   }));
   const [statusFilter, setStatusFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState('all');
   const [showTaskDialog, setShowTaskDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [reviewFeedbacks, setReviewFeedbacks] = useState<ReviewFeedback[]>([]);
@@ -779,11 +781,18 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
   const getTaskAttachment = (taskId: string) =>
     taskAttachments.find((attachment) => attachment.taskId === taskId);
 
+  const uniqueProjects = useMemo(
+    () => Array.from(new Set(tasks.map((task) => task.project).filter(Boolean))),
+    [tasks]
+  );
   const filtered = tasks.filter((task) => {
-    if (statusFilter === 'all') return true;
-    if (statusFilter === 'todo') return task.status !== 'completed' && task.status !== 'submitted';
-    if (statusFilter === 'processed') return task.status === 'completed' || task.status === 'submitted';
-    return task.status === statusFilter;
+    const matchStatus =
+      statusFilter === 'all' ? true
+      : statusFilter === 'todo' ? (task.status !== 'completed' && task.status !== 'submitted')
+      : statusFilter === 'processed' ? (task.status === 'completed' || task.status === 'submitted')
+      : task.status === statusFilter;
+    const matchProject = projectFilter === 'all' || task.project === projectFilter;
+    return matchStatus && matchProject;
   });
   const todoCount = tasks.filter((task) => task.status !== 'completed' && task.status !== 'submitted').length;
   const processedCount = tasks.filter((task) => task.status === 'completed' || task.status === 'submitted').length;
@@ -836,18 +845,29 @@ const taskCenterCard = (
               <Badge variant="outline">已处理 {processedCount}</Badge>
             </div>
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full md:w-[160px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">全部任务</SelectItem>
-              <SelectItem value="todo">待处理</SelectItem>
-              <SelectItem value="processed">已处理</SelectItem>
-              <SelectItem value="pending">待接收</SelectItem>
-              <SelectItem value="review">待补正/审核中</SelectItem>
-              <SelectItem value="submitted">已处理请等待审核</SelectItem>
-              <SelectItem value="completed">已完成</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <SelectTrigger className="w-full md:w-[200px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部项目</SelectItem>
+                {uniqueProjects.map((project) => (
+                  <SelectItem key={project} value={project}>{project}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full md:w-[160px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部任务</SelectItem>
+                <SelectItem value="todo">待处理</SelectItem>
+                <SelectItem value="processed">已处理</SelectItem>
+                <SelectItem value="pending">待接收</SelectItem>
+                <SelectItem value="review">待补正/审核中</SelectItem>
+                <SelectItem value="submitted">已处理请等待审核</SelectItem>
+                <SelectItem value="completed">已完成</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
