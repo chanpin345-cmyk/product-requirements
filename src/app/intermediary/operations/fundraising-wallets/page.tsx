@@ -34,6 +34,7 @@ import {
   Pencil,
   ChevronDown,
   ArrowLeft,
+  RefreshCw,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -275,6 +276,7 @@ const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
   const [listingWalletConnected, setListingWalletConnected] = useState(false);
   const [listingWalletAddress, setListingWalletAddress] = useState('');
   const [listingWalletMethod, setListingWalletMethod] = useState<'plugin' | 'walletconnect'>('plugin');
+  const [listingWalletError, setListingWalletError] = useState<{ address: string; method: 'plugin' | 'walletconnect' } | null>(null);
   const [listingSubmitting, setListingSubmitting] = useState(false);
   const [showListingSignOverlay, setShowListingSignOverlay] = useState(false);
   const [overviewProviderTab, setOverviewProviderTab] = useState<string>('');
@@ -1248,11 +1250,15 @@ const openListingSubmitDialog = () => {
       ? brokerAgentWalletAddress
       : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
     if (!isCorrectWallet) {
+      setListingWalletError({ address: actualAddress, method });
+      setListingWalletConnected(false);
+      setListingWalletAddress('');
       toast.error('签名钱包连接错误', {
         description: `当前连接的钱包地址（${actualAddress.slice(0, 10)}…${actualAddress.slice(-6)}）与该 RWA 资产备案的 Agent 权限钱包不匹配，请切换至正确钱包后重试。`,
       });
       return;
     }
+    setListingWalletError(null);
     setListingWalletAddress(brokerAgentWalletAddress);
     setListingWalletMethod(method);
     setListingWalletConnected(true);
@@ -1271,6 +1277,7 @@ const openListingSubmitDialog = () => {
     }
     setListingWalletConnected(false);
     setListingWalletAddress('');
+    setListingWalletError(null);
     setShowListingSignOverlay(true);
   };
 
@@ -3994,10 +4001,9 @@ const approveAllPendingReviewItems = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 签名并提交上线审核 - 钱包签名弹窗（自定义遮罩层，避免嵌套 Dialog 焦点陷阱） */}
-      {showListingSignOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { if (!listingSubmitting) setShowListingSignOverlay(false); }}>
-          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      {/* 签名并提交上线审核 - 钱包签名弹窗（使用 Radix Dialog，正确处理 portal 和焦点管理） */}
+      <Dialog open={showListingSignOverlay} onOpenChange={(open) => { if (!listingSubmitting) setShowListingSignOverlay(open); }}>
+        <DialogContent className="max-w-lg" showCloseButton={false} onInteractOutside={(e) => { if (listingSubmitting) e.preventDefault(); }}>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900">签名并提交上线审核</h3>
               {!listingSubmitting && (
@@ -4016,6 +4022,29 @@ const approveAllPendingReviewItems = () => {
                     <p>连接钱包：<span className="font-mono">{listingWalletAddress}</span></p>
                     <p>连接方式：{listingWalletMethod === 'plugin' ? '插件钱包' : 'WalletConnect'}</p>
                     <p className="text-emerald-600">已连接，点击下方按钮签名并提交。</p>
+                  </div>
+                ) : listingWalletError ? (
+                  <div className="mt-2 space-y-2">
+                    <div className="rounded-md border border-red-200 bg-red-50/80 p-2.5 text-xs text-red-700">
+                      <div className="flex items-start gap-1.5">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <div className="space-y-1">
+                          <p className="font-medium text-red-800">钱包地址不匹配</p>
+                          <p>当前连接钱包：<span className="font-mono break-all">{listingWalletError.address}</span></p>
+                          <p>应连接的 Agent 权限钱包：<span className="font-mono break-all text-red-900">{brokerAgentWalletAddress}</span></p>
+                          <p>请断开当前钱包，切换至正确的 Agent 权限钱包后重新连接。</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" onClick={() => connectListingWallet(listingWalletError.method)}>
+                        <RefreshCw className="h-4 w-4 mr-1" />重新连接{listingWalletError.method === 'plugin' ? '（插件钱包）' : '（WalletConnect）'}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => connectListingWallet(listingWalletError.method === 'plugin' ? 'walletconnect' : 'plugin')}>
+                        {listingWalletError.method === 'plugin' ? <Smartphone className="h-4 w-4 mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
+                        换一种方式连接
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -4045,9 +4074,8 @@ const approveAllPendingReviewItems = () => {
                 </Button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* 指派中介机构 + 派发首发任务弹框 */}
       <Dialog open={showAssignIntermediaryDialog} onOpenChange={setShowAssignIntermediaryDialog}>
