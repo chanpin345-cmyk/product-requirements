@@ -13,16 +13,16 @@ interface BreadcrumbItem {
 const PATH_MAP: Record<string, BreadcrumbItem[]> = {
   '/investor': [{ label: '我的仪表盘', href: '/investor' }],
   '/investor/assets': [
-    { label: '我的仪表盘', href: '/investor' },
+    { label: '首页', href: '/' },
     { label: '投资广场', href: '/investor/assets' },
   ],
   '/investor/assets/[id]': [
-    { label: '我的仪表盘', href: '/investor' },
+    { label: '首页', href: '/' },
     { label: '投资广场', href: '/investor/assets' },
     { label: '产品详情' },
   ],
   '/investor/subscribe/[id]': [
-    { label: '我的仪表盘', href: '/investor' },
+    { label: '首页', href: '/' },
     { label: '投资广场', href: '/investor/assets' },
     { label: '认购' },
   ],

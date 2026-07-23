@@ -192,6 +192,8 @@ const heroAnimations = `
 @keyframes hexFloat { 0%,100% { transform: translateY(0) rotate(0deg); opacity: 0.15 } 50% { transform: translateY(-18px) rotate(180deg); opacity: 0.3 } }
 @keyframes nodeConnect { 0% { opacity: 0; r: 0 } 50% { opacity: 0.6; r: 3 } 100% { opacity: 0; r: 0 } }
 @keyframes signalDot { 0%,100% { opacity: 0.3 } 50% { opacity: 1 } }
+@keyframes watermarkFade { 0%,100% { opacity: 0.4 } 50% { opacity: 1 } }
+@keyframes blockFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 @keyframes expandPanelIn { from { opacity: 0; transform: translateY(-8px) scaleY(0.95) } to { opacity: 1; transform: translateY(0) scaleY(1) } }
 
 @keyframes sweepGlow { 0% { background-position: -200% center } 100% { background-position: 200% center } }
@@ -209,6 +211,7 @@ export default function HomePage() {
   const [mounted, setMounted] = useState(false);
   const [statsVisible, setStatsVisible] = useState(false);
   const [productsVisible, setProductsVisible] = useState(false);
+  const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [copiedText, setCopiedText] = useState('');
   const [expandedChain, setExpandedChain] = useState<string | null>(null);
   const statsRef = useRef<HTMLDivElement>(null!);
@@ -243,7 +246,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#ecf5ff_0%,#eef8ff_8%,#f7f5ff_22%,#ffffff_42%,#f6fbf8_68%,#f5f8ff_100%)] text-slate-900">
+ <div className="min-h-screen text-slate-900" style={{ backgroundImage: 'linear-gradient(180deg,#ecf5ff 0%,#eef8ff 8%,#f7f5ff 22%,#ffffff 42%,#f6fbf8 68%,#f5f8ff 100%)' }}>
       <header className="sticky top-0 z-30 border-b border-slate-200/50 bg-white/78 shadow-[0_12px_40px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="min-w-0">
@@ -290,16 +293,16 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section - 现代化升级 */}
-      <section className="relative overflow-hidden bg-[#0a0e1a] text-white">
+ <section className="relative overflow-hidden text-white" style={{ backgroundColor: '#0a0e1a' }}>
         <style dangerouslySetInnerHTML={{ __html: heroAnimations }} />
         {/* 动态渐变背景 */}
-        <div className="absolute inset-0 bg-[linear-gradient(135deg,#0a0e1a_0%,#1a1f3a_25%,#1e3a5f_55%,#1a4d3a_100%)]" />
+ <div className="absolute inset-0 " style={{ backgroundImage: 'linear-gradient(135deg,#0a0e1a 0%,#1a1f3a 25%,#1e3a5f 55%,#1a4d3a 100%)' }} />
         {/* 网格纹理 - 带动画 */}
-        <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)', backgroundSize: '34px 34px', animation: 'heroGridMove 4s linear infinite' }} />
+ <div className="absolute inset-0 " style={{ opacity: '0.08', backgroundImage: 'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)', backgroundSize: '34px 34px', animation: 'heroGridMove 4s linear infinite' }} />
         {/* 浮动光斑 */}
-        <div className="absolute left-[10%] top-[15%] h-72 w-72 rounded-full bg-blue-500/20 blur-[100px]" style={{ animation: 'heroGlow 6s ease-in-out infinite' }} />
-        <div className="absolute right-[10%] top-[20%] h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" style={{ animation: 'heroGlow 8s ease-in-out infinite 1s' }} />
-        <div className="absolute left-[40%] bottom-[10%] h-64 w-64 rounded-full bg-emerald-500/15 blur-[100px]" style={{ animation: 'heroGlow 7s ease-in-out infinite 2s' }} />
+ <div className="absolute h-72 w-72 rounded-full bg-blue-500/20 blur-[100px]" style={{ top: '15%', left: '10%', animation: 'heroGlow 6s ease-in-out infinite' }} />
+ <div className="absolute h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" style={{ top: '20%', right: '10%', animation: 'heroGlow 8s ease-in-out infinite 1s' }} />
+ <div className="absolute h-64 w-64 rounded-full bg-emerald-500/15 blur-[100px]" style={{ left: '40%', bottom: '10%', animation: 'heroGlow 7s ease-in-out infinite 2s' }} />
         
         {/* 浮动粒子网络 */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -320,7 +323,7 @@ export default function HomePage() {
         </div>
         
         {/* 区块链网络节点 SVG */}
-        <svg className="absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="none" viewBox="0 0 1200 600">
+ <svg className="absolute inset-0 h-full w-full " style={{ opacity: '0.4' }} preserveAspectRatio="none" viewBox="0 0 1200 600">
           {/* 连接线 */}
           <line x1="150" y1="120" x2="400" y2="200" stroke="rgba(6,182,212,0.4)" strokeWidth="1" strokeDasharray="6 4" style={{ animation: 'dashFlow 3s linear infinite' }} />
           <line x1="400" y1="200" x2="700" y2="150" stroke="rgba(99,102,241,0.4)" strokeWidth="1" strokeDasharray="6 4" style={{ animation: 'dashFlow 3.5s linear infinite' }} />
@@ -346,23 +349,13 @@ export default function HomePage() {
           <rect x="640" y="130" width="120" height="40" rx="6" fill="none" stroke="rgba(129,140,248,0.2)" strokeWidth="1" />
           <rect x="440" y="330" width="120" height="40" rx="6" fill="none" stroke="rgba(52,211,153,0.2)" strokeWidth="1" />
         </svg>
-        
-        {/* 轨道环装饰 */}
-        <div className="absolute right-[8%] top-1/2 h-64 w-64 -translate-y-1/2 opacity-20" style={{ animation: 'orbitRing 30s linear infinite' }}>
-          <div className="h-full w-full rounded-full border border-cyan-400/30" />
-          <div className="absolute right-0 top-0 h-3 w-3 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
-        </div>
-        <div className="absolute left-[5%] top-1/3 h-48 w-48 opacity-15" style={{ animation: 'orbitRing 25s linear infinite reverse' }}>
-          <div className="h-full w-full rounded-full border border-indigo-400/30" />
-          <div className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-indigo-400 shadow-[0_0_10px_rgba(129,140,248,0.8)]" />
-        </div>
-        
+
         <div className="relative mx-auto max-w-6xl px-4 py-20 text-center sm:px-6 lg:px-8 lg:py-28">
           {/* 标签 */}
           <div className="mb-6 flex justify-center" style={{ animation: 'fadeInUp 0.6s ease-out' }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-blue-200 backdrop-blur-sm">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+ <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 " style={{ opacity: '0.75' }} />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" />
               </span>
               合规化 RWA 资产发行与投资平台
@@ -371,43 +364,43 @@ export default function HomePage() {
           
           {/* 主标题 - 流动渐变动画 */}
           <h1 className="mx-auto max-w-4xl" style={{ animation: 'fadeInUp 0.7s ease-out 0.1s both' }}>
-            <span className="text-4xl font-black tracking-tight sm:text-7xl bg-[linear-gradient(90deg,#fff_0%,#a5f3fc_20%,#67e8f9_40%,#6ee7b7_55%,#a5f3fc_70%,#fff_100%)] bg-clip-text text-transparent"
+ <span className="text-4xl font-black tracking-tight sm:text-7xl bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(90deg,#fff 0%,#a5f3fc 20%,#67e8f9 40%,#6ee7b7 55%,#a5f3fc 70%,#fff 100%)' }}
               style={{ backgroundSize: '300% 100%', animation: 'titleGradient 6s ease-in-out infinite' }}>
               Starrysea RWA
             </span>
             <br className="hidden sm:block" />
-            <span className="text-3xl sm:text-6xl font-bold bg-[linear-gradient(135deg,#e0e7ff_0%,#818cf8_30%,#a78bfa_60%,#c4b5fd_100%)] bg-clip-text text-transparent">
+ <span className="text-3xl sm:text-6xl font-bold bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(135deg,#e0e7ff 0%,#818cf8 30%,#a78bfa 60%,#c4b5fd 100%)' }}>
               资产发行与投资门户
             </span>
           </h1>
           
           {/* 副标题 */}
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg" style={{ animation: 'fadeInUp 0.8s ease-out 0.2s both' }}>
+          <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg" style={{ animation: 'fadeInUp 0.8s ease-out 0.2s both' }}>
             连接投资者、发行方与中介机构，提供从资产发行、跨机构协作到代币化上线与申购的端到端闭环。
           </p>
           
           {/* CTA 按钮 */}
-          <div className="mt-10 flex flex-wrap justify-center gap-4" style={{ animation: 'fadeInUp 0.9s ease-out 0.3s both' }}>
+          <div className="flex flex-wrap justify-center gap-4" style={{ marginTop: '0.5rem', animation: 'fadeInUp 0.9s ease-out 0.3s both' }}>
             <Link href="/investor/assets">
-              <button className="group relative h-12 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#3b82f6_0%,#06b6d4_50%,#10b981_100%)] px-8 text-sm font-semibold text-white shadow-[0_8px_32px_rgba(6,182,212,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_40px_rgba(6,182,212,0.5)]">
+ <button className="group relative h-12 overflow-hidden rounded-xl px-8 text-sm font-semibold text-white shadow-[0_8px_32px_rgba(6,182,212,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_40px_rgba(6,182,212,0.5)]" style={{ backgroundImage: 'linear-gradient(135deg,#3b82f6 0%,#06b6d4 50%,#10b981 100%)' }}>
                 <span className="relative z-10 flex items-center gap-2">
                   浏览投资广场
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
-                <div className="absolute inset-0 bg-[linear-gradient(135deg,#fff_0%,#fff_100%)] opacity-0 transition-opacity hover:opacity-10" />
+ <div className="absolute inset-0 opacity-0 transition-opacity hover:opacity-10" style={{ backgroundImage: 'linear-gradient(135deg,#fff 0%,#fff 100%)' }} />
               </button>
             </Link>
           </div>
 
           {/* 底部装饰线条 */}
-          <div className="mt-16 flex justify-center gap-8 text-xs text-slate-400" style={{ animation: 'fadeInUp 1s ease-out 0.4s both' }}>
+          <div className="flex flex-wrap justify-center gap-x-10 gap-y-3 text-xs text-slate-400" style={{ marginTop: '0.75rem', animation: 'fadeInUp 1s ease-out 0.4s both' }}>
             <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" /> ERC-3643 合规标准</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" /> 多链支持</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" /> 合格投资者准入</span>
           </div>
           
           {/* 区块链区块滚动条 */}
-          <div className="relative mt-12 overflow-hidden" style={{ animation: 'fadeInUp 1.1s ease-out 0.5s both' }}>
+          <div className="relative overflow-hidden" style={{ marginTop: '0.5rem', animation: 'fadeInUp 1.1s ease-out 0.5s both' }}>
             <div className="flex gap-3" style={{ animation: 'blockScroll 20s linear infinite', width: 'max-content' }}>
               {[
                 { hash: '0x4a2f...8c1d', chain: 'Ethereum', time: '2s ago', color: 'border-blue-500/30 text-blue-300' },
@@ -451,14 +444,10 @@ export default function HomePage() {
       </section>
 
       {/* Portal Selection - 精简重构 */}
-      <section id="portals" className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white py-20 scroll-mt-24">
-        {/* 网格纹理背景 */}
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(rgba(59,130,246,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.4) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
-        <div className="absolute left-[5%] top-0 h-40 w-40 rounded-full bg-blue-100/40 blur-3xl" />
-        <div className="absolute right-[5%] bottom-0 h-48 w-48 rounded-full bg-emerald-100/40 blur-3xl" />
+      <section id="portals" className="relative overflow-hidden bg-white py-20 scroll-mt-24">
         {/* 旋转六边形装饰 */}
         {/* 门户连接链装饰 */}
-        <svg className="absolute left-0 top-0 h-full w-full opacity-15 pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1200 500">
+ <svg className="absolute left-0 top-0 h-full w-full pointer-events-none" style={{ opacity: '0.15' }} preserveAspectRatio="none" viewBox="0 0 1200 500">
           <path d="M 150,250 Q 400,120 600,250 Q 800,380 1050,250" fill="none" stroke="url(#portalChainGrad)" strokeWidth="1.5" strokeDasharray="4 6" style={{ animation: 'dashFlow 4s linear infinite' }} />
           <defs>
             <linearGradient id="portalChainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -468,7 +457,7 @@ export default function HomePage() {
             </linearGradient>
           </defs>
         </svg>
-        <div className="absolute right-[3%] top-[20%] h-24 w-24 opacity-10" style={{ animation: 'hexRotate 40s linear infinite' }}>
+ <div className="absolute h-24 w-24 " style={{ top: '8%', right: '5%', opacity: '0.12', animation: 'hexRotate 30s linear infinite, glowPulse 6s ease-in-out infinite' }}>
           <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1" className="h-full w-full text-blue-600">
             <polygon points="50,5 95,27 95,73 50,95 5,73 5,27" />
             <polygon points="50,20 80,37 80,63 50,80 20,63 20,37" />
@@ -477,23 +466,23 @@ export default function HomePage() {
         </div>
         
           {/* RWA 大字水印 */}
-          <div className="absolute left-[2%] bottom-[8%] text-[120px] font-black text-blue-900/[0.03] leading-none select-none pointer-events-none" style={{ letterSpacing: '-0.04em' }}>RWA</div>
+ <div className="absolute font-black leading-none select-none pointer-events-none whitespace-nowrap" style={{ left: '1%', bottom: '4%', letterSpacing: '-0.04em', fontSize: '90px', color: 'rgba(30, 58, 138, 0.09)', animation: 'watermarkFade 8s ease-in-out infinite' }}>Starrysea RWA</div>
 
           {/* 区块链方块链装饰 */}
-          <div className="absolute left-[8%] top-[15%] flex items-center gap-1.5 opacity-[0.08] pointer-events-none">
-            <div className="h-6 w-6 rounded border-2 border-blue-600" />
+ <div className="absolute flex items-center gap-1.5 pointer-events-none" style={{ top: '8%', left: '5%', opacity: '0.1', animation: 'blockFloat 5s ease-in-out infinite' }}>
+            <div className="h-6 w-6 rounded border-2 border-blue-600" style={{ animation: 'chainPulse 3s ease-in-out infinite' }} />
             <div className="h-0.5 w-4 bg-blue-600" />
-            <div className="h-5 w-5 rounded border-2 border-cyan-600" style={{ animation: 'chainPulse 3s ease-in-out infinite' }} />
+            <div className="h-5 w-5 rounded border-2 border-cyan-600" style={{ animation: 'chainPulse 3s ease-in-out infinite 0.4s' }} />
             <div className="h-0.5 w-4 bg-blue-600" />
-            <div className="h-6 w-6 rounded border-2 border-indigo-600" />
+            <div className="h-6 w-6 rounded border-2 border-indigo-600" style={{ animation: 'chainPulse 3s ease-in-out infinite 0.8s' }} />
             <div className="h-0.5 w-4 bg-blue-600" />
-            <div className="h-5 w-5 rounded border-2 border-violet-600" style={{ animation: 'chainPulse 3s ease-in-out infinite 1s' }} />
+            <div className="h-5 w-5 rounded border-2 border-violet-600" style={{ animation: 'chainPulse 3s ease-in-out infinite 1.2s' }} />
             <div className="h-0.5 w-4 bg-blue-600" />
-            <div className="h-6 w-6 rounded border-2 border-emerald-600" />
+            <div className="h-6 w-6 rounded border-2 border-emerald-600" style={{ animation: 'chainPulse 3s ease-in-out infinite 1.6s' }} />
           </div>
 
           {/* 节点网络 SVG */}
-          <svg className="absolute right-[6%] bottom-[10%] h-40 w-56 opacity-[0.1] pointer-events-none" viewBox="0 0 280 160" fill="none">
+ <svg className="absolute h-40 w-56 pointer-events-none" style={{ right: '5%', bottom: '5%', opacity: '0.1' }} viewBox="0 0 280 160" fill="none">
             <line x1="40" y1="30" x2="140" y2="80" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3 4" style={{ animation: 'dashFlow 5s linear infinite' }} />
             <line x1="140" y1="80" x2="240" y2="40" stroke="#8b5cf6" strokeWidth="1" strokeDasharray="3 4" style={{ animation: 'dashFlow 5s linear infinite 1s' }} />
             <line x1="40" y1="30" x2="80" y2="130" stroke="#06b6d4" strokeWidth="1" strokeDasharray="3 4" style={{ animation: 'dashFlow 5s linear infinite 0.5s' }} />
@@ -508,7 +497,7 @@ export default function HomePage() {
           </svg>
 
           {/* 二进制数据流 */}
-          <div className="absolute left-[15%] bottom-[12%] flex flex-col gap-1 opacity-[0.06] pointer-events-none font-mono text-xs text-blue-900">
+ <div className="absolute flex flex-col gap-1 pointer-events-none font-mono text-xs text-blue-900" style={{ top: '45%', right: '12%', opacity: '0.06' }}>
             <span style={{ animation: 'dataStream 8s linear infinite' }}>01010010 01010100</span>
             <span style={{ animation: 'dataStream 8s linear infinite 2s' }}>10101101 01100001</span>
             <span style={{ animation: 'dataStream 8s linear infinite 4s' }}>01000011 01001100</span>
@@ -516,47 +505,23 @@ export default function HomePage() {
           </div>
 
           {/* 分散小六边形 */}
-          <div className="absolute left-[40%] top-[12%] h-10 w-10 opacity-[0.08] pointer-events-none" style={{ animation: 'hexRotate 30s linear infinite' }}>
+ <div className="absolute h-10 w-10 pointer-events-none" style={{ top: '5%', left: '45%', opacity: '0.08', animation: 'hexRotate 30s linear infinite' }}>
             <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2" className="h-full w-full text-cyan-600">
               <polygon points="50,5 95,27 95,73 50,95 5,73 5,27" />
             </svg>
           </div>
-          <div className="absolute right-[25%] top-[18%] h-8 w-8 opacity-[0.07] pointer-events-none" style={{ animation: 'hexRotate 25s linear infinite reverse' }}>
+ <div className="absolute h-8 w-8 pointer-events-none" style={{ top: '8%', right: '35%', opacity: '0.07', animation: 'hexRotate 25s linear infinite reverse' }}>
             <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2" className="h-full w-full text-violet-600">
               <polygon points="50,5 95,27 95,73 50,95 5,73 5,27" />
             </svg>
           </div>
-          <div className="absolute left-[60%] bottom-[15%] h-6 w-6 opacity-[0.06] pointer-events-none" style={{ animation: 'hexRotate 35s linear infinite' }}>
+ <div className="absolute h-6 w-6 pointer-events-none" style={{ left: '50%', bottom: '8%', opacity: '0.06', animation: 'hexRotate 35s linear infinite' }}>
             <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2" className="h-full w-full text-emerald-600">
               <polygon points="50,5 95,27 95,73 50,95 5,73 5,27" />
             </svg>
           </div>
 
-          {/* 电路板纹理 */}
-          <svg className="absolute inset-0 h-full w-full opacity-[0.05] pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1200 500">
-            <path d="M 0,100 L 200,100 L 200,200 L 400,200 L 400,50 L 600,50 L 600,150 L 800,150 L 800,300 L 1000,300 L 1000,100 L 1200,100" fill="none" stroke="#3b82f6" strokeWidth="1" />
-            <path d="M 0,350 L 150,350 L 150,250 L 350,250 L 350,400 L 550,400 L 550,300 L 750,300 L 750,450 L 950,450 L 950,350 L 1200,350" fill="none" stroke="#06b6d4" strokeWidth="1" />
-            <circle cx="200" cy="100" r="3" fill="#3b82f6" />
-            <circle cx="200" cy="200" r="3" fill="#3b82f6" />
-            <circle cx="400" cy="200" r="3" fill="#3b82f6" />
-            <circle cx="400" cy="50" r="3" fill="#3b82f6" />
-            <circle cx="600" cy="50" r="3" fill="#3b82f6" />
-            <circle cx="600" cy="150" r="3" fill="#3b82f6" />
-            <circle cx="800" cy="150" r="3" fill="#3b82f6" />
-            <circle cx="800" cy="300" r="3" fill="#3b82f6" />
-            <circle cx="1000" cy="300" r="3" fill="#3b82f6" />
-            <circle cx="1000" cy="100" r="3" fill="#3b82f6" />
-            <circle cx="150" cy="350" r="3" fill="#06b6d4" />
-            <circle cx="150" cy="250" r="3" fill="#06b6d4" />
-            <circle cx="350" cy="250" r="3" fill="#06b6d4" />
-            <circle cx="350" cy="400" r="3" fill="#06b6d4" />
-            <circle cx="550" cy="400" r="3" fill="#06b6d4" />
-            <circle cx="550" cy="300" r="3" fill="#06b6d4" />
-            <circle cx="750" cy="300" r="3" fill="#06b6d4" />
-            <circle cx="750" cy="450" r="3" fill="#06b6d4" />
-            <circle cx="950" cy="450" r="3" fill="#06b6d4" />
-            <circle cx="950" cy="350" r="3" fill="#06b6d4" />
-          </svg>
+        {/* 电路板纹理 */}
 
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 text-center">
@@ -572,7 +537,7 @@ export default function HomePage() {
                     <div className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition-all duration-500 group-hover:bg-blue-600 group-hover:text-white group-hover:-rotate-45">
                       <ArrowRight className="h-4 w-4" />
                     </div>
-                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#3b82f6,#06b6d4)] text-white shadow-lg transition-transform group-hover:scale-110">
+ <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl text-white shadow-lg transition-transform group-hover:scale-110" style={{ backgroundImage: 'linear-gradient(135deg,#3b82f6,#06b6d4)' }}>
                       <Users className="h-7 w-7" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-900">投资者门户</h3>
@@ -604,7 +569,7 @@ export default function HomePage() {
                     <div className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 transition-all duration-500 group-hover:bg-indigo-600 group-hover:text-white group-hover:-rotate-45">
                       <ArrowRight className="h-4 w-4" />
                     </div>
-                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#4f46e5,#7c3aed)] text-white shadow-lg transition-transform group-hover:scale-110">
+ <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl text-white shadow-lg transition-transform group-hover:scale-110" style={{ backgroundImage: 'linear-gradient(135deg,#4f46e5,#7c3aed)' }}>
                       <Building2 className="h-7 w-7" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-900">发行方门户</h3>
@@ -636,7 +601,7 @@ export default function HomePage() {
                     <div className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-amber-50 text-amber-600 transition-all duration-500 group-hover:bg-amber-600 group-hover:text-white group-hover:-rotate-45">
                       <ArrowRight className="h-4 w-4" />
                     </div>
-                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#f59e0b,#f97316)] text-white shadow-lg transition-transform group-hover:scale-110">
+ <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl text-white shadow-lg transition-transform group-hover:scale-110" style={{ backgroundImage: 'linear-gradient(135deg,#f59e0b,#f97316)' }}>
                       <Layers className="h-7 w-7" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-900">中介机构门户</h3>
@@ -665,10 +630,10 @@ export default function HomePage() {
       </section>
 
       {/* Platform Stats */}
-      <section className="relative overflow-hidden border-y border-slate-200/40 bg-[linear-gradient(135deg,#050b18_0%,#172554_30%,#1d4ed8_62%,#0f766e_100%)] py-16 text-white">
-        <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.65) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.65) 1px, transparent 1px)', backgroundSize: '36px 36px' }} />
-        <div className="absolute left-[4%] top-10 h-52 w-52 rounded-full bg-cyan-300/18 blur-3xl" />
-        <div className="absolute right-[8%] bottom-0 h-60 w-60 rounded-full bg-emerald-300/16 blur-3xl" />
+ <section className="relative overflow-hidden border-y border-slate-200/40 py-16 text-white" style={{ backgroundImage: 'linear-gradient(135deg,#050b18 0%,#172554 30%,#1d4ed8 62%,#0f766e 100%)' }}>
+ <div className="absolute inset-0 " style={{ opacity: '0.08', backgroundImage: 'linear-gradient(rgba(255,255,255,0.65) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.65) 1px, transparent 1px)', backgroundSize: '36px 36px' }} />
+ <div className="absolute top-10 h-52 w-52 rounded-full bg-cyan-300/18 blur-3xl" style={{ left: '4%' }} />
+ <div className="absolute bottom-0 h-60 w-60 rounded-full bg-emerald-300/16 blur-3xl" style={{ right: '8%' }} />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="relative mb-12 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -726,10 +691,10 @@ export default function HomePage() {
       </section>
 
       {/* Platform Advantages - Enhanced Section */}
-      <section id="advantages" className="relative overflow-hidden bg-[linear-gradient(135deg,#0f172a_0%,#1e1b4b_38%,#1d4ed8_72%,#0f766e_100%)] py-20 text-white scroll-mt-24">
-        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '42px 42px' }} />
+ <section id="advantages" className="relative overflow-hidden py-20 text-white scroll-mt-24" style={{ backgroundImage: 'linear-gradient(135deg,#0f172a 0%,#1e1b4b 38%,#1d4ed8 72%,#0f766e 100%)' }}>
+ <div className="absolute inset-0 " style={{ opacity: '0.12', backgroundImage: 'linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '42px 42px' }} />
         <div className="absolute left-[-4%] top-12 h-56 w-56 rounded-full bg-cyan-300/25 blur-3xl" />
-        <div className="absolute bottom-10 right-[8%] h-64 w-64 rounded-full bg-fuchsia-300/18 blur-3xl" />
+ <div className="absolute bottom-10 h-64 w-64 rounded-full bg-fuchsia-300/18 blur-3xl" style={{ right: '8%' }} />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
           <div className="relative mb-16 text-center">
@@ -785,9 +750,9 @@ export default function HomePage() {
       </section>
 
       {/* Featured Products Section */}
-      <section ref={productsRef} id="products" className="relative overflow-hidden bg-[linear-gradient(135deg,#111827_0%,#1e293b_26%,#312e81_60%,#0f766e_100%)] py-20 scroll-mt-24 text-white">
+ <section ref={productsRef} id="products" className="relative overflow-hidden py-20 scroll-mt-24 text-white" style={{ backgroundImage: 'linear-gradient(135deg,#111827 0%,#1e293b 26%,#312e81 60%,#0f766e 100%)' }}>
         {/* Blockchain network background for products */}
-        <div className="absolute inset-0 opacity-[0.06]">
+ <div className="absolute inset-0 " style={{ opacity: '0.06' }}>
           <svg className="h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 600">
             <path d="M 100,100 L 300,200 L 600,120 L 900,250 L 1100,180" fill="none" stroke="rgba(34,211,238,0.5)" strokeWidth="1" strokeDasharray="4 6" style={{ animation: 'dataBeam 6s linear infinite' }} />
             <path d="M 100,300 L 350,420 L 700,350 L 1000,500 L 1100,420" fill="none" stroke="rgba(129,140,248,0.5)" strokeWidth="1" strokeDasharray="4 6" style={{ animation: 'dataBeam 8s linear infinite' }} />
@@ -798,9 +763,9 @@ export default function HomePage() {
           </svg>
         </div>
         {/* Floating hex decorations */}
-        <div className="absolute left-[8%] top-[15%] text-6xl text-cyan-400/10 select-none" style={{ animation: 'hexFloat 12s ease-in-out infinite' }}>⬡</div>
-        <div className="absolute right-[12%] top-[30%] text-4xl text-indigo-400/10 select-none" style={{ animation: 'hexFloat 15s ease-in-out infinite 2s' }}>⬡</div>
-        <div className="absolute left-[50%] bottom-[10%] text-5xl text-emerald-400/10 select-none" style={{ animation: 'hexFloat 18s ease-in-out infinite 4s' }}>⬡</div>
+ <div className="absolute text-6xl text-cyan-400/10 select-none" style={{ top: '15%', left: '8%', animation: 'hexFloat 12s ease-in-out infinite' }}>⬡</div>
+ <div className="absolute text-4xl text-indigo-400/10 select-none" style={{ top: '30%', right: '12%', animation: 'hexFloat 15s ease-in-out infinite 2s' }}>⬡</div>
+ <div className="absolute text-5xl text-emerald-400/10 select-none" style={{ left: '50%', bottom: '10%', animation: 'hexFloat 18s ease-in-out infinite 4s' }}>⬡</div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
@@ -824,7 +789,7 @@ export default function HomePage() {
           {/* Products Grid - with hover expand */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
             {/* Product 1 */}
-            <div className="group/card relative overflow-hidden rounded-2xl border border-blue-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#ecfeff_100%)] transition-all duration-700 hover:-translate-y-2 hover:border-blue-300 hover:shadow-[0_22px_54px_rgba(34,211,238,0.25)]" style={{ transitionDelay: productsVisible ? '0s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? 'translateY(0)' : 'translateY(40px)', transitionProperty: 'all, opacity, transform' }}>
+ <div className="group/card relative overflow-hidden rounded-2xl border border-blue-200/70 transition-all duration-700" onMouseEnter={() => setHoveredCard(0)} onMouseLeave={() => setHoveredCard(null)} style={{ backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#ecfeff 100%)', transitionDelay: productsVisible ? '0s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? (hoveredCard === 0 ? 'translateY(-0.5rem)' : 'translateY(0)') : 'translateY(40px)', transitionProperty: 'all, opacity, transform', borderColor: hoveredCard === 0 ? '#93c5fd' : undefined, boxShadow: hoveredCard === 0 ? '0 22px 54px rgba(34,211,238,0.25)' : undefined }}>
               <div className="p-6 pb-3 transition-all duration-500">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -855,7 +820,7 @@ export default function HomePage() {
                 </div>
               </div>
               {/* Expandable detail panel - hidden by default, slides out on hover */}
-              <div className="overflow-hidden transition-all duration-500 max-h-0 group-hover/card:max-h-40">
+              <div className="overflow-hidden transition-all duration-500" style={{ maxHeight: hoveredCard === 0 ? '10rem' : '0px' }}>
                 <div className="border-t border-blue-200/50 px-6 py-4" style={{ animation: 'expandPanelIn 0.4s ease-out' }}>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -892,7 +857,7 @@ export default function HomePage() {
             </div>
 
             {/* Product 2 */}
-            <div className="group/card relative overflow-hidden rounded-2xl border border-indigo-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#eef2ff_100%)] transition-all duration-700 hover:-translate-y-2 hover:border-indigo-300 hover:shadow-[0_22px_54px_rgba(99,102,241,0.25)]" style={{ transitionDelay: productsVisible ? '0.12s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? 'translateY(0)' : 'translateY(40px)', transitionProperty: 'all, opacity, transform' }}>
+ <div className="group/card relative overflow-hidden rounded-2xl border border-indigo-200/70 transition-all duration-700" onMouseEnter={() => setHoveredCard(1)} onMouseLeave={() => setHoveredCard(null)} style={{ backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#eef2ff 100%)', transitionDelay: productsVisible ? '0.12s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? (hoveredCard === 1 ? 'translateY(-0.5rem)' : 'translateY(0)') : 'translateY(40px)', transitionProperty: 'all, opacity, transform', borderColor: hoveredCard === 1 ? '#a5b4fc' : undefined, boxShadow: hoveredCard === 1 ? '0 22px 54px rgba(99,102,241,0.25)' : undefined }}>
               <div className="p-6 pb-3 transition-all duration-500">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -922,7 +887,7 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <div className="overflow-hidden transition-all duration-500 max-h-0 group-hover/card:max-h-40">
+              <div className="overflow-hidden transition-all duration-500" style={{ maxHeight: hoveredCard === 1 ? '10rem' : '0px' }}>
                 <div className="border-t border-indigo-200/50 px-6 py-4" style={{ animation: 'expandPanelIn 0.4s ease-out' }}>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -959,7 +924,7 @@ export default function HomePage() {
             </div>
 
             {/* Product 3 */}
-            <div className="group/card relative overflow-hidden rounded-2xl border border-rose-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#fff1f2_100%)] transition-all duration-700 hover:-translate-y-2 hover:border-rose-300 hover:shadow-[0_22px_54px_rgba(244,63,94,0.25)]" style={{ transitionDelay: productsVisible ? '0.24s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? 'translateY(0)' : 'translateY(40px)', transitionProperty: 'all, opacity, transform' }}>
+ <div className="group/card relative overflow-hidden rounded-2xl border border-rose-200/70 transition-all duration-700" onMouseEnter={() => setHoveredCard(2)} onMouseLeave={() => setHoveredCard(null)} style={{ backgroundImage: 'linear-gradient(180deg,#ffffff 0%,#fff1f2 100%)', transitionDelay: productsVisible ? '0.24s' : '0s', opacity: productsVisible ? 1 : 0, transform: productsVisible ? (hoveredCard === 2 ? 'translateY(-0.5rem)' : 'translateY(0)') : 'translateY(40px)', transitionProperty: 'all, opacity, transform', borderColor: hoveredCard === 2 ? '#fda4af' : undefined, boxShadow: hoveredCard === 2 ? '0 22px 54px rgba(244,63,94,0.25)' : undefined }}>
               <div className="p-6 pb-3 transition-all duration-500">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -989,7 +954,7 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <div className="overflow-hidden transition-all duration-500 max-h-0 group-hover/card:max-h-40">
+              <div className="overflow-hidden transition-all duration-500" style={{ maxHeight: hoveredCard === 2 ? '10rem' : '0px' }}>
                 <div className="border-t border-rose-200/50 px-6 py-4" style={{ animation: 'expandPanelIn 0.4s ease-out' }}>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -1029,11 +994,11 @@ export default function HomePage() {
       </section>
 
       {/* Intermediary Partners Section */}
-      {mounted && <section id="partners" className="relative overflow-hidden bg-[linear-gradient(135deg,#0b1220_0%,#182448_28%,#27245d_60%,#114d4a_100%)] py-20 scroll-mt-24 text-white">
-        <div className="absolute inset-0 opacity-[0.10]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
-        <div className="absolute inset-0 opacity-70">
-          <div className="absolute left-[6%] top-14 h-52 w-52 rounded-full bg-sky-300/20 blur-3xl" />
-          <div className="absolute right-[12%] bottom-10 h-60 w-60 rounded-full bg-emerald-300/18 blur-3xl" />
+ {mounted && <section id="partners" className="relative overflow-hidden py-20 scroll-mt-24 text-white" style={{ backgroundImage: 'linear-gradient(135deg,#0b1220 0%,#182448 28%,#27245d 60%,#114d4a 100%)' }}>
+ <div className="absolute inset-0 " style={{ opacity: '0.1', backgroundImage: 'linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+ <div className="absolute inset-0 " style={{ opacity: '0.7' }}>
+ <div className="absolute top-14 h-52 w-52 rounded-full bg-sky-300/20 blur-3xl" style={{ left: '6%' }} />
+ <div className="absolute bottom-10 h-60 w-60 rounded-full bg-emerald-300/18 blur-3xl" style={{ right: '12%' }} />
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
@@ -1088,12 +1053,12 @@ export default function HomePage() {
           </div>
 
           {/* Call to Action */}
-          <div className="rounded-2xl border border-white/12 bg-[linear-gradient(135deg,rgba(255,255,255,0.12)_0%,rgba(16,185,129,0.10)_100%)] p-8 text-center shadow-[0_20px_52px_rgba(2,6,23,0.22)] backdrop-blur">
+ <div className="rounded-2xl border border-white/12 p-8 text-center shadow-[0_20px_52px_rgba(2,6,23,0.22)] backdrop-blur" style={{ backgroundImage: 'linear-gradient(135deg,rgba(255,255,255,0.12) 0%,rgba(16,185,129,0.10) 100%)' }}>
             <h3 className="mb-2 text-2xl font-bold text-white">成为合作伙伴</h3>
             <p className="mb-6 text-white/72">RWA项目发行方、持牌券商、基金秘书、律师事务所、会计审计机构、安全审计机构均可申请入驻</p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
                 <Link href="/auth/issuer/register">
-                  <Button className="gap-2 bg-[linear-gradient(135deg,#1d4ed8_0%,#0ea5e9_50%,#10b981_100%)] text-white shadow-[0_8px_24px_rgba(16,185,129,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_32px_rgba(16,185,129,0.5)]">
+ <Button className="gap-2 text-white shadow-[0_8px_24px_rgba(16,185,129,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_32px_rgba(16,185,129,0.5)]" style={{ backgroundImage: 'linear-gradient(135deg,#1d4ed8 0%,#0ea5e9 50%,#10b981 100%)' }}>
                     <Building2 className="h-4 w-4" />
                     注册RWA项目发行方
                   </Button>
@@ -1110,9 +1075,9 @@ export default function HomePage() {
         </div>
       </section>}
 
-      <section id="contact" className="relative overflow-hidden border-t border-slate-200/50 bg-[linear-gradient(135deg,#081225_0%,#1e3a8a_36%,#115e59_100%)] py-20 scroll-mt-24 text-white">
+ <section id="contact" className="relative overflow-hidden border-t border-slate-200/50 py-20 scroll-mt-24 text-white" style={{ backgroundImage: 'linear-gradient(135deg,#081225 0%,#1e3a8a 36%,#115e59 100%)' }}>
         {/* Blockchain hex grid background */}
-        <div className="absolute inset-0 opacity-[0.06]">
+ <div className="absolute inset-0 " style={{ opacity: '0.06' }}>
           <svg className="h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 600">
             <defs>
               <pattern id="hexGrid" width="60" height="104" patternUnits="userSpaceOnUse">
@@ -1123,8 +1088,8 @@ export default function HomePage() {
             <rect width="1200" height="600" fill="url(#hexGrid)" />
           </svg>
         </div>
-        <div className="absolute right-[8%] top-[20%] text-5xl text-cyan-400/10 select-none" style={{ animation: 'hexFloat 14s ease-in-out infinite' }}>⬡</div>
-        <div className="absolute left-[5%] bottom-[15%] text-4xl text-emerald-400/10 select-none" style={{ animation: 'hexFloat 16s ease-in-out infinite 3s' }}>⬡</div>
+ <div className="absolute text-5xl text-cyan-400/10 select-none" style={{ top: '20%', right: '8%', animation: 'hexFloat 14s ease-in-out infinite' }}>⬡</div>
+ <div className="absolute text-4xl text-emerald-400/10 select-none" style={{ left: '5%', bottom: '15%', animation: 'hexFloat 16s ease-in-out infinite 3s' }}>⬡</div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-12 flex flex-col gap-4 text-center lg:flex-row lg:items-end lg:justify-between lg:text-left">
             <div>
@@ -1218,7 +1183,7 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/20 bg-[linear-gradient(135deg,#07111f_0%,#0f172a_100%)] py-8 text-white/72">
+ <footer className="border-t border-slate-200/20 py-8 text-white/72" style={{ backgroundImage: 'linear-gradient(135deg,#07111f 0%,#0f172a 100%)' }}>
         {/* Blockchain network status bar - clickable */}
         <div className="mb-6 flex items-center justify-center gap-6 text-[10px] text-white/40 flex-wrap">
           {[
