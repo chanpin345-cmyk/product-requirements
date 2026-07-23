@@ -254,6 +254,7 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
       { href: '/admin/users', label: '用户管理', icon: Users, phase2: true },
       { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield, phase2: true },
       { href: '/admin/support-tickets', label: '客服工单', icon: Headphones, phase2: true },
+      { href: '/admin/broadcast', label: '消息推送', icon: Megaphone, phase2: true },
     ],
   },
 ];
