@@ -122,60 +122,12 @@ const getInvestorNavItems = (_t: ReturnType<typeof useI18n>['t']) => [
 
 const getIssuerNavSections = (
   _t: ReturnType<typeof useI18n>['t'],
-  options?: { licensedBrokerMode?: boolean },
+  _options?: { licensedBrokerMode?: boolean },
 ): NavSectionConfig[] => [
   {
-    title: '总览',
+    title: '发行主线',
     items: [
-      { href: '/issuer', label: '工作台', icon: LayoutDashboard },
-    ],
-  },
-  {
-  title: '发行主线',
-  items: [
-  { href: '/issuer/assets', label: '资产管理', icon: Building2, phase2: true },
-  ],
-  },
-  {
-    title: '发行运营',
-    items: [
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/compliance-reminders' : '/issuer/compliance-reminders',
-        label: '合规提醒',
-        icon: CalendarClock,
-      },
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/batch' : '/issuer/batch-operations',
-        label: '批量操作',
-        icon: ListChecks,
-      },
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/risk-alerts' : '/issuer/risk-alerts',
-        label: '风险预警',
-        icon: AlertTriangle,
-      },
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/token-economics' : '/issuer/token-economics',
-        label: '代币经济学',
-        icon: Coins,
-      },
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/dao-governance' : '/issuer/dao-governance',
-        label: 'DAO治理',
-        icon: Vote,
-      },
-      {
-        href: options?.licensedBrokerMode ? '/intermediary/operations/cross-chain' : '/issuer/cross-chain',
-        label: '跨链部署',
-        icon: Globe,
-      },
-    ],
-  },
-  {
-    title: '资料归档',
-    items: [
-    { href: options?.licensedBrokerMode ? '/intermediary/files' : '/issuer/reports', label: '资料中心', icon: FolderOpen },
-      { href: options?.licensedBrokerMode ? '/intermediary/e-signature' : '/issuer/e-signature', label: '电子签章', icon: PenTool },
+      { href: '/issuer/assets', label: '资产管理', icon: Building2, phase2: true },
     ],
   },
 ];
@@ -186,15 +138,6 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
     items: [
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
       { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-      { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
-    ],
-  },
-  {
-    title: '支持能力',
-    items: [
-      { href: '/intermediary/due-diligence', label: '尽调模板', icon: ClipboardList },
-      { href: '/intermediary/knowledge-base', label: '知识库', icon: BookOpen },
-      { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
     ],
   },
 ];
@@ -203,13 +146,13 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
 const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
   {
     title: '工作台',
-  items: [
-  { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-  { href: '/intermediary/collaboration', label: '机构协作', icon: Briefcase, phase2: true },
-  { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3, phase2: true },
+    items: [
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
+      { href: '/intermediary/collaboration', label: '机构协作', icon: Briefcase, phase2: true },
+      { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3, phase2: true },
       { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase2: true },
       { href: '/intermediary/operations/task-templates', label: '任务模板管理', icon: LayoutTemplate, phase2: true },
- { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
+      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
   {
@@ -217,19 +160,6 @@ const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavS
     items: [
       { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase2: true },
       { href: '/intermediary/operations/communications', label: '投资者沟通', icon: Megaphone, phase2: true },
-      { href: '/intermediary/operations/compliance-reminders', label: '合规提醒', icon: CalendarClock },
-      { href: '/intermediary/operations/batch', label: '批量操作', icon: ListChecks },
-      { href: '/intermediary/operations/risk-alerts', label: '风险预警', icon: AlertTriangle },
-      { href: '/intermediary/operations/token-economics', label: '代币经济学', icon: Coins },
-      { href: '/intermediary/operations/dao-governance', label: 'DAO治理', icon: Vote },
-      { href: '/intermediary/operations/cross-chain', label: '跨链部署', icon: Globe },
-    ],
-  },
-  {
-    title: '资料归档',
-    items: [
-      { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
-      { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
     ],
   },
 ];
@@ -240,14 +170,7 @@ const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSe
     items: [
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
       { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase2: true },
- { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-    ],
-  },
-  {
-    title: '治理与归档',
-    items: [
-      { href: '/intermediary/e-signature', label: '决议签章', icon: PenTool },
-      { href: '/intermediary/knowledge-base', label: '法规知识库', icon: BookOpen },
+      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
 ];
@@ -259,14 +182,6 @@ const getContractTechFirmNavSections = (_t: ReturnType<typeof useI18n>['t']): Na
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
       { href: '/intermediary/contract-projects', label: '合约工作台', icon: Cog, phase2: true },
       { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-    ],
-  },
-  {
-    title: '支持能力',
-    items: [
-      { href: '/intermediary/e-signature', label: '电子签章', icon: PenTool },
-      { href: '/intermediary/knowledge-base', label: '知识库', icon: BookOpen },
-      { href: '/intermediary/revenue', label: '收入统计', icon: DollarSign },
     ],
   },
 ];
@@ -316,8 +231,6 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
   {
     title: '总览与资产',
     items: [
-      { href: '/admin', label: '管理总览', icon: LayoutDashboard },
-      { href: '/admin/dashboard', label: '数据分析台', icon: BarChart3 },
       { href: '/admin/assets', label: '资产中心', icon: Building2, phase2: true },
     ],
   },
@@ -327,20 +240,12 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
       { href: '/admin/kyc', label: '合格投资者审核', icon: Shield, phase2: true },
       { href: '/admin/issuers', label: '发行方审核', icon: Landmark, phase2: true },
       { href: '/admin/intermediaries', label: '中介机构审核', icon: Scale, phase2: true },
-      { href: '/admin/approval-flow', label: '审批流程', icon: GitBranch },
-      { href: '/admin/ai-review', label: 'AI辅助审核', icon: Sparkles },
     ],
   },
   {
     title: '合规与风控',
     items: [
-      { href: '/admin/compliance', label: '合规数据中心', icon: FileCheck },
       { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase2: true },
-      { href: '/admin/audit-log', label: '操作日志', icon: ScrollText },
-      { href: '/admin/risk-alerts', label: '风险预警', icon: AlertTriangle },
-      { href: '/admin/risk-rules', label: '风控规则', icon: ShieldAlert },
-      { href: '/admin/regulatory-reports', label: '监管报告', icon: FileOutput },
-      { href: '/admin/on-chain-monitor', label: '链上监控', icon: Activity },
     ],
   },
   {
@@ -349,9 +254,7 @@ const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionCon
       { href: '/admin/users', label: '用户管理', icon: Users, phase2: true },
       { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield, phase2: true },
       { href: '/admin/support-tickets', label: '客服工单', icon: Headphones, phase2: true },
-      { href: '/admin/performance', label: '性能监控', icon: Gauge },
-      { href: '/admin/health', label: '平台健康度', icon: Activity },
-      { href: '/admin/api-gateway', label: 'API网关', icon: Key },
+      { href: '/admin/broadcast', label: '消息推送', icon: Megaphone, phase2: true },
     ],
   },
 ];
