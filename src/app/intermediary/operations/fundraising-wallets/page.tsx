@@ -4004,6 +4004,7 @@ const approveAllPendingReviewItems = () => {
       {/* 签名并提交上线审核 - 钱包签名弹窗（使用 Radix Dialog，正确处理 portal 和焦点管理） */}
       <Dialog open={showListingSignOverlay} onOpenChange={(open) => { if (!listingSubmitting) setShowListingSignOverlay(open); }}>
         <DialogContent className="max-w-lg" showCloseButton={false} onInteractOutside={(e) => { if (listingSubmitting) e.preventDefault(); }}>
+            <DialogTitle className="sr-only">签名并提交上线审核</DialogTitle>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900">签名并提交上线审核</h3>
               {!listingSubmitting && (
