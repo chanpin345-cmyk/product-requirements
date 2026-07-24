@@ -23,14 +23,24 @@ import {
   Mail,
   Phone,
   MapPin,
+  Menu,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/contexts/auth-context';
 import { INTERMEDIARY_TYPE_CONFIG, getAllApprovedIntermediaries, IntermediaryType } from '@/lib/intermediary-utils';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+
+const navItems = [
+  { href: '#portals', labelKey: 'navPortals' },
+  { href: '#advantages', labelKey: 'navAdvantages' },
+  { href: '#products', labelKey: 'navProducts' },
+  { href: '#partners', labelKey: 'navPartners' },
+  { href: '#contact', labelKey: 'navContact' },
+] as const;
 
 const heroHighlights = [
   { step: '01', label: '一期闭环目标', value: '发行 → 审核 → 代币化 → 上线 → 申购', caption: '核心业务主线', tone: 'from-blue-400/20 via-blue-300/10 to-transparent', accent: 'text-cyan-100' },
@@ -214,6 +224,7 @@ export default function HomePage() {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [copiedText, setCopiedText] = useState('');
   const [expandedChain, setExpandedChain] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null!);
   const productsRef = useRef<HTMLDivElement>(null!);
 
@@ -258,36 +269,35 @@ export default function HomePage() {
             </div>
             <p className="text-xs text-slate-500">RWA 资产发行平台</p>
           </Link>
-          <nav className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-white/88 px-2 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur md:flex">
-            <a href="#portals" className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
-              门户入口
-            </a>
-            <a href="#products" className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
-              精选产品
-            </a>
-            <a href="#advantages" className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
-              平台优势
-            </a>
+          <nav aria-label="主导航" className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-white/88 px-2 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur md:flex">
+            {navItems.map((item) => (
+              <a key={item.href} href={item.href} className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
+                {t.landing[item.labelKey]}
+              </a>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
-          </div>
-        </div>
-        <div className="border-t border-slate-100 bg-white/90 md:hidden">
-          <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6">
-            <a href="#portals" className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-              门户入口
-            </a>
-            <a href="#products" className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-              精选产品
-            </a>
-            <a href="#partners" className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-              中介生态
-            </a>
-            <a href="#contact" className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-              联系我们
-            </a>
+            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="sm" className="md:hidden" aria-label={t.landing.navMenu}>
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72">
+                <SheetTitle className="sr-only">{t.landing.navMenu}</SheetTitle>
+                <nav aria-label="主导航" className="mt-6 flex flex-col gap-1 px-2">
+                  {navItems.map((item) => (
+                    <SheetClose asChild key={item.href}>
+                      <a href={item.href} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
+                        {t.landing[item.labelKey]}
+                      </a>
+                    </SheetClose>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </header>
@@ -530,7 +540,7 @@ export default function HomePage() {
           </div>
           
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <Link href="/investor/assets" className="group block" style={{ animation: 'portalCardIn 0.6s ease-out 0.1s both' }}>
+            <Link href="/auth/investor/login" className="group block" style={{ animation: 'portalCardIn 0.6s ease-out 0.1s both' }}>
               <div className="relative h-full overflow-hidden rounded-2xl border border-blue-200/60 bg-white p-8 shadow-lg transition-all duration-500 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-[0_24px_72px_rgba(59,130,246,0.25)] hover:border-blue-400" style={{ animation: "glowPulse 3s ease-in-out infinite" }}>
                 <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-blue-100/30 blur-3xl transition-all group-hover:scale-150" />
                 <div className="relative">
@@ -1178,6 +1188,39 @@ export default function HomePage() {
                 <p>Starrysea RWA Innovation Suite</p>
               </CardContent>
             </Card>
+          </div>
+
+          {/* 社媒板块 - 海外社交媒体 */}
+          <div className="mt-10 border-t border-white/12 pt-8">
+            <div className="mb-6 text-center">
+              <Badge variant="outline" className="mb-3 border-white/20 bg-white/10 px-4 py-1.5 text-sm text-white">
+                关注我们
+              </Badge>
+              <h3 className="text-xl font-semibold text-white">在社交媒体上跟随 Starrysea</h3>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-blue-50/80">追踪 RWA 资产上链进度、平台公告与行业洞察，第一时间获取新项目动态。</p>
+            </div>
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3">
+              {[
+                { name: 'X', href: 'https://x.com/StarryseaRWA', desc: 'X (Twitter)', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.03l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> },
+                { name: 'LinkedIn', href: 'https://www.linkedin.com/company/starrysea', desc: 'LinkedIn', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z"/></svg> },
+                { name: 'Telegram', href: 'https://t.me/StarryseaRWA', desc: 'Telegram', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M23.91 3.79L20.3 20.84c-.25 1.21-.98 1.5-2 .94l-5.5-4.07-2.7 2.6c-.3.3-.55.56-1.13.56l.4-5.72 10.3-9.3c.45-.4-.1-.6-.7-.2L6.2 13.27l-5.38-1.7c-1.16-.36-1.18-1.16.25-1.72l21.04-8.1c.97-.36 1.82.22 1.5 1.04z"/></svg> },
+                { name: 'Discord', href: 'https://discord.gg/starrysea', desc: 'Discord', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg> },
+                { name: 'Medium', href: 'https://medium.com/@starrysea', desc: 'Medium', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M13.54 12.189c0-1.806-.612-3.27-1.835-4.39-.366-.336-.82-.601-1.36-.795-.54-.194-1.16-.291-1.86-.291H2v11.388h6.485c.665 0 1.276-.097 1.834-.291.558-.194 1.034-.46 1.428-.795 1.193-1.12 1.79-2.59 1.79-4.39v-.436zm-2.07.437c0 1.12-.298 2.01-.895 2.67-.597.66-1.443.99-2.54.99H4.07V8.569h3.966c1.097 0 1.943.33 2.54.99.597.66.895 1.55.895 2.67v.397zM22 12.189c0-1.806-.612-3.27-1.835-4.39-.366-.336-.82-.601-1.36-.795-.54-.194-1.16-.291-1.86-.291h-6.485v11.388h6.485c.665 0 1.276-.097 1.834-.291.558-.194 1.034-.46 1.428-.795 1.193-1.12 1.79-2.59 1.79-4.39v-.436zm-2.07.437c0 1.12-.298 2.01-.895 2.67-.597.66-1.443.99-2.54.99h-3.966V8.569h3.966c1.097 0 1.943.33 2.54.99.597.66.895 1.55.895 2.67v.397z"/></svg> },
+                { name: 'GitHub', href: 'https://github.com/Starrysea-Lab', desc: 'GitHub', icon: <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.045.138 3.004.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.653.243 2.874.12 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg> },
+              ].map((s) => (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-white/85 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-white/15 hover:text-white"
+                  title={s.desc}
+                >
+                  <span className="text-white/70 transition-colors group-hover:text-cyan-300">{s.icon}</span>
+                  <span className="font-medium">{s.name}</span>
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </section>
