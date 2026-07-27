@@ -230,15 +230,37 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
       .map((provider) => provider.id));
     return providerDirectory.filter((provider) => providerIds.has(provider.id) && provider.type !== 'licensed_entity');
   }, [providerDirectory, selectedProduct]);
+
+  const availableProviders = useMemo(() => {
+    const projectIds = new Set(projectProviders.map((p) => p.id));
+    const extras = providerDirectory.filter((provider) =>
+      !projectIds.has(provider.id) && provider.type !== 'licensed_entity',
+    );
+    return [...projectProviders, ...extras];
+  }, [projectProviders, providerDirectory]);
+
   const assignableProviderTypes = useMemo(() => {
-    const types = Array.from(new Set(projectProviders.map((p) => p.type))) as CollaborationProviderType[];
-    return types;
-  }, [projectProviders]);
+    const order: CollaborationProviderType[] = [
+      'law_firm',
+      'accounting_firm',
+      'security_audit_firm',
+      'fund_secretary',
+      'contract_tech_firm',
+    ];
+    const present = new Set(availableProviders.map((p) => p.type));
+    return order.filter((type) => present.has(type));
+  }, [availableProviders]);
+
   const assignableProviders = useMemo(() => {
-    if (!assignIntermediaryType) return projectProviders;
-    return projectProviders.filter((p) => p.type === assignIntermediaryType);
-  }, [projectProviders, assignIntermediaryType]);
+    if (!assignIntermediaryType) return availableProviders;
+    return availableProviders.filter((p) => p.type === assignIntermediaryType);
+  }, [availableProviders, assignIntermediaryType]);
   const effectiveIntermediaryId = intermediaryId || assignableProviders[0]?.id || '';
+
+  const filteredTaskTemplates = useMemo(() => {
+    if (!assignIntermediaryType) return taskTemplates;
+    return taskTemplates.filter((tpl) => tpl.applicableIntermediaryTypes.includes(assignIntermediaryType));
+  }, [taskTemplates, assignIntermediaryType]);
 
   const projectSummaries = useMemo(() => {
  const grouped = new Map<string, ProjectSummaryDraft>();
@@ -459,12 +481,16 @@ return (
                   const tpl = taskTemplates.find((t) => t.id === value) || null;
                   handleSelectTemplate(tpl);
                 }}>
-                  <SelectTrigger><SelectValue placeholder="选择已启用的任务模板" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={assignIntermediaryType ? `已按「${INTERMEDIARY_TYPE_CONFIG[assignIntermediaryType].label}」筛选模板` : '选择已启用的任务模板'} /></SelectTrigger>
                   <SelectContent>
-                    {taskTemplates.length === 0 ? (
-                      <SelectItem value="_empty" disabled>暂无可用模板，请先在「任务模板管理」中创建</SelectItem>
+                    {filteredTaskTemplates.length === 0 ? (
+                      <SelectItem value="_empty" disabled>
+                        {assignIntermediaryType
+                          ? `暂无适用「${INTERMEDIARY_TYPE_CONFIG[assignIntermediaryType].label}」的模板，可切换「直接输入任务」`
+                          : '暂无可用模板，请先在「任务模板管理」中创建'}
+                      </SelectItem>
                     ) : (
-                      taskTemplates.map((tpl) => (
+                      filteredTaskTemplates.map((tpl) => (
                         <SelectItem key={tpl.id} value={tpl.id}>
                           {tpl.name} · {tpl.taskType}
                         </SelectItem>

@@ -43,7 +43,7 @@ export default function LicensedBrokerOperationsDashboardPage() {
       </div>
 
       <section className="space-y-4 rounded-xl border bg-white p-4 md:p-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
           {[
             { label: '负责项目', value: stats.projects.toLocaleString(), valueClass: 'text-gray-900' },
             { label: '管理市值', value: `$${(stats.marketCap / 1000000).toFixed(1)}M`, valueClass: 'text-gray-900' },
@@ -52,7 +52,6 @@ export default function LicensedBrokerOperationsDashboardPage() {
             { label: '发行总量', value: stats.tokenSupply.toLocaleString(), valueClass: 'text-amber-600' },
             { label: '已认购数量', value: stats.subscribedShares.toLocaleString(), valueClass: 'text-emerald-600' },
             { label: '待认购数', value: stats.pendingSubscriptionShares.toLocaleString(), valueClass: 'text-amber-600' },
-            { label: '已报备钱包', value: stats.approved.toLocaleString(), valueClass: 'text-amber-600' },
           ].map((item) => (
             <Card key={item.label} className="overflow-hidden">
               <CardContent className="p-3 sm:p-4">

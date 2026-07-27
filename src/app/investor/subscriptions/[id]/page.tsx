@@ -63,7 +63,7 @@ const MOCK_WALLETS = {
   },
 };
 
-const FLOW_STEPS: SubscriptionStatus[] = ['pending_payment', 'confirming', 'confirmed', 'completed'];
+const TABS = ['overview', 'product', 'progress', 'documents', 'history'] as const;
 
 export default function SubscriptionDetailPage() {
   const params = useParams();
@@ -307,37 +307,6 @@ ${record.licensedInstitution}<br/>
           <span className="ml-1">{statusConfig.label}</span>
         </Badge>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">认购进度</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2">
-            {FLOW_STEPS.map((step, index) => {
-              const config = STATUS_CONFIG[step];
-              const isActive = subscription.status === step;
-              const isDone = FLOW_STEPS.indexOf(subscription.status) > index;
-
-              return (
-                <div key={step} className="flex flex-1 items-center gap-2">
-                  <div
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${
-                      isDone ? 'bg-green-100 text-green-800' : isActive ? config.color : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : config.icon}
-                    {config.label}
-                  </div>
-                  {index < FLOW_STEPS.length - 1 && (
-                    <div className={`h-0.5 flex-1 ${isDone ? 'bg-green-300' : 'bg-muted'}`} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>

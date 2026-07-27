@@ -47,7 +47,22 @@ import { cn } from '@/lib/utils';
 
 type ContractChain = 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism' | 'bitcoin';
 type ContractStatus = 'draft' | 'deployed' | 'under_review' | 'needs_upgrade' | 'deprecated';
-type ContractType = 'erc20_token' | 'erc3643_token' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other';
+type ContractType = 'erc20_token' | 'erc3643_token' | 'dividend' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other';
+
+interface TokenInfo {
+  tokenName: string;
+  tokenSymbol: string;
+  decimals: string;
+  totalSupply: string;
+}
+
+interface DividendInfo {
+  dividendFrequency: string;
+  dividendRatio: string;
+  exDividendDate: string;
+  paymentDate: string;
+  dividendToken: string;
+}
 
 interface ContractRecord {
   id: string;
@@ -61,6 +76,8 @@ interface ContractRecord {
   status: ContractStatus;
   sourceHash?: string;
   abiHash?: string;
+  tokenInfo?: TokenInfo;
+  dividendInfo?: DividendInfo;
   deployer: string;
   deployDate: string;
   lastUpgradeDate?: string;
@@ -82,11 +99,11 @@ interface ContractDraft {
   chain: ContractChain;
   address: string;
   version: string;
-  sourceHash: string;
-  abiHash: string;
   techLead: string;
   deployDate: string;
   description: string;
+  tokenInfo: TokenInfo;
+  dividendInfo: DividendInfo;
 }
 
 const CHAIN_LABEL: Record<ContractChain, string> = {
@@ -101,6 +118,7 @@ const CHAIN_LABEL: Record<ContractChain, string> = {
 const CONTRACT_TYPE_LABEL: Record<ContractType, string> = {
   erc20_token: 'ERC-20 代币合约',
   erc3643_token: 'ERC-3643 合规代币合约',
+  dividend: '分红合约',
   fund_pool: '基金资金池合约',
   whitelist_registry: '白名单注册合约',
   nav_oracle: 'NAV 预言机合约',
@@ -143,8 +161,12 @@ const initialMockContracts: ContractRecord[] = [
     address: '0x7aB3c9D2eF8410a29E76c4B5d8A1f23E6c7B9a01',
     version: 'v2.1.0',
     status: 'deployed',
-    sourceHash: '0x1f2a...9c8e',
-    abiHash: '0x4b7c...e1d2',
+    tokenInfo: {
+      tokenName: '亚太债券基金代币',
+      tokenSymbol: 'APBF',
+      decimals: '18',
+      totalSupply: '50000000',
+    },
     deployer: '0xA6B7...8C9E',
     deployDate: '2026-04-12',
     lastUpgradeDate: '2026-06-03',
@@ -263,6 +285,34 @@ const initialMockContracts: ContractRecord[] = [
     description: '面向不动产基金的收益分配合约草稿，正在内部评审，尚未正式部署上链。',
     upgradeHistory: [],
   },
+  {
+    id: 'contract_007',
+    name: '全球不动产收益基金分红合约',
+    project: '全球不动产收益基金',
+    client: '基金秘书',
+    type: 'dividend',
+    chain: 'starrysea',
+    address: '0x8A9b0C1d2E3f4A5b6C7d8E9f0A1b2C3d4E5f6A7B',
+    version: 'v1.2.0',
+    status: 'deployed',
+    dividendInfo: {
+      dividendFrequency: 'quarterly',
+      dividendRatio: '4.2%',
+      exDividendDate: '2026-06-30',
+      paymentDate: '2026-07-15',
+      dividendToken: 'USDC',
+    },
+    deployer: '0xA6B7...8C9E',
+    deployDate: '2026-04-20',
+    lastUpgradeDate: '2026-06-10',
+    nextReviewDate: '2026-10-20',
+    techLead: '孙工',
+    description: '面向不动产基金的分红自动派发合约，支持按季度向合格持有者分配收益，集成除息日与派息日管理。',
+    upgradeHistory: [
+      { version: 'v1.0.0', date: '2026-04-20', summary: '初始部署：分红派发与除息日管理', txHash: '0x12ab...34cd' },
+      { version: 'v1.2.0', date: '2026-06-10', summary: '新增多代币分红与自动到账通知', txHash: '0x56ef...78ab' },
+    ],
+  },
 ];
 
 const EMPTY_DRAFT: ContractDraft = {
@@ -272,11 +322,22 @@ const EMPTY_DRAFT: ContractDraft = {
   chain: 'starrysea',
   address: '',
   version: 'v1.0.0',
-  sourceHash: '',
-  abiHash: '',
   techLead: '',
   deployDate: new Date().toISOString().slice(0, 10),
   description: '',
+  tokenInfo: {
+    tokenName: '',
+    tokenSymbol: '',
+    decimals: '18',
+    totalSupply: '',
+  },
+  dividendInfo: {
+    dividendFrequency: '',
+    dividendRatio: '',
+    exDividendDate: '',
+    paymentDate: '',
+    dividendToken: '',
+  },
 };
 
 const addressShort = (address: string) => {
@@ -372,8 +433,8 @@ export default function ContractProjectsPage() {
       address: draft.address.trim(),
       version: draft.version.trim() || 'v1.0.0',
       status: 'deployed',
-      sourceHash: draft.sourceHash.trim() || undefined,
-      abiHash: draft.abiHash.trim() || undefined,
+      tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
+      dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
       deployer: '0xA6B7...8C9E',
       deployDate: draft.deployDate,
       techLead: draft.techLead.trim() || '孙工',
@@ -410,8 +471,8 @@ export default function ContractProjectsPage() {
               chain: draft.chain,
               address: draft.address.trim(),
               version: draft.version.trim() || item.version,
-              sourceHash: draft.sourceHash.trim() || undefined,
-              abiHash: draft.abiHash.trim() || undefined,
+              tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
+              dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
               techLead: draft.techLead.trim() || item.techLead,
               deployDate: draft.deployDate || item.deployDate,
               description: draft.description.trim() || item.description,
@@ -468,8 +529,8 @@ export default function ContractProjectsPage() {
       chain: contract.chain,
       address: contract.address,
       version: contract.version,
-      sourceHash: contract.sourceHash || '',
-      abiHash: contract.abiHash || '',
+      tokenInfo: contract.tokenInfo || EMPTY_DRAFT.tokenInfo,
+      dividendInfo: contract.dividendInfo || EMPTY_DRAFT.dividendInfo,
       techLead: contract.techLead,
       deployDate: contract.deployDate,
       description: contract.description || '',
@@ -802,28 +863,116 @@ export default function ContractProjectsPage() {
                 className="font-mono"
               />
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="source-hash">源码哈希</Label>
-                <Input
-                  id="source-hash"
-                  placeholder="0x... 或留空"
-                  value={draft.sourceHash}
-                  onChange={(event) => setDraft({ ...draft, sourceHash: event.target.value })}
-                  className="font-mono"
-                />
+            {draft.type === 'erc3643_token' && (
+              <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-emerald-700" />
+                  <p className="text-sm font-semibold text-emerald-900">代币信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="token-name">代币名称 *</Label>
+                    <Input
+                      id="token-name"
+                      placeholder="如：亚太债券基金代币"
+                      value={draft.tokenInfo.tokenName}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenName: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="token-symbol">代币符号 *</Label>
+                    <Input
+                      id="token-symbol"
+                      placeholder="如：APBF"
+                      value={draft.tokenInfo.tokenSymbol}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenSymbol: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="token-decimals">精度</Label>
+                    <Input
+                      id="token-decimals"
+                      placeholder="18"
+                      value={draft.tokenInfo.decimals}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, decimals: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="token-supply">数量</Label>
+                    <Input
+                      id="token-supply"
+                      placeholder="如：100000000"
+                      value={draft.tokenInfo.totalSupply}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, totalSupply: event.target.value } })}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="abi-hash">ABI 哈希</Label>
-                <Input
-                  id="abi-hash"
-                  placeholder="0x... 或留空"
-                  value={draft.abiHash}
-                  onChange={(event) => setDraft({ ...draft, abiHash: event.target.value })}
-                  className="font-mono"
-                />
+            )}
+            {draft.type === 'dividend' && (
+              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-amber-700" />
+                  <p className="text-sm font-semibold text-amber-900">分红信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="div-frequency">分红频率 *</Label>
+                    <Select
+                      value={draft.dividendInfo.dividendFrequency}
+                      onValueChange={(value) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendFrequency: value } })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="请选择分红频率" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="monthly">每月</SelectItem>
+                        <SelectItem value="quarterly">每季度</SelectItem>
+                        <SelectItem value="semi_annual">每半年</SelectItem>
+                        <SelectItem value="annual">每年</SelectItem>
+                        <SelectItem value="irregular">不定期</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="div-ratio">分红比例 *</Label>
+                    <Input
+                      id="div-ratio"
+                      placeholder="如：4.2% 或 0.042"
+                      value={draft.dividendInfo.dividendRatio}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendRatio: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="div-ex-date">除息日</Label>
+                    <Input
+                      id="div-ex-date"
+                      type="date"
+                      value={draft.dividendInfo.exDividendDate}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, exDividendDate: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="div-pay-date">派息日</Label>
+                    <Input
+                      id="div-pay-date"
+                      type="date"
+                      value={draft.dividendInfo.paymentDate}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, paymentDate: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2 md:col-span-2">
+                    <Label htmlFor="div-token">分红代币</Label>
+                    <Input
+                      id="div-token"
+                      placeholder="如：USDC 或 赎回份额对应的代币符号"
+                      value={draft.dividendInfo.dividendToken}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendToken: event.target.value } })}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="tech-lead">技术负责人</Label>
@@ -928,6 +1077,116 @@ export default function ContractProjectsPage() {
                 className="font-mono"
               />
             </div>
+            {draft.type === 'erc3643_token' && (
+              <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-emerald-700" />
+                  <p className="text-sm font-semibold text-emerald-900">代币信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-token-name">代币名称 *</Label>
+                    <Input
+                      id="edit-token-name"
+                      placeholder="如：亚太债券基金代币"
+                      value={draft.tokenInfo.tokenName}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenName: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-token-symbol">代币符号 *</Label>
+                    <Input
+                      id="edit-token-symbol"
+                      placeholder="如：APBF"
+                      value={draft.tokenInfo.tokenSymbol}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenSymbol: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-token-decimals">精度</Label>
+                    <Input
+                      id="edit-token-decimals"
+                      placeholder="18"
+                      value={draft.tokenInfo.decimals}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, decimals: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-token-supply">数量</Label>
+                    <Input
+                      id="edit-token-supply"
+                      placeholder="如：100000000"
+                      value={draft.tokenInfo.totalSupply}
+                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, totalSupply: event.target.value } })}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+            {draft.type === 'dividend' && (
+              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-amber-700" />
+                  <p className="text-sm font-semibold text-amber-900">分红信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-div-frequency">分红频率 *</Label>
+                    <Select
+                      value={draft.dividendInfo.dividendFrequency}
+                      onValueChange={(value) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendFrequency: value } })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="请选择分红频率" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="monthly">每月</SelectItem>
+                        <SelectItem value="quarterly">每季度</SelectItem>
+                        <SelectItem value="semi_annual">每半年</SelectItem>
+                        <SelectItem value="annual">每年</SelectItem>
+                        <SelectItem value="irregular">不定期</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-div-ratio">分红比例 *</Label>
+                    <Input
+                      id="edit-div-ratio"
+                      placeholder="如：4.2% 或 0.042"
+                      value={draft.dividendInfo.dividendRatio}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendRatio: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-div-ex-date">除息日</Label>
+                    <Input
+                      id="edit-div-ex-date"
+                      type="date"
+                      value={draft.dividendInfo.exDividendDate}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, exDividendDate: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-div-pay-date">派息日</Label>
+                    <Input
+                      id="edit-div-pay-date"
+                      type="date"
+                      value={draft.dividendInfo.paymentDate}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, paymentDate: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2 md:col-span-2">
+                    <Label htmlFor="edit-div-token">分红代币</Label>
+                    <Input
+                      id="edit-div-token"
+                      placeholder="如：USDC 或 赎回份额对应的代币符号"
+                      value={draft.dividendInfo.dividendToken}
+                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendToken: event.target.value } })}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="edit-version">版本号</Label>
@@ -1057,10 +1316,39 @@ export default function ContractProjectsPage() {
                 </div>
                 <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
                   <span>部署者：{selectedContract.deployer}</span>
-                  <span>源码哈希：{selectedContract.sourceHash || '—'}</span>
-                  <span>ABI 哈希：{selectedContract.abiHash || '—'}</span>
                 </div>
               </div>
+
+              {selectedContract.tokenInfo && (
+                <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-4 w-4 text-emerald-700" />
+                    <p className="text-sm font-semibold text-emerald-900">代币信息</p>
+                  </div>
+                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
+                    <span>代币名称：{selectedContract.tokenInfo.tokenName || '—'}</span>
+                    <span>代币符号：{selectedContract.tokenInfo.tokenSymbol || '—'}</span>
+                    <span>精度：{selectedContract.tokenInfo.decimals || '—'}</span>
+                    <span>数量：{selectedContract.tokenInfo.totalSupply || '—'}</span>
+                  </div>
+                </div>
+              )}
+
+              {selectedContract.dividendInfo && (
+                <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-4 w-4 text-amber-700" />
+                    <p className="text-sm font-semibold text-amber-900">分红信息</p>
+                  </div>
+                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
+                    <span>分红频率：{selectedContract.dividendInfo.dividendFrequency || '—'}</span>
+                    <span>分红比例：{selectedContract.dividendInfo.dividendRatio || '—'}</span>
+                    <span>除息日：{selectedContract.dividendInfo.exDividendDate || '—'}</span>
+                    <span>派息日：{selectedContract.dividendInfo.paymentDate || '—'}</span>
+                    <span className="md:col-span-2">分红代币：{selectedContract.dividendInfo.dividendToken || '—'}</span>
+                  </div>
+                </div>
+              )}
 
               {selectedContract.description && (
                 <div className="space-y-1 rounded-lg border p-4">

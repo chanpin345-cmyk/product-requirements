@@ -407,15 +407,26 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
   const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
   const [contractEntryForm, setContractEntryForm] = useState({
     name: '',
-    chain: 'Ethereum',
+    type: 'erc3643_token' as 'erc20_token' | 'erc3643_token' | 'dividend' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other',
+    chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism' | 'bitcoin',
     address: '',
     version: 'v1.0.0',
-    tokenName: '',
-    tokenSymbol: '',
-    decimals: '18',
-    totalSupply: '',
-    abi: '',
+    techLead: '',
+    deployDate: new Date().toISOString().slice(0, 10),
     description: '',
+    tokenInfo: {
+      tokenName: '',
+      tokenSymbol: '',
+      decimals: '18',
+      totalSupply: '',
+    },
+    dividendInfo: {
+      dividendFrequency: '',
+      dividendRatio: '',
+      exDividendDate: '',
+      paymentDate: '',
+      dividendToken: '',
+    },
   });
 
  useEffect(() => {
@@ -648,38 +659,55 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
       toast.error('请填写合约名称与合约地址');
       return;
     }
-    if (!contractEntryForm.tokenName.trim() || !contractEntryForm.tokenSymbol.trim()) {
+    if (contractEntryForm.type === 'erc3643_token' &&
+      (!contractEntryForm.tokenInfo.tokenName.trim() || !contractEntryForm.tokenInfo.tokenSymbol.trim())) {
       toast.error('请填写代币名称与代币符号');
       return;
     }
+    if (contractEntryForm.type === 'dividend' &&
+      (!contractEntryForm.dividendInfo.dividendFrequency || !contractEntryForm.dividendInfo.dividendRatio.trim())) {
+      toast.error('请填写分红频率与分红比例');
+      return;
+    }
     try {
+      const now = new Date();
+      const timestamp = now.getTime();
+      const txHash = `0x${timestamp.toString(16).slice(0, 8)}...${now.getMilliseconds().toString(16).padStart(4, '0')}`;
       const stored = localStorage.getItem('starrysea_contract_records');
       const existing = stored ? JSON.parse(stored) : [];
       const newRecord = {
-        id: `contract_${Date.now()}`,
+        id: `contract_${timestamp}`,
         name: contractEntryForm.name.trim(),
         project: task.project,
         client: task.client,
-        type: 'token',
+        type: contractEntryForm.type,
         chain: contractEntryForm.chain,
         address: contractEntryForm.address.trim(),
         version: contractEntryForm.version.trim() || 'v1.0.0',
         status: 'deployed',
+        tokenInfo: contractEntryForm.type === 'erc3643_token' ? {
+          tokenName: contractEntryForm.tokenInfo.tokenName.trim(),
+          tokenSymbol: contractEntryForm.tokenInfo.tokenSymbol.trim(),
+          decimals: contractEntryForm.tokenInfo.decimals,
+          totalSupply: contractEntryForm.tokenInfo.totalSupply.trim(),
+        } : undefined,
+        dividendInfo: contractEntryForm.type === 'dividend' ? {
+          dividendFrequency: contractEntryForm.dividendInfo.dividendFrequency,
+          dividendRatio: contractEntryForm.dividendInfo.dividendRatio.trim(),
+          exDividendDate: contractEntryForm.dividendInfo.exDividendDate,
+          paymentDate: contractEntryForm.dividendInfo.paymentDate,
+          dividendToken: contractEntryForm.dividendInfo.dividendToken.trim(),
+        } : undefined,
         deployer: '0xA6B7...8C9E',
-        deployDate: new Date().toISOString().slice(0, 10),
-        techLead: currentIntermediary?.contactPerson || '孙工',
-        tokenName: contractEntryForm.tokenName.trim(),
-        tokenSymbol: contractEntryForm.tokenSymbol.trim(),
-        decimals: parseInt(contractEntryForm.decimals) || 18,
-        totalSupply: contractEntryForm.totalSupply.trim(),
-        abi: contractEntryForm.abi.trim(),
+        deployDate: contractEntryForm.deployDate,
+        techLead: contractEntryForm.techLead.trim() || currentIntermediary?.contactPerson || '孙工',
         description: contractEntryForm.description.trim() || task.description,
         upgradeHistory: [
           {
             version: contractEntryForm.version.trim() || 'v1.0.0',
-            date: new Date().toISOString().slice(0, 10),
+            date: contractEntryForm.deployDate,
             summary: '初始部署：合约开发完成并部署上链',
-            txHash: `0x${Date.now().toString(16).slice(0, 8)}...${Math.random().toString(16).slice(2, 6)}`,
+            txHash,
           },
         ],
       };
@@ -688,7 +716,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
       toast.success('合约信息已录入并同步至合约工作台', {
         description: `${contractEntryForm.name} 已保存，可在合约工作台查看。`,
       });
-    } catch (e) {
+    } catch (_e) {
       toast.success('合约信息已录入（本地模式）');
     }
     handleTaskSubmit(task, file, note);
@@ -700,9 +728,27 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
     setUploadNote(getTaskAttachment(task.id)?.note || '');
     if (isContractInfoEntryTask(task)) {
       setContractEntryForm({
-        name: '', chain: 'Ethereum', address: '', version: 'v1.0.0',
-        tokenName: '', tokenSymbol: '', decimals: '18', totalSupply: '',
-        abi: '', description: '',
+        name: '',
+        type: 'erc3643_token',
+        chain: 'starrysea',
+        address: '',
+        version: 'v1.0.0',
+        techLead: currentIntermediary?.contactPerson || '孙工',
+        deployDate: new Date().toISOString().slice(0, 10),
+        description: '',
+        tokenInfo: {
+          tokenName: '',
+          tokenSymbol: '',
+          decimals: '18',
+          totalSupply: '',
+        },
+        dividendInfo: {
+          dividendFrequency: '',
+          dividendRatio: '',
+          exDividendDate: '',
+          paymentDate: '',
+          dividendToken: '',
+        },
       });
     }
     if (isSecretaryTask(task)) {
@@ -1210,61 +1256,211 @@ const onboardingRecord = registeredIntermediary
                     </div>
                   )}
                   {isContractInfoEntryTask(selectedTask) && (
-                    <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
+                    <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
                       <div className="flex items-center gap-2">
                         <FileCode className="h-4 w-4 text-blue-700" />
                         <p className="text-sm font-semibold text-blue-900">录入合约信息</p>
+                        <p className="text-xs text-gray-500">字段与合约工作台&ldquo;录入合约&rdquo;弹框保持一致</p>
                       </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">合约名称 *</Label>
-                          <Input value={contractEntryForm.name} onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })} placeholder="如：亚太投资级债券基金代币合约" />
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">合约名称 *</Label>
+                        <Input
+                          value={contractEntryForm.name}
+                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })}
+                          placeholder="如：亚太投资级债券基金代币合约"
+                        />
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">关联 RWA 项目</Label>
+                          <Input
+                            value={selectedTask.project}
+                            disabled
+                            className="bg-slate-50 text-gray-700"
+                          />
                         </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">所在链</Label>
-                          <Select value={contractEntryForm.chain} onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, chain: v })}>
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">合约类型</Label>
+                          <Select
+                            value={contractEntryForm.type}
+                            onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, type: v as typeof contractEntryForm.type })}
+                          >
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="Ethereum">Ethereum</SelectItem>
-                              <SelectItem value="Polygon">Polygon</SelectItem>
-                              <SelectItem value="Arbitrum">Arbitrum</SelectItem>
-                              <SelectItem value="Optimism">Optimism</SelectItem>
-                              <SelectItem value="BSC">BSC</SelectItem>
+                              <SelectItem value="erc20_token">ERC-20 代币合约</SelectItem>
+                              <SelectItem value="erc3643_token">ERC-3643 合规代币合约</SelectItem>
+                              <SelectItem value="dividend">分红合约</SelectItem>
+                              <SelectItem value="fund_pool">基金资金池合约</SelectItem>
+                              <SelectItem value="whitelist_registry">白名单注册合约</SelectItem>
+                              <SelectItem value="nav_oracle">NAV 预言机合约</SelectItem>
+                              <SelectItem value="governance">治理合约</SelectItem>
+                              <SelectItem value="other">其他合约</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">合约地址 *</Label>
-                          <Input value={contractEntryForm.address} onChange={(e) => setContractEntryForm({ ...contractEntryForm, address: e.target.value })} placeholder="0x..." className="font-mono text-sm" />
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">所在链</Label>
+                          <Select
+                            value={contractEntryForm.chain}
+                            onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, chain: v as typeof contractEntryForm.chain })}
+                          >
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="starrysea">Starrysea</SelectItem>
+                              <SelectItem value="ethereum">Ethereum</SelectItem>
+                              <SelectItem value="polygon">Polygon</SelectItem>
+                              <SelectItem value="arbitrum">Arbitrum</SelectItem>
+                              <SelectItem value="optimism">Optimism</SelectItem>
+                              <SelectItem value="bitcoin">Bitcoin</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <div className="space-y-1">
+                        <div className="grid gap-2">
                           <Label className="text-xs text-gray-600">版本号</Label>
-                          <Input value={contractEntryForm.version} onChange={(e) => setContractEntryForm({ ...contractEntryForm, version: e.target.value })} placeholder="v1.0.0" />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">代币名称 *</Label>
-                          <Input value={contractEntryForm.tokenName} onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenName: e.target.value })} placeholder="如：亚太债券基金代币" />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">代币符号 *</Label>
-                          <Input value={contractEntryForm.tokenSymbol} onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenSymbol: e.target.value })} placeholder="如：APBF" />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">精度</Label>
-                          <Input value={contractEntryForm.decimals} onChange={(e) => setContractEntryForm({ ...contractEntryForm, decimals: e.target.value })} placeholder="18" />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-600">供应量</Label>
-                          <Input value={contractEntryForm.totalSupply} onChange={(e) => setContractEntryForm({ ...contractEntryForm, totalSupply: e.target.value })} placeholder="如：100000000" />
+                          <Input
+                            value={contractEntryForm.version}
+                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, version: e.target.value })}
+                            placeholder="如：v1.0.0"
+                          />
                         </div>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-gray-600">合约 ABI（可选）</Label>
-                        <Textarea value={contractEntryForm.abi} onChange={(e) => setContractEntryForm({ ...contractEntryForm, abi: e.target.value })} placeholder='[{"inputs":[],"name":"totalSupply","outputs":[{"type":"uint256"}],"stateMutability":"view","type":"function"}]' className="min-h-20 font-mono text-xs" />
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">合约地址 *</Label>
+                        <Input
+                          value={contractEntryForm.address}
+                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, address: e.target.value })}
+                          placeholder="0x 开头的合约地址"
+                          className="font-mono text-sm"
+                        />
                       </div>
-                      <div className="space-y-1">
+                      {contractEntryForm.type === 'erc3643_token' && (
+                        <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
+                          <div className="flex items-center gap-2">
+                            <FileCode className="h-4 w-4 text-emerald-700" />
+                            <p className="text-sm font-semibold text-emerald-900">代币信息</p>
+                          </div>
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">代币名称 *</Label>
+                              <Input
+                                value={contractEntryForm.tokenInfo.tokenName}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenName: e.target.value } })}
+                                placeholder="如：亚太债券基金代币"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">代币符号 *</Label>
+                              <Input
+                                value={contractEntryForm.tokenInfo.tokenSymbol}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenSymbol: e.target.value } })}
+                                placeholder="如：APBF"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">精度</Label>
+                              <Input
+                                value={contractEntryForm.tokenInfo.decimals}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, decimals: e.target.value } })}
+                                placeholder="18"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">数量</Label>
+                              <Input
+                                value={contractEntryForm.tokenInfo.totalSupply}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, totalSupply: e.target.value } })}
+                                placeholder="如：100000000"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {contractEntryForm.type === 'dividend' && (
+                        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+                          <div className="flex items-center gap-2">
+                            <FileCode className="h-4 w-4 text-amber-700" />
+                            <p className="text-sm font-semibold text-amber-900">分红信息</p>
+                          </div>
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">分红频率 *</Label>
+                              <Select
+                                value={contractEntryForm.dividendInfo.dividendFrequency}
+                                onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendFrequency: v } })}
+                              >
+                                <SelectTrigger><SelectValue placeholder="请选择分红频率" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="monthly">每月</SelectItem>
+                                  <SelectItem value="quarterly">每季度</SelectItem>
+                                  <SelectItem value="semi_annual">每半年</SelectItem>
+                                  <SelectItem value="annual">每年</SelectItem>
+                                  <SelectItem value="irregular">不定期</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">分红比例 *</Label>
+                              <Input
+                                value={contractEntryForm.dividendInfo.dividendRatio}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendRatio: e.target.value } })}
+                                placeholder="如：4.2% 或 0.042"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">除息日</Label>
+                              <Input
+                                type="date"
+                                value={contractEntryForm.dividendInfo.exDividendDate}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, exDividendDate: e.target.value } })}
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">派息日</Label>
+                              <Input
+                                type="date"
+                                value={contractEntryForm.dividendInfo.paymentDate}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, paymentDate: e.target.value } })}
+                              />
+                            </div>
+                            <div className="grid gap-2 md:col-span-2">
+                              <Label className="text-xs text-gray-600">分红代币</Label>
+                              <Input
+                                value={contractEntryForm.dividendInfo.dividendToken}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendToken: e.target.value } })}
+                                placeholder="如：USDC 或 赎回份额对应的代币符号"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">技术负责人</Label>
+                          <Input
+                            value={contractEntryForm.techLead}
+                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, techLead: e.target.value })}
+                            placeholder="如：孙工"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">部署日期</Label>
+                          <Input
+                            type="date"
+                            value={contractEntryForm.deployDate}
+                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, deployDate: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid gap-2">
                         <Label className="text-xs text-gray-600">合约说明</Label>
-                        <Textarea value={contractEntryForm.description} onChange={(e) => setContractEntryForm({ ...contractEntryForm, description: e.target.value })} placeholder="合约功能说明、部署背景等" className="min-h-16" />
+                        <Textarea
+                          value={contractEntryForm.description}
+                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, description: e.target.value })}
+                          placeholder="简要描述合约的核心逻辑、集成模块与合规约束"
+                          className="min-h-24"
+                        />
                       </div>
                     </div>
                   )}

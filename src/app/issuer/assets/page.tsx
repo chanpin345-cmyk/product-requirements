@@ -411,8 +411,7 @@ export default function IssuerAssetsPage() {
                             {asset.code.substring(0, 3)}
                           </div>
                           <div>
-                            <p className="font-medium">{asset.code}</p>
-                            <p className="text-xs text-gray-500">{asset.name}</p>
+                            <p className="font-medium">{asset.name}</p>
                             {typeof asset.pendingTaskCount === 'number' && asset.pendingTaskCount > 0 && (
                               <Badge className="mt-1 bg-amber-100 text-amber-700">待协作任务 {asset.pendingTaskCount}</Badge>
                             )}
