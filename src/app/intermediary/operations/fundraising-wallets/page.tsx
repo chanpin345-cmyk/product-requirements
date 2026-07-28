@@ -834,6 +834,8 @@ const institutionReviewGroups = useMemo(() => {
       { tag: '基金秘书', providerName: '时富金融服务有限公司', title: '董事会纪要与NAV维护机制说明', desc: '基金秘书负责董事会/投决会纪要、法定申报计划、NAV维护机制说明及年化收益披露口径，确保基金治理与信息披露合规。', fileName: 'GBLW-2026_基金秘书文件_时富.pdf' },
       { tag: '合约技术服务', providerName: 'Starrysea Labs 合约技术团队', title: '智能合约开发方案与部署记录', desc: '合约技术服务机构提交智能合约开发方案、合约部署与初始化记录、合约升级与维护说明，涵盖代币合约、权限管理合约及资金流向合约。', fileName: 'GBLW-2026_合约技术方案_Starrysea.pdf' },
       { tag: '安全审计机构', providerName: 'CertiK 安全审计', title: '智能合约安全审计报告', desc: '安全审计机构对智能合约进行代码审计，出具审计报告与漏洞复测报告、权限配置检查清单，确认合约无高危漏洞、权限配置合理。', fileName: 'GBLW-2026_安全审计报告_CertiK.pdf' },
+      { tag: '评级机构', providerName: '中诚信国际评级', title: '资产信用评级报告与风险等级评估', desc: '评级机构对底层资产及 RWA 代币进行信用评级，出具初始评级报告与跟踪评级说明，包含信用等级、风险评分、评级展望与主要风险因素分析。', fileName: 'GBLW-2026_信用评级报告_中诚信.pdf' },
+      { tag: '评估机构', providerName: '戴德梁行估值顾问', title: '底层资产估值报告与估值方法说明', desc: '评估机构对底层资产进行独立估值，出具估值报告与估值方法说明，包含市场法/收益法/成本法估值过程、关键假设、估值结论与敏感性分析。', fileName: 'GBLW-2026_资产估值报告_戴德梁行.pdf' },
     ];
     for (const def of demoDefinitions) {
       if (existingTags.has(def.tag)) continue;
@@ -2392,7 +2394,7 @@ const approveAllPendingReviewItems = () => {
                   项目详情总览
                 </CardTitle>
                 <CardDescription>
-                  持牌券商可在这里查看自己负责项目的完整详情，包含发行方提交内容，以及律师事务所、会计师事务所、基金秘书、持牌券商等所有参与方提交的资料。
+                  持牌券商可在这里查看自己负责项目的完整详情，包含发行方提交内容，以及律师事务所、会计师事务所、技术审计机构、基金秘书、合约技术服务机构、评级机构、评估机构、持牌券商等所有参与方提交的资料。
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -2428,7 +2430,7 @@ const approveAllPendingReviewItems = () => {
                                 <div>
                                   <p className="text-sm font-semibold text-gray-900">资料提供方</p>
                                   <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                                    按资料提供方切换查看。发行方、持牌券商、律师事务所、会计师事务所、基金秘书等提交内容都在这里集中展示。
+                                    按资料提供方切换查看。发行方、持牌券商、律师事务所、会计师事务所、技术审计机构、基金秘书、合约技术服务机构、评级机构、评估机构等提交内容都在这里集中展示。
                                   </p>
                                 </div>
                                 <Badge variant="outline" className="shrink-0">{providerTabs.length} 个提供方</Badge>
