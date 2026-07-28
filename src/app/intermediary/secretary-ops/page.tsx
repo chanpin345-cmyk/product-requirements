@@ -4,25 +4,15 @@ import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Textarea } from '@/components/ui/textarea';
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
-import { ClipboardCheck, FileText, LineChart, Users, Building2, Landmark, Scale, Calculator, Shield, FolderOpen, FileCheck, BadgeCheck, Eye, Download } from 'lucide-react';
+import { ClipboardCheck, Users, Building2, Eye, Download } from 'lucide-react';
 import { toast } from 'sonner';
-import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
-import { getSharedAssetById, getTopWalletHoldingsForAsset, type SharedAdminWhitelistWallet } from '@/lib/rwa-demo-shared';
-import {
-  getStoredIssuerTaskAssignments,
-  type IssuerTaskAssignment,
-  updateIssuerTaskAssignmentById,
-} from '@/lib/intermediary-task-assignments';
+import { getStoredProducts, type Product } from '@/lib/product-utils';
+import { getTopWalletHoldingsForAsset } from '@/lib/rwa-demo-shared';
+import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
-import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
-import { appendTaskOperationLog } from '@/lib/task-operation-log';
-import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
+import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
 
 // 輕量唯讀信息項，對齊持牌券商「項目詳情總覽」的 ReadOnlyItem 視覺，但不跨檔耦合 _licensed-broker-shared。
 function ReadOnlyItem({ label, children }: { label: string; children: React.ReactNode }) {
@@ -35,7 +25,6 @@ function ReadOnlyItem({ label, children }: { label: string; children: React.Reac
 }
 
 type SecretaryTaskStatus = '待处理' | '进行中' | '已完成' | '需补正';
-type SecretaryTaskCategory = 'nav' | 'annual-yield' | 'dividend';
 
 type SecretaryInvestorType = '机构' | '合格个人' | '其他';
 interface SecretaryInvestor {
@@ -124,7 +113,10 @@ function getProviderTagByUploader(uploader: string): string {
   if (uploader.includes('律师') || uploader.includes('律師')) return '律师事务所';
   if (uploader.includes('秘书') || uploader.includes('秘書')) return '基金秘书';
   if (uploader.includes('券商') || uploader.includes('虚拟资产') || uploader.includes('虛擬資產')) return '持牌券商';
-  if (uploader.includes('审计') || uploader.includes('審計')) return '技术审计';
+  if (uploader.includes('评级') || uploader.includes('評級')) return '评级机构';
+  if (uploader.includes('评估') || uploader.includes('估值') || uploader.includes('評估')) return '评估机构';
+  if (uploader.includes('合约') || uploader.includes('合約') || uploader.includes('Starrysea')) return '合约技术服务机构';
+  if (uploader.includes('审计') || uploader.includes('審計')) return '技术审计机构';
   return '参与机构';
 }
 
@@ -174,13 +166,6 @@ function buildSecretaryInstitutionReviewGroups(
 
 // 從共享白名單錢包池中，按 assetId 派生該項目的真實投資者摘要。
 // 共享數據裡 holdings 含 assetId，可精確匹配到當前項目；沒有匹配項時回落到 mock。
-const ADMIN_WALLET_STATUS_TONE: Record<string, SecretaryInvestor['statusTone']> = {
-  active: 'approved',
-  pending: 'pending',
-  frozen: 'rejected',
-  rejected: 'rejected',
-};
-
 const ADMIN_WALLET_TYPE_LABEL: Record<string, SecretaryInvestorType> = {
   institutional: '机构',
   accredited: '合格个人',
@@ -287,14 +272,22 @@ function buildSecretaryProjects(products: Product[]): SecretaryProject[] {
           { type: 'accounting_firm', typeLabel: '会计师事务所', name: '毕马威会计师事务所', contact: '陈总监', status: '已审核通过', lastDelivery: '2026-06-22' },
           { type: 'security_audit_firm', typeLabel: '技术审计机构', name: '安全链技术审计公司', contact: '刘工程师', status: '审核中', lastDelivery: '2026-06-25' },
           { type: 'licensed_entity', typeLabel: '持牌券商', name: '香港虚拟资产服务有限公司', contact: '张明', status: '已审核通过', lastDelivery: '2026-06-28' },
+          { type: 'contract_tech_firm', typeLabel: '合约技术服务机构', name: 'Starrysea Labs 合约技术团队', contact: '郑工', status: '已审核通过', lastDelivery: '2026-06-18' },
+          { type: 'rating_agency', typeLabel: '评级机构', name: '中诚信国际评级', contact: '孙分析师', status: '已审核通过', lastDelivery: '2026-06-15' },
+          { type: 'valuation_agency', typeLabel: '评估机构', name: '戴德梁行估值顾问', contact: '林评估师', status: '审核中', lastDelivery: '2026-06-24' },
+          { type: 'fund_secretary', typeLabel: '基金秘书', name: '时富金融服务有限公司', contact: '周秘书', status: '已审核通过', lastDelivery: '2026-06-22' },
         ],
         documents: [
           { category: 'application', categoryLabel: '发行申请', name: 'RWA资产发行申请书.pdf', uploader: '发行方', uploadTime: '2026-06-01', size: '2.4 MB', status: '已通过' },
           { category: 'audit', categoryLabel: '审计报告', name: '2026年Q1财务审计报告.pdf', uploader: '毕马威会计师事务所', uploadTime: '2026-06-10', size: '5.8 MB', status: '已通过' },
           { category: 'legal', categoryLabel: '法律文件', name: '法律意见书_签章版.pdf', uploader: '环球律师事务所', uploadTime: '2026-06-12', size: '3.2 MB', status: '已通过' },
-          { category: 'nav_report', categoryLabel: '净值报告', name: 'NAV净值报告_202606.pdf', uploader: '基金秘书', uploadTime: '2026-06-20', size: '1.1 MB', status: '已通过' },
-          { category: 'operations', categoryLabel: '运营文件', name: '基金治理文件_董事会纪要.pdf', uploader: '基金秘书', uploadTime: '2026-06-22', size: '0.8 MB', status: '审核中' },
+          { category: 'nav_report', categoryLabel: '净值报告', name: 'NAV净值报告_202606.pdf', uploader: '时富金融服务有限公司', uploadTime: '2026-06-20', size: '1.1 MB', status: '已通过' },
+          { category: 'operations', categoryLabel: '运营文件', name: '基金治理文件_董事会纪要.pdf', uploader: '时富金融服务有限公司', uploadTime: '2026-06-22', size: '0.8 MB', status: '审核中' },
           { category: 'security', categoryLabel: '安全审计', name: '智能合约安全审计报告.pdf', uploader: '安全链技术审计公司', uploadTime: '2026-06-25', size: '4.5 MB', status: '审核中' },
+          { category: 'contract_tech', categoryLabel: '合约技术', name: '智能合约开发方案与部署记录.pdf', uploader: 'Starrysea Labs 合约技术团队', uploadTime: '2026-06-18', size: '6.2 MB', status: '已通过' },
+          { category: 'rating', categoryLabel: '评级报告', name: '资产信用评级报告_中诚信.pdf', uploader: '中诚信国际评级', uploadTime: '2026-06-15', size: '2.8 MB', status: '已通过' },
+          { category: 'valuation', categoryLabel: '估值报告', name: '底层资产估值报告_戴德梁行.pdf', uploader: '戴德梁行估值顾问', uploadTime: '2026-06-24', size: '3.6 MB', status: '审核中' },
+          { category: 'broker', categoryLabel: '券商文件', name: '首发钱包资料包_持牌券商.pdf', uploader: '香港虚拟资产服务有限公司', uploadTime: '2026-06-28', size: '4.1 MB', status: '已通过' },
         ],
       };
 
@@ -358,34 +351,30 @@ function buildSecretaryDemoFallback(products: Product[]): SecretaryProject[] {
           { type: 'accounting_firm', typeLabel: '会计师事务所', name: '毕马威会计师事务所', contact: '陈总监', status: '已审核通过', lastDelivery: '2026-06-22' },
           { type: 'security_audit_firm', typeLabel: '技术审计机构', name: '安全链技术审计公司', contact: '刘工程师', status: '审核中', lastDelivery: '2026-06-25' },
           { type: 'licensed_entity', typeLabel: '持牌券商', name: '香港虚拟资产服务有限公司', contact: '张明', status: '已审核通过', lastDelivery: '2026-06-28' },
+          { type: 'contract_tech_firm', typeLabel: '合约技术服务机构', name: 'Starrysea Labs 合约技术团队', contact: '郑工', status: '已审核通过', lastDelivery: '2026-06-18' },
+          { type: 'rating_agency', typeLabel: '评级机构', name: '中诚信国际评级', contact: '孙分析师', status: '已审核通过', lastDelivery: '2026-06-15' },
+          { type: 'valuation_agency', typeLabel: '评估机构', name: '戴德梁行估值顾问', contact: '林评估师', status: '审核中', lastDelivery: '2026-06-24' },
+          { type: 'fund_secretary', typeLabel: '基金秘书', name: '时富金融服务有限公司', contact: '周秘书', status: '已审核通过', lastDelivery: '2026-06-22' },
         ],
         documents: [
           { category: 'application', categoryLabel: '发行申请', name: 'RWA资产发行申请书.pdf', uploader: '发行方', uploadTime: '2026-06-01', size: '2.4 MB', status: '已通过' },
           { category: 'audit', categoryLabel: '审计报告', name: '2026年Q1财务审计报告.pdf', uploader: '毕马威会计师事务所', uploadTime: '2026-06-10', size: '5.8 MB', status: '已通过' },
           { category: 'legal', categoryLabel: '法律文件', name: '法律意见书_签章版.pdf', uploader: '环球律师事务所', uploadTime: '2026-06-12', size: '3.2 MB', status: '已通过' },
-          { category: 'nav_report', categoryLabel: '净值报告', name: 'NAV净值报告_202606.pdf', uploader: '基金秘书', uploadTime: '2026-06-20', size: '1.1 MB', status: '已通过' },
-          { category: 'operations', categoryLabel: '运营文件', name: '基金治理文件_董事会纪要.pdf', uploader: '基金秘书', uploadTime: '2026-06-22', size: '0.8 MB', status: '审核中' },
+          { category: 'nav_report', categoryLabel: '净值报告', name: 'NAV净值报告_202606.pdf', uploader: '时富金融服务有限公司', uploadTime: '2026-06-20', size: '1.1 MB', status: '已通过' },
+          { category: 'operations', categoryLabel: '运营文件', name: '基金治理文件_董事会纪要.pdf', uploader: '时富金融服务有限公司', uploadTime: '2026-06-22', size: '0.8 MB', status: '审核中' },
           { category: 'security', categoryLabel: '安全审计', name: '智能合约安全审计报告.pdf', uploader: '安全链技术审计公司', uploadTime: '2026-06-25', size: '4.5 MB', status: '审核中' },
+          { category: 'contract_tech', categoryLabel: '合约技术', name: '智能合约开发方案与部署记录.pdf', uploader: 'Starrysea Labs 合约技术团队', uploadTime: '2026-06-18', size: '6.2 MB', status: '已通过' },
+          { category: 'rating', categoryLabel: '评级报告', name: '资产信用评级报告_中诚信.pdf', uploader: '中诚信国际评级', uploadTime: '2026-06-15', size: '2.8 MB', status: '已通过' },
+          { category: 'valuation', categoryLabel: '估值报告', name: '底层资产估值报告_戴德梁行.pdf', uploader: '戴德梁行估值顾问', uploadTime: '2026-06-24', size: '3.6 MB', status: '审核中' },
+          { category: 'broker', categoryLabel: '券商文件', name: '首发钱包资料包_持牌券商.pdf', uploader: '香港虚拟资产服务有限公司', uploadTime: '2026-06-28', size: '4.1 MB', status: '已通过' },
         ],
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 }
 
-function resolveTaskCategory(taskType: string): SecretaryTaskCategory | null {
-  const text = taskType.toLowerCase();
-  if (text.includes('nav') || text.includes('净值')) return 'nav';
-  if (text.includes('年化') || text.includes('收益')) return 'annual-yield';
-  if (text.includes('分红')) return 'dividend';
-  return null;
-}
-
-function findTaskByCategory(tasks: SecretaryTask[], category: SecretaryTaskCategory) {
-  return tasks.find((task) => resolveTaskCategory(task.title) === category) || null;
-}
-
 export default function IntermediarySecretaryOpsPage() {
-  const [projects, setProjects] = useState<SecretaryProject[]>(() => {
+  const [projects] = useState<SecretaryProject[]>(() => {
     const productStore = getStoredProducts();
     const fromAssignments = buildSecretaryProjects(productStore);
     if (fromAssignments.length >= 3) return fromAssignments;
@@ -431,6 +420,8 @@ export default function IntermediarySecretaryOpsPage() {
   }, [investorTypeFilter, selectedProject]);
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [overviewProviderTab, setOverviewProviderTab] = useState<string>('');
+  const { config: assetAttrConfig } = useAssetAttributeConfig();
 
   const [previewDoc, setPreviewDoc] = useState<{
     id: string;
@@ -499,175 +490,10 @@ export default function IntermediarySecretaryOpsPage() {
     toast.success('文件下载已开始', { description: doc.name });
   };
 
-  const [navDraft, setNavDraft] = useState(selectedProject?.nav || '1.0000');
-  const [yieldDraft, setYieldDraft] = useState(selectedProject?.annualYield || '0.0%');
-  const [dividendDraft, setDividendDraft] = useState('季度分红 4.2%');
-  const [noteDraft, setNoteDraft] = useState('根据董事会审议结果更新净值与收益披露口径。');
-  const [documentDraft, setDocumentDraft] = useState('基金秘书_净值与分红维护说明.pdf');
-
-  const refreshProjects = (projectId?: string) => {
-    const latestProducts = getStoredProducts();
-    const refreshedFromAssignments = buildSecretaryProjects(latestProducts);
-    const refreshed =
-      refreshedFromAssignments.length >= 3
-        ? refreshedFromAssignments
-        : [
-            ...refreshedFromAssignments,
-            ...buildSecretaryDemoFallback(latestProducts).filter(
-              (item) => !new Set(refreshedFromAssignments.map((row) => row.id)).has(item.id),
-            ),
-          ].slice(0, 4);
-    setProjects(refreshed);
-    const targetProject = refreshed.find((item) => item.id === (projectId || selectedProject?.id)) || refreshed[0];
-    if (!targetProject) return;
-    setSelectedId(targetProject.id);
-    setNavDraft(targetProject.nav);
-    setYieldDraft(targetProject.annualYield);
-    const workflow = getRwaWorkflowState(targetProject.id);
-    setDividendDraft(workflow.secretaryMaintenance?.dividendRate || '季度分红 4.2%');
-    setDocumentDraft(workflow.secretaryMaintenance?.documentNames?.join('；') || '基金秘书_净值与分红维护说明.pdf');
-  };
-
-  const getTaskAssignmentById = (taskId: string): IssuerTaskAssignment | null => {
-    const assignment = getStoredIssuerTaskAssignments().find((item) => item.id === taskId);
-    return assignment || null;
-  };
-
-  const getCurrentTask = (category: SecretaryTaskCategory) => {
-    if (!selectedProject) return null;
-    return findTaskByCategory(selectedProject.tasks, category);
-  };
-
-  const handleStartTask = (category: SecretaryTaskCategory) => {
-    if (!selectedProject) return;
-    const task = getCurrentTask(category);
-    if (!task) {
-      toast.error('当前项目暂无该类别任务', {
-        description: '请先让发行方在任务指派台给基金秘书下发对应任务。',
-      });
-      return;
-    }
-    const assignment = getTaskAssignmentById(task.id);
-    if (!assignment) {
-      toast.warning('当前任务暂不可回传状态');
-      return;
-    }
-    if (assignment.status === 'completed') {
-      toast.info('该任务已完成');
-      return;
-    }
-    updateIssuerTaskAssignmentById(assignment.id, {
-      status: 'in_progress',
-    });
-    appendTaskOperationLog({
-      assignmentId: assignment.id,
-      assetId: assignment.assetId,
-      assetName: assignment.assetName,
-      intermediaryId: assignment.intermediaryId,
-      intermediaryName: assignment.intermediaryName,
-      intermediaryType: assignment.intermediaryType,
-      taskType: assignment.taskType,
-      operation: 'started',
-      operator: '基金秘书',
-      detail: `基金秘书已开始处理「${assignment.taskType}」。`,
-      dueDate: assignment.dueDate,
-    });
-    refreshProjects(selectedProject.id);
-    toast.success('任务已标记为进行中');
-  };
-
   const handleProjectChange = (projectId: string) => {
     const next = projects.find((item) => item.id === projectId) || null;
     if (!next) return;
     setSelectedId(next.id);
-    setNavDraft(next.nav);
-    setYieldDraft(next.annualYield);
-    const workflow = getRwaWorkflowState(next.id);
-    setDividendDraft(workflow.secretaryMaintenance?.dividendRate || '季度分红 4.2%');
-    setDocumentDraft(workflow.secretaryMaintenance?.documentNames?.join('；') || '基金秘书_净值与分红维护说明.pdf');
-    setNoteDraft('根据最新会议决议与项目披露要求更新。');
-  };
-
-  const handleSave = (category: SecretaryTaskCategory) => {
-    if (!selectedProject) return;
-    const navValue = Number.parseFloat(navDraft);
-    const normalizedYield = Number.parseFloat(yieldDraft.replace('%', ''));
-    if (category === 'nav' && (Number.isNaN(navValue) || navValue <= 0)) {
-      toast.error('请填写有效 NAV 数值');
-      return;
-    }
-    if (category === 'annual-yield' && Number.isNaN(normalizedYield)) {
-      toast.error('请填写有效年化收益');
-      return;
-    }
-    const fallbackNav = Number.parseFloat(selectedProject.nav);
-    const fallbackYield = Number.parseFloat(selectedProject.annualYield.replace('%', ''));
-    const finalNav = Number.isNaN(navValue) || navValue <= 0 ? fallbackNav : navValue;
-    const finalYield = Number.isNaN(normalizedYield) ? fallbackYield : normalizedYield;
-
-    const products = getStoredProducts();
-    const index = products.findIndex((item) => item.id === selectedProject.id);
-    if (index >= 0) {
-      products[index] = {
-        ...products[index],
-        initialNav: finalNav,
-        expectedReturn: finalYield,
-        updatedAt: new Date().toISOString(),
-      };
-      saveStoredProducts(products);
-    }
-
-    upsertRwaWorkflowState(
-      selectedProject.id,
-      {
-        lastUpdatedBy: '基金秘书',
-        latestStatusNote: '基金秘书已更新净值、预估年化、分红安排并上传相关说明文件。',
-        secretaryMaintenance: {
-          nav: finalNav,
-          annualYield: finalYield,
-          dividendRate: dividendDraft,
-          notes: noteDraft,
-          documentNames: documentDraft
-            .split(/[；;\n]/)
-            .map((item) => item.trim())
-            .filter(Boolean),
-          updatedAt: new Date().toISOString(),
-          updatedBy: '基金秘书',
-        },
-      },
-      products[index] || undefined,
-    );
-
-    const task = getCurrentTask(category);
-    const assignment = task ? getTaskAssignmentById(task.id) : null;
-    if (assignment) {
-      updateIssuerTaskAssignmentById(assignment.id, {
-        status: 'completed',
-      });
-      appendTaskOperationLog({
-        assignmentId: assignment.id,
-        assetId: assignment.assetId,
-        assetName: assignment.assetName,
-        intermediaryId: assignment.intermediaryId,
-        intermediaryName: assignment.intermediaryName,
-        intermediaryType: assignment.intermediaryType,
-        taskType: assignment.taskType,
-        operation: 'submitted',
-        operator: '基金秘书',
-        detail: `基金秘书已完成并提交「${assignment.taskType}」处理结果。`,
-        dueDate: assignment.dueDate,
-      });
-    }
-
-    refreshProjects(selectedProject.id);
-    const savedLabel = category === 'nav'
-      ? 'NAV净值'
-      : category === 'annual-yield'
-        ? '预估年化收益'
-        : '分红维护';
-    toast.success('基金秘书维护结果已保存', {
-      description: `${selectedProject.name} 的${savedLabel}内容已同步共享数据，并更新任务状态。`,
-    });
   };
 
   if (!selectedProject) {
@@ -735,174 +561,260 @@ export default function IntermediarySecretaryOpsPage() {
                   项目详情总览
                 </CardTitle>
                 <CardDescription>
-                  基金秘书可在这里查看自己负责项目的完整详情，包含发行方提交内容，以及律师事务所、会计师事务所、基金秘书、持牌券商等所有参与方提交的资料。
+                  基金秘书可在这里查看自己负责项目的完整详情，包含发行方提交内容，以及律师事务所、会计师事务所、技术审计机构、基金秘书、合约技术服务机构、评级机构、评估机构、持牌券商等所有参与方提交的资料。
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Accordion type="single" collapsible className="w-full" defaultValue="project-overview">
-                  <AccordionItem value="project-overview" className="border rounded-xl px-4">
-                    <AccordionTrigger className="text-left">
-                      <div>
-                        <p className="text-base font-semibold text-gray-900">展开查看项目全量资料</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          默认收起。这里仅用于查看发行方与各参与方提交的完整资料，不提供审核动作；任务处理请进入「任务中心」。
-                        </p>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="space-y-4 pb-2">
-                        <div className="rounded-lg border border-cyan-100 bg-cyan-50/60 p-4">
-                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900">项目全量资料视图</p>
-                              <p className="mt-1 text-sm text-gray-500">
-                                这里用于先完整查看项目基础信息、发行方资料和各参与方交付内容。需要逐项处理时，请前往「任务中心」。
-                              </p>
+                <div className="space-y-5 pb-2">
+                  {(() => {
+                    const issuerGroup = institutionReviewGroups.find((g) => g.tag === '发行方');
+                    const nonIssuerGroups = institutionReviewGroups.filter((g) => g.tag !== '发行方');
+                    const providerTabs = [
+                      { key: 'issuer', label: '发行方', sub: `${(issuerGroup?.items || []).length} 项` },
+                      ...nonIssuerGroups.map((g, i) => ({ key: `provider_${i}`, label: g.tag, sub: `${g.items.length} 项` })),
+                    ];
+                    const activeTabKey = overviewProviderTab || providerTabs[0]?.key || '';
+                    const activeIndex = providerTabs.findIndex((t) => t.key === activeTabKey);
+                    const activeGroup = activeTabKey === 'issuer' ? issuerGroup : nonIssuerGroups[activeIndex - 1];
+                    const renderDocCard = (doc: SecretaryProject['documents'][number]) => {
+                      const statusLabel = doc.status === '已通过' ? '已通过' : doc.status === '已驳回' ? '已驳回' : '待审核';
+                      return (
+                      <div className="rounded-lg border bg-white p-4">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-medium text-gray-900">{doc.name}</p>
+                              <Badge variant="outline">{doc.uploader}</Badge>
+                              <Badge className={doc.status === '已通过' ? 'bg-emerald-100 text-emerald-700' : doc.status === '已驳回' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
+                                {statusLabel}
+                              </Badge>
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                              <ReadOnlyItem label="资料提供方">{institutionReviewGroups.length} 组</ReadOnlyItem>
-                              <ReadOnlyItem label="当前工作流">{selectedProject.status}</ReadOnlyItem>
-                              <ReadOnlyItem label="部署链">ethereum</ReadOnlyItem>
-                              <ReadOnlyItem label="各角色主服务机构">{selectedProject.serviceProviders.length} 家</ReadOnlyItem>
-                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">{doc.categoryLabel} · {doc.uploadTime} · {doc.size}</p>
+                            <p className="mt-2 text-sm text-gray-700">已上传{doc.categoryLabel}：{doc.name}</p>
+                            <p className="mt-2 text-xs text-muted-foreground">文件：{doc.name}</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <Button variant="outline" size="sm" onClick={() => handlePreviewDocument(doc)}><Eye className="mr-1 h-3.5 w-3.5" />查看</Button>
+                            <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}><Download className="mr-1 h-3.5 w-3.5" />下载</Button>
                           </div>
                         </div>
-
-                        <div className="rounded-xl border bg-white p-4">
-                          <p className="text-base font-semibold text-gray-900">发行方提交信息</p>
-                          <div className="mt-3 rounded-lg bg-slate-50 px-4 py-3">
-                            <p className="text-sm leading-7 text-gray-700">
-                              发行方：{selectedProject.issuer}；产品：{selectedProject.name}；
-                              代码：{selectedProject.code}；资产类型：money_market_fund；
-                              底层资产：美国国库券、银行定期存款、商业票据；
-                              法律属地：美国 (United States) - 特拉华州；
-                              代币发行总量：120,000,000；计价货币：{selectedProject.currency}；
-                              管理人：未维护；托管机构：未维护；审计机构：未维护；
-                              最小认购额：100；产品说明：投资于高信用评级的短期美元资产，主要包括美国国库券、银行定期存款和高质量商业票据。；
-                              当前状态：{selectedProject.status}。
+                      </div>
+                      );
+                    };
+                    return (
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900">资料提供方</p>
+                            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                              按资料提供方切换查看。发行方、持牌券商、律师事务所、会计师事务所、技术审计机构、基金秘书、合约技术服务机构、评级机构、评估机构等提交内容都在这里集中展示。
                             </p>
                           </div>
-
-                          <div className="mt-4 grid gap-4 md:grid-cols-5">
-                            <div className="rounded-lg border bg-white p-3">
-                              <p className="text-xs text-gray-500">当前 NAV</p>
-                              <p className="mt-1 text-xl font-bold text-gray-900">{selectedProject.nav}</p>
-                            </div>
-                            <div className="rounded-lg border bg-white p-3">
-                              <p className="text-xs text-gray-500">预估年化</p>
-                              <p className="mt-1 text-xl font-bold text-gray-900">{selectedProject.annualYield}</p>
-                            </div>
-                            <div className="rounded-lg border bg-white p-3">
-                              <p className="text-xs text-gray-500">分红安排</p>
-                              <p className="mt-1 text-base font-bold text-gray-900">{selectedProject.dividend}</p>
-                            </div>
-                            <div className="rounded-lg border bg-white p-3">
-                              <p className="text-xs text-gray-500">投资者数量</p>
-                              <p className="mt-1 text-xl font-bold text-gray-900">{selectedProject.investorCount}</p>
-                            </div>
-                            <div className="rounded-lg border bg-white p-3">
-                              <p className="text-xs text-gray-500">募集规模</p>
-                              <p className="mt-1 text-lg font-bold text-gray-900">{selectedProject.totalSize}</p>
-                            </div>
-                          </div>
-
-                          <div className="mt-3 space-y-3">
-                            {institutionReviewGroups
-                              .filter((group) => group.tag === '发行方')
-                              .flatMap((group) => group.items)
-                              .map((doc, index) => (
-                                <div key={`issuer-doc-${index}`} className="rounded-lg border bg-white p-4">
-                                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                                    <div>
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <p className="font-medium text-gray-900">{doc.name}</p>
-                                        <Badge variant="outline">{doc.uploader}</Badge>
-                                        <Badge className={doc.status === '已通过' ? 'bg-emerald-100 text-emerald-700' : doc.status === '已驳回' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
-                                          {doc.status}
-                                        </Badge>
-                                      </div>
-                                      <p className="mt-1 text-xs text-gray-500">{doc.categoryLabel} · {doc.uploadTime} · {doc.size}</p>
+                          <Badge variant="outline" className="shrink-0">{providerTabs.length} 个提供方</Badge>
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2.5 border-b pb-3">
+                          {providerTabs.map((tab) => (
+                            <button
+                              key={tab.key}
+                              type="button"
+                              onClick={() => setOverviewProviderTab(tab.key)}
+                              className={
+                                'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ' +
+                                (activeTabKey === tab.key
+                                  ? 'bg-cyan-600 text-white shadow-sm'
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                              }
+                            >
+                              {tab.label}
+                              <span className={'text-xs ' + (activeTabKey === tab.key ? 'text-white/70' : 'text-slate-400')}>{tab.sub}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="mt-4">
+                          {activeTabKey === 'issuer' && (
+                            <div className="space-y-4">
+                              {(() => {
+                                const issuerName = selectedProject.issuer || '发行方';
+                                const kyb = {
+                                  companyName: issuerName,
+                                  registrationNumber: `CR-${(selectedProject.code || 'RWA').slice(-6).toUpperCase()}`,
+                                  jurisdiction: '香港 (Hong Kong)',
+                                  registrationDate: '2023-06-15',
+                                  registeredAddress: '香港中环金融街8号国际金融中心二期18楼',
+                                  website: `www.${issuerName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+                                  authorizedSignatory: '张伟',
+                                  signatoryId: 'HK-ID-******1234',
+                                  uboInfo: [
+                                    { name: '李建国', ownership: '45%', id: 'HK-ID-******5678' },
+                                    { name: '王秀英', ownership: '20%', id: 'HK-ID-******9012' },
+                                  ],
+                                };
+                                const kybStatus = selectedProject.status === '已上线/已通过' ? 'verified' : 'pending';
+                                return (
+                                  <div className="rounded-lg bg-slate-50 p-4">
+                                    <div className="mb-3 flex items-center justify-between">
+                                      <p className="text-sm font-semibold text-gray-900">发行方 KYB 认证信息</p>
+                                      <Badge variant={kybStatus === 'verified' ? 'default' : 'secondary'} className={kybStatus === 'verified' ? 'bg-emerald-600' : ''}>
+                                        {kybStatus === 'verified' ? '已认证' : '待认证'}
+                                      </Badge>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
-                                      <Button variant="outline" size="sm" onClick={() => handlePreviewDocument(doc)}><Eye className="mr-1 h-3.5 w-3.5" />查看</Button>
-                                      <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}><Download className="mr-1 h-3.5 w-3.5" />下载</Button>
+                                    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">公司名称</p>
+                                        <p className="text-sm text-gray-700">{kyb.companyName || selectedProject.issuer}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">注册编号</p>
+                                        <p className="text-sm text-gray-700">{kyb.registrationNumber || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">注册司法辖区</p>
+                                        <p className="text-sm text-gray-700">{kyb.jurisdiction || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">注册日期</p>
+                                        <p className="text-sm text-gray-700">{kyb.registrationDate || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1 sm:col-span-2">
+                                        <p className="text-xs text-slate-400">注册地址</p>
+                                        <p className="text-sm leading-6 text-gray-700">{kyb.registeredAddress || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">官方网站</p>
+                                        <p className="text-sm text-gray-700">{kyb.website || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">授权签字人</p>
+                                        <p className="text-sm text-gray-700">{kyb.authorizedSignatory || '未维护'}</p>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <p className="text-xs text-slate-400">签字人证件号</p>
+                                        <p className="text-sm text-gray-700">{kyb.signatoryId || '未维护'}</p>
+                                      </div>
+                                      {kyb.uboInfo && kyb.uboInfo.length > 0 && (
+                                        <div className="space-y-1 sm:col-span-2">
+                                          <p className="text-xs text-slate-400">最终受益人（UBO）</p>
+                                          <div className="space-y-1.5">
+                                            {kyb.uboInfo.map((ubo, i) => (
+                                              <p key={i} className="text-sm text-gray-700">{ubo.name}（持股 {ubo.ownership}，证件号 {ubo.id}）</p>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
-                                </div>
-                              ))}
-                          </div>
-                        </div>
-
-                        <div className="rounded-xl border bg-white p-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-900">各参与方提交信息</p>
-                              <p className="mt-1 text-xs text-gray-500">
-                                按资料提供机构分组查看。基金秘书、律师事务所、会计师事务所、持牌券商等提交内容均在此集中展示。
-                              </p>
+                                );
+                              })()}
                             </div>
-                            <Badge variant="outline">{institutionReviewGroups.filter((group) => group.tag !== '发行方').length} 家机构</Badge>
-                          </div>
-                          <div className="mt-3 space-y-4">
-                            {(() => {
-                              const nonIssuerGroups = institutionReviewGroups.filter((group) => group.tag !== '发行方');
-                              const mergedGroups: SecretaryReviewGroup[] = [];
-                              const secretaryItems: SecretaryProject['documents'] = [];
-                              nonIssuerGroups.forEach((group) => {
-                                if (group.tag === '基金秘书') {
-                                  secretaryItems.push(...group.items);
-                                } else {
-                                  mergedGroups.push(group);
-                                }
-                              });
-                              if (secretaryItems.length > 0) {
-                                mergedGroups.unshift({
-                                  key: 'fund_secretary',
-                                  title: '基金秘书',
-                                  tag: '基金秘书',
-                                  items: secretaryItems,
-                                });
-                              }
-                              return mergedGroups;
-                            })().map((group) => (
-                              <div key={`overview-${group.tag}-${group.title}`} className="rounded-xl border bg-slate-50 p-4">
+                          )}
+                          {activeTabKey !== 'issuer' && activeGroup && (
+                            <div className="space-y-4">
+                              {activeGroup.tag === '持牌券商' && (() => {
+                                const allFields = assetAttrConfig.steps
+                                  .filter((s) => [1, 2, 3, 4].includes(s.id))
+                                  .flatMap((s) => s.fields.filter((f) => f.enabled));
+                                const fieldLabelMap = new Map(allFields.map((f) => [f.id, f.label]));
+                                const formatValue = (fieldId: string, val: string | string[] | undefined): string => {
+                                  if (val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) return '未维护';
+                                  if (Array.isArray(val)) {
+                                    if (fieldId === 'chainAllocationSummary') {
+                                      try {
+                                        const map: Record<string, string> = JSON.parse(val[0] || '{}');
+                                        return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                                      } catch { return '未维护'; }
+                                    }
+                                    const opts = allFields.find((f) => f.id === fieldId)?.options;
+                                    if (opts) return val.map((v) => opts.find((o) => o.value === v)?.label || v).join('、');
+                                    return val.join('、');
+                                  }
+                                  if (fieldId === 'chainAllocationSummary') {
+                                    try {
+                                      const map: Record<string, string> = JSON.parse(val);
+                                      return Object.entries(map).map(([k, v]) => `${k}: ${Number(v).toLocaleString()} 份`).join('；');
+                                    } catch { return '未维护'; }
+                                  }
+                                  const opts = allFields.find((f) => f.id === fieldId)?.options;
+                                  if (opts) return opts.find((o) => o.value === val)?.label || val;
+                                  return val;
+                                };
+                                const orderedFieldIds = ['name', 'assetType', 'ticker', 'tokenSupply', 'currency', 'chains', 'chainAllocationSummary', 'totalValue', 'underlyingAsset', 'underlyingAssetJurisdiction', 'manager', 'custodian', 'auditor', 'maturity', 'description', 'riskLevel', 'nationalityList', 'investorTypes', 'holdingLimits', 'complianceMinSubscription', 'complianceMaxSubscription', 'complianceMaxHoldingPerInvestor', 'complianceMaxInvestorCount', 'blacklists'];
+                                const demoData: Record<string, string | string[]> = {
+                                  name: selectedProject.name || '湾区物流仓储收益权',
+                                  assetType: 'finance_lease',
+                                  ticker: selectedProject.code || 'GBLW',
+                                  tokenSupply: '35000000',
+                                  currency: selectedProject.currency || 'HKDR',
+                                  chains: ['ethereum', 'polygon'],
+                                  chainAllocationSummary: JSON.stringify({ ethereum: '20000000', polygon: '15000000' }),
+                                  totalValue: selectedProject.totalSize || '50000000',
+                                  underlyingAsset: '核心企业已确认应收账款、保险覆盖应收账款、保理回购增信份额',
+                                  underlyingAssetJurisdiction: '香港 (Hong Kong)',
+                                  manager: '湾区资产管理有限公司',
+                                  custodian: '中银香港信托托管部',
+                                  auditor: '德勤·关黄陈方会计师行',
+                                  maturity: selectedProject.term || '36个月',
+                                  description: '本资产为湾区物流仓储收益权 RWA，底层资产为核心企业已确认的应收账款组合，覆盖核心企业确权、信用保险及保理回购增信，整体风险可控，适合稳健型合格投资者。',
+                                  riskLevel: selectedProject.riskLevel || 'medium',
+                                  nationalityList: ['HK', 'SG'],
+                                  investorTypes: 'qualified',
+                                  holdingLimits: '单笔最低 1万，单笔最高 500万，累计不超过 1000万',
+                                  complianceMinSubscription: '10000',
+                                  complianceMaxSubscription: '5000000',
+                                  complianceMaxHoldingPerInvestor: '10000000',
+                                  complianceMaxInvestorCount: '200',
+                                  blacklists: '系统强制接入 AML/制裁名单，包含联合国制裁名单、OFAC SDN 名单、EU 制裁名单',
+                                };
+                                return (
+                                  <div className="rounded-lg bg-slate-50 p-4">
+                                    <div className="mb-3 flex items-center justify-between">
+                                      <p className="text-sm font-semibold text-gray-900">资产资料概览（上线审核提交）</p>
+                                      <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">演示数据</Badge>
+                                    </div>
+                                    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                      {orderedFieldIds.map((fieldId) => {
+                                        if (!(fieldId in demoData)) return null;
+                                        const label = fieldLabelMap.get(fieldId) || fieldId;
+                                        const val = demoData[fieldId];
+                                        const isLong = fieldId === 'description' || fieldId === 'chainAllocationSummary' || (typeof val === 'string' && val.length > 40);
+                                        return (
+                                          <div key={fieldId} className={'space-y-1 ' + (isLong ? 'sm:col-span-2' : '')}>
+                                            <p className="text-xs text-slate-400">{label}</p>
+                                            <p className="text-sm leading-6 text-gray-700">{formatValue(fieldId, val)}</p>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                    <div className="mt-3 space-y-1 border-t pt-3 sm:col-span-2">
+                                      <p className="text-xs text-slate-400">当前状态</p>
+                                      <p className="text-sm text-gray-700">{selectedProject.status}</p>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                              <div className="rounded-xl border bg-slate-50 p-4">
                                 <div className="mb-3 flex items-center justify-between">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-sm font-semibold text-gray-900">{group.tag}</p>
-                                    <Badge variant="outline">{group.title}</Badge>
+                                    <p className="text-sm font-semibold text-gray-900">{activeGroup.title}</p>
+                                    <Badge variant="outline">{activeGroup.tag}</Badge>
                                   </div>
-                                  <Badge variant="outline">{group.items.length} 项</Badge>
+                                  <Badge variant="outline">{activeGroup.items.length} 项</Badge>
                                 </div>
                                 <div className="space-y-3">
-                                  {group.items.map((doc, index) => (
-                                    <div key={`${group.key}-${index}`} className="rounded-lg border bg-white p-4">
-                                      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                                        <div>
-                                          <div className="flex flex-wrap items-center gap-2">
-                                            <p className="font-medium text-gray-900">{doc.name}</p>
-                                            <Badge variant="outline">{doc.uploader}</Badge>
-                                            <Badge className={doc.status === '已通过' ? 'bg-emerald-100 text-emerald-700' : doc.status === '已驳回' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
-                                              {doc.status}
-                                            </Badge>
-                                          </div>
-                                          <p className="mt-1 text-xs text-gray-500">{doc.categoryLabel} · {doc.uploadTime} · {doc.size}</p>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2">
-                                          <Button variant="outline" size="sm" onClick={() => handlePreviewDocument(doc)}><Eye className="mr-1 h-3.5 w-3.5" />查看</Button>
-                                          <Button variant="outline" size="sm" onClick={() => handleDownloadDocument(doc)}><Download className="mr-1 h-3.5 w-3.5" />下载</Button>
-                                        </div>
-                                      </div>
-                                    </div>
+                                  {activeGroup.items.map((doc, index) => (
+                                    <div key={`${activeGroup.key}-${index}`}>{renderDocCard(doc)}</div>
                                   ))}
                                 </div>
                               </div>
-                            ))}
-                          </div>
+                            </div>
+                          )}
+                          {activeTabKey !== 'issuer' && !activeGroup && (
+                            <div className="rounded-md border border-dashed bg-white px-3 py-4 text-sm text-muted-foreground">暂无该机构提交的资料</div>
+                          )}
                         </div>
                       </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
+                    );
+                  })()}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
