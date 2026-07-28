@@ -464,7 +464,7 @@ export default function InvestorHomePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base font-semibold">最近交易</CardTitle>
               </div>
-              <Link href="/investor/subscriptions" className="text-sm text-blue-600 hover:underline">查看全部</Link>
+              <Link href="/investor/history" className="text-sm text-blue-600 hover:underline">查看全部</Link>
             </div>
           </CardHeader>
           <CardContent>

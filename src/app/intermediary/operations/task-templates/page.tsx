@@ -19,14 +19,10 @@ import {
   ToggleLeft,
   ToggleRight,
   FileText,
-  Clock,
   BarChart3,
   Calendar,
-  ChevronRight,
   X,
   Check,
-  Zap,
-  RotateCcw,
   Send,
 } from 'lucide-react';
 import {
@@ -35,11 +31,9 @@ import {
   updateTaskTemplate,
   deleteTaskTemplate,
   toggleTaskTemplate,
-  getTaskTemplatesByIntermediaryType,
   applyTemplateVariables,
   incrementTemplateUsage,
   TASK_TEMPLATE_PRIORITY_LABELS,
-  TASK_TEMPLATE_PERIODICITY_LABELS,
   INTERMEDIARY_TYPE_LABELS,
   type TaskTemplate,
   type TaskTemplatePriority,
@@ -61,7 +55,6 @@ export default function TaskTemplatesPage() {
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterIntermediaryType, setFilterIntermediaryType] = useState<string>('all');
-  const [filterPeriodicity, setFilterPeriodicity] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<TaskTemplate | null>(null);
@@ -92,22 +85,18 @@ export default function TaskTemplatesPage() {
           return false;
         }
       }
-      if (filterPeriodicity !== 'all') {
-        if (t.periodicity !== filterPeriodicity) return false;
-      }
       if (filterStatus !== 'all') {
         if (filterStatus === 'enabled' && !t.isEnabled) return false;
         if (filterStatus === 'disabled' && t.isEnabled) return false;
       }
       return true;
     });
-  }, [templates, searchQuery, filterIntermediaryType, filterPeriodicity, filterStatus]);
+  }, [templates, searchQuery, filterIntermediaryType, filterStatus]);
 
   const stats = useMemo(() => {
     return {
       total: templates.length,
       enabled: templates.filter(t => t.isEnabled).length,
-      periodic: templates.filter(t => t.periodicity !== 'none').length,
       totalUsage: templates.reduce((sum, t) => sum + t.usageCount, 0),
     };
   }, [templates]);
@@ -222,14 +211,6 @@ export default function TaskTemplatesPage() {
     }
   };
 
-  const getPriorityColor = (priority: TaskTemplatePriority) => {
-    switch (priority) {
-      case 'high': return 'bg-red-100 text-red-700 border-red-200';
-      case 'medium': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'low': return 'bg-green-100 text-green-700 border-green-200';
-    }
-  };
-
   return (
     <div className="flex flex-col gap-4 p-6">
       <div className="flex items-center justify-between">
@@ -242,7 +223,7 @@ export default function TaskTemplatesPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
@@ -265,19 +246,6 @@ export default function TaskTemplatesPage() {
               <div>
                 <p className="text-2xl font-bold text-gray-900">{stats.enabled}</p>
                 <p className="text-xs text-gray-500">已启用</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <RotateCcw className="h-5 w-5 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{stats.periodic}</p>
-                <p className="text-xs text-gray-500">周期性任务</p>
               </div>
             </div>
           </CardContent>
@@ -321,20 +289,6 @@ export default function TaskTemplatesPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={filterPeriodicity} onValueChange={setFilterPeriodicity}>
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="周期" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部周期</SelectItem>
-                  <SelectItem value="none">一次性</SelectItem>
-                  <SelectItem value="daily">每日</SelectItem>
-                  <SelectItem value="weekly">每周</SelectItem>
-                  <SelectItem value="monthly">每月</SelectItem>
-                  <SelectItem value="quarterly">每季度</SelectItem>
-                  <SelectItem value="yearly">每年</SelectItem>
-                </SelectContent>
-              </Select>
               <Select value={filterStatus} onValueChange={setFilterStatus}>
                 <SelectTrigger className="w-28">
                   <SelectValue placeholder="状态" />
@@ -365,12 +319,6 @@ export default function TaskTemplatesPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-gray-900">{template.name}</h3>
-                        <Badge variant="outline" className={getPriorityColor(template.priority)}>
-                          {TASK_TEMPLATE_PRIORITY_LABELS[template.priority]}优先级
-                        </Badge>
-                        <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
-                          {TASK_TEMPLATE_PERIODICITY_LABELS[template.periodicity]}
-                        </Badge>
                         {!template.isEnabled && (
                           <Badge variant="outline" className="bg-gray-100 text-gray-500 border-gray-200">
                             已停用
@@ -382,10 +330,6 @@ export default function TaskTemplatesPage() {
                         <span className="flex items-center gap-1">
                           <FileText className="h-3.5 w-3.5" />
                           任务类型：{template.taskType}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" />
-                          截止偏移：{template.dueDateOffsetDays} 天
                         </span>
                         <span className="flex items-center gap-1">
                           <BarChart3 className="h-3.5 w-3.5" />

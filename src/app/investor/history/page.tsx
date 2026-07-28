@@ -101,11 +101,6 @@ export default function HistoryPage() {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const filteredDividends = dividends.filter(d =>
-    d.fundName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    d.ticker.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   const pageSize = 10;
   const totalPages = Math.ceil(filteredTransactions.length / pageSize);
   const paginatedTransactions = filteredTransactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -162,18 +157,6 @@ export default function HistoryPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Activity className="h-4 w-4" />
-            <span>投资管理</span>
-            <ChevronRight className="h-4 w-4" />
-            <span className="text-gray-900 font-medium">交易记录</span>
-          </div>
-        </div>
-      </div>
-
       <div className="container mx-auto px-4 py-6 space-y-6">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -404,70 +387,6 @@ export default function HistoryPage() {
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        {/* Dividends Section */}
-        <Card className="border-0 shadow-lg">
-          <CardHeader className="border-b border-gray-100 pb-4">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-blue-600" />
-                分红记录
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {/* Table Header */}
-            <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 text-sm font-medium text-gray-500">
-              <div className="col-span-3">产品</div>
-              <div className="col-span-2 text-right">分红金额</div>
-              <div className="col-span-1 text-center">持有份额</div>
-              <div className="col-span-2 text-center">钱包</div>
-              <div className="col-span-2 text-center">除息日</div>
-              <div className="col-span-2 text-center">状态</div>
-            </div>
-
-            {/* Table Rows */}
-            <div className="divide-y divide-gray-100">
-              {filteredDividends.map((d) => (
-                <div key={d.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-6 py-4 hover:bg-gray-50 transition-colors">
-                  <div className="col-span-3 flex items-center gap-3">
-                    <div className="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <DollarSign className="h-5 w-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-900">{d.fundName}</p>
-                      <p className="text-xs text-gray-500">{d.ticker}</p>
-                    </div>
-                  </div>
-                  <div className="col-span-2 flex items-end justify-end">
-                    <p className="font-semibold text-emerald-600">+${d.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-                  </div>
-                  <div className="col-span-1 flex items-center justify-center text-sm text-gray-600">
-                    {d.shares.toLocaleString()}
-                  </div>
-                  <div className="col-span-2 flex flex-col items-center justify-center">
-                    <div className="flex items-center gap-1">
-                      <KeyRound className="h-3 w-3 text-gray-400" />
-                      <span className="text-xs text-gray-500">{d.wallet?.chainName || 'N/A'}</span>
-                    </div>
-                    <code className="text-xs font-mono text-gray-400">{d.wallet?.address ? `${d.wallet.address.slice(0, 6)}...${d.wallet.address.slice(-4)}` : 'N/A'}</code>
-                  </div>
-                  <div className="col-span-2 flex flex-col items-center justify-center">
-                    <p className="text-sm text-gray-900">{d.date}</p>
-                    <p className="text-xs text-gray-400">派息 {d.paymentDate}</p>
-                  </div>
-                  <div className="col-span-2 flex items-center justify-center">
-                    {d.status === 'paid' ? (
-                      <Badge className="bg-green-100 text-green-700"><CheckCircle className="h-3 w-3 mr-1" />已派发</Badge>
-                    ) : (
-                      <Badge className="bg-amber-100 text-amber-700"><Clock className="h-3 w-3 mr-1" />待派发</Badge>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
           </CardContent>
         </Card>
       </div>

@@ -64,6 +64,24 @@ interface DividendInfo {
   dividendToken: string;
 }
 
+interface GovernanceInfo {
+  votingPeriod: string;
+  votingThreshold: string;
+  proposalThreshold: string;
+  executionDelay: string;
+  timelockAddress: string;
+  quorum: string;
+}
+
+interface NavOracleInfo {
+  navUpdateFrequency: string;
+  dataSource: string;
+  dataFeeder: string;
+  deviationThreshold: string;
+  heartbeatInterval: string;
+  backupFeeder: string;
+}
+
 interface ContractRecord {
   id: string;
   name: string;
@@ -78,6 +96,8 @@ interface ContractRecord {
   abiHash?: string;
   tokenInfo?: TokenInfo;
   dividendInfo?: DividendInfo;
+  governanceInfo?: GovernanceInfo;
+  navOracleInfo?: NavOracleInfo;
   deployer: string;
   deployDate: string;
   lastUpgradeDate?: string;
@@ -104,6 +124,8 @@ interface ContractDraft {
   description: string;
   tokenInfo: TokenInfo;
   dividendInfo: DividendInfo;
+  governanceInfo: GovernanceInfo;
+  navOracleInfo: NavOracleInfo;
 }
 
 const CHAIN_LABEL: Record<ContractChain, string> = {
@@ -238,6 +260,14 @@ const initialMockContracts: ContractRecord[] = [
     status: 'deployed',
     sourceHash: '0xa1b2...f3e4',
     abiHash: '0xc5d6...a7b8',
+    governanceInfo: {
+      votingPeriod: '72',
+      votingThreshold: '51',
+      proposalThreshold: '100000',
+      executionDelay: '48',
+      timelockAddress: '0x1a2b...3c4d',
+      quorum: '30',
+    },
     deployer: '0xA6B7...8C9E',
     deployDate: '2026-05-15',
     nextReviewDate: '2026-11-15',
@@ -259,6 +289,14 @@ const initialMockContracts: ContractRecord[] = [
     status: 'under_review',
     sourceHash: '0xd4e5...9a0b',
     abiHash: '0xf1a2...c3d4',
+    navOracleInfo: {
+      navUpdateFrequency: 'daily',
+      dataSource: '基金秘书 T-1 净值',
+      dataFeeder: '0xA6B7...8C9E',
+      deviationThreshold: '2',
+      heartbeatInterval: '86400',
+      backupFeeder: '0xC1D2...3E4F',
+    },
     deployer: '0xA6B7...8C9E',
     deployDate: '2026-06-05',
     techLead: '李工程师',
@@ -337,6 +375,22 @@ const EMPTY_DRAFT: ContractDraft = {
     exDividendDate: '',
     paymentDate: '',
     dividendToken: '',
+  },
+  governanceInfo: {
+    votingPeriod: '',
+    votingThreshold: '',
+    proposalThreshold: '',
+    executionDelay: '',
+    timelockAddress: '',
+    quorum: '',
+  },
+  navOracleInfo: {
+    navUpdateFrequency: '',
+    dataSource: '',
+    dataFeeder: '',
+    deviationThreshold: '',
+    heartbeatInterval: '',
+    backupFeeder: '',
   },
 };
 
@@ -435,6 +489,8 @@ export default function ContractProjectsPage() {
       status: 'deployed',
       tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
       dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
+      governanceInfo: draft.type === 'governance' ? draft.governanceInfo : undefined,
+      navOracleInfo: draft.type === 'nav_oracle' ? draft.navOracleInfo : undefined,
       deployer: '0xA6B7...8C9E',
       deployDate: draft.deployDate,
       techLead: draft.techLead.trim() || '孙工',
@@ -473,6 +529,8 @@ export default function ContractProjectsPage() {
               version: draft.version.trim() || item.version,
               tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
               dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
+              governanceInfo: draft.type === 'governance' ? draft.governanceInfo : undefined,
+              navOracleInfo: draft.type === 'nav_oracle' ? draft.navOracleInfo : undefined,
               techLead: draft.techLead.trim() || item.techLead,
               deployDate: draft.deployDate || item.deployDate,
               description: draft.description.trim() || item.description,
@@ -531,6 +589,8 @@ export default function ContractProjectsPage() {
       version: contract.version,
       tokenInfo: contract.tokenInfo || EMPTY_DRAFT.tokenInfo,
       dividendInfo: contract.dividendInfo || EMPTY_DRAFT.dividendInfo,
+      governanceInfo: contract.governanceInfo || EMPTY_DRAFT.governanceInfo,
+      navOracleInfo: contract.navOracleInfo || EMPTY_DRAFT.navOracleInfo,
       techLead: contract.techLead,
       deployDate: contract.deployDate,
       description: contract.description || '',
@@ -973,6 +1033,145 @@ export default function ContractProjectsPage() {
                 </div>
               </div>
             )}
+            {draft.type === 'governance' && (
+              <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-violet-700" />
+                  <p className="text-sm font-semibold text-violet-900">治理信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-voting-period">投票周期（小时）*</Label>
+                    <Input
+                      id="gov-voting-period"
+                      placeholder="如：72"
+                      value={draft.governanceInfo.votingPeriod}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingPeriod: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-voting-threshold">投票通过阈值（%）*</Label>
+                    <Input
+                      id="gov-voting-threshold"
+                      placeholder="如：51"
+                      value={draft.governanceInfo.votingThreshold}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-proposal-threshold">提案代币持有量阈值</Label>
+                    <Input
+                      id="gov-proposal-threshold"
+                      placeholder="如：100000"
+                      value={draft.governanceInfo.proposalThreshold}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, proposalThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-execution-delay">执行延迟（小时）</Label>
+                    <Input
+                      id="gov-execution-delay"
+                      placeholder="如：48"
+                      value={draft.governanceInfo.executionDelay}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, executionDelay: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-quorum">法定人数（%）</Label>
+                    <Input
+                      id="gov-quorum"
+                      placeholder="如：30"
+                      value={draft.governanceInfo.quorum}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, quorum: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="gov-timelock">时间锁合约地址</Label>
+                    <Input
+                      id="gov-timelock"
+                      placeholder="0x 开头的时间锁合约地址"
+                      value={draft.governanceInfo.timelockAddress}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, timelockAddress: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+            {draft.type === 'nav_oracle' && (
+              <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-sky-700" />
+                  <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-update-freq">NAV 更新频率 *</Label>
+                    <Select
+                      value={draft.navOracleInfo.navUpdateFrequency}
+                      onValueChange={(value) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, navUpdateFrequency: value } })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="请选择更新频率" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="realtime">实时</SelectItem>
+                        <SelectItem value="hourly">每小时</SelectItem>
+                        <SelectItem value="daily">每日</SelectItem>
+                        <SelectItem value="weekly">每周</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-data-source">数据来源 *</Label>
+                    <Input
+                      id="nav-data-source"
+                      placeholder="如：基金秘书 T-1 净值"
+                      value={draft.navOracleInfo.dataSource}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataSource: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-data-feeder">数据写入者地址 *</Label>
+                    <Input
+                      id="nav-data-feeder"
+                      placeholder="0x 开头的写入者地址"
+                      value={draft.navOracleInfo.dataFeeder}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataFeeder: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-deviation">偏差阈值（%）</Label>
+                    <Input
+                      id="nav-deviation"
+                      placeholder="如：2"
+                      value={draft.navOracleInfo.deviationThreshold}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, deviationThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-heartbeat">心跳间隔（秒）</Label>
+                    <Input
+                      id="nav-heartbeat"
+                      placeholder="如：86400"
+                      value={draft.navOracleInfo.heartbeatInterval}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, heartbeatInterval: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="nav-backup-feeder">备用写入者地址</Label>
+                    <Input
+                      id="nav-backup-feeder"
+                      placeholder="0x 开头的备用写入者地址"
+                      value={draft.navOracleInfo.backupFeeder}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, backupFeeder: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="tech-lead">技术负责人</Label>
@@ -1187,6 +1386,145 @@ export default function ContractProjectsPage() {
                 </div>
               </div>
             )}
+            {draft.type === 'governance' && (
+              <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-violet-700" />
+                  <p className="text-sm font-semibold text-violet-900">治理信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-voting-period">投票周期（小时）*</Label>
+                    <Input
+                      id="edit-gov-voting-period"
+                      placeholder="如：72"
+                      value={draft.governanceInfo.votingPeriod}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingPeriod: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-voting-threshold">投票通过阈值（%）*</Label>
+                    <Input
+                      id="edit-gov-voting-threshold"
+                      placeholder="如：51"
+                      value={draft.governanceInfo.votingThreshold}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-proposal-threshold">提案代币持有量阈值</Label>
+                    <Input
+                      id="edit-gov-proposal-threshold"
+                      placeholder="如：100000"
+                      value={draft.governanceInfo.proposalThreshold}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, proposalThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-execution-delay">执行延迟（小时）</Label>
+                    <Input
+                      id="edit-gov-execution-delay"
+                      placeholder="如：48"
+                      value={draft.governanceInfo.executionDelay}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, executionDelay: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-quorum">法定人数（%）</Label>
+                    <Input
+                      id="edit-gov-quorum"
+                      placeholder="如：30"
+                      value={draft.governanceInfo.quorum}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, quorum: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-gov-timelock">时间锁合约地址</Label>
+                    <Input
+                      id="edit-gov-timelock"
+                      placeholder="0x 开头的时间锁合约地址"
+                      value={draft.governanceInfo.timelockAddress}
+                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, timelockAddress: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+            {draft.type === 'nav_oracle' && (
+              <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-4 w-4 text-sky-700" />
+                  <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-update-freq">NAV 更新频率 *</Label>
+                    <Select
+                      value={draft.navOracleInfo.navUpdateFrequency}
+                      onValueChange={(value) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, navUpdateFrequency: value } })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="请选择更新频率" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="realtime">实时</SelectItem>
+                        <SelectItem value="hourly">每小时</SelectItem>
+                        <SelectItem value="daily">每日</SelectItem>
+                        <SelectItem value="weekly">每周</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-data-source">数据来源 *</Label>
+                    <Input
+                      id="edit-nav-data-source"
+                      placeholder="如：基金秘书 T-1 净值"
+                      value={draft.navOracleInfo.dataSource}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataSource: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-data-feeder">数据写入者地址 *</Label>
+                    <Input
+                      id="edit-nav-data-feeder"
+                      placeholder="0x 开头的写入者地址"
+                      value={draft.navOracleInfo.dataFeeder}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataFeeder: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-deviation">偏差阈值（%）</Label>
+                    <Input
+                      id="edit-nav-deviation"
+                      placeholder="如：2"
+                      value={draft.navOracleInfo.deviationThreshold}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, deviationThreshold: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-heartbeat">心跳间隔（秒）</Label>
+                    <Input
+                      id="edit-nav-heartbeat"
+                      placeholder="如：86400"
+                      value={draft.navOracleInfo.heartbeatInterval}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, heartbeatInterval: event.target.value } })}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="edit-nav-backup-feeder">备用写入者地址</Label>
+                    <Input
+                      id="edit-nav-backup-feeder"
+                      placeholder="0x 开头的备用写入者地址"
+                      value={draft.navOracleInfo.backupFeeder}
+                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, backupFeeder: event.target.value } })}
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="edit-version">版本号</Label>
@@ -1346,6 +1684,52 @@ export default function ContractProjectsPage() {
                     <span>除息日：{selectedContract.dividendInfo.exDividendDate || '—'}</span>
                     <span>派息日：{selectedContract.dividendInfo.paymentDate || '—'}</span>
                     <span className="md:col-span-2">分红代币：{selectedContract.dividendInfo.dividendToken || '—'}</span>
+                  </div>
+                </div>
+              )}
+
+              {selectedContract.governanceInfo && (
+                <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-4 w-4 text-violet-700" />
+                    <p className="text-sm font-semibold text-violet-900">治理信息</p>
+                  </div>
+                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
+                    <span>投票周期：{selectedContract.governanceInfo.votingPeriod ? `${selectedContract.governanceInfo.votingPeriod} 小时` : '—'}</span>
+                    <span>投票通过阈值：{selectedContract.governanceInfo.votingThreshold ? `${selectedContract.governanceInfo.votingThreshold}%` : '—'}</span>
+                    <span>提案代币持有量阈值：{selectedContract.governanceInfo.proposalThreshold || '—'}</span>
+                    <span>执行延迟：{selectedContract.governanceInfo.executionDelay ? `${selectedContract.governanceInfo.executionDelay} 小时` : '—'}</span>
+                    <span>法定人数：{selectedContract.governanceInfo.quorum ? `${selectedContract.governanceInfo.quorum}%` : '—'}</span>
+                    <span className="md:col-span-2">时间锁合约地址：
+                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
+                        {selectedContract.governanceInfo.timelockAddress || '—'}
+                      </code>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {selectedContract.navOracleInfo && (
+                <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
+                  <div className="flex items-center gap-2">
+                    <FileCode2 className="h-4 w-4 text-sky-700" />
+                    <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
+                  </div>
+                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
+                    <span>NAV 更新频率：{selectedContract.navOracleInfo.navUpdateFrequency || '—'}</span>
+                    <span>数据来源：{selectedContract.navOracleInfo.dataSource || '—'}</span>
+                    <span>偏差阈值：{selectedContract.navOracleInfo.deviationThreshold ? `${selectedContract.navOracleInfo.deviationThreshold}%` : '—'}</span>
+                    <span>心跳间隔：{selectedContract.navOracleInfo.heartbeatInterval ? `${selectedContract.navOracleInfo.heartbeatInterval} 秒` : '—'}</span>
+                    <span>数据写入者：
+                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
+                        {selectedContract.navOracleInfo.dataFeeder || '—'}
+                      </code>
+                    </span>
+                    <span>备用写入者：
+                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
+                        {selectedContract.navOracleInfo.backupFeeder || '—'}
+                      </code>
+                    </span>
                   </div>
                 </div>
               )}

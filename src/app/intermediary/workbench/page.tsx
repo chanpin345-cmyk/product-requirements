@@ -427,6 +427,22 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
       paymentDate: '',
       dividendToken: '',
     },
+    governanceInfo: {
+      votingPeriod: '',
+      votingThreshold: '',
+      proposalThreshold: '',
+      executionDelay: '',
+      timelockAddress: '',
+      quorum: '',
+    },
+    navOracleInfo: {
+      navUpdateFrequency: '',
+      dataSource: '',
+      dataFeeder: '',
+      deviationThreshold: '',
+      heartbeatInterval: '',
+      backupFeeder: '',
+    },
   });
 
  useEffect(() => {
@@ -669,6 +685,16 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
       toast.error('请填写分红频率与分红比例');
       return;
     }
+    if (contractEntryForm.type === 'governance' &&
+      (!contractEntryForm.governanceInfo.votingPeriod.trim() || !contractEntryForm.governanceInfo.votingThreshold.trim())) {
+      toast.error('请填写投票周期与投票通过阈值');
+      return;
+    }
+    if (contractEntryForm.type === 'nav_oracle' &&
+      (!contractEntryForm.navOracleInfo.navUpdateFrequency || !contractEntryForm.navOracleInfo.dataSource.trim() || !contractEntryForm.navOracleInfo.dataFeeder.trim())) {
+      toast.error('请填写 NAV 更新频率、数据来源与数据写入者地址');
+      return;
+    }
     try {
       const now = new Date();
       const timestamp = now.getTime();
@@ -697,6 +723,22 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
           exDividendDate: contractEntryForm.dividendInfo.exDividendDate,
           paymentDate: contractEntryForm.dividendInfo.paymentDate,
           dividendToken: contractEntryForm.dividendInfo.dividendToken.trim(),
+        } : undefined,
+        governanceInfo: contractEntryForm.type === 'governance' ? {
+          votingPeriod: contractEntryForm.governanceInfo.votingPeriod.trim(),
+          votingThreshold: contractEntryForm.governanceInfo.votingThreshold.trim(),
+          proposalThreshold: contractEntryForm.governanceInfo.proposalThreshold.trim(),
+          executionDelay: contractEntryForm.governanceInfo.executionDelay.trim(),
+          timelockAddress: contractEntryForm.governanceInfo.timelockAddress.trim(),
+          quorum: contractEntryForm.governanceInfo.quorum.trim(),
+        } : undefined,
+        navOracleInfo: contractEntryForm.type === 'nav_oracle' ? {
+          navUpdateFrequency: contractEntryForm.navOracleInfo.navUpdateFrequency,
+          dataSource: contractEntryForm.navOracleInfo.dataSource.trim(),
+          dataFeeder: contractEntryForm.navOracleInfo.dataFeeder.trim(),
+          deviationThreshold: contractEntryForm.navOracleInfo.deviationThreshold.trim(),
+          heartbeatInterval: contractEntryForm.navOracleInfo.heartbeatInterval.trim(),
+          backupFeeder: contractEntryForm.navOracleInfo.backupFeeder.trim(),
         } : undefined,
         deployer: '0xA6B7...8C9E',
         deployDate: contractEntryForm.deployDate,
@@ -748,6 +790,22 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
           exDividendDate: '',
           paymentDate: '',
           dividendToken: '',
+        },
+        governanceInfo: {
+          votingPeriod: '',
+          votingThreshold: '',
+          proposalThreshold: '',
+          executionDelay: '',
+          timelockAddress: '',
+          quorum: '',
+        },
+        navOracleInfo: {
+          navUpdateFrequency: '',
+          dataSource: '',
+          dataFeeder: '',
+          deviationThreshold: '',
+          heartbeatInterval: '',
+          backupFeeder: '',
         },
       });
     }
@@ -1430,6 +1488,132 @@ const onboardingRecord = registeredIntermediary
                                 value={contractEntryForm.dividendInfo.dividendToken}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendToken: e.target.value } })}
                                 placeholder="如：USDC 或 赎回份额对应的代币符号"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {contractEntryForm.type === 'governance' && (
+                        <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-3">
+                          <div className="flex items-center gap-2">
+                            <FileCode className="h-4 w-4 text-violet-700" />
+                            <p className="text-sm font-semibold text-violet-900">治理信息</p>
+                          </div>
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">投票周期（小时）*</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.votingPeriod}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, votingPeriod: e.target.value } })}
+                                placeholder="如：72"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">投票通过阈值（%）*</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.votingThreshold}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, votingThreshold: e.target.value } })}
+                                placeholder="如：51"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">提案代币持有量阈值</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.proposalThreshold}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, proposalThreshold: e.target.value } })}
+                                placeholder="如：100000"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">执行延迟（小时）</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.executionDelay}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, executionDelay: e.target.value } })}
+                                placeholder="如：48"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">法定人数（%）</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.quorum}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, quorum: e.target.value } })}
+                                placeholder="如：30"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">时间锁合约地址</Label>
+                              <Input
+                                value={contractEntryForm.governanceInfo.timelockAddress}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, timelockAddress: e.target.value } })}
+                                placeholder="0x 开头的时间锁合约地址"
+                                className="font-mono text-sm"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {contractEntryForm.type === 'nav_oracle' && (
+                        <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-3">
+                          <div className="flex items-center gap-2">
+                            <FileCode className="h-4 w-4 text-sky-700" />
+                            <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
+                          </div>
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">NAV 更新频率 *</Label>
+                              <Select
+                                value={contractEntryForm.navOracleInfo.navUpdateFrequency}
+                                onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, navUpdateFrequency: v } })}
+                              >
+                                <SelectTrigger><SelectValue placeholder="请选择更新频率" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="realtime">实时</SelectItem>
+                                  <SelectItem value="hourly">每小时</SelectItem>
+                                  <SelectItem value="daily">每日</SelectItem>
+                                  <SelectItem value="weekly">每周</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">数据来源 *</Label>
+                              <Input
+                                value={contractEntryForm.navOracleInfo.dataSource}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, dataSource: e.target.value } })}
+                                placeholder="如：基金秘书 T-1 净值"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">数据写入者地址 *</Label>
+                              <Input
+                                value={contractEntryForm.navOracleInfo.dataFeeder}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, dataFeeder: e.target.value } })}
+                                placeholder="0x 开头的写入者地址"
+                                className="font-mono text-sm"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">偏差阈值（%）</Label>
+                              <Input
+                                value={contractEntryForm.navOracleInfo.deviationThreshold}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, deviationThreshold: e.target.value } })}
+                                placeholder="如：2"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">心跳间隔（秒）</Label>
+                              <Input
+                                value={contractEntryForm.navOracleInfo.heartbeatInterval}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, heartbeatInterval: e.target.value } })}
+                                placeholder="如：86400"
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <Label className="text-xs text-gray-600">备用写入者地址</Label>
+                              <Input
+                                value={contractEntryForm.navOracleInfo.backupFeeder}
+                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, backupFeeder: e.target.value } })}
+                                placeholder="0x 开头的备用写入者地址"
+                                className="font-mono text-sm"
                               />
                             </div>
                           </div>
