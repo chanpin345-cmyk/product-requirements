@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Textarea } from '@/components/ui/textarea';
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
-import { CalendarClock, ClipboardList, ClipboardCheck, FileText, LineChart, Users, Building2, Landmark, Scale, Calculator, Shield, FolderOpen, FileCheck, BadgeCheck, Clock, Eye, Download } from 'lucide-react';
+import { ClipboardCheck, FileText, LineChart, Users, Building2, Landmark, Scale, Calculator, Shield, FolderOpen, FileCheck, BadgeCheck, Eye, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
 import { getSharedAssetById, getTopWalletHoldingsForAsset, type SharedAdminWhitelistWallet } from '@/lib/rwa-demo-shared';
@@ -903,51 +903,6 @@ export default function IntermediarySecretaryOpsPage() {
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
-              </CardContent>
-            </Card>
-
-            <Card className="mt-4 border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <ClipboardList className="h-5 w-5 text-cyan-600" />
-                  待办任务（任务中心同步）
-                </CardTitle>
-                <CardDescription>以下任务来自任务中心，点击可前往任务中心处理</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {selectedProject.tasks.map((task) => (
-                  <div key={task.id} className="flex items-center justify-between rounded-lg border bg-white p-3">
-                    <div className="flex items-center gap-3">
-                      <Clock className="h-4 w-4 text-gray-400" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{task.title}</p>
-                        <p className="mt-0.5 text-xs text-gray-500">来源：{task.sourceNode} · 截止：{task.dueDate}</p>
-                      </div>
-                    </div>
-                    <Badge variant="outline">{task.status}</Badge>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="mt-4 border-0 shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <CalendarClock className="h-5 w-5 text-cyan-600" />
-                  法定申报与治理档案
-                </CardTitle>
-                <CardDescription>基金秘书负责的法定申报与治理事务进度</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {selectedProject.filings.map((item) => (
-                  <div key={`${selectedProject.id}-${item.item}`} className="flex items-center justify-between rounded-lg border bg-white p-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{item.item}</p>
-                      <p className="mt-0.5 text-xs text-gray-500">责任人：{item.owner} · 截止：{item.deadline}</p>
-                    </div>
-                    <Badge variant="outline">{item.status}</Badge>
-                  </div>
-                ))}
               </CardContent>
             </Card>
           </TabsContent>
