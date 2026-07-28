@@ -18,7 +18,7 @@ import {
 import { getAllApprovedIntermediaries, INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getStoredProducts } from '@/lib/product-utils';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { ClipboardList, Download, Eye, Send, Search, LayoutTemplate, PencilLine } from 'lucide-react';
+import { ClipboardList, Download, Eye, Send, Search, LayoutTemplate, PencilLine, ChevronDown, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 
 type CollaborationProviderType = Exclude<IssuerTaskAssignment['intermediaryType'], 'licensed_entity'>;
@@ -38,6 +38,7 @@ type ProjectSummaryDraft = {
  pendingReview: CollaborationTask[];
   tasks: CollaborationTask[];
   intermediaries: Map<string, {
+    id: string;
     name: string;
     type: CollaborationProviderType;
     approved: CollaborationTask[];
@@ -187,6 +188,68 @@ function sortCollaborationTasks(tasks: CollaborationTask[]) {
   return [...tasks].sort((a, b) => order[getTaskBucket(a)] - order[getTaskBucket(b)] || a.dueDate.localeCompare(b.dueDate));
 }
 
+type ProjectIntermediaryEntry = {
+  id: string;
+  name: string;
+  type: CollaborationProviderType;
+  approved: CollaborationTask[];
+  unfinished: CollaborationTask[];
+  pendingReview: CollaborationTask[];
+};
+
+function getProjectAllIntermediaries(
+  assetId: string,
+  assignmentIntermediaries: ProjectIntermediaryEntry[],
+  products: ReturnType<typeof getStoredProducts>,
+  providerDirectory: ReturnType<typeof getAllApprovedIntermediaries>,
+): ProjectIntermediaryEntry[] {
+  const product = products.find((p) => p.id === assetId);
+  const serviceProviderIds = (product?.serviceProviders || [])
+    .filter((p) => p.type !== 'licensed_entity' && !p.isRemoved)
+    .map((p) => p.id);
+
+  const merged = new Map<string, ProjectIntermediaryEntry>();
+
+  for (const id of serviceProviderIds) {
+    const provider = providerDirectory.find((p) => p.id === id);
+    if (provider && provider.type !== 'licensed_entity') {
+      merged.set(id, {
+        id,
+        name: provider.name,
+        type: provider.type as CollaborationProviderType,
+        approved: [],
+        unfinished: [],
+        pendingReview: [],
+      });
+    }
+  }
+
+  for (const intermediary of assignmentIntermediaries) {
+    const existing = merged.get(intermediary.id);
+    if (existing) {
+      existing.approved = intermediary.approved;
+      existing.unfinished = intermediary.unfinished;
+      existing.pendingReview = intermediary.pendingReview;
+    } else {
+      merged.set(intermediary.id, { ...intermediary });
+    }
+  }
+
+  const typeOrder: CollaborationProviderType[] = [
+    'law_firm',
+    'accounting_firm',
+    'security_audit_firm',
+    'fund_secretary',
+    'contract_tech_firm',
+  ];
+
+  return Array.from(merged.values()).sort((a, b) => {
+    const aTypeIndex = typeOrder.indexOf(a.type);
+    const bTypeIndex = typeOrder.indexOf(b.type);
+    return aTypeIndex - bTypeIndex || a.name.localeCompare(b.name);
+  });
+}
+
 export default function IntermediaryCollaborationPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [productId, setProductId] = useState('');
@@ -205,6 +268,16 @@ const [selectedTask, setSelectedTask] = useState<CollaborationTask | null>(null)
 const [previewFile, setPreviewFile] = useState<SubmittedTaskFile | null>(null);
 const [searchKeyword, setSearchKeyword] = useState('');
 const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_progress' | 'approved' | 'pending_review'>('all');
+const [expandedIntermediaries, setExpandedIntermediaries] = useState<Set<string>>(new Set());
+
+const toggleIntermediaryExpanded = (key: string) => {
+  setExpandedIntermediaries((prev) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
+};
 
   const products = useMemo(
     () => getStoredProducts().filter((product) => (product.serviceProviders || []).some((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)),
@@ -282,12 +355,13 @@ const [statusFilter, setStatusFilter] = useState<'all' | 'unfinished' | 'in_prog
  project[bucket].push(assignment);
 
       const provider = project.intermediaries.get(assignment.intermediaryId) || {
+        id: assignment.intermediaryId,
         name: assignment.intermediaryName,
         type: assignment.intermediaryType as CollaborationProviderType,
- approved: [],
- unfinished: [],
- pendingReview: [],
- };
+        approved: [],
+        unfinished: [],
+        pendingReview: [],
+      };
  const providerBucket = getTaskBucket(assignment);
  if (providerBucket === 'approved') provider.approved.push(assignment);
  else if (providerBucket === 'pendingReview') provider.pendingReview.push(assignment);
@@ -570,54 +644,104 @@ return (
               </SelectContent>
             </Select>
           </div>
-          {filteredProjectSummaries.map((project) => (
+          {filteredProjectSummaries.map((project) => {
+            const allIntermediaries = getProjectAllIntermediaries(
+              project.assetId,
+              project.intermediaries,
+              products,
+              providerDirectory,
+            );
+            return (
             <div key={project.assetId} className="rounded-lg border">
               <div className="flex flex-col gap-3 border-b bg-gray-50 px-4 py-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   <p className="font-semibold text-gray-900">{project.assetName}</p>
                   <p className="text-xs text-gray-500">
-                    当前筛选下：总任务 {project.total} · 已完成 {project.approved.length} · 未完成 {project.unfinished.length} · 待审核 {project.pendingReview.length}
+                    当前筛选下：总任务 {project.total} · 已完成 {project.approved.length} · 未完成 {project.unfinished.length} · 待审核 {project.pendingReview.length} · 中介机构 {allIntermediaries.length}
                   </p>
                 </div>
                 <Badge className={project.completionRate >= 80 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>{project.completionRate}% 完成</Badge>
               </div>
-              <div className="overflow-x-auto">
-                <div className="min-w-[980px] divide-y">
-                  <div className="grid grid-cols-[180px_240px_1fr_110px_120px_160px] gap-3 px-4 py-2 text-xs font-medium text-gray-500">
-                    <span>负责机构</span>
-                    <span>任务名称</span>
-                    <span>任务描述</span>
-                    <span>截止时间</span>
-                    <span>完成时间</span>
-                    <span>完成状态</span>
-                  </div>
-                  {sortCollaborationTasks(project.tasks).map((task) => {
-                    const displayStatus = getTaskDisplayStatus(task);
-                    return (
-                    <div key={task.id} className="grid grid-cols-[180px_240px_1fr_110px_120px_160px] gap-3 px-4 py-3 text-sm">
-                      <div>
-                        <p className="font-medium text-gray-900">{task.intermediaryName}</p>
-                        <p className="text-xs text-gray-500">{INTERMEDIARY_TYPE_CONFIG[task.intermediaryType].label}</p>
-                      </div>
-                      <p className="font-medium text-gray-900">{task.taskType}</p>
-                      <div>
-                        <p className="text-gray-600">{task.description}</p>
-                        {task.rejectReason && <p className="mt-1 text-xs text-red-700">驳回原因：{task.rejectReason}</p>}
-                      </div>
-                      <span className="text-gray-600">{task.dueDate}</span>
-                      <span className="text-gray-600">{getTaskCompletedAt(task)}</span>
-                      <div className="flex items-center gap-2">
-                        <Badge className={`w-fit ${displayStatus.className}`}>{displayStatus.label}</Badge>
-                        {getTaskBucket(task) === 'approved' && (
-                          <Button size="sm" variant="ghost" onClick={() => setSelectedTask(task)}>查看</Button>
-                        )}
-                      </div>
+              <div className="divide-y">
+                {allIntermediaries.map((intermediary) => {
+                  const intermediaryTasks = project.tasks.filter((t) => t.intermediaryId === intermediary.id);
+                  const totalTasks = intermediaryTasks.length;
+                  const completedCount = intermediaryTasks.filter((t) => getTaskBucket(t) === 'approved').length;
+                  const pendingCount = intermediaryTasks.filter((t) => getTaskBucket(t) === 'pendingReview').length;
+                  const unfinishedCount = totalTasks - completedCount - pendingCount;
+                  const expandKey = `${project.assetId}_${intermediary.id}`;
+                  const isExpanded = expandedIntermediaries.has(expandKey);
+                  return (
+                    <div key={intermediary.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleIntermediaryExpanded(expandKey)}
+                        className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-gray-50"
+                      >
+                        <div className="flex items-center gap-2">
+                          {isExpanded
+                            ? <ChevronDown className="h-4 w-4 text-gray-400" />
+                            : <ChevronRight className="h-4 w-4 text-gray-400" />}
+                          <div>
+                            <p className="font-medium text-gray-900">{intermediary.name}</p>
+                            <p className="text-xs text-gray-500">{INTERMEDIARY_TYPE_CONFIG[intermediary.type].label}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                          {totalTasks > 0 ? (
+                            <span>{totalTasks} 个任务 · 已完成 {completedCount} · 未完成 {unfinishedCount} · 待审核 {pendingCount}</span>
+                          ) : (
+                            <span className="text-gray-400">暂无任务</span>
+                          )}
+                          {totalTasks > 0 && (
+                            <Badge className={completedCount === totalTasks
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : completedCount > 0
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-slate-100 text-slate-700'}>
+                              {Math.round((completedCount / totalTasks) * 100)}%
+                            </Badge>
+                          )}
+                        </div>
+                      </button>
+                      {isExpanded && totalTasks > 0 && (
+                        <div className="space-y-2 bg-gray-50/50 px-4 pb-3 pt-1">
+                          {sortCollaborationTasks(intermediaryTasks).map((task) => {
+                            const displayStatus = getTaskDisplayStatus(task);
+                            return (
+                              <div key={task.id} className="rounded-lg border bg-white p-3">
+                                <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                                  <div className="flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="font-medium text-gray-900">{task.taskType}</p>
+                                      <Badge className={`w-fit ${displayStatus.className}`}>{displayStatus.label}</Badge>
+                                    </div>
+                                    <p className="text-sm text-gray-600">{task.description}</p>
+                                    {task.rejectReason && <p className="text-xs text-red-700">驳回原因：{task.rejectReason}</p>}
+                                  </div>
+                                  <div className="flex flex-row flex-wrap items-center gap-3 text-xs text-gray-500 md:flex-col md:items-end md:gap-1">
+                                    <span>截止：{task.dueDate}</span>
+                                    <span>完成：{getTaskCompletedAt(task)}</span>
+                                    {getTaskBucket(task) === 'approved' && (
+                                      <Button size="sm" variant="ghost" className="h-7" onClick={() => setSelectedTask(task)}>查看</Button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {isExpanded && totalTasks === 0 && (
+                        <div className="bg-gray-50/50 px-4 pb-3 text-center text-xs text-gray-400">该机构当前筛选下暂无任务</div>
+                      )}
                     </div>
-                  );})}
-                </div>
+                  );
+                })}
               </div>
             </div>
-          ))}
+            );
+          })}
           {filteredProjectSummaries.length === 0 && (
             <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">当前检索条件下暂无匹配的项目中介任务记录。</div>
           )}
