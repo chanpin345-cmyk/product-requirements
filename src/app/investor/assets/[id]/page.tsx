@@ -983,7 +983,6 @@ export default function AssetDetailPage() {
                                             {getEnumLabel("riskLevel", asset.riskLevel, asset.riskLevel === "low" ? "低风险" : asset.riskLevel === "medium" ? "中风险" : "高风险")}
                                         </Badge>
                                         <Badge className="bg-blue-100 text-blue-700">{typeConfig.label}</Badge>
-                                        <Badge className="bg-emerald-100 text-emerald-700">{asset.publicWorkflowLabel || "已上线投资者门户"}</Badge>
                                     </div>
                                 </div>
                             </CardHeader>

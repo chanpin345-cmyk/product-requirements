@@ -439,8 +439,8 @@ export default function IssuerReportsPage() {
             </div>
             <DemoUploadCard
               title="上传交付资料"
-              description="支持 PDF、Word、Excel 等格式，单文件不超过 50MB。"
-              acceptLabel="PDF / DOCX / XLSX"
+              description="支持 PDF、Excel 等格式，单文件不超过 50MB。"
+              acceptLabel="PDF / XLSX"
               maxSizeMb={50}
               defaultFileName={
                 uploadDraft.project

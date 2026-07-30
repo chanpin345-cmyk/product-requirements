@@ -450,8 +450,8 @@ export default function IntermediaryProfilePage() {
             <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-border rounded-xl cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-colors">
               <Upload className="h-6 w-6 text-muted-foreground mb-1" />
               <p className="text-sm text-muted-foreground">点击上传新的资质文件</p>
-              <p className="text-xs text-muted-foreground/70 mt-0.5">PDF、Word、图片格式，不超过 50MB</p>
-              <input type="file" className="hidden" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+              <p className="text-xs text-muted-foreground/70 mt-0.5">PDF、图片格式，不超过 50MB</p>
+              <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
             </label>
           )}
         </CardContent>

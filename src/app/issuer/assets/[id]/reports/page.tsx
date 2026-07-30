@@ -218,7 +218,7 @@ export default function AssetReportsPage() {
                     type="file"
                     className="hidden"
                     onChange={handleFileSelect}
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    accept=".pdf,.jpg,.jpeg,.png"
                   />
                   {uploadFile ? (
                     <div className="flex items-center justify-center gap-2 text-green-600">
@@ -235,7 +235,7 @@ export default function AssetReportsPage() {
                     <>
                       <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
                       <p className="text-sm text-gray-500">点击选择文件或拖拽到此处</p>
-                      <p className="text-xs text-gray-400 mt-1">支持 PDF、JPG、PNG、DOC、DOCX 格式</p>
+                      <p className="text-xs text-gray-400 mt-1">支持 PDF、JPG、PNG 格式</p>
                     </>
                   )}
                 </div>

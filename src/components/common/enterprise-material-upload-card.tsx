@@ -68,7 +68,7 @@ export function EnterpriseMaterialUploadCard({
             id={inputId}
             type="file"
             className="hidden"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            accept=".pdf,.jpg,.jpeg,.png"
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
@@ -84,7 +84,7 @@ export function EnterpriseMaterialUploadCard({
               <div>
                 <p className="text-sm font-medium text-slate-800">{completed ? '已选择文件' : '点击上传或拖拽文件到此处'}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">
-                  支持 PDF、Word、JPG、PNG。接入上传服务后可直接上传原始文件。
+                  支持 PDF、JPG、PNG。接入上传服务后可直接上传原始文件。
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

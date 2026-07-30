@@ -1768,7 +1768,7 @@ export default function EditAssetPage() {
                                       <input
                                         type="file"
                                         className="hidden"
-                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                                        accept=".pdf,.xls,.xlsx,.png,.jpg,.jpeg"
                                         onChange={(e) => {
                                           const file = e.target.files?.[0];
                                           if (file) handleDocumentUpload(doc.id, file);
@@ -1785,7 +1785,7 @@ export default function EditAssetPage() {
                                     <input
                                       type="file"
                                       className="hidden"
-                                      accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                                      accept=".pdf,.xls,.xlsx,.png,.jpg,.jpeg"
                                       onChange={(e) => {
                                         const file = e.target.files?.[0];
                                         if (file && doc) handleDocumentUpload(doc.id, file);

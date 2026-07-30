@@ -3408,7 +3408,7 @@ export default function IssuerAssetDetailPage() {
                                 <div className="mt-2">
                                   <Input
                                     type="file"
-                                    accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                                    accept=".pdf,.png,.jpg,.jpeg"
                                     disabled={!current.selected}
                                     className="h-8 cursor-pointer bg-white text-xs file:mr-2 file:h-6 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:text-xs file:text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
                                     onChange={(event) => {
