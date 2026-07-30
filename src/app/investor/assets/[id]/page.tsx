@@ -1426,8 +1426,8 @@ export default function AssetDetailPage() {
                                                             ? "border-emerald-200 bg-gradient-to-r from-emerald-50 to-white" 
                                                             : "border-gray-100 bg-white",
                                                     )}>
-                                                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                                                            {/* 左侧：机构名称和基本信息 */}
+                                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                                            {/* 机构名称和基本信息 */}
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="flex items-center gap-2 flex-wrap">
                                                                     <p className="font-semibold text-gray-900 text-sm">{provider.name}</p>
@@ -1444,14 +1444,6 @@ export default function AssetDetailPage() {
                                                                     </div>
                                                                 )}
                                                             </div>
-                                                            
-                                                            {/* 右侧：联系人 */}
-                                                            {provider.contactPerson && (
-                                                                <div className="text-right text-xs text-gray-500 shrink-0">
-                                                                    <p className="text-gray-700 font-medium">{provider.contactPerson}</p>
-                                                                    {provider.contactEmail && <p className="text-gray-400">{provider.contactEmail}</p>}
-                                                                </div>
-                                                            )}
                                                         </div>
                                                         
                                                         {/* 职责标签 - 单行展示 */}

@@ -10,6 +10,7 @@ import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
+import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
@@ -67,13 +68,7 @@ export default function IssuerSettingsPage() {
     });
   };
 
-  const demoMaterials: { type: string; label: string; fileName: string }[] = [
-    { type: 'business_license', label: '企业营业执照', fileName: 'business_license_2024.pdf' },
-    { type: 'cr_certificate', label: '商业登记证（CR）', fileName: 'cr_certificate_hk.pdf' },
-    { type: 'articles', label: '公司章程', fileName: 'articles_of_association.pdf' },
-    { type: 'director_id', label: '董事身份证明', fileName: 'director_id_card.pdf' },
-    { type: 'authorization', label: '授权委托书', fileName: 'authorization_letter.pdf' },
-  ];
+  const demoMaterials = ISSUER_DEMO_MATERIALS;
 
   const handleDemoMaterialClick = (material: { type: string; label: string; fileName: string }) => {
     setPreviewMaterial({

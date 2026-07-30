@@ -12,6 +12,7 @@ import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } f
 import { mapIntermediaryTypeToDemoRole } from '@/lib/intermediary-session';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
+import { INTERMEDIARY_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
@@ -60,13 +61,7 @@ export default function IntermediaryProfilePage() {
     });
   };
 
-  const demoMaterials: { type: string; label: string; fileName: string }[] = [
-    { type: 'business_license', label: '机构营业执照', fileName: 'brokerage_business_license.pdf' },
-    { type: 'sfc_license', label: '证监会持牌证书', fileName: 'sfc_license_type_1_2.pdf' },
-    { type: 'compliance_manual', label: '合规手册', fileName: 'compliance_manual_2024.pdf' },
-    { type: 'director_id', label: '负责人身份证明', fileName: 'director_id_card.pdf' },
-    { type: 'authorization', label: '授权委托书', fileName: 'authorization_letter.pdf' },
-  ];
+  const demoMaterials = INTERMEDIARY_DEMO_MATERIALS;
 
   const handleDemoMaterialClick = (material: { type: string; label: string; fileName: string }) => {
     setPreviewMaterial({

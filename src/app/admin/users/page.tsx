@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,13 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { DataPagination } from '@/components/common/data-pagination';
+import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
+import {
+  ISSUER_DEMO_MATERIALS,
+  INTERMEDIARY_DEMO_MATERIALS,
+  getInvestorMaterials,
+  type UserSubmittedMaterial,
+} from '@/lib/user-submitted-materials';
 import {
   Search,
   User,
@@ -38,7 +45,7 @@ import {
   MapPin,
   Phone,
   Mail,
-  Globe,
+  FileBox,
 } from 'lucide-react';
 
 // Types
@@ -197,7 +204,7 @@ const mockUsers: UserType[] = [
     id: 'iss_001', name: '亚洲资产管理', email: 'contact@asiablock.com', role: 'issuer',
     kycStatus: 'kyb_verified', kybExpiryDate: '2025-09-30', riskAssessmentStatus: 'expired', walletAddress: '0x1111...2222',
     registeredAt: '2023-01-10', lastActivity: '2024-03-15', status: 'active',
-    companyName: '亚洲资产管理有限公司', country: '中国香港',
+    companyName: '亚洲资产管理有限公司', phone: '+852 2521****', country: '中国香港',
     walletHoldings: [],
     kybInfo: {
       registrationNo: 'HK-2023-001256',
@@ -215,7 +222,7 @@ const mockUsers: UserType[] = [
     id: 'iss_002', name: '全球债券基金', email: 'info@globalbond.fund', role: 'issuer',
     kycStatus: 'kyb_verified', kybExpiryDate: '2026-06-15', riskAssessmentStatus: 'completed', walletAddress: '0x3333...4444',
     registeredAt: '2023-03-20', lastActivity: '2024-03-14', status: 'active',
-    companyName: '全球债券基金有限公司', country: '新加坡',
+    companyName: '全球债券基金有限公司', phone: '+65 6532****', country: '新加坡',
     walletHoldings: [],
     kybInfo: {
       registrationNo: 'SG-2022-005678',
@@ -232,7 +239,7 @@ const mockUsers: UserType[] = [
   {
     id: 'iss_003', name: '亚太股权资本', email: 'contact@apacequity.com', role: 'issuer',
     kycStatus: 'kyb_pending', riskAssessmentStatus: 'not_started', registeredAt: '2024-03-01', lastActivity: '2024-03-10', status: 'pending',
-    companyName: '亚太股权资本管理', country: '日本',
+    companyName: '亚太股权资本管理', phone: '+81 3 3567****', country: '日本',
     walletHoldings: [],
     kybInfo: {
       registrationNo: 'JP-2024-PENDING',
@@ -249,7 +256,7 @@ const mockUsers: UserType[] = [
     id: 'iss_004', name: '北美私募信贷', email: 'us@naprivatecredit.com', role: 'issuer',
     kycStatus: 'kyb_verified', kybExpiryDate: '2026-05-20', riskAssessmentStatus: 'completed', walletAddress: '0x5555...6666',
     registeredAt: '2023-08-15', lastActivity: '2024-03-15', status: 'active',
-    companyName: '北美私募信贷集团', country: '美国',
+    companyName: '北美私募信贷集团', phone: '+1 212 555****', country: '美国',
     walletHoldings: [],
     kybInfo: {
       registrationNo: 'US-2023-DE-78901',
@@ -265,7 +272,7 @@ const mockUsers: UserType[] = [
     id: 'int_001', name: '德勤会计师事务所', email: 'audit@deloitte.rwa.com', role: 'intermediary',
     kycStatus: 'kyb_verified',
     registeredAt: '2023-02-10', lastActivity: '2024-03-15', status: 'active',
-    companyName: '德勤华永会计师事务所', country: '中国香港',
+    companyName: '德勤华永会计师事务所', phone: '+852 2852****', country: '中国香港',
     walletHoldings: [],
     intermediaryType: '审计机构',
     licenseNo: 'AUD-HK-2023-001',
@@ -285,7 +292,7 @@ const mockUsers: UserType[] = [
     id: 'int_002', name: '金杜律师事务所', email: 'legal@kingwood.rwa.com', role: 'intermediary',
     kycStatus: 'kyb_verified',
     registeredAt: '2023-05-20', lastActivity: '2024-03-14', status: 'active',
-    companyName: '金杜律师事务所', country: '中国内地',
+    companyName: '金杜律师事务所', phone: '+86 10 5878****', country: '中国内地',
     walletHoldings: [],
     intermediaryType: '法律顾问',
     licenseNo: 'LAW-CN-2023-045',
@@ -303,7 +310,7 @@ const mockUsers: UserType[] = [
     id: 'int_003', name: '普华永道咨询', email: 'consulting@pwc.rwa.com', role: 'intermediary',
     kycStatus: 'kyb_pending',
     registeredAt: '2024-01-15', lastActivity: '2024-03-10', status: 'pending',
-    companyName: '普华永道咨询(深圳)有限公司', country: '中国内地',
+    companyName: '普华永道咨询(深圳)有限公司', phone: '+86 755 8319****', country: '中国内地',
     walletHoldings: [],
     intermediaryType: '评估机构',
     licenseNo: 'EVAL-CN-2024-PENDING',
@@ -319,7 +326,7 @@ const mockUsers: UserType[] = [
     id: 'int_004', name: '安永科技审计', email: 'tech@ey.rwa.com', role: 'intermediary',
     kycStatus: 'kyb_verified',
     registeredAt: '2023-09-01', lastActivity: '2024-03-12', status: 'active',
-    companyName: '安永科技审计(香港)有限公司', country: '中国香港',
+    companyName: '安永科技审计(香港)有限公司', phone: '+852 2849****', country: '中国香港',
     walletHoldings: [],
     intermediaryType: '技术审计',
     licenseNo: 'TECH-HK-2023-089',
@@ -373,6 +380,42 @@ const assetStatusConfig: Record<string, { label: string; bg: string; text: strin
   suspended: { label: '已暂停', bg: 'bg-red-100', text: 'text-red-600' },
 };
 
+function getMaterialStatus(user: UserType): { status: MaterialPreviewData['status']; statusLabel: string } {
+  if (user.kycStatus === 'rejected') return { status: 'rejected', statusLabel: '已驳回' };
+  if (user.kycStatus.includes('verified')) return { status: 'verified', statusLabel: '已验证' };
+  if (user.kycStatus.includes('pending')) return { status: 'pending', statusLabel: '审核中' };
+  return { status: 'uploaded', statusLabel: '已上传' };
+}
+
+function getMaterialsForUser(user: UserType): MaterialPreviewData[] {
+  const { status, statusLabel } = getMaterialStatus(user);
+  const uploadedAt = user.registeredAt;
+  const toPreview = (m: UserSubmittedMaterial): MaterialPreviewData => ({
+    label: m.label,
+    fileName: m.fileName,
+    uploadedAt,
+    status,
+    statusLabel,
+    description: m.description,
+    fileSize: '2.1 MB',
+  });
+
+  if (user.role === 'investor') {
+    const segment = user.investorType === 'institutional' ? 'institutional' : user.investorType === 'accredited' ? 'accredited' : 'retail';
+    return getInvestorMaterials(segment).map(toPreview);
+  }
+
+  if (user.role === 'issuer') {
+    return ISSUER_DEMO_MATERIALS.map(toPreview);
+  }
+
+  if (user.role === 'intermediary') {
+    return INTERMEDIARY_DEMO_MATERIALS.map(toPreview);
+  }
+
+  return [];
+}
+
 const ITEMS_PER_PAGE = 10;
 
 export default function UsersManagementPage() {
@@ -383,7 +426,10 @@ export default function UsersManagementPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
   const [freezeDialog, setFreezeDialog] = useState<{ open: boolean; user: UserType | null; action: 'suspend' | 'activate' }>({ open: false, user: null, action: 'suspend' });
-  
+  const [previewMaterial, setPreviewMaterial] = useState<MaterialPreviewData | null>(null);
+
+  const [now] = useState(() => Date.now());
+  const thirtyDaysLater = now + 30 * 24 * 60 * 60 * 1000;
 
   const filteredUsers = useMemo(() => {
     return users.filter(user => {
@@ -402,7 +448,6 @@ export default function UsersManagementPage() {
     });
   }, [activeTab, statusFilter, searchTerm, users]);
 
-  const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const handleTabChange = (tab: string) => { setActiveTab(tab as typeof activeTab); setCurrentPage(1); };
@@ -420,7 +465,6 @@ export default function UsersManagementPage() {
 
   const confirmFreezeUser = () => {
     if (!freezeDialog.user) return;
-    const isInvestor = freezeDialog.user.role === 'investor';
     if (freezeDialog.action === 'suspend') {
       setUsers(prev => prev.map(u => u.id === freezeDialog.user!.id ? {
         ...u,
@@ -602,7 +646,7 @@ export default function UsersManagementPage() {
 
       {/* User Detail Dialog */}
       <Dialog open={!!selectedUser} onOpenChange={(open) => { if (!open) setSelectedUser(null); }}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-6xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedUser?.role === 'investor' && <><User className="h-5 w-5" />投资者详情</>}
@@ -622,25 +666,72 @@ export default function UsersManagementPage() {
               {/* Basic Info */}
               <div>
                 <h4 className="text-sm font-semibold text-gray-500 mb-3 flex items-center gap-2"><Mail className="h-4 w-4" />基本信息</h4>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   <div><p className="text-xs text-gray-400">姓名/公司名</p><p className="font-medium">{selectedUser.name}</p></div>
-                  <div><p className="text-xs text-gray-400">邮箱</p><p className="font-medium">{selectedUser.email}</p></div>
-                  {selectedUser.phone && <div><p className="text-xs text-gray-400">电话</p><p className="font-medium">{selectedUser.phone}</p></div>}
-                  {selectedUser.country && <div><p className="text-xs text-gray-400 flex items-center gap-1"><MapPin className="h-3 w-3" />国家/地区</p><p className="font-medium">{selectedUser.country}</p></div>}
+                  {selectedUser.companyName && <div><p className="text-xs text-gray-400">企业全称</p><p className="font-medium">{selectedUser.companyName}</p></div>}
                   <div><p className="text-xs text-gray-400">角色</p><p className="font-medium">{selectedUser.role === 'investor' ? '投资者' : selectedUser.role === 'issuer' ? '发行方' : selectedUser.role === 'intermediary' ? '中介机构' : '管理员'}</p></div>
-                  <div><p className="text-xs text-gray-400">认证状态</p><Badge className={`${kycStatusConfig[selectedUser.kycStatus].bg} ${kycStatusConfig[selectedUser.kycStatus].text}`}>{kycStatusConfig[selectedUser.kycStatus].label}</Badge></div>
-                  <div><p className="text-xs text-gray-400">注册时间</p><p className="font-medium">{selectedUser.registeredAt}</p></div>
-                  <div><p className="text-xs text-gray-400">最后活动</p><p className="font-medium">{selectedUser.lastActivity}</p></div>
-                  <div><p className="text-xs text-gray-400">账户状态</p>
-                    <Badge className={selectedUser.status === 'active' ? 'bg-green-100 text-green-700' : selectedUser.status === 'suspended' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}>
-                      {statusConfig[selectedUser.status].label}
-                    </Badge>
-                  </div>
                   {selectedUser.investorType && (
                     <div><p className="text-xs text-gray-400">投资者类型</p>
                       <Badge className={`${investorTypeConfig[selectedUser.investorType].bg} ${investorTypeConfig[selectedUser.investorType].text}`}>
                         {investorTypeConfig[selectedUser.investorType].label}
                       </Badge>
+                    </div>
+                  )}
+                  <div><p className="text-xs text-gray-400">认证状态</p><Badge className={`${kycStatusConfig[selectedUser.kycStatus].bg} ${kycStatusConfig[selectedUser.kycStatus].text}`}>{kycStatusConfig[selectedUser.kycStatus].label}</Badge></div>
+                  <div><p className="text-xs text-gray-400">账户状态</p>
+                    <Badge className={selectedUser.status === 'active' ? 'bg-green-100 text-green-700' : selectedUser.status === 'suspended' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}>
+                      {statusConfig[selectedUser.status].label}
+                    </Badge>
+                  </div>
+                  <div><p className="text-xs text-gray-400">注册时间</p><p className="font-medium">{selectedUser.registeredAt}</p></div>
+                  <div><p className="text-xs text-gray-400">最后活动</p><p className="font-medium">{selectedUser.lastActivity}</p></div>
+                </div>
+              </div>
+
+              {/* Contact Info */}
+              <div className="rounded-lg border border-indigo-100 bg-indigo-50/40 p-4">
+                <h4 className="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2"><Phone className="h-4 w-4 text-indigo-500" />联系方式</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-gray-400 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">联系邮箱</p>
+                      <p className="font-medium text-gray-900 break-all">{selectedUser.email}</p>
+                    </div>
+                  </div>
+                  {selectedUser.phone ? (
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-4 w-4 text-gray-400 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs text-gray-400">联系电话</p>
+                        <p className="font-medium text-gray-900">{selectedUser.phone}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-4 w-4 text-gray-300 shrink-0" />
+                      <div>
+                        <p className="text-xs text-gray-400">联系电话</p>
+                        <p className="text-sm text-gray-400">未提供</p>
+                      </div>
+                    </div>
+                  )}
+                  {selectedUser.country && (
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-gray-400 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs text-gray-400">国家/地区</p>
+                        <p className="font-medium text-gray-900">{selectedUser.country}</p>
+                      </div>
+                    </div>
+                  )}
+                  {selectedUser.walletAddress && (
+                    <div className="flex items-center gap-2">
+                      <Wallet className="h-4 w-4 text-gray-400 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs text-gray-400">钱包地址</p>
+                        <p className="font-mono text-sm font-medium text-gray-900 break-all">{selectedUser.walletAddress}</p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -670,8 +761,8 @@ export default function UsersManagementPage() {
                       <div><p className="text-xs text-gray-400">当前状态</p><Badge className={`${kycStatusConfig[selectedUser.kycStatus].bg} ${kycStatusConfig[selectedUser.kycStatus].text}`}>{kycStatusConfig[selectedUser.kycStatus].label}</Badge></div>
                       <div><p className="text-xs text-gray-400">证件类型</p><p className="font-medium">{selectedUser.investorType === 'institutional' ? '公司注册证书' : '护照/身份证'}</p></div>
                       <div><p className="text-xs text-gray-400">提交时间</p><p className="font-medium">{selectedUser.registeredAt}</p></div>
-                      {selectedUser.kycExpiryDate && <div><p className="text-xs text-gray-400">KYC有效期至</p><p className={`font-medium ${new Date(selectedUser.kycExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kycExpiryDate) < new Date(Date.now() + 30*24*60*60*1000) ? 'text-amber-600' : ''}`}>{selectedUser.kycExpiryDate}{new Date(selectedUser.kycExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}{new Date(selectedUser.kycExpiryDate) >= new Date() && new Date(selectedUser.kycExpiryDate) < new Date(Date.now() + 30*24*60*60*1000) && <span className="text-xs ml-1">(即将过期)</span>}</p></div>}
-                      {selectedUser.kybExpiryDate && <div><p className="text-xs text-gray-400">KYB有效期至</p><p className={`font-medium ${new Date(selectedUser.kybExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kybExpiryDate) < new Date(Date.now() + 30*24*60*60*1000) ? 'text-amber-600' : ''}`}>{selectedUser.kybExpiryDate}{new Date(selectedUser.kybExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}</p></div>}
+                      {selectedUser.kycExpiryDate && <div><p className="text-xs text-gray-400">KYC有效期至</p><p className={`font-medium ${new Date(selectedUser.kycExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kycExpiryDate) < new Date(thirtyDaysLater) ? 'text-amber-600' : ''}`}>{selectedUser.kycExpiryDate}{new Date(selectedUser.kycExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}{new Date(selectedUser.kycExpiryDate) >= new Date() && new Date(selectedUser.kycExpiryDate) < new Date(thirtyDaysLater) && <span className="text-xs ml-1">(即将过期)</span>}</p></div>}
+                      {selectedUser.kybExpiryDate && <div><p className="text-xs text-gray-400">KYB有效期至</p><p className={`font-medium ${new Date(selectedUser.kybExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kybExpiryDate) < new Date(thirtyDaysLater) ? 'text-amber-600' : ''}`}>{selectedUser.kybExpiryDate}{new Date(selectedUser.kybExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}</p></div>}
                       {selectedUser.riskAssessmentStatus && <div><p className="text-xs text-gray-400">风险测评</p><Badge className={selectedUser.riskAssessmentStatus === 'completed' ? 'bg-green-100 text-green-700' : selectedUser.riskAssessmentStatus === 'expired' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'}>{selectedUser.riskAssessmentStatus === 'completed' ? '已完成' : selectedUser.riskAssessmentStatus === 'expired' ? '已过期' : '未完成'}</Badge></div>}
                       {selectedUser.riskAssessmentExpiryDate && <div><p className="text-xs text-gray-400">风险测评有效期至</p><p className={`font-medium ${new Date(selectedUser.riskAssessmentExpiryDate) < new Date() ? 'text-red-600' : ''}`}>{selectedUser.riskAssessmentExpiryDate}{new Date(selectedUser.riskAssessmentExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期，需重新测评)</span>}</p></div>}
                     </div>
@@ -742,7 +833,7 @@ export default function UsersManagementPage() {
                         <div><p className="text-xs text-gray-400">业务类型</p><p className="font-medium">{selectedUser.kybInfo.businessType}</p></div>
                         <div><p className="text-xs text-gray-400">成立日期</p><p className="font-medium">{selectedUser.kybInfo.establishedDate}</p></div>
                         <div><p className="text-xs text-gray-400">KYB状态</p><Badge className={`${kycStatusConfig[selectedUser.kycStatus].bg} ${kycStatusConfig[selectedUser.kycStatus].text}`}>{kycStatusConfig[selectedUser.kycStatus].label}</Badge></div>
-                        {selectedUser.kybExpiryDate && <div><p className="text-xs text-gray-400">KYB有效期至</p><p className={`font-medium ${new Date(selectedUser.kybExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kybExpiryDate) < new Date(Date.now() + 30*24*60*60*1000) ? 'text-amber-600' : ''}`}>{selectedUser.kybExpiryDate}{new Date(selectedUser.kybExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}{new Date(selectedUser.kybExpiryDate) >= new Date() && new Date(selectedUser.kybExpiryDate) < new Date(Date.now() + 30*24*60*60*1000) && <span className="text-xs ml-1">(即将过期)</span>}</p></div>}
+                        {selectedUser.kybExpiryDate && <div><p className="text-xs text-gray-400">KYB有效期至</p><p className={`font-medium ${new Date(selectedUser.kybExpiryDate) < new Date() ? 'text-red-600' : new Date(selectedUser.kybExpiryDate) < new Date(thirtyDaysLater) ? 'text-amber-600' : ''}`}>{selectedUser.kybExpiryDate}{new Date(selectedUser.kybExpiryDate) < new Date() && <span className="text-xs ml-1">(已过期)</span>}{new Date(selectedUser.kybExpiryDate) >= new Date() && new Date(selectedUser.kybExpiryDate) < new Date(thirtyDaysLater) && <span className="text-xs ml-1">(即将过期)</span>}</p></div>}
                       </div>
                     ) : (
                       <p className="text-sm text-gray-400 bg-gray-50 p-4 rounded-lg">暂无KYB认证信息</p>
@@ -857,6 +948,67 @@ export default function UsersManagementPage() {
                   </div>
                 </>
               )}
+
+              {/* 完善资料 / KYC / KYB 提交的认证材料 */}
+              {selectedUser.role !== 'admin' && (() => {
+                const materials = getMaterialsForUser(selectedUser);
+                const sectionTitle =
+                  selectedUser.role === 'investor'
+                    ? 'KYC / KYB 认证材料'
+                    : selectedUser.role === 'issuer'
+                      ? 'KYB 企业认证材料'
+                      : '完善资料提交材料';
+                const sectionDesc =
+                  selectedUser.role === 'investor'
+                    ? `投资者 ${selectedUser.name} 在认证流程中提交的所有证件与材料，支持在线预览。`
+                    : selectedUser.role === 'issuer'
+                      ? `发行方 ${selectedUser.name} 在企业入驻时提交的证照与授权文件，支持在线预览。`
+                      : `中介机构 ${selectedUser.name} 在完善资料时提交的机构证照与资质文件，支持在线预览。`;
+                return (
+                  <>
+                    <Separator />
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-500 mb-3 flex items-center gap-2">
+                        <FileBox className="h-4 w-4" />
+                        {sectionTitle}
+                        <Badge variant="outline" className="text-xs">{materials.length} 份</Badge>
+                      </h4>
+                      <p className="text-xs text-gray-400 mb-3">{sectionDesc}</p>
+                      {materials.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {materials.map((material) => (
+                            <button
+                              key={`${material.label}-${material.fileName}`}
+                              onClick={() => setPreviewMaterial(material)}
+                              className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
+                            >
+                              <div className="flex items-center gap-2">
+                                {material.status === 'verified' ? (
+                                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                ) : material.status === 'rejected' ? (
+                                  <XCircle className="h-4 w-4 text-red-600" />
+                                ) : (
+                                  <Clock className="h-4 w-4 text-amber-600" />
+                                )}
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">{material.label}</p>
+                                  <p className="text-xs text-gray-500">{material.fileName}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 text-sm text-indigo-600">
+                                <Eye className="h-4 w-4" />
+                                <span>预览</span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-400 text-center py-4">该用户暂无提交的认证材料</p>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
           <DialogFooter>
@@ -920,6 +1072,13 @@ export default function UsersManagementPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Material Preview Dialog */}
+      <MaterialPreviewDialog
+        open={previewMaterial !== null}
+        onOpenChange={(open) => { if (!open) setPreviewMaterial(null); }}
+        material={previewMaterial}
+      />
 
     </div>
   );
