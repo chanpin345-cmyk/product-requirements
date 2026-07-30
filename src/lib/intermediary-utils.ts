@@ -26,6 +26,7 @@ export interface Intermediary {
   loginEmails?: string[];          // 可用于登录/演示的邮箱别名
   contactPhone?: string;           // 联系电话
   address: string;                 // 注册地址
+  jurisdiction?: string;           // 企业属地（国家/地区）
   description?: string;            // 机构简介
   documents: IntermediaryDocument[]; // 资质材料
   status: IntermediaryStatus;
@@ -231,10 +232,15 @@ export function upsertIntermediaryEnterpriseDocument(input: {
     contactPerson: string;
     contactPhone: string;
     contactEmail?: string;
+    jurisdiction?: string;
   };
   authorizationLetterFileName?: string;
   authorizedSignerIdFrontFileName?: string;
   authorizedSignerIdBackFileName?: string;
+  vaspLicenseFileName?: string;
+  otherLicenseFileName?: string;
+  lawyerCredentialFileName?: string;
+  cpaCredentialFileName?: string;
 }) {
   const normalized = input.email.trim().toLowerCase();
   if (!normalized) return false;
@@ -288,13 +294,65 @@ export function upsertIntermediaryEnterpriseDocument(input: {
       }
     : null;
 
+  const vaspLicenseDoc = input.vaspLicenseFileName
+    ? {
+        id: `doc_vasp_license_${Date.now()}`,
+        type: 'regulatory_license' as const,
+        name: 'VASP 虚拟资产服务商牌照',
+        fileName: input.vaspLicenseFileName,
+        fileSize: '1.5 MB',
+        uploadDate: new Date().toISOString(),
+        status: 'uploaded' as const,
+      }
+    : null;
+
+  const otherLicenseDoc = input.otherLicenseFileName
+    ? {
+        id: `doc_other_license_${Date.now()}`,
+        type: 'other' as const,
+        name: '其他牌照',
+        fileName: input.otherLicenseFileName,
+        fileSize: '1.5 MB',
+        uploadDate: new Date().toISOString(),
+        status: 'uploaded' as const,
+      }
+    : null;
+
+  const lawyerCredentialDoc = input.lawyerCredentialFileName
+    ? {
+        id: `doc_lawyer_credential_${Date.now()}`,
+        type: 'professional_license' as const,
+        name: '经办律师执业证件',
+        fileName: input.lawyerCredentialFileName,
+        fileSize: '1.0 MB',
+        uploadDate: new Date().toISOString(),
+        status: 'uploaded' as const,
+      }
+    : null;
+
+  const cpaCredentialDoc = input.cpaCredentialFileName
+    ? {
+        id: `doc_cpa_credential_${Date.now()}`,
+        type: 'professional_license' as const,
+        name: '注册会计师执业证书',
+        fileName: input.cpaCredentialFileName,
+        fileSize: '1.0 MB',
+        uploadDate: new Date().toISOString(),
+        status: 'uploaded' as const,
+      }
+    : null;
+
   const withoutExisting = intermediaries[index].documents.filter(
     (doc) =>
       doc.type !== 'business_license' &&
       doc.name !== '公司授权书' &&
       doc.name !== '被授权人身份证' &&
       doc.name !== '被授权人身份证正面照' &&
-      doc.name !== '被授权人身份证反面照'
+      doc.name !== '被授权人身份证反面照' &&
+      doc.name !== 'VASP 虚拟资产服务商牌照' &&
+      doc.name !== '其他牌照' &&
+      doc.name !== '经办律师执业证件' &&
+      doc.name !== '注册会计师执业证书'
   );
   intermediaries[index] = {
     ...intermediaries[index],
@@ -303,11 +361,16 @@ export function upsertIntermediaryEnterpriseDocument(input: {
     contactPhone: input.profile.contactPhone,
     contactEmail: input.profile.contactEmail || intermediaries[index].contactEmail,
     address: input.profile.address,
+    jurisdiction: input.profile.jurisdiction || intermediaries[index].jurisdiction,
     documents: [
       nextDoc,
       ...(authorizationLetterDoc ? [authorizationLetterDoc] : []),
       ...(authorizedSignerIdFrontDoc ? [authorizedSignerIdFrontDoc] : []),
       ...(authorizedSignerIdBackDoc ? [authorizedSignerIdBackDoc] : []),
+      ...(vaspLicenseDoc ? [vaspLicenseDoc] : []),
+      ...(otherLicenseDoc ? [otherLicenseDoc] : []),
+      ...(lawyerCredentialDoc ? [lawyerCredentialDoc] : []),
+      ...(cpaCredentialDoc ? [cpaCredentialDoc] : []),
       ...withoutExisting,
     ],
     status: 'pending',

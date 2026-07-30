@@ -5,18 +5,27 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Calendar, Globe, Eye } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
+import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
 }
 
+function getDocTypeLabel(docType?: string): string {
+  if (!docType) return '—';
+  if (docType === 'domestic_business_license') return '境内营业执照';
+  if (docType === 'overseas_cr_certificate') return '境外 CR 证书';
+  return docType;
+}
+
 export default function IssuerSettingsPage() {
   const { user } = useAuth();
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
+  const [previewMaterial, setPreviewMaterial] = useState<MaterialPreviewData | null>(null);
   const issuerUser = user?.role === 'issuer' ? (user as IssuerUser) : null;
 
   if (!issuerUser) {
@@ -43,6 +52,40 @@ export default function IssuerSettingsPage() {
         ? '审核中'
         : '待生效';
   const isRejected = issuerUser.approvalStatus === 'kyb_rejected';
+
+  const docTypeLabel = getDocTypeLabel(onboardingRecord?.docType);
+  const contactEmail = onboardingRecord?.profile?.contactEmail || issuerUser.contactEmail;
+  const jurisdiction = onboardingRecord?.profile?.jurisdiction || issuerUser.jurisdiction;
+
+  const handleMaterialClick = (material: { type: string; label: string; fileName: string }) => {
+    setPreviewMaterial({
+      label: material.label,
+      fileName: material.fileName,
+      uploadedAt: onboardingRecord?.uploadedAt,
+      status: 'uploaded',
+      statusLabel: '已上传',
+    });
+  };
+
+  const demoMaterials: { type: string; label: string; fileName: string }[] = [
+    { type: 'business_license', label: '企业营业执照', fileName: 'business_license_2024.pdf' },
+    { type: 'cr_certificate', label: '商业登记证（CR）', fileName: 'cr_certificate_hk.pdf' },
+    { type: 'articles', label: '公司章程', fileName: 'articles_of_association.pdf' },
+    { type: 'director_id', label: '董事身份证明', fileName: 'director_id_card.pdf' },
+    { type: 'authorization', label: '授权委托书', fileName: 'authorization_letter.pdf' },
+  ];
+
+  const handleDemoMaterialClick = (material: { type: string; label: string; fileName: string }) => {
+    setPreviewMaterial({
+      label: material.label,
+      fileName: material.fileName,
+      uploadedAt: '2026-01-15T09:30:00.000Z',
+      status: 'verified',
+      statusLabel: '已验证',
+      fileSize: '2.4 MB',
+      description: '演示数据：实际用户完善资料时提交的企业证照文件将在正式环境显示内容预览。',
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -77,6 +120,34 @@ export default function IssuerSettingsPage() {
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
+              <FileBadge2 className="h-4 w-4" />
+              证照类型
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{docTypeLabel}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <MapPin className="h-4 w-4" />
+              注册管辖区
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(jurisdiction)}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Calendar className="h-4 w-4" />
+              注册日期
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.registrationDate)}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Globe className="h-4 w-4" />
+              公司官网
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.website)}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
               <User2 className="h-4 w-4" />
               联系人
             </div>
@@ -87,7 +158,14 @@ export default function IssuerSettingsPage() {
               <Mail className="h-4 w-4" />
               登录邮箱
             </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.contactEmail}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">{issuerUser.email}</p>
+          </div>
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Mail className="h-4 w-4" />
+              联系邮箱
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(contactEmail)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -139,14 +217,42 @@ export default function IssuerSettingsPage() {
           {onboardingRecord ? (
             <div className="space-y-3">
               {onboardingRecord.materials.map((material) => (
-                <div key={`${material.type}-${material.fileName}`} className="rounded-lg border p-4">
-                  <p className="text-sm text-gray-500">{material.label}</p>
-                  <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
-                </div>
+                <button
+                  key={`${material.type}-${material.fileName}`}
+                  onClick={() => handleMaterialClick(material)}
+                  className="flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
+                >
+                  <div>
+                    <p className="text-sm text-gray-500">{material.label}</p>
+                    <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm text-indigo-600">
+                    <Eye className="h-4 w-4" />
+                    <span>查看</span>
+                  </div>
+                </button>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">当前尚未提交企业材料。登录后点击后台功能时，系统会再次引导补齐材料。</p>
+            <div className="space-y-3">
+              {demoMaterials.map((material) => (
+                <button
+                  key={`${material.type}-${material.fileName}`}
+                  onClick={() => handleDemoMaterialClick(material)}
+                  className="flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
+                >
+                  <div>
+                    <p className="text-sm text-gray-500">{material.label}</p>
+                    <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm text-indigo-600">
+                    <Eye className="h-4 w-4" />
+                    <span>查看</span>
+                  </div>
+                </button>
+              ))}
+              <p className="pt-1 text-xs text-muted-foreground">以上为演示数据，实际用户完善资料后提交的企业材料将在此处显示并支持在线预览。</p>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -177,6 +283,12 @@ export default function IssuerSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <MaterialPreviewDialog
+        open={previewMaterial !== null}
+        onOpenChange={(open) => !open && setPreviewMaterial(null)}
+        material={previewMaterial}
+      />
     </div>
   );
 }

@@ -50,6 +50,12 @@ export interface User {
   walletAddress?: string;
   whitelistWallets?: WalletInfo[];
   companyName?: string;
+  companyRegistrationNumber?: string;
+  companyJurisdiction?: string;
+  companyAddress?: string;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
   accreditationDoc?: string;
   kycVerifiedAt?: string;
   kycExpiresAt?: string;
@@ -1477,6 +1483,7 @@ export async function submitIssuerKYB(
     website?: string;
     contactName: string;
     contactPhone: string;
+    contactEmail?: string;
   },
 ): Promise<{ success: boolean; message?: string }> {
   if (typeof window === 'undefined') return { success: false, message: 'SSR环境无法提交' };
@@ -1501,6 +1508,7 @@ export async function submitIssuerKYB(
       issuers[index].contactName = profile.contactName;
       issuers[index].name = profile.contactName;
       issuers[index].contactPhone = profile.contactPhone;
+      issuers[index].contactEmail = profile.contactEmail || issuers[index].contactEmail;
     }
     issuers[index].kybDocuments = kybDocuments;
     issuers[index].approvalStatus = 'kyb_pending_review';

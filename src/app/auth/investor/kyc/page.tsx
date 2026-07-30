@@ -11,6 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getDefaultInvestorKycReviewSteps, useAuth } from '@/contexts/auth-context';
 import type { KYCStatus } from '@/contexts/auth-context';
 import { normalizeInvestorKycStep } from '@/lib/investor-certification-flow';
@@ -88,6 +89,9 @@ interface InvestorKycFormData {
   companyRegistrationDate: string;
   companyAddress: string;
   companyWebsite: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
 }
 
 interface KycStepFormProps {
@@ -155,6 +159,9 @@ function KYCContent() {
     companyRegistrationDate: '',
     companyAddress: '',
     companyWebsite: '',
+    contactName: '',
+    contactPhone: '',
+    contactEmail: '',
     investmentGoal: 'wealth_growth',
   });
 
@@ -238,6 +245,15 @@ function KYCContent() {
       kycExpiresAt: requestedFormStep === 'basic' || (!isTargetedUpdate && !isInstitutional) ? getNextYearIsoDate() : user?.kycExpiresAt,
       kybVerifiedAt: requestedFormStep === 'company' || (!isTargetedUpdate && isInstitutional) ? getTodayIsoDate() : user?.kybVerifiedAt,
       kybExpiresAt: requestedFormStep === 'company' || (!isTargetedUpdate && isInstitutional) ? getNextYearIsoDate() : user?.kybExpiresAt,
+      ...(isInstitutional ? {
+        companyName: formData.companyName.trim(),
+        companyRegistrationNumber: formData.companyRegistrationNumber.trim(),
+        companyJurisdiction: formData.companyJurisdiction.trim(),
+        companyAddress: formData.companyAddress.trim(),
+        contactName: formData.contactName.trim(),
+        contactPhone: formData.contactPhone.trim(),
+        contactEmail: formData.contactEmail.trim(),
+      } : {}),
       kycReviewSteps: (user?.kycReviewSteps?.length ? user.kycReviewSteps : getDefaultInvestorKycReviewSteps({ investorType, kycStatus: pendingStatus as KYCStatus })).map((item) => {
         const formStepId = normalizeInvestorKycStep(item.key) || item.key;
         if (!isTargetedUpdate || formStepId === requestedFormStep) {
@@ -890,6 +906,26 @@ function FinancialKYCForm({ formData, setFormData, onComplete }: KycStepFormProp
 
 // Institutional - 企业信息认证（KYB）
 function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps) {
+  const JURISDICTION_OPTIONS = [
+    { value: '香港特别行政区', label: '香港特别行政区' },
+    { value: '新加坡 (Singapore)', label: '新加坡 (Singapore)' },
+    { value: '美国 (United States)', label: '美国 (United States)' },
+    { value: '开曼群岛 (Cayman Islands)', label: '开曼群岛 (Cayman Islands)' },
+    { value: '英属维尔京群岛 (BVI)', label: '英属维尔京群岛 (BVI)' },
+    { value: '百慕大 (Bermuda)', label: '百慕大 (Bermuda)' },
+    { value: '卢森堡 (Luxembourg)', label: '卢森堡 (Luxembourg)' },
+    { value: '爱尔兰 (Ireland)', label: '爱尔兰 (Ireland)' },
+    { value: '日本 (Japan)', label: '日本 (Japan)' },
+    { value: '韩国 (South Korea)', label: '韩国 (South Korea)' },
+    { value: '澳大利亚 (Australia)', label: '澳大利亚 (Australia)' },
+    { value: '英国 (United Kingdom)', label: '英国 (United Kingdom)' },
+    { value: '德国 (Germany)', label: '德国 (Germany)' },
+    { value: '法国 (France)', label: '法国 (France)' },
+    { value: '瑞士 (Switzerland)', label: '瑞士 (Switzerland)' },
+    { value: '中国内地', label: '中国内地' },
+    { value: '其他', label: '其他' },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
@@ -960,14 +996,22 @@ function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps)
             />
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-gray-500">注册管辖区 <span className="text-red-500">*</span></label>
-            <input
-              type="text"
+            <label className="text-xs text-gray-500">企业属地 <span className="text-red-500">*</span></label>
+            <Select
               value={formData.companyJurisdiction}
-              onChange={(e) => setFormData({ ...formData, companyJurisdiction: e.target.value })}
-              placeholder="如：新加坡 (Singapore)"
-              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
-            />
+              onValueChange={(value) => setFormData({ ...formData, companyJurisdiction: value })}
+            >
+              <SelectTrigger className="h-12 bg-white">
+                <SelectValue placeholder="请选择企业属地（国家/地区）" />
+              </SelectTrigger>
+              <SelectContent>
+                {JURISDICTION_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <label className="text-xs text-gray-500">注册日期 <span className="text-red-500">*</span></label>
@@ -988,7 +1032,7 @@ function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps)
               className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
             />
           </div>
-          <div className="space-y-2 col-span-2">
+          <div className="space-y-2">
             <label className="text-xs text-gray-500">公司官网</label>
             <input
               type="url"
@@ -998,12 +1042,42 @@ function CompanyKYBForm({ formData, setFormData, onComplete }: KycStepFormProps)
               className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
             />
           </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">联系人姓名 <span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              value={formData.contactName}
+              onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+              placeholder="请输入联系人姓名"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">联系人电话 <span className="text-red-500">*</span></label>
+            <input
+              type="tel"
+              value={formData.contactPhone}
+              onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+              placeholder="请输入联系人电话"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-gray-500">联系邮箱 <span className="text-red-500">*</span></label>
+            <input
+              type="email"
+              value={formData.contactEmail}
+              onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+              placeholder="请输入联系邮箱"
+              className="w-full h-12 px-3 rounded-lg border border-gray-200 bg-white text-sm"
+            />
+          </div>
         </div>
       </div>
 
-      <Button 
-        onClick={onComplete} 
-        disabled={!formData.companyName || !formData.companyRegistrationNumber || !formData.companyJurisdiction || !formData.companyRegistrationDate || !formData.companyAddress}
+      <Button
+        onClick={onComplete}
+        disabled={!formData.companyName || !formData.companyRegistrationNumber || !formData.companyJurisdiction || !formData.companyRegistrationDate || !formData.companyAddress || !formData.contactName || !formData.contactPhone || !formData.contactEmail}
         className="w-full"
       >
         提交企业信息

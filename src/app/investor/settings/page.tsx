@@ -9,6 +9,7 @@ import {
   Bell,
   Key,
   Globe,
+  Building2,
   CheckCircle2,
   Plus,
   Trash2,
@@ -68,6 +69,7 @@ import {
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { DocumentCenterPanel } from '@/components/common/document-center-panel';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
+import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 import { getInvestorDocumentItems } from '@/lib/rwa-ops-data';
 import { buildInvestorKycHref, getInvestorKycTarget } from '@/lib/investor-certification-flow';
 
@@ -269,6 +271,7 @@ export default function SettingsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
+  const [previewMaterial, setPreviewMaterial] = useState<MaterialPreviewData | null>(null);
   const [sessions, setSessions] = useState<Session[]>([
     { id: '1', device: 'MacBook Pro', browser: 'Chrome 122', location: '上海, 中国', ip: '192.168.1.100', lastActive: '当前', current: true },
     { id: '2', device: 'iPhone 15 Pro', browser: 'Safari', location: '上海, 中国', ip: '192.168.1.101', lastActive: '2小时前', current: false },
@@ -636,6 +639,50 @@ export default function SettingsPage() {
                         </Badge>
                       </div>
                     </div>
+                    {isInstitutionalInvestor && (
+                      <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-5">
+                        <div className="flex items-center gap-2 mb-4">
+                          <Building2 className="h-5 w-5 text-blue-600" />
+                          <h4 className="font-semibold text-gray-900">企业资料（KYB）</h4>
+                          <Badge variant="outline" className="text-blue-600">机构投资者认证信息</Badge>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">企业名称</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.companyName || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">企业注册号</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.companyRegistrationNumber || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">企业属地</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.companyJurisdiction || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">企业地址</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.companyAddress || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">联系人</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.contactName || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3">
+                            <p className="text-xs text-gray-500">联系电话</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.contactPhone || '待补充'}</p>
+                          </div>
+                          <div className="rounded-lg bg-white p-3 md:col-span-2">
+                            <p className="text-xs text-gray-500">联系邮箱</p>
+                            <p className="mt-1 text-sm font-medium text-gray-900">{authUser?.contactEmail || '待补充'}</p>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-xs text-gray-500">
+                          企业资料在 KYB 认证流程中提交，如需更新请前往
+                          <Link href="/auth/investor/kyc" className="ml-1 font-medium text-blue-600 underline underline-offset-2">认证中心</Link>
+                          重新提交。
+                        </p>
+                      </div>
+                    )}
                     {isRetailInvestor && (
                       <Alert className="bg-amber-50 border-amber-200">
                         <AlertTriangle className="h-4 w-4 text-amber-600" />
@@ -919,32 +966,52 @@ export default function SettingsPage() {
                             <div>
                               <span className="text-xs text-gray-500">认证文件</span>
                               <div className="mt-1 space-y-1">
-                                <div className="flex items-center gap-1.5 text-sm">
+                                <button
+                                  onClick={() => setPreviewMaterial({ label: '身份证件', fileName: 'id_card_front_back.jpg', status: 'verified', statusLabel: '已验证', description: '身份证正反面照片，用于身份认证。' })}
+                                  className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                >
                                   <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                   <span>身份证件</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 text-sm">
+                                  <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                </button>
+                                <button
+                                  onClick={() => setPreviewMaterial({ label: '人脸识别', fileName: 'face_verification.jpg', status: 'verified', statusLabel: '已验证', description: '人脸识别验证记录，用于活体检测。' })}
+                                  className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                >
                                   <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                   <span>人脸识别</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 text-sm">
+                                  <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                </button>
+                                <button
+                                  onClick={() => setPreviewMaterial({ label: '地址证明', fileName: 'address_proof.pdf', status: 'verified', statusLabel: '已验证', description: '3 个月内的水电煤气账单或银行账单，用于地址验证。' })}
+                                  className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                >
                                   <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                   <span>地址证明</span>
-                                </div>
+                                  <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                </button>
                               </div>
                             </div>
                             {user.investorType === 'accredited' && (
                               <div>
                                 <span className="text-xs text-gray-500">合格投资者附加文件</span>
                                 <div className="mt-1 space-y-1">
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '资产证明', fileName: 'asset_proof.pdf', status: 'verified', statusLabel: '已验证', description: '银行资产证明或投资账户余额证明。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>资产证明</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '收入证明', fileName: 'income_proof.pdf', status: 'verified', statusLabel: '已验证', description: '工资单、税单或会计师出具的收入证明。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>收入证明</span>
-                                  </div>
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
                                 </div>
                               </div>
                             )}
@@ -952,22 +1019,38 @@ export default function SettingsPage() {
                               <div>
                                 <span className="text-xs text-gray-500">KYB 企业认证文件</span>
                                 <div className="mt-1 space-y-1">
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '公司注册证书', fileName: 'company_registration_cert.pdf', status: 'verified', statusLabel: '已验证', description: '公司注册证书或营业执照副本。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>公司注册证书</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '公司章程', fileName: 'articles_of_association.pdf', status: 'verified', statusLabel: '已验证', description: '公司章程文件。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>公司章程</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '持股结构图', fileName: 'shareholding_chart.pdf', status: 'verified', statusLabel: '已验证', description: '持股结构图，需标注 25% 以上股东信息。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>持股结构图</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-sm">
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
+                                  <button
+                                    onClick={() => setPreviewMaterial({ label: '董事及UBO身份认证', fileName: 'director_ubo_id.pdf', status: 'verified', statusLabel: '已验证', description: '董事及最终受益人（UBO）身份证件及人脸验证记录。' })}
+                                    className="flex w-full items-center gap-1.5 text-sm text-left hover:text-indigo-600 transition-colors"
+                                  >
                                     <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
                                     <span>董事及UBO身份认证</span>
-                                  </div>
+                                    <Eye className="ml-auto h-3.5 w-3.5 text-gray-400" />
+                                  </button>
                                 </div>
                               </div>
                             )}
@@ -1981,6 +2064,12 @@ export default function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <MaterialPreviewDialog
+        open={previewMaterial !== null}
+        onOpenChange={(open) => !open && setPreviewMaterial(null)}
+        material={previewMaterial}
+      />
     </div>
   );
 }

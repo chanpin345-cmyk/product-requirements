@@ -25,6 +25,7 @@ export default function IssuerOnboardingPage() {
   const [companyAddress, setCompanyAddress] = useState('1 Raffles Place, #28-61 Singapore');
   const [contactName, setContactName] = useState(user?.name || '');
   const [contactPhone, setContactPhone] = useState('+65 6123 4567');
+  const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [registrationNumber, setRegistrationNumber] = useState('REG-MMFA-PACU');
   const [jurisdiction, setJurisdiction] = useState('新加坡 (Singapore)');
 
@@ -79,6 +80,7 @@ export default function IssuerOnboardingPage() {
       !companyAddress.trim() ||
       !contactName.trim() ||
       !contactPhone.trim() ||
+      !contactEmail.trim() ||
       !companyCertificateFileName.trim() ||
       !authorizationLetterFileName.trim() ||
       !authorizedSignerIdFrontFileName.trim() ||
@@ -96,6 +98,8 @@ export default function IssuerOnboardingPage() {
         companyAddress: companyAddress.trim(),
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
+        contactEmail: contactEmail.trim(),
+        jurisdiction: jurisdiction.trim(),
       },
       materials: [
         {
@@ -135,6 +139,7 @@ export default function IssuerOnboardingPage() {
       website: website.trim() || undefined,
       contactName: contactName.trim(),
       contactPhone: contactPhone.trim(),
+      contactEmail: contactEmail.trim(),
     })
       .then(() => {
         setSubmitted(true);
@@ -161,6 +166,7 @@ export default function IssuerOnboardingPage() {
       website: website.trim() || undefined,
       contactName: contactName.trim(),
       contactPhone: contactPhone.trim(),
+      contactEmail: contactEmail.trim(),
     });
     handleSubmit();
   };
@@ -248,6 +254,10 @@ export default function IssuerOnboardingPage() {
                 <Label>联系人手机号</Label>
                 <Input value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder="请输入联系人手机号" />
               </div>
+              <div className="space-y-2">
+                <Label>联系邮箱 <span className="text-red-500">*</span></Label>
+                <Input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} placeholder="请输入联系邮箱（用于平台/中介机构联系）" />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
@@ -320,6 +330,7 @@ export default function IssuerOnboardingPage() {
                 !jurisdiction.trim() ||
                 !registrationDate.trim() ||
                 !companyAddress.trim() ||
+                !contactEmail.trim() ||
                 !companyCertificateFileName.trim() ||
                 !authorizationLetterFileName.trim() ||
                 !authorizedSignerIdFrontFileName.trim() ||

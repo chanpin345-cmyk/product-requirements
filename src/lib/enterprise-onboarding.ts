@@ -6,7 +6,11 @@ export type EnterpriseMaterialType =
   | 'company_certificate'
   | 'authorization_letter'
   | 'authorized_signer_id_front'
-  | 'authorized_signer_id_back';
+  | 'authorized_signer_id_back'
+  | 'vasp_license'
+  | 'other_license'
+  | 'lawyer_credential'
+  | 'cpa_credential';
 
 export interface EnterpriseProfileInfo {
   companyName: string;
@@ -14,6 +18,7 @@ export interface EnterpriseProfileInfo {
   contactName: string;
   contactPhone: string;
   contactEmail?: string;
+  jurisdiction?: string;
 }
 
 export interface EnterpriseOnboardingMaterial {

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EnterpriseMaterialUploadCard } from '@/components/common/enterprise-material-upload-card';
 import { useDemoMode } from '@/contexts/demo-mode-context';
-import { saveEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
+import { saveEnterpriseOnboardingRecord, type EnterpriseOnboardingMaterial } from '@/lib/enterprise-onboarding';
 import { getIntermediaryCredentialByEmail } from '@/lib/intermediary-auth';
 import type { DemoRole } from '@/contexts/demo-mode-context';
 import { getIntermediaryByEmail, INTERMEDIARY_TYPE_CONFIG, upsertIntermediaryEnterpriseDocument } from '@/lib/intermediary-utils';
@@ -43,15 +43,38 @@ export default function IntermediaryOnboardingPage() {
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('+852 6234 5678');
   const [contactEmail, setContactEmail] = useState('');
+  const [jurisdiction, setJurisdiction] = useState('香港特别行政区');
+  const JURISDICTION_OPTIONS = [
+    { value: '香港特别行政区', label: '香港特别行政区' },
+    { value: '新加坡 (Singapore)', label: '新加坡 (Singapore)' },
+    { value: '美国 (United States)', label: '美国 (United States)' },
+    { value: '开曼群岛 (Cayman Islands)', label: '开曼群岛 (Cayman Islands)' },
+    { value: '英属维尔京群岛 (BVI)', label: '英属维尔京群岛 (BVI)' },
+    { value: '百慕大 (Bermuda)', label: '百慕大 (Bermuda)' },
+    { value: '卢森堡 (Luxembourg)', label: '卢森堡 (Luxembourg)' },
+    { value: '爱尔兰 (Ireland)', label: '爱尔兰 (Ireland)' },
+    { value: '日本 (Japan)', label: '日本 (Japan)' },
+    { value: '韩国 (South Korea)', label: '韩国 (South Korea)' },
+    { value: '澳大利亚 (Australia)', label: '澳大利亚 (Australia)' },
+    { value: '英国 (United Kingdom)', label: '英国 (United Kingdom)' },
+    { value: '德国 (Germany)', label: '德国 (Germany)' },
+    { value: '法国 (France)', label: '法国 (France)' },
+    { value: '瑞士 (Switzerland)', label: '瑞士 (Switzerland)' },
+    { value: '中国内地', label: '中国内地' },
+    { value: '其他', label: '其他' },
+  ];
   const [companyCertificateFileName, setCompanyCertificateFileName] = useState('营业执照_示例.pdf');
   const [authorizationLetterFileName, setAuthorizationLetterFileName] = useState('公司授权书_示例.pdf');
   const [authorizedSignerIdFrontFileName, setAuthorizedSignerIdFrontFileName] = useState('被授权人身份证正面照_示例.jpg');
   const [authorizedSignerIdBackFileName, setAuthorizedSignerIdBackFileName] = useState('被授权人身份证反面照_示例.jpg');
+  const [vaspLicenseFileName, setVaspLicenseFileName] = useState('');
+  const [otherLicenseFileName, setOtherLicenseFileName] = useState('');
+  const [lawyerCredentialFileName, setLawyerCredentialFileName] = useState('');
+  const [cpaCredentialFileName, setCpaCredentialFileName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const email = useMemo(() => searchParams.get('email') || '', [searchParams]);
-  const redirect = useMemo(() => searchParams.get('redirect') || '/intermediary/workbench', [searchParams]);
-  const roleParam = useMemo(() => searchParams.get('role') as DemoRole | null, [searchParams]);
+  const email = useMemo(() => searchParams?.get('email') || '', [searchParams]);
+  const roleParam = useMemo(() => (searchParams?.get('role') as DemoRole | null) ?? null, [searchParams]);
   const role: DemoRole =
     roleParam && roleParam in INTERMEDIARY_ROLE_LABEL_MAP ? roleParam : 'intermediary_licensed';
   const registeredIntermediary = useMemo(() => (email ? getIntermediaryByEmail(email) : null), [email]);
@@ -59,11 +82,29 @@ export default function IntermediaryOnboardingPage() {
     ? INTERMEDIARY_TYPE_CONFIG[registeredIntermediary.type].label
     : INTERMEDIARY_ROLE_LABEL_MAP[role];
 
+  const intermediaryType = registeredIntermediary?.type
+    || (role === 'intermediary_law' ? 'law_firm'
+      : role === 'intermediary_accounting' ? 'accounting_firm'
+      : 'licensed_entity');
+  const isLicensedBroker = intermediaryType === 'licensed_entity';
+  const isLawFirm = intermediaryType === 'law_firm';
+  const isAccountingFirm = intermediaryType === 'accounting_firm';
+
   const fillDemoMaterials = () => {
     setCompanyCertificateFileName(docType === 'domestic_business_license' ? '营业执照_示例.pdf' : 'CR_注册证书_示例.pdf');
     setAuthorizationLetterFileName('公司授权书_示例.pdf');
     setAuthorizedSignerIdFrontFileName('被授权人身份证正面照_示例.jpg');
     setAuthorizedSignerIdBackFileName('被授权人身份证反面照_示例.jpg');
+    if (isLicensedBroker) {
+      setVaspLicenseFileName('VASP虚拟资产服务商牌照_示例.pdf');
+      setOtherLicenseFileName('');
+    }
+    if (isLawFirm) {
+      setLawyerCredentialFileName('经办律师执业证_示例.pdf');
+    }
+    if (isAccountingFirm) {
+      setCpaCredentialFileName('注册会计师执业证书_示例.pdf');
+    }
   };
 
   const clearDemoMaterials = () => {
@@ -71,6 +112,10 @@ export default function IntermediaryOnboardingPage() {
     setAuthorizationLetterFileName('');
     setAuthorizedSignerIdFrontFileName('');
     setAuthorizedSignerIdBackFileName('');
+    setVaspLicenseFileName('');
+    setOtherLicenseFileName('');
+    setLawyerCredentialFileName('');
+    setCpaCredentialFileName('');
   };
 
   const handleSubmit = () => {
@@ -79,6 +124,7 @@ export default function IntermediaryOnboardingPage() {
     const nextContactName = contactName.trim() || registeredIntermediary?.contactPerson || '';
     const nextContactPhone = contactPhone.trim() || registeredIntermediary?.contactPhone || '';
     const nextContactEmail = contactEmail.trim() || registeredIntermediary?.contactEmail || '';
+    const nextJurisdiction = jurisdiction.trim() || registeredIntermediary?.jurisdiction || '';
     if (
       !email ||
       !nextCompanyName ||
@@ -86,15 +132,32 @@ export default function IntermediaryOnboardingPage() {
       !nextContactName ||
       !nextContactPhone ||
       !nextContactEmail ||
+      !nextJurisdiction ||
       !companyCertificateFileName.trim() ||
       !authorizationLetterFileName.trim() ||
       !authorizedSignerIdFrontFileName.trim() ||
-      !authorizedSignerIdBackFileName.trim()
+      !authorizedSignerIdBackFileName.trim() ||
+      (isLicensedBroker && !vaspLicenseFileName.trim()) ||
+      (isLawFirm && !lawyerCredentialFileName.trim()) ||
+      (isAccountingFirm && !cpaCredentialFileName.trim())
     ) {
       return;
     }
     if (!getIntermediaryCredentialByEmail(email)) return;
     setSubmitting(true);
+    const extraMaterials: EnterpriseOnboardingMaterial[] = [];
+    if (isLicensedBroker) {
+      extraMaterials.push({ type: 'vasp_license', label: 'VASP 虚拟资产服务商牌照', fileName: vaspLicenseFileName.trim() });
+      if (otherLicenseFileName.trim()) {
+        extraMaterials.push({ type: 'other_license', label: '其他牌照', fileName: otherLicenseFileName.trim() });
+      }
+    }
+    if (isLawFirm && lawyerCredentialFileName.trim()) {
+      extraMaterials.push({ type: 'lawyer_credential', label: '经办律师执业证件', fileName: lawyerCredentialFileName.trim() });
+    }
+    if (isAccountingFirm && cpaCredentialFileName.trim()) {
+      extraMaterials.push({ type: 'cpa_credential', label: '注册会计师执业证书', fileName: cpaCredentialFileName.trim() });
+    }
     saveEnterpriseOnboardingRecord({
       portal: 'intermediary',
       email,
@@ -105,6 +168,7 @@ export default function IntermediaryOnboardingPage() {
         contactName: nextContactName,
         contactPhone: nextContactPhone,
         contactEmail: nextContactEmail,
+        jurisdiction: nextJurisdiction,
       },
       materials: [
         {
@@ -127,6 +191,7 @@ export default function IntermediaryOnboardingPage() {
           label: '被授权人身份证反面照',
           fileName: authorizedSignerIdBackFileName.trim(),
         },
+        ...extraMaterials,
       ],
     });
     upsertIntermediaryEnterpriseDocument({
@@ -139,10 +204,15 @@ export default function IntermediaryOnboardingPage() {
         contactPerson: nextContactName,
         contactPhone: nextContactPhone,
         contactEmail: nextContactEmail,
+        jurisdiction: nextJurisdiction,
       },
       authorizationLetterFileName: authorizationLetterFileName.trim(),
       authorizedSignerIdFrontFileName: authorizedSignerIdFrontFileName.trim(),
       authorizedSignerIdBackFileName: authorizedSignerIdBackFileName.trim(),
+      vaspLicenseFileName: isLicensedBroker ? vaspLicenseFileName.trim() : undefined,
+      otherLicenseFileName: isLicensedBroker && otherLicenseFileName.trim() ? otherLicenseFileName.trim() : undefined,
+      lawyerCredentialFileName: isLawFirm ? lawyerCredentialFileName.trim() : undefined,
+      cpaCredentialFileName: isAccountingFirm ? cpaCredentialFileName.trim() : undefined,
     });
     switchRole(role);
     setSubmitted(true);
@@ -237,6 +307,21 @@ export default function IntermediaryOnboardingPage() {
                   placeholder={registeredIntermediary?.contactEmail || '请输入联系邮箱（用于发行方/平台联系）'}
                 />
               </div>
+              <div className="space-y-2">
+                <Label>企业属地 *</Label>
+                <Select value={jurisdiction} onValueChange={setJurisdiction}>
+                  <SelectTrigger className="bg-white h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JURISDICTION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-100 bg-amber-50/70 p-4">
@@ -289,10 +374,50 @@ export default function IntermediaryOnboardingPage() {
                 onChange={setAuthorizedSignerIdBackFileName}
                 placeholder="例如：被授权人身份证反面照.jpg"
               />
+              {isLicensedBroker && (
+                <EnterpriseMaterialUploadCard
+                  title="VASP 虚拟资产服务商牌照"
+                  description="持牌券商必须提交 VASP（Virtual Asset Service Provider）牌照照片，用于核实虚拟资产服务资质。"
+                  hints={['VASP 牌照', '必备资质', 'PDF / JPG / PNG']}
+                  value={vaspLicenseFileName}
+                  onChange={setVaspLicenseFileName}
+                  placeholder="例如：VASP虚拟资产服务商牌照.pdf"
+                />
+              )}
+              {isLicensedBroker && (
+                <EnterpriseMaterialUploadCard
+                  title="其他牌照（可选）"
+                  description="如持有证券牌照、信托牌照等其他金融牌照，可在此上传，用于补充资质材料。"
+                  hints={['可选材料', '证券/信托牌照', 'PDF / JPG / PNG']}
+                  value={otherLicenseFileName}
+                  onChange={setOtherLicenseFileName}
+                  placeholder="例如：证券业务牌照.pdf"
+                />
+              )}
+              {isLawFirm && (
+                <EnterpriseMaterialUploadCard
+                  title="经办律师执业证件"
+                  description="律师事务所需提交经办律师的执业证件，用于核实经办律师的专业资质。"
+                  hints={['律师执业证', '必备资质', 'PDF / JPG / PNG']}
+                  value={lawyerCredentialFileName}
+                  onChange={setLawyerCredentialFileName}
+                  placeholder="例如：经办律师执业证.pdf"
+                />
+              )}
+              {isAccountingFirm && (
+                <EnterpriseMaterialUploadCard
+                  title="注册会计师执业证书"
+                  description="会计师事务所需提交注册会计师（CPA）执业证书，用于核实审计资质。"
+                  hints={['CPA 执业证书', '必备资质', 'PDF / JPG / PNG']}
+                  value={cpaCredentialFileName}
+                  onChange={setCpaCredentialFileName}
+                  placeholder="例如：注册会计师执业证书.pdf"
+                />
+              )}
             </div>
 
             <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
-              企业基础信息和四份材料均为首次引导必填。可手动填写文件名或点击上传区选择文件；接入上传服务后，可继续支持拖拽上传、文件预览、替换和审核回显。
+              企业基础信息和四份基础材料均为首次引导必填。{isLicensedBroker && '持牌券商另需提交 VASP 牌照（必填），其他牌照可选；'}{isLawFirm && '律所另需提交经办律师执业证件；'}{isAccountingFirm && '会计师事务所另需提交注册会计师执业证书；'}可手动填写文件名或点击上传区选择文件；接入上传服务后，可继续支持拖拽上传、文件预览、替换和审核回显。
             </div>
             {submitted && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
@@ -308,10 +433,15 @@ export default function IntermediaryOnboardingPage() {
                 !(companyAddress.trim() || registeredIntermediary?.address) ||
                 !(contactName.trim() || registeredIntermediary?.contactPerson) ||
                 !(contactPhone.trim() || registeredIntermediary?.contactPhone) ||
+                !(contactEmail.trim() || registeredIntermediary?.contactEmail) ||
+                !(jurisdiction.trim() || registeredIntermediary?.jurisdiction) ||
                 !companyCertificateFileName.trim() ||
                 !authorizationLetterFileName.trim() ||
                 !authorizedSignerIdFrontFileName.trim() ||
                 !authorizedSignerIdBackFileName.trim() ||
+                (isLicensedBroker && !vaspLicenseFileName.trim()) ||
+                (isLawFirm && !lawyerCredentialFileName.trim()) ||
+                (isAccountingFirm && !cpaCredentialFileName.trim()) ||
                 submitting ||
                 submitted
               }
