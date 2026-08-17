@@ -105,5 +105,9 @@ Desktop.ini
 .vercel
 .turbo
 
+# AI tool workspace data
+.trae/
+.workbuddy/
+
 .coze-logs
 .cozeproj/reduction
