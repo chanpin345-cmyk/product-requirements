@@ -441,12 +441,6 @@ export default function AdminIntermediariesPage() {
               <span className="text-sm">待审核: <strong>{pendingApps.length}</strong></span>
             </div>
           </Card>
-          <Button asChild variant="outline" size="sm" className="gap-1">
-            <Link href="/admin/assets?tab=initial-review">
-              <FolderSearch className="h-4 w-4" />
-              资产中心
-            </Link>
-          </Button>
         </div>
       </div>
 

@@ -151,20 +151,6 @@ export default function IssuerReviewPage() {
           <h1 className="text-2xl font-bold text-gray-900">发行方管理</h1>
           <p className="text-gray-500">管理发行方准入、KYB资料与后续进入资产中心的首发申请链路。</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm" className="gap-1">
-            <Link href="/admin/assets?tab=initial-review">
-              <FolderSearch className="h-4 w-4" />
-              前往资产中心
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm" className="gap-1">
-            <Link href="/admin/compliance">
-              <Shield className="h-4 w-4" />
-              合规数据中心
-            </Link>
-          </Button>
-        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
