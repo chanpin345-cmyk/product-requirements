@@ -24,10 +24,8 @@ import {
 } from '@/components/ui/dialog';
 import {
   Cog,
-  Plus,
   Search,
   Eye,
-  Edit3,
   Trash2,
   Rocket,
   ShieldCheck,
@@ -40,8 +38,6 @@ import {
   History,
   CheckCircle2,
 } from 'lucide-react';
-import { getIntermediaryType, useDemoMode } from '@/contexts/demo-mode-context';
-import { SHARED_RWA_ASSETS } from '@/lib/rwa-demo-shared';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -109,24 +105,52 @@ interface ContractRecord {
     date: string;
     summary: string;
     txHash: string;
+    upgradeType?: string;
+    upgradeLead?: string;
   }>;
 }
 
-interface ContractDraft {
-  name: string;
-  project: string;
-  type: ContractType;
-  chain: ContractChain;
-  address: string;
+type UpgradeType = 'feature' | 'security' | 'compliance' | 'refactor';
+
+const UPGRADE_TYPE_LABEL: Record<UpgradeType, string> = {
+  feature: '功能优化',
+  security: '安全修复',
+  compliance: '合规调整',
+  refactor: '重大重构',
+};
+
+const UPGRADE_TYPE_CLASS: Record<UpgradeType, string> = {
+  feature: 'bg-blue-50 text-blue-700 border-blue-200',
+  security: 'bg-red-50 text-red-700 border-red-200',
+  compliance: 'bg-amber-50 text-amber-700 border-amber-200',
+  refactor: 'bg-purple-50 text-purple-700 border-purple-200',
+};
+
+interface UpgradeDraft {
   version: string;
-  techLead: string;
-  deployDate: string;
-  description: string;
-  tokenInfo: TokenInfo;
-  dividendInfo: DividendInfo;
-  governanceInfo: GovernanceInfo;
-  navOracleInfo: NavOracleInfo;
+  upgradeType: UpgradeType;
+  summary: string;
+  date: string;
+  txHash: string;
+  upgradeLead: string;
 }
+
+const EMPTY_UPGRADE_DRAFT: UpgradeDraft = {
+  version: '',
+  upgradeType: 'feature',
+  summary: '',
+  date: new Date().toISOString().slice(0, 10),
+  txHash: '',
+  upgradeLead: '',
+};
+
+const nextVersion = (current: string) => {
+  const match = current.match(/^v(\d+)\.(\d+)\.(\d+)$/);
+  if (!match) return 'v1.1.0';
+  const [, major, minor, patch] = match.map(Number);
+  if (patch > 0) return `v${major}.${minor}.${patch + 1}`;
+  return `v${major}.${minor + 1}.0`;
+};
 
 const CHAIN_LABEL: Record<ContractChain, string> = {
   starrysea: 'Starrysea',
@@ -196,9 +220,9 @@ const initialMockContracts: ContractRecord[] = [
     techLead: '孙工',
     description: '基于 ERC-3643 标准实现的合规债券基金代币合约，集成白名单校验、强制赎回与转让限制逻辑。',
     upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-04-12', summary: '初始部署：代币发行、白名单与赎回模块', txHash: '0xab12...90ef' },
-      { version: 'v2.0.0', date: '2026-05-08', summary: '新增分红自动派发与解锁期配置', txHash: '0x77cd...3a01' },
-      { version: 'v2.1.0', date: '2026-06-03', summary: '修复批量转让事件顺序问题，优化 Gas', txHash: '0x9d4f...c2b8' },
+      { version: 'v1.0.0', date: '2026-04-12', summary: '初始部署：代币发行、白名单与赎回模块', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0xab12...90ef' },
+      { version: 'v2.0.0', date: '2026-05-08', summary: '新增分红自动派发与解锁期配置', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x77cd...3a01' },
+      { version: 'v2.1.0', date: '2026-06-03', summary: '修复批量转让事件顺序问题，优化 Gas', upgradeType: 'security', upgradeLead: '孙工', txHash: '0x9d4f...c2b8' },
     ],
   },
   {
@@ -220,9 +244,9 @@ const initialMockContracts: ContractRecord[] = [
     techLead: '孙工',
     description: '美元货币市场基金资金池合约，支持 USDC/USDT 双币种入金、份额记账与每日 NAV 同步。',
     upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-03-20', summary: '初始部署：入金/赎回/份额记录', txHash: '0x11ab...77cd' },
-      { version: 'v1.2.0', date: '2026-04-18', summary: '新增 NAV 预言机接入与 T+1 结算', txHash: '0x33ef...88ab' },
-      { version: 'v1.3.0', date: '2026-05-25', summary: '增加滑点保护与大额赎回延迟', txHash: '0x55c1...99d3' },
+      { version: 'v1.0.0', date: '2026-03-20', summary: '初始部署：入金/赎回/份额记录', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x11ab...77cd' },
+      { version: 'v1.2.0', date: '2026-04-18', summary: '新增 NAV 预言机接入与 T+1 结算', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x33ef...88ab' },
+      { version: 'v1.3.0', date: '2026-05-25', summary: '增加滑点保护与大额赎回延迟', upgradeType: 'compliance', upgradeLead: '孙工', txHash: '0x55c1...99d3' },
     ],
   },
   {
@@ -244,8 +268,8 @@ const initialMockContracts: ContractRecord[] = [
     techLead: '李工程师',
     description: '基于 Polygon 部署的合格投资者白名单注册合约，与持牌券商运营系统通过事件订阅同步。',
     upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-05-02', summary: '初始部署：注册/移除/批量同步', txHash: '0x22ab...11cd' },
-      { version: 'v1.1.0', date: '2026-05-20', summary: '新增 KYC 到期自动失效逻辑', txHash: '0x44ef...33ab' },
+      { version: 'v1.0.0', date: '2026-05-02', summary: '初始部署：注册/移除/批量同步', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x22ab...11cd' },
+      { version: 'v1.1.0', date: '2026-05-20', summary: '新增 KYC 到期自动失效逻辑', upgradeType: 'compliance', upgradeLead: '李工程师', txHash: '0x44ef...33ab' },
     ],
   },
   {
@@ -274,7 +298,7 @@ const initialMockContracts: ContractRecord[] = [
     techLead: '孙工',
     description: '股权基金治理合约，支持提案、投票、执行三段式流程，集成多重签名与时间锁。',
     upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-05-15', summary: '初始部署：提案/投票/执行/时间锁', txHash: '0x66ab...55cd' },
+      { version: 'v1.0.0', date: '2026-05-15', summary: '初始部署：提案/投票/执行/时间锁', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x66ab...55cd' },
     ],
   },
   {
@@ -302,7 +326,7 @@ const initialMockContracts: ContractRecord[] = [
     techLead: '李工程师',
     description: 'NAV 预言机合约，由基金秘书每日写入最新净值，供前端展示与赎回定价使用。当前进入安全审计阶段。',
     upgradeHistory: [
-      { version: 'v0.9.0', date: '2026-06-05', summary: '预发布版本：NAV 写入/读取/多签保护', txHash: '0x88ab...77cd' },
+      { version: 'v0.9.0', date: '2026-06-05', summary: '预发布版本：NAV 写入/读取/多签保护', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x88ab...77cd' },
     ],
   },
   {
@@ -353,79 +377,21 @@ const initialMockContracts: ContractRecord[] = [
   },
 ];
 
-const EMPTY_DRAFT: ContractDraft = {
-  name: '',
-  project: '',
-  type: 'erc3643_token',
-  chain: 'starrysea',
-  address: '',
-  version: 'v1.0.0',
-  techLead: '',
-  deployDate: new Date().toISOString().slice(0, 10),
-  description: '',
-  tokenInfo: {
-    tokenName: '',
-    tokenSymbol: '',
-    decimals: '18',
-    totalSupply: '',
-  },
-  dividendInfo: {
-    dividendFrequency: '',
-    dividendRatio: '',
-    exDividendDate: '',
-    paymentDate: '',
-    dividendToken: '',
-  },
-  governanceInfo: {
-    votingPeriod: '',
-    votingThreshold: '',
-    proposalThreshold: '',
-    executionDelay: '',
-    timelockAddress: '',
-    quorum: '',
-  },
-  navOracleInfo: {
-    navUpdateFrequency: '',
-    dataSource: '',
-    dataFeeder: '',
-    deviationThreshold: '',
-    heartbeatInterval: '',
-    backupFeeder: '',
-  },
-};
-
 const addressShort = (address: string) => {
   if (!address) return '—';
   return address.length > 14 ? `${address.slice(0, 8)}...${address.slice(-6)}` : address;
 };
 
 export default function ContractProjectsPage() {
-  const { currentRole } = useDemoMode();
-  const myType = getIntermediaryType(currentRole) || 'contract_tech_firm';
-  const isContractTechFirm = myType === 'contract_tech_firm';
-
   const [contracts, setContracts] = useState<ContractRecord[]>(initialMockContracts);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
   const [selectedContract, setSelectedContract] = useState<ContractRecord | null>(null);
-  const [draft, setDraft] = useState<ContractDraft>(EMPTY_DRAFT);
-
-  const projectOptions = useMemo(() => {
-    const map = new Map<string, { project: string; client: string }>();
-    SHARED_RWA_ASSETS.forEach((asset) => {
-      map.set(asset.name, { project: asset.name, client: asset.issuer });
-    });
-    contracts.forEach((item) => {
-      if (!map.has(item.project)) {
-        map.set(item.project, { project: item.project, client: item.client });
-      }
-    });
-    return Array.from(map.values());
-  }, [contracts]);
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
+  const [upgradeDraft, setUpgradeDraft] = useState<UpgradeDraft>(EMPTY_UPGRADE_DRAFT);
+  const [upgradeTarget, setUpgradeTarget] = useState<ContractRecord | null>(null);
 
   const visibleContracts = useMemo(() => {
     return contracts
@@ -461,103 +427,51 @@ export default function ContractProjectsPage() {
     }
   };
 
-  const openCreate = () => {
-    setDraft({
-      ...EMPTY_DRAFT,
-      project: projectOptions[0]?.project || '',
-      techLead: isContractTechFirm ? '孙工' : '',
-      deployDate: new Date().toISOString().slice(0, 10),
+  const openUpgradeDialog = (contract: ContractRecord) => {
+    setUpgradeTarget(contract);
+    setUpgradeDraft({
+      ...EMPTY_UPGRADE_DRAFT,
+      version: nextVersion(contract.version),
+      upgradeLead: contract.techLead || '孙工',
     });
-    setShowCreateDialog(true);
+    setShowUpgradeDialog(true);
   };
 
-  const handleCreateSubmit = () => {
-    if (!draft.name.trim() || !draft.project || !draft.address.trim()) {
-      toast.error('请填写合约名称、关联项目与合约地址');
+  const handleUpgradeSubmit = () => {
+    if (!upgradeTarget) return;
+    if (!upgradeDraft.version.trim()) {
+      toast.error('请填写新版本号');
       return;
     }
-    const projectMeta = projectOptions.find((item) => item.project === draft.project);
-    const newContract: ContractRecord = {
-      id: `contract_${Date.now()}`,
-      name: draft.name.trim(),
-      project: draft.project,
-      client: projectMeta?.client || '发行方',
-      type: draft.type,
-      chain: draft.chain,
-      address: draft.address.trim(),
-      version: draft.version.trim() || 'v1.0.0',
-      status: 'deployed',
-      tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
-      dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
-      governanceInfo: draft.type === 'governance' ? draft.governanceInfo : undefined,
-      navOracleInfo: draft.type === 'nav_oracle' ? draft.navOracleInfo : undefined,
-      deployer: '0xA6B7...8C9E',
-      deployDate: draft.deployDate,
-      techLead: draft.techLead.trim() || '孙工',
-      description: draft.description.trim() || undefined,
-      upgradeHistory: [
-        {
-          version: draft.version.trim() || 'v1.0.0',
-          date: draft.deployDate,
-          summary: '初始部署：合约开发完成并部署上链',
-          txHash: `0x${Date.now().toString(16).slice(0, 4)}...${Math.random().toString(16).slice(2, 6)}`,
-        },
-      ],
-    };
-    setContracts((prev) => [newContract, ...prev]);
-    setShowCreateDialog(false);
-    toast.success('合约信息已录入', {
-      description: `${newContract.name} 已记录为已部署状态，可继续补充升级历史与维护说明。`,
-    });
-  };
-
-  const handleEditSubmit = () => {
-    if (!selectedContract) return;
-    if (!draft.name.trim() || !draft.address.trim()) {
-      toast.error('合约名称与合约地址不能为空');
+    if (!/^v\d+\.\d+\.\d+$/.test(upgradeDraft.version.trim())) {
+      toast.error('版本号格式应为 vX.Y.Z，如 v1.1.0');
       return;
     }
-    setContracts((prev) =>
-      prev.map((item) =>
-        item.id === selectedContract.id
-          ? {
-              ...item,
-              name: draft.name.trim(),
-              type: draft.type,
-              chain: draft.chain,
-              address: draft.address.trim(),
-              version: draft.version.trim() || item.version,
-              tokenInfo: draft.type === 'erc3643_token' ? draft.tokenInfo : undefined,
-              dividendInfo: draft.type === 'dividend' ? draft.dividendInfo : undefined,
-              governanceInfo: draft.type === 'governance' ? draft.governanceInfo : undefined,
-              navOracleInfo: draft.type === 'nav_oracle' ? draft.navOracleInfo : undefined,
-              techLead: draft.techLead.trim() || item.techLead,
-              deployDate: draft.deployDate || item.deployDate,
-              description: draft.description.trim() || item.description,
-            }
-          : item,
-      ),
-    );
-    setShowEditDialog(false);
-    toast.success('合约信息已更新', {
-      description: `${draft.name} 的基础信息已保存。`,
-    });
-  };
-
-  const handleAddUpgrade = (contract: ContractRecord) => {
-    const versionInput = window.prompt(`请输入新版本号（当前 ${contract.version}）：`, 'v1.1.0');
-    if (!versionInput) return;
-    const summaryInput = window.prompt('请输入本次升级摘要：', '修复已知问题与功能优化');
-    if (!summaryInput) return;
+    if (upgradeDraft.version.trim() === upgradeTarget.version) {
+      toast.error('新版本号不能与当前版本相同');
+      return;
+    }
+    if (!upgradeDraft.summary.trim()) {
+      toast.error('请填写升级摘要');
+      return;
+    }
+    if (!upgradeDraft.upgradeLead.trim()) {
+      toast.error('请填写升级负责人');
+      return;
+    }
     const newUpgrade = {
-      version: versionInput,
-      date: new Date().toISOString().slice(0, 10),
-      summary: summaryInput,
-      txHash: `0x${Date.now().toString(16).slice(0, 4)}...${Math.random().toString(16).slice(2, 6)}`,
+      version: upgradeDraft.version.trim(),
+      date: upgradeDraft.date || new Date().toISOString().slice(0, 10),
+      summary: upgradeDraft.summary.trim(),
+      upgradeType: upgradeDraft.upgradeType,
+      upgradeLead: upgradeDraft.upgradeLead.trim(),
+      txHash:
+        upgradeDraft.txHash.trim() ||
+        `0x${Date.now().toString(16).slice(0, 4)}...${Math.random().toString(16).slice(2, 6)}`,
     };
     setContracts((prev) =>
       prev.map((item) =>
-        item.id === contract.id
+        item.id === upgradeTarget.id
           ? {
               ...item,
               version: newUpgrade.version,
@@ -568,34 +482,11 @@ export default function ContractProjectsPage() {
           : item,
       ),
     );
+    setShowUpgradeDialog(false);
+    setUpgradeTarget(null);
     toast.success('已记录合约升级', {
-      description: `${contract.name} 已更新到 ${newUpgrade.version}。`,
+      description: `${upgradeTarget.name} 已更新到 ${newUpgrade.version}（${UPGRADE_TYPE_LABEL[newUpgrade.upgradeType as UpgradeType]}）。`,
     });
-  };
-
-  const handleDelete = (id: string) => {
-    setContracts((prev) => prev.filter((item) => item.id !== id));
-    toast.success('合约记录已删除');
-  };
-
-  const openEdit = (contract: ContractRecord) => {
-    setSelectedContract(contract);
-    setDraft({
-      name: contract.name,
-      project: contract.project,
-      type: contract.type,
-      chain: contract.chain,
-      address: contract.address,
-      version: contract.version,
-      tokenInfo: contract.tokenInfo || EMPTY_DRAFT.tokenInfo,
-      dividendInfo: contract.dividendInfo || EMPTY_DRAFT.dividendInfo,
-      governanceInfo: contract.governanceInfo || EMPTY_DRAFT.governanceInfo,
-      navOracleInfo: contract.navOracleInfo || EMPTY_DRAFT.navOracleInfo,
-      techLead: contract.techLead,
-      deployDate: contract.deployDate,
-      description: contract.description || '',
-    });
-    setShowEditDialog(true);
   };
 
   return (
@@ -607,13 +498,9 @@ export default function ContractProjectsPage() {
             合约工作台
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            录入并展示合约技术服务机构已完成的智能合约开发、部署、升级与维护记录，覆盖代币、资金池、白名单、预言机与治理等合约类型。
+            展示合约技术服务机构已完成的智能合约开发、部署、升级与维护记录，覆盖代币、资金池、白名单、预言机与治理等合约类型。合约记录由任务中心录入并同步，本页支持查看详情与记录升级。
           </p>
         </div>
-        <Button onClick={openCreate} className="gap-1 self-start md:self-auto">
-          <Plus className="h-4 w-4" />
-          录入合约
-        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -787,28 +674,11 @@ export default function ContractProjectsPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleAddUpgrade(contract)}
+                        onClick={() => openUpgradeDialog(contract)}
                         className="gap-1"
                       >
                         <History className="h-3 w-3" />
                         记录升级
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openEdit(contract)}
-                        className="gap-1"
-                      >
-                        <Edit3 className="h-3 w-3" />
-                        编辑
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDelete(contract.id)}
-                        className="text-red-500"
-                      >
-                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -818,755 +688,97 @@ export default function ContractProjectsPage() {
             {visibleContracts.length === 0 && (
               <div className="space-y-3 rounded-lg border border-dashed py-8 text-center text-sm text-gray-500">
                 <p>当前筛选条件下暂无合约记录。</p>
-                <Button variant="outline" size="sm" onClick={openCreate}>
-                  <Plus className="mr-1 h-4 w-4" />
-                  录入第一条合约
-                </Button>
               </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-2xl">
+      <Dialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
+        <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>录入合约信息</DialogTitle>
+            <DialogTitle>记录合约升级 - {upgradeTarget?.name}</DialogTitle>
             <DialogDescription>
-              记录已完成开发或部署的智能合约基础信息，可后续补充升级历史与维护说明。
+              当前版本 {upgradeTarget?.version} · 合约地址 {upgradeTarget ? addressShort(upgradeTarget.address) : '—'}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="contract-name">合约名称 *</Label>
-              <Input
-                id="contract-name"
-                placeholder="如：亚太投资级债券基金代币合约"
-                value={draft.name}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          <div className="space-y-4 py-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-gray-600">
+                  新版本号 <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  value={upgradeDraft.version}
+                  onChange={(e) => setUpgradeDraft({ ...upgradeDraft, version: e.target.value })}
+                  placeholder="如 v1.1.0"
+                />
+                <p className="text-xs text-gray-400">格式：vX.Y.Z，不可与当前版本相同</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-gray-600">升级类型</Label>
+                <Select
+                  value={upgradeDraft.upgradeType}
+                  onValueChange={(value) => setUpgradeDraft({ ...upgradeDraft, upgradeType: value as UpgradeType })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="选择升级类型" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(UPGRADE_TYPE_LABEL) as UpgradeType[]).map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {UPGRADE_TYPE_LABEL[type]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-gray-600">
+                升级摘要 <span className="text-red-500">*</span>
+              </Label>
+              <Textarea
+                value={upgradeDraft.summary}
+                onChange={(e) => setUpgradeDraft({ ...upgradeDraft, summary: e.target.value })}
+                placeholder="说明本次升级的主要内容、原因与影响范围"
+                rows={3}
               />
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>关联 RWA 项目 *</Label>
-                <Select
-                  value={draft.project}
-                  onValueChange={(value) => setDraft({ ...draft, project: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="请选择关联项目" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projectOptions.map((option) => (
-                      <SelectItem key={option.project} value={option.project}>
-                        {option.project}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>合约类型</Label>
-                <Select
-                  value={draft.type}
-                  onValueChange={(value) => setDraft({ ...draft, type: value as ContractType })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>所在链</Label>
-                <Select
-                  value={draft.chain}
-                  onValueChange={(value) => setDraft({ ...draft, chain: value as ContractChain })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CHAIN_LABEL).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="contract-version">版本号</Label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-gray-600">升级日期</Label>
                 <Input
-                  id="contract-version"
-                  placeholder="如：v1.0.0"
-                  value={draft.version}
-                  onChange={(event) => setDraft({ ...draft, version: event.target.value })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="contract-address">合约地址 *</Label>
-              <Input
-                id="contract-address"
-                placeholder="0x 开头的合约地址"
-                value={draft.address}
-                onChange={(event) => setDraft({ ...draft, address: event.target.value })}
-                className="font-mono"
-              />
-            </div>
-            {draft.type === 'erc3643_token' && (
-              <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-emerald-700" />
-                  <p className="text-sm font-semibold text-emerald-900">代币信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="token-name">代币名称 *</Label>
-                    <Input
-                      id="token-name"
-                      placeholder="如：亚太债券基金代币"
-                      value={draft.tokenInfo.tokenName}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenName: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="token-symbol">代币符号 *</Label>
-                    <Input
-                      id="token-symbol"
-                      placeholder="如：APBF"
-                      value={draft.tokenInfo.tokenSymbol}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenSymbol: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="token-decimals">精度</Label>
-                    <Input
-                      id="token-decimals"
-                      placeholder="18"
-                      value={draft.tokenInfo.decimals}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, decimals: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="token-supply">数量</Label>
-                    <Input
-                      id="token-supply"
-                      placeholder="如：100000000"
-                      value={draft.tokenInfo.totalSupply}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, totalSupply: event.target.value } })}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'dividend' && (
-              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-amber-700" />
-                  <p className="text-sm font-semibold text-amber-900">分红信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="div-frequency">分红频率 *</Label>
-                    <Select
-                      value={draft.dividendInfo.dividendFrequency}
-                      onValueChange={(value) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendFrequency: value } })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="请选择分红频率" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">每月</SelectItem>
-                        <SelectItem value="quarterly">每季度</SelectItem>
-                        <SelectItem value="semi_annual">每半年</SelectItem>
-                        <SelectItem value="annual">每年</SelectItem>
-                        <SelectItem value="irregular">不定期</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="div-ratio">分红比例 *</Label>
-                    <Input
-                      id="div-ratio"
-                      placeholder="如：4.2% 或 0.042"
-                      value={draft.dividendInfo.dividendRatio}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendRatio: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="div-ex-date">除息日</Label>
-                    <Input
-                      id="div-ex-date"
-                      type="date"
-                      value={draft.dividendInfo.exDividendDate}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, exDividendDate: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="div-pay-date">派息日</Label>
-                    <Input
-                      id="div-pay-date"
-                      type="date"
-                      value={draft.dividendInfo.paymentDate}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, paymentDate: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2 md:col-span-2">
-                    <Label htmlFor="div-token">分红代币</Label>
-                    <Input
-                      id="div-token"
-                      placeholder="如：USDC 或 赎回份额对应的代币符号"
-                      value={draft.dividendInfo.dividendToken}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendToken: event.target.value } })}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'governance' && (
-              <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-violet-700" />
-                  <p className="text-sm font-semibold text-violet-900">治理信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-voting-period">投票周期（小时）*</Label>
-                    <Input
-                      id="gov-voting-period"
-                      placeholder="如：72"
-                      value={draft.governanceInfo.votingPeriod}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingPeriod: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-voting-threshold">投票通过阈值（%）*</Label>
-                    <Input
-                      id="gov-voting-threshold"
-                      placeholder="如：51"
-                      value={draft.governanceInfo.votingThreshold}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-proposal-threshold">提案代币持有量阈值</Label>
-                    <Input
-                      id="gov-proposal-threshold"
-                      placeholder="如：100000"
-                      value={draft.governanceInfo.proposalThreshold}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, proposalThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-execution-delay">执行延迟（小时）</Label>
-                    <Input
-                      id="gov-execution-delay"
-                      placeholder="如：48"
-                      value={draft.governanceInfo.executionDelay}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, executionDelay: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-quorum">法定人数（%）</Label>
-                    <Input
-                      id="gov-quorum"
-                      placeholder="如：30"
-                      value={draft.governanceInfo.quorum}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, quorum: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="gov-timelock">时间锁合约地址</Label>
-                    <Input
-                      id="gov-timelock"
-                      placeholder="0x 开头的时间锁合约地址"
-                      value={draft.governanceInfo.timelockAddress}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, timelockAddress: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'nav_oracle' && (
-              <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-sky-700" />
-                  <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-update-freq">NAV 更新频率 *</Label>
-                    <Select
-                      value={draft.navOracleInfo.navUpdateFrequency}
-                      onValueChange={(value) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, navUpdateFrequency: value } })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="请选择更新频率" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="realtime">实时</SelectItem>
-                        <SelectItem value="hourly">每小时</SelectItem>
-                        <SelectItem value="daily">每日</SelectItem>
-                        <SelectItem value="weekly">每周</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-data-source">数据来源 *</Label>
-                    <Input
-                      id="nav-data-source"
-                      placeholder="如：基金秘书 T-1 净值"
-                      value={draft.navOracleInfo.dataSource}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataSource: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-data-feeder">数据写入者地址 *</Label>
-                    <Input
-                      id="nav-data-feeder"
-                      placeholder="0x 开头的写入者地址"
-                      value={draft.navOracleInfo.dataFeeder}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataFeeder: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-deviation">偏差阈值（%）</Label>
-                    <Input
-                      id="nav-deviation"
-                      placeholder="如：2"
-                      value={draft.navOracleInfo.deviationThreshold}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, deviationThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-heartbeat">心跳间隔（秒）</Label>
-                    <Input
-                      id="nav-heartbeat"
-                      placeholder="如：86400"
-                      value={draft.navOracleInfo.heartbeatInterval}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, heartbeatInterval: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="nav-backup-feeder">备用写入者地址</Label>
-                    <Input
-                      id="nav-backup-feeder"
-                      placeholder="0x 开头的备用写入者地址"
-                      value={draft.navOracleInfo.backupFeeder}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, backupFeeder: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="tech-lead">技术负责人</Label>
-                <Input
-                  id="tech-lead"
-                  placeholder="如：孙工"
-                  value={draft.techLead}
-                  onChange={(event) => setDraft({ ...draft, techLead: event.target.value })}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="deploy-date">部署日期</Label>
-                <Input
-                  id="deploy-date"
                   type="date"
-                  value={draft.deployDate}
-                  onChange={(event) => setDraft({ ...draft, deployDate: event.target.value })}
+                  value={upgradeDraft.date}
+                  onChange={(e) => setUpgradeDraft({ ...upgradeDraft, date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-gray-600">
+                  升级负责人 <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  value={upgradeDraft.upgradeLead}
+                  onChange={(e) => setUpgradeDraft({ ...upgradeDraft, upgradeLead: e.target.value })}
+                  placeholder="如 孙工"
                 />
               </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="description">合约说明</Label>
-              <Textarea
-                id="description"
-                placeholder="简要描述合约的核心逻辑、集成模块与合规约束"
-                value={draft.description}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                className="min-h-24"
+            <div className="space-y-1.5">
+              <Label className="text-xs text-gray-600">交易哈希（选填）</Label>
+              <Input
+                value={upgradeDraft.txHash}
+                onChange={(e) => setUpgradeDraft({ ...upgradeDraft, txHash: e.target.value })}
+                placeholder="0x...（留空则自动生成演示哈希）"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+            <Button variant="outline" onClick={() => setShowUpgradeDialog(false)}>
               取消
             </Button>
-            <Button onClick={handleCreateSubmit}>保存并录入</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>编辑合约 - {selectedContract?.name}</DialogTitle>
-            <DialogDescription>
-              修改合约基础信息，升级历史请通过列表中的“记录升级”按钮维护。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="edit-name">合约名称 *</Label>
-              <Input
-                id="edit-name"
-                value={draft.name}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-              />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>合约类型</Label>
-                <Select
-                  value={draft.type}
-                  onValueChange={(value) => setDraft({ ...draft, type: value as ContractType })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>所在链</Label>
-                <Select
-                  value={draft.chain}
-                  onValueChange={(value) => setDraft({ ...draft, chain: value as ContractChain })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(CHAIN_LABEL).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-address">合约地址 *</Label>
-              <Input
-                id="edit-address"
-                value={draft.address}
-                onChange={(event) => setDraft({ ...draft, address: event.target.value })}
-                className="font-mono"
-              />
-            </div>
-            {draft.type === 'erc3643_token' && (
-              <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-emerald-700" />
-                  <p className="text-sm font-semibold text-emerald-900">代币信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-token-name">代币名称 *</Label>
-                    <Input
-                      id="edit-token-name"
-                      placeholder="如：亚太债券基金代币"
-                      value={draft.tokenInfo.tokenName}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenName: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-token-symbol">代币符号 *</Label>
-                    <Input
-                      id="edit-token-symbol"
-                      placeholder="如：APBF"
-                      value={draft.tokenInfo.tokenSymbol}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, tokenSymbol: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-token-decimals">精度</Label>
-                    <Input
-                      id="edit-token-decimals"
-                      placeholder="18"
-                      value={draft.tokenInfo.decimals}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, decimals: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-token-supply">数量</Label>
-                    <Input
-                      id="edit-token-supply"
-                      placeholder="如：100000000"
-                      value={draft.tokenInfo.totalSupply}
-                      onChange={(event) => setDraft({ ...draft, tokenInfo: { ...draft.tokenInfo, totalSupply: event.target.value } })}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'dividend' && (
-              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-amber-700" />
-                  <p className="text-sm font-semibold text-amber-900">分红信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-div-frequency">分红频率 *</Label>
-                    <Select
-                      value={draft.dividendInfo.dividendFrequency}
-                      onValueChange={(value) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendFrequency: value } })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="请选择分红频率" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">每月</SelectItem>
-                        <SelectItem value="quarterly">每季度</SelectItem>
-                        <SelectItem value="semi_annual">每半年</SelectItem>
-                        <SelectItem value="annual">每年</SelectItem>
-                        <SelectItem value="irregular">不定期</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-div-ratio">分红比例 *</Label>
-                    <Input
-                      id="edit-div-ratio"
-                      placeholder="如：4.2% 或 0.042"
-                      value={draft.dividendInfo.dividendRatio}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendRatio: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-div-ex-date">除息日</Label>
-                    <Input
-                      id="edit-div-ex-date"
-                      type="date"
-                      value={draft.dividendInfo.exDividendDate}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, exDividendDate: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-div-pay-date">派息日</Label>
-                    <Input
-                      id="edit-div-pay-date"
-                      type="date"
-                      value={draft.dividendInfo.paymentDate}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, paymentDate: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2 md:col-span-2">
-                    <Label htmlFor="edit-div-token">分红代币</Label>
-                    <Input
-                      id="edit-div-token"
-                      placeholder="如：USDC 或 赎回份额对应的代币符号"
-                      value={draft.dividendInfo.dividendToken}
-                      onChange={(event) => setDraft({ ...draft, dividendInfo: { ...draft.dividendInfo, dividendToken: event.target.value } })}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'governance' && (
-              <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-violet-700" />
-                  <p className="text-sm font-semibold text-violet-900">治理信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-voting-period">投票周期（小时）*</Label>
-                    <Input
-                      id="edit-gov-voting-period"
-                      placeholder="如：72"
-                      value={draft.governanceInfo.votingPeriod}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingPeriod: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-voting-threshold">投票通过阈值（%）*</Label>
-                    <Input
-                      id="edit-gov-voting-threshold"
-                      placeholder="如：51"
-                      value={draft.governanceInfo.votingThreshold}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, votingThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-proposal-threshold">提案代币持有量阈值</Label>
-                    <Input
-                      id="edit-gov-proposal-threshold"
-                      placeholder="如：100000"
-                      value={draft.governanceInfo.proposalThreshold}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, proposalThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-execution-delay">执行延迟（小时）</Label>
-                    <Input
-                      id="edit-gov-execution-delay"
-                      placeholder="如：48"
-                      value={draft.governanceInfo.executionDelay}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, executionDelay: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-quorum">法定人数（%）</Label>
-                    <Input
-                      id="edit-gov-quorum"
-                      placeholder="如：30"
-                      value={draft.governanceInfo.quorum}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, quorum: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-gov-timelock">时间锁合约地址</Label>
-                    <Input
-                      id="edit-gov-timelock"
-                      placeholder="0x 开头的时间锁合约地址"
-                      value={draft.governanceInfo.timelockAddress}
-                      onChange={(event) => setDraft({ ...draft, governanceInfo: { ...draft.governanceInfo, timelockAddress: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {draft.type === 'nav_oracle' && (
-              <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
-                <div className="flex items-center gap-2">
-                  <FileCode2 className="h-4 w-4 text-sky-700" />
-                  <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-update-freq">NAV 更新频率 *</Label>
-                    <Select
-                      value={draft.navOracleInfo.navUpdateFrequency}
-                      onValueChange={(value) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, navUpdateFrequency: value } })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="请选择更新频率" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="realtime">实时</SelectItem>
-                        <SelectItem value="hourly">每小时</SelectItem>
-                        <SelectItem value="daily">每日</SelectItem>
-                        <SelectItem value="weekly">每周</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-data-source">数据来源 *</Label>
-                    <Input
-                      id="edit-nav-data-source"
-                      placeholder="如：基金秘书 T-1 净值"
-                      value={draft.navOracleInfo.dataSource}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataSource: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-data-feeder">数据写入者地址 *</Label>
-                    <Input
-                      id="edit-nav-data-feeder"
-                      placeholder="0x 开头的写入者地址"
-                      value={draft.navOracleInfo.dataFeeder}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, dataFeeder: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-deviation">偏差阈值（%）</Label>
-                    <Input
-                      id="edit-nav-deviation"
-                      placeholder="如：2"
-                      value={draft.navOracleInfo.deviationThreshold}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, deviationThreshold: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-heartbeat">心跳间隔（秒）</Label>
-                    <Input
-                      id="edit-nav-heartbeat"
-                      placeholder="如：86400"
-                      value={draft.navOracleInfo.heartbeatInterval}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, heartbeatInterval: event.target.value } })}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="edit-nav-backup-feeder">备用写入者地址</Label>
-                    <Input
-                      id="edit-nav-backup-feeder"
-                      placeholder="0x 开头的备用写入者地址"
-                      value={draft.navOracleInfo.backupFeeder}
-                      onChange={(event) => setDraft({ ...draft, navOracleInfo: { ...draft.navOracleInfo, backupFeeder: event.target.value } })}
-                      className="font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="edit-version">版本号</Label>
-                <Input
-                  id="edit-version"
-                  value={draft.version}
-                  onChange={(event) => setDraft({ ...draft, version: event.target.value })}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="edit-tech-lead">技术负责人</Label>
-                <Input
-                  id="edit-tech-lead"
-                  value={draft.techLead}
-                  onChange={(event) => setDraft({ ...draft, techLead: event.target.value })}
-                />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-deploy-date">部署日期</Label>
-              <Input
-                id="edit-deploy-date"
-                type="date"
-                value={draft.deployDate}
-                onChange={(event) => setDraft({ ...draft, deployDate: event.target.value })}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-description">合约说明</Label>
-              <Textarea
-                id="edit-description"
-                value={draft.description}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                className="min-h-24"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
-              取消
-            </Button>
-            <Button onClick={handleEditSubmit}>保存修改</Button>
+            <Button onClick={handleUpgradeSubmit}>保存升级记录</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1758,9 +970,20 @@ export default function ContractProjectsPage() {
                       .reverse()
                       .map((upgrade, index, array) => (
                         <li key={`${upgrade.txHash}-${index}`} className="relative border-l-2 border-orange-200 pl-4">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="text-xs">{upgrade.version}</Badge>
+                            {upgrade.upgradeType && (
+                              <Badge
+                                variant="outline"
+                                className={cn('text-xs', UPGRADE_TYPE_CLASS[upgrade.upgradeType as UpgradeType] || '')}
+                              >
+                                {UPGRADE_TYPE_LABEL[upgrade.upgradeType as UpgradeType] || upgrade.upgradeType}
+                              </Badge>
+                            )}
                             <span className="text-xs text-gray-500">{upgrade.date}</span>
+                            {upgrade.upgradeLead && (
+                              <span className="text-xs text-gray-400">负责人：{upgrade.upgradeLead}</span>
+                            )}
                             {index === 0 && (
                               <Badge className="bg-emerald-100 text-xs text-emerald-700">当前</Badge>
                             )}

@@ -1318,7 +1318,7 @@ const onboardingRecord = registeredIntermediary
                       <div className="flex items-center gap-2">
                         <FileCode className="h-4 w-4 text-blue-700" />
                         <p className="text-sm font-semibold text-blue-900">录入合约信息</p>
-                        <p className="text-xs text-gray-500">字段与合约工作台&ldquo;录入合约&rdquo;弹框保持一致</p>
+                        <p className="text-xs text-gray-500">录入完成后将同步至合约工作台展示</p>
                       </div>
                       <div className="grid gap-2">
                         <Label className="text-xs text-gray-600">合约名称 *</Label>
