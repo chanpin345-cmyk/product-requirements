@@ -1083,7 +1083,6 @@ const dialogPreviewReviewItem = useMemo(
       { label: '项目名称', value: selectedProject.name },
       { label: '资产代码', value: selectedProject.assetCode },
       { label: '发行方', value: selectedProject.issuer },
-      { label: '目标募集', value: selectedProject.targetRaise },
       { label: '代币总量', value: selectedProject.tokenSupply.toLocaleString() },
       { label: '当前工作流', value: getWorkflowBadgeLabel(workflowState) },
       { label: '上线状态', value: selectedProject.launchStatus },
@@ -1306,7 +1305,7 @@ const openListingSubmitDialog = () => {
     updateProject(project => ({
       ...project,
       mintStatus: 'ready_to_mint',
-      launchStatus: 'ready',
+      launchStatus: 'launch_reviewing',
       mintNote: '持牌券商已提交上线审核申请，管理后台将审核资产概况、底层资产信息、代币参数与合规信息。',
     }));
     setWorkflowVersion((prev) => prev + 1);
@@ -2031,9 +2030,7 @@ const approveAllPendingReviewItems = () => {
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Badge className={workflowMeta.launch.className}>{workflowMeta.launch.label}</Badge>
-                      <Badge className={workflowMeta.execution.className}>{workflowMeta.execution.label}</Badge>
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">代币计划上线 {project.expectedLaunch}</p>
                   </button>
                 );
               })}
@@ -2062,24 +2059,9 @@ const approveAllPendingReviewItems = () => {
                           MINT_STATUS_CONFIG[selectedProject.mintStatus].label,
                         ).launch.label}
                       </Badge>
-                      <Badge className={getBrokerWorkflowStatusMeta(
-                        workflowState,
-                        LAUNCH_CONFIG[selectedProject.launchStatus].className,
-                        LAUNCH_CONFIG[selectedProject.launchStatus].label,
-                        MINT_STATUS_CONFIG[selectedProject.mintStatus].className,
-                        MINT_STATUS_CONFIG[selectedProject.mintStatus].label,
-                      ).execution.className}>
-                        {getBrokerWorkflowStatusMeta(
-                          workflowState,
-                          LAUNCH_CONFIG[selectedProject.launchStatus].className,
-                          LAUNCH_CONFIG[selectedProject.launchStatus].label,
-                          MINT_STATUS_CONFIG[selectedProject.mintStatus].className,
-                          MINT_STATUS_CONFIG[selectedProject.mintStatus].label,
-                        ).execution.label}
-                      </Badge>
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      {selectedProject.issuer} · {selectedProject.assetCode} · 目标募集 {selectedProject.targetRaise}
+                      {selectedProject.issuer} · {selectedProject.assetCode}
                     </p>
                     <p className="mt-2 text-sm text-gray-700">{selectedProject.mintNote}</p>
                     <p className="mt-2 text-sm text-primary">当前工作流：{getWorkflowBadgeLabel(workflowState)}</p>

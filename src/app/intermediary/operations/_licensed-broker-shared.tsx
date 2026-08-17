@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { getStoredProducts, type Product } from '@/lib/product-utils';
 
 export type WalletStatus = 'approved' | 'pending' | 'draft' | 'rejected';
-export type LaunchStatus = 'pre_launch' | 'wallet_pending' | 'ready' | 'launched';
+export type LaunchStatus = 'document_preparing' | 'document_pending_review' | 'sfc_reviewing' | 'pending_launch_application' | 'launch_reviewing' | 'launched' | 'suspended' | 'delisted';
 export type MintStatus = 'not_started' | 'pending_wallet_setup' | 'ready_to_mint' | 'minting' | 'minted';
 export type WalletType = 'fundraising_primary' | 'reserve_issuer' | 'mint_receipt_broker' | 'operation_broker' | 'owner_issuer' | 'agent_broker';
 
@@ -73,10 +73,14 @@ export const STATUS_CONFIG: Record<WalletStatus, { label: string; className: str
 };
 
 export const LAUNCH_CONFIG: Record<LaunchStatus, { label: string; className: string }> = {
-  pre_launch: { label: '上线前配置', className: 'bg-blue-100 text-blue-700' },
-  wallet_pending: { label: '运营准备中', className: 'bg-amber-100 text-amber-700' },
-  ready: { label: '可发起铸造', className: 'bg-emerald-100 text-emerald-700' },
-  launched: { label: '已上线运营', className: 'bg-slate-100 text-slate-700' },
+  document_preparing: { label: '资料准备中', className: 'bg-blue-100 text-blue-700' },
+  document_pending_review: { label: '资料待审核', className: 'bg-cyan-100 text-cyan-700' },
+  sfc_reviewing: { label: '证监会审核中', className: 'bg-amber-100 text-amber-700' },
+  pending_launch_application: { label: '待申请上线', className: 'bg-indigo-100 text-indigo-700' },
+  launch_reviewing: { label: '上线审核中', className: 'bg-purple-100 text-purple-700' },
+  launched: { label: '已上线', className: 'bg-emerald-100 text-emerald-700' },
+  suspended: { label: '已暂停', className: 'bg-orange-100 text-orange-700' },
+  delisted: { label: '已下线', className: 'bg-slate-100 text-slate-700' },
 };
 
 export const MINT_STATUS_CONFIG: Record<MintStatus, { label: string; className: string }> = {
@@ -134,7 +138,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     tokenSupply: 50000000,
     subscribedShares: 33850000,
     pendingSubscriptionShares: 16150000,
-    launchStatus: 'wallet_pending',
+    launchStatus: 'launched',
     expectedLaunch: '2026-06-20',
     mintStatus: 'pending_wallet_setup',
     mintNote: '管理后台已通过上线审核，资产已上线投资者门户。',
@@ -283,7 +287,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     tokenSupply: 120000000,
     subscribedShares: 112800000,
     pendingSubscriptionShares: 7200000,
-    launchStatus: 'ready',
+    launchStatus: 'pending_launch_application',
     expectedLaunch: '2026-06-08',
     mintStatus: 'ready_to_mint',
     mintNote: '全部钱包、权限钱包与审批材料已齐备，可由持牌券商提交管理后台上线审核。',
@@ -516,7 +520,7 @@ export const INITIAL_PROJECTS: RwaProject[] = [
     tokenSupply: 35000000,
     subscribedShares: 0,
     pendingSubscriptionShares: 0,
-    launchStatus: 'wallet_pending',
+    launchStatus: 'document_preparing',
     expectedLaunch: '2026-07-18',
     mintStatus: 'pending_wallet_setup',
     mintNote: '发行方已指派持牌券商维护首发钱包任务，当前 6 类钱包均待提交，提交后将进入持牌券商审核流转。',
@@ -711,7 +715,7 @@ export function buildDynamicProjects(): RwaProject[] {
       tokenSupply,
       subscribedShares: 0,
       pendingSubscriptionShares: 0,
-      launchStatus: 'pre_launch',
+      launchStatus: 'document_preparing',
       expectedLaunch: '待券商补全',
       mintStatus: 'not_started',
       mintNote: isHandover
