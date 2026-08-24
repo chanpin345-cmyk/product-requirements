@@ -38,6 +38,7 @@ import {
   Cog,
   FileCode,
   Search,
+  Package,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
@@ -65,6 +66,7 @@ import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
 import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
+import { startContractDeployment, completeMintDelivery, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
 import { toast } from 'sonner';
 
@@ -353,6 +355,11 @@ export default function IntermediaryWorkbenchPage() {
       }
     : INTERMEDIARY_PROFILE[myType];
   const [assignmentRefreshKey, setAssignmentRefreshKey] = useState(0);
+  // 监听仓单代币化状态信号：发行方提交铸币申请 → 任务列表实时出现新任务
+  const warehouseSignal = useWarehouseTokenizationSignal();
+  useEffect(() => {
+    if (warehouseSignal > 0) setAssignmentRefreshKey((prev) => prev + 1);
+  }, [warehouseSignal]);
   const dynamicAssignments = useMemo(
     () => {
       void assignmentRefreshKey;
@@ -405,6 +412,14 @@ const [uploadFile, setUploadFile] = useState<File | null>(null);
 const [uploadNote, setUploadNote] = useState('');
 const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
   const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
+  /** 仓单代币化铸币交付表单：合约地址 / 链 / 铸币 TxHash / 铸币数量 / 交付钱包地址 */
+  const [warehouseMintForm, setWarehouseMintForm] = useState({
+    contractAddress: '',
+    chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism',
+    mintTxHash: '',
+    mintedAmount: '1',
+    note: '',
+  });
   const [contractEntryForm, setContractEntryForm] = useState({
     name: '',
     type: 'erc3643_token' as 'erc20_token' | 'erc3643_token' | 'dividend' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other',
@@ -560,6 +575,10 @@ const isSecretaryTask = (task: Task) =>
 const isContractInfoEntryTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('录入') && (task.taskName || '').includes('合约');
 
+/** 仓单代币化铸币任务：发行方（汇银联合登录）提交铸币申请后自动派发给合约技术服务机构 */
+const isWarehouseMintTask = (task: Task) =>
+  myType === 'contract_tech_firm' && (task.taskName || '').includes('仓单代币化铸币');
+
 const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
   return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
 };
@@ -578,7 +597,7 @@ const addWalletMaintenanceAddress = (key: WalletMaintenanceKey) => {
   }));
 };
 
-const handleWalletMaintenanceSubmit = (task: Task, file: File, note: string) => {
+const handleWalletMaintenanceSubmit = (task: Task, file: File | null, note: string) => {
   const missingWallet = FIRST_LAUNCH_WALLET_FIELDS.find((field) => !walletMaintenanceForm[field.key].some((address) => address.trim()));
   if (missingWallet) {
     toast.error(`请先维护${missingWallet.label}`);
@@ -594,10 +613,10 @@ const handleWalletMaintenanceSubmit = (task: Task, file: File, note: string) => 
     note.trim() ? `资料说明：${note.trim()}` : '',
   ].filter(Boolean).join('\n');
 
-  handleTaskSubmit(task, file, mergedNote);
+  handleTaskSubmit(task, file as File, mergedNote);
 };
 
-const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) => {
+const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: string) => {
   const category = getSecretaryTaskCategory(task);
   const navValue = Number.parseFloat(secretaryForm.nav);
   const annualYieldValue = Number.parseFloat(secretaryForm.annualYield.replace('%', ''));
@@ -667,10 +686,10 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
     secretaryForm.note ? `维护说明：${secretaryForm.note}` : '',
   ].filter(Boolean).join('\n');
 
-  handleTaskSubmit(task, file, mergedNote);
+  handleTaskSubmit(task, file as File, mergedNote);
 };
 
-  const handleContractEntrySubmit = (task: Task, file: File, note: string) => {
+  const handleContractEntrySubmit = (task: Task, file: File | null, note: string) => {
     if (!contractEntryForm.name.trim() || !contractEntryForm.address.trim()) {
       toast.error('请填写合约名称与合约地址');
       return;
@@ -761,13 +780,91 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
     } catch (_e) {
       toast.success('合约信息已录入（本地模式）');
     }
-    handleTaskSubmit(task, file, note);
+    handleTaskSubmit(task, file as File, note);
+  };
+
+  /** 仓单代币化铸币任务提交：填写交付信息 → 推进仓单状态机（部署中 → 已交付）→ 同步合约工作台 */
+  const handleWarehouseMintSubmit = (task: Task, file: File | null, note: string) => {
+    if (!warehouseMintForm.contractAddress.trim() || !warehouseMintForm.mintTxHash.trim()) {
+      toast.error('请填写合约地址与铸币交易哈希');
+      return;
+    }
+    const assignment = getAssignmentByTaskId(task.id);
+    // receiptId 存在 assignment.assetId（发行方提交时以仓单 id 作为 assetId）
+    const receiptId = assignment?.assetId || '';
+    // 第一步：开始部署（deploying）
+    startContractDeployment(receiptId, currentIntermediary?.contactPerson || '合约技术服务机构');
+    // 第二步：完成铸币交付（delivered_to_issuer）
+    const deliveredWallet = assignment?.description.match(/接收钱包：(.+)$/m)?.[1]?.trim() || '（见任务描述）';
+    completeMintDelivery(
+      receiptId,
+      {
+        contractAddress: warehouseMintForm.contractAddress.trim(),
+        chain: warehouseMintForm.chain,
+        mintTxHash: warehouseMintForm.mintTxHash.trim(),
+        mintedAmount: Number(warehouseMintForm.mintedAmount) || 1,
+        deliveredWallet,
+        note: note.trim() || warehouseMintForm.note.trim() || undefined,
+      },
+      currentIntermediary?.contactPerson || '合约技术服务机构',
+    );
+    // 同步合约工作台记录（starrysea_contract_records，读取端在合约工作台页面）
+    try {
+      const timestamp = Date.now();
+      const stored = localStorage.getItem('starrysea_contract_records');
+      const existing = stored ? JSON.parse(stored) : [];
+      const newRecord = {
+        id: `contract_${timestamp}`,
+        name: `仓单代币化合约 · ${assignment?.assetName || task.project}`,
+        project: task.project,
+        client: task.client,
+        type: 'erc3643_token',
+        chain: warehouseMintForm.chain,
+        address: warehouseMintForm.contractAddress.trim(),
+        version: 'v1.0.0',
+        status: 'deployed',
+        tokenInfo: {
+          tokenName: `${assignment?.assetName || '仓单'} RWA`,
+          tokenSymbol: 'WHR',
+          decimals: '18',
+          totalSupply: warehouseMintForm.mintedAmount,
+        },
+        deployer: '0xA6B7...8C9E',
+        deployDate: new Date().toISOString().slice(0, 10),
+        techLead: currentIntermediary?.contactPerson || '孙工',
+        description: `仓单代币化铸币交付：${warehouseMintForm.note.trim() || note.trim() || '合约部署与铸造完成，代币已交付发行方'}`,
+        upgradeHistory: [
+          {
+            version: 'v1.0.0',
+            date: new Date().toISOString().slice(0, 10),
+            summary: `初始部署：仓单代币化铸币（TxHash ${warehouseMintForm.mintTxHash.trim().slice(0, 18)}…）`,
+            txHash: warehouseMintForm.mintTxHash.trim(),
+          },
+        ],
+      };
+      localStorage.setItem('starrysea_contract_records', JSON.stringify([newRecord, ...existing]));
+    } catch {
+      // 本地记录失败不阻塞主流程
+    }
+    toast.success('仓单铸币任务已完成，代币已交付发行方', {
+      description: '仓单状态已推进至「代币已交付发行方」，发行方门户与汇银供应链金融后台实时同步。',
+    });
+    handleTaskSubmit(task, file as File, note);
   };
 
   const openTaskDialog = (task: Task) => {
     setSelectedTask(task);
     setUploadFile(null);
     setUploadNote(getTaskAttachment(task.id)?.note || '');
+    if (isWarehouseMintTask(task)) {
+      setWarehouseMintForm({
+        contractAddress: '',
+        chain: 'starrysea',
+        mintTxHash: '',
+        mintedAmount: '1',
+        note: '',
+      });
+    }
     if (isContractInfoEntryTask(task)) {
       setContractEntryForm({
         name: '',
@@ -838,8 +935,9 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
   };
 
   const handleTaskSubmit = (task: Task, file: File, note: string) => {
-    const sizeMb = file.size / 1024 / 1024;
-    if (sizeMb > INTERMEDIARY_UPLOAD_MAX_SIZE_MB) {
+    // 仓单铸币等任务允许不传附件（file 为 null）
+    const sizeMb = file ? file.size / 1024 / 1024 : 0;
+    if (file && sizeMb > INTERMEDIARY_UPLOAD_MAX_SIZE_MB) {
       toast.error(`单文件不能超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB`);
       return;
     }
@@ -863,17 +961,19 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File, note: string) 
       setAssignmentRefreshKey((prev) => prev + 1);
     }
 
-    const attachment: TaskAttachment = {
-      taskId: task.id,
-      fileName: file.name,
-      size: `${sizeMb.toFixed(1)} MB`,
-      note: note.trim() || undefined,
-      uploadedAt: new Date().toISOString(),
-      status: 'submitted',
-    };
-    const nextAttachments = [attachment, ...taskAttachments.filter((item) => item.taskId !== task.id)];
-    setTaskAttachments(nextAttachments);
-    saveTaskAttachments(nextAttachments);
+    if (file) {
+      const attachment: TaskAttachment = {
+        taskId: task.id,
+        fileName: file.name,
+        size: `${sizeMb.toFixed(1)} MB`,
+        note: note.trim() || undefined,
+        uploadedAt: new Date().toISOString(),
+        status: 'submitted',
+      };
+      const nextAttachments = [attachment, ...taskAttachments.filter((item) => item.taskId !== task.id)];
+      setTaskAttachments(nextAttachments);
+      saveTaskAttachments(nextAttachments);
+    }
     setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'submitted' }));
     setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'submitted' } : prev));
     setUploadFile(null);
@@ -1313,6 +1413,71 @@ const onboardingRecord = registeredIntermediary
                       </div>
                     </div>
                   )}
+                  {isWarehouseMintTask(selectedTask) && (
+                    <div className="space-y-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+                      <div className="flex items-center gap-2">
+                        <Package className="h-4 w-4 text-emerald-700" />
+                        <p className="text-sm font-semibold text-emerald-900">仓单代币化铸币交付</p>
+                        <p className="text-xs text-gray-500">填写后将推进仓单状态：部署中 → 代币已交付发行方</p>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">合约地址 *</Label>
+                        <Input
+                          value={warehouseMintForm.contractAddress}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, contractAddress: e.target.value })}
+                          placeholder="0x…（整仓代币化合约部署地址）"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">所在链</Label>
+                          <Select
+                            value={warehouseMintForm.chain}
+                            onValueChange={(v) => setWarehouseMintForm({ ...warehouseMintForm, chain: v as typeof warehouseMintForm.chain })}
+                          >
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="starrysea">Starrysea</SelectItem>
+                              <SelectItem value="ethereum">Ethereum</SelectItem>
+                              <SelectItem value="polygon">Polygon</SelectItem>
+                              <SelectItem value="arbitrum">Arbitrum</SelectItem>
+                              <SelectItem value="optimism">Optimism</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid gap-2">
+                          <Label className="text-xs text-gray-600">铸币数量（1 仓单 = 1 代币）</Label>
+                          <Input
+                            value={warehouseMintForm.mintedAmount}
+                            onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintedAmount: e.target.value })}
+                            placeholder="1"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">铸币交易哈希 *</Label>
+                        <Input
+                          value={warehouseMintForm.mintTxHash}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintTxHash: e.target.value })}
+                          placeholder="0x…"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">交付说明</Label>
+                        <Textarea
+                          value={warehouseMintForm.note}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, note: e.target.value })}
+                          placeholder="填写交付说明，例如部署环境、代币交付钱包、需发行方关注的事项"
+                          className="min-h-16"
+                        />
+                      </div>
+                      <div className="rounded-lg border bg-emerald-50 p-3 text-xs text-emerald-800">
+                        提交后：仓单状态推进至「代币已交付发行方」，发行方门户实时刷新，可前往「汇银质押池」发起质押融资；记录同步至合约工作台与汇银供应链金融后台。
+                      </div>
+                    </div>
+                  )}
                   {isContractInfoEntryTask(selectedTask) && (
                     <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
                       <div className="flex items-center gap-2">
@@ -1669,14 +1834,12 @@ const onboardingRecord = registeredIntermediary
                       {uploadFile ? uploadFile.name : '选择任务文件'}
                     </span>
                     <span className="mt-1 text-xs text-gray-500">
-	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
+	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : isWarehouseMintTask(selectedTask) ? '点击选择部署记录、链上截图（可选）' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
                     </span>
                   </label>
                   <div className="flex justify-end">
 	                    <Button
-	                      disabled={!uploadFile}
 	                      onClick={() => {
-	                        if (!uploadFile) return;
 	                        if (isFirstLaunchWalletTask(selectedTask)) {
 	                          handleWalletMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
 	                          return;
@@ -1685,15 +1848,19 @@ const onboardingRecord = registeredIntermediary
 	                          handleSecretaryMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
 	                          return;
 	                        }
+	                        if (isWarehouseMintTask(selectedTask)) {
+	                          handleWarehouseMintSubmit(selectedTask, uploadFile, uploadNote);
+	                          return;
+	                        }
 	                        if (isContractInfoEntryTask(selectedTask)) {
 	                          handleContractEntrySubmit(selectedTask, uploadFile, uploadNote);
 	                          return;
 	                        }
-	                        handleTaskSubmit(selectedTask, uploadFile, uploadNote);
+	                        handleTaskSubmit(selectedTask, uploadFile as File, uploadNote);
 	                      }}
 	                    >
 	                      <Upload className="mr-1 h-4 w-4" />
-	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
+	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isWarehouseMintTask(selectedTask) ? '完成铸币交付并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
 	                    </Button>
                   </div>
                 </div>

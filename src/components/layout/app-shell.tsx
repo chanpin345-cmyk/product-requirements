@@ -53,6 +53,9 @@ import {
   LayoutTemplate,
   Headphones,
   Cog,
+  Warehouse,
+  Flame,
+  Landmark as PoolIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -128,6 +131,14 @@ const getIssuerNavSections = (
     title: '发行主线',
     items: [
       { href: '/issuer/assets', label: '资产管理', icon: Building2, phase2: true },
+    ],
+  },
+  {
+    title: '仓单代币化',
+    items: [
+      { href: '/issuer/warehouse', label: '仓单代币化工作台', icon: Warehouse, phase2: true },
+      { href: '/issuer/warehouse/pledge-pool', label: '汇银质押池', icon: PoolIcon, phase2: true },
+      { href: '/issuer/warehouse/burn', label: '代币销毁', icon: Flame, phase2: true },
     ],
   },
 ];

@@ -3,7 +3,8 @@ export type PrdDocSlug =
   | 'investor-prd'
   | 'issuer-prd'
   | 'intermediary-prd'
-  | 'admin-prd';
+  | 'admin-prd'
+  | 'warehouse-tokenization-prd';
 
 export interface PrdFlowNode {
   title: string;
@@ -260,6 +261,42 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '管理后台审核资产概况与底层资产', owner: '管理后台', detail: '审核资产基本信息、底层资产真实性与资料完整性。', prototypeHref: '/admin/assets?tab=initial-review' },
           { title: '管理后台审核代币参数与合规配置', owner: '管理后台', detail: '审核代币参数、部署链、钱包权限与合规配置。', prototypeHref: '/admin/assets?tab=initial-review' },
           { title: '管理后台审核通过，资产上线', owner: '管理后台', detail: '审核通过后同步到投资者门户可见；或驳回，持牌券商补正后重新提交。', prototypeHref: '/admin/assets?tab=initial-review' },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'warehouse-tokenization-prd',
+    fileName: 'warehouse-tokenization-prd.md',
+    title: 'Starrysea 异类资产发行（仓单代币化）产品需求 PRD',
+    shortTitle: '仓单代币化 PRD',
+    summary: '仓单代币化业务全线：发行方门户汇银无锡仓联合登录、铸币申请、汇银质押池质押/解质押、代币销毁、合约技术机构铸币任务流与汇银供应链金融后台。',
+    accent: 'emerald',
+    prototypeLinks: [
+      { label: '发行方联合登录', href: '/auth/issuer/login', description: '登录页「汇银无锡仓 · 联合登录」入口。' },
+      { label: '汇银无锡仓授权页', href: '/auth/huiyin/authorize', description: '模拟仓库系统授权（独立视觉）。' },
+      { label: '仓单代币化工作台', href: '/issuer/warehouse', description: '仓单列表、发起铸币申请与进度跟踪。' },
+      { label: '汇银质押池', href: '/issuer/warehouse/pledge-pool', description: '质押 / 解质押（赎回）入口。' },
+      { label: '代币销毁', href: '/issuer/warehouse/burn', description: '独立销毁页面（所有未质押代币均可销毁）。' },
+      { label: '合约技术机构任务中心', href: '/intermediary/workbench?role=contract-tech', description: '仓单代币化铸币任务与交付表单。' },
+      { label: 'SCF 业务总览', href: '/scf/dashboard', description: '汇银供应链金融后台总览。' },
+      { label: 'SCF 质押池配置', href: '/scf/pledge-pool', description: '查看/配置/调整质押池参数（留痕）。' },
+      { label: 'SCF 质押信息', href: '/scf/pledges', description: '质押记录、锁仓明细与审批放款。' },
+      { label: 'SCF 解质押信息', href: '/scf/redemptions', description: '赎回记录与解锁明细。' },
+      { label: 'SCF 持有的未锁定仓单', href: '/scf/receipts', description: '归属汇银仓单与到期处置。' },
+      { label: 'SCF 销毁信息', href: '/scf/burns', description: '全部销毁记录（双视角 Tabs）。' },
+    ],
+    diagrams: [
+      {
+        title: '仓单代币化主流程图',
+        description: '联合登录 → 铸币申请 → 合约技术机构交付 → 质押融资 → 赎回/销毁的全链路（跳过券商复核与证监会审核）。',
+        nodes: [
+          { title: '汇银无锡仓联合登录', owner: '发行方', detail: '发行方登录页跳转仓库系统授权，授权成功后以「无锡仓商户」身份登录发行方门户。', prototypeHref: '/auth/huiyin/authorize' },
+          { title: '发起铸币申请', owner: '发行方', detail: '选仓单 + 钱包地址（整仓代币化 · 1 仓单 = 1 代币 · 铸币不锁仓），自动派发铸币任务给合约技术机构。', prototypeHref: '/issuer/warehouse' },
+          { title: '合约技术机构铸币交付', owner: '合约技术机构', detail: '任务中心收到「仓单代币化铸币」任务，填写合约地址/链/TxHash 完成交付，仓单状态推进至「已交付发行方」。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
+          { title: '质押融资（汇银质押池）', owner: '发行方', detail: '发行方门户质押页选份额发起质押 → SCF 后台审批（人工定价）→ 释放 HKDAP → 计息。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '解质押（赎回）', owner: '发行方', detail: '还款到账确认 → 双指令（仓库解锁 + 平台更新代币状态）→ 货权同步释放。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '代币处置', owner: '发行方', detail: '所有未质押的代币均可销毁（独立销毁页，无需审批、不触发仓库）或再次质押；180 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
         ],
       },
     ],

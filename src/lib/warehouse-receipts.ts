@@ -1,0 +1,121 @@
+'use client';
+
+/**
+ * 仓单（Warehouse Receipt）数据层
+ * 《异类资产发行（仓单代币化）实施方案》—— 汇银无锡仓联合登录 + 整仓代币化（1 仓单 = 1 代币）
+ * 仓单由汇银线下打包核定（允许质押的货品及数量），发行方线上仅选择仓单 + 填写钱包地址。
+ */
+
+export interface WarehouseReceiptItem {
+  /** 项目目录（商品名称） */
+  itemName: string;
+  /** 规格型号 */
+  spec: string;
+  /** 效期（到期日） */
+  expiryDate: string;
+  /** 数量 */
+  quantity: number;
+  /** 单位 */
+  unit: string;
+  /** 报关单价（元） */
+  unitPrice: number;
+  /** 小计（数量 × 单价） */
+  subtotal: number;
+}
+
+export type WarehouseReceiptStatus =
+  | 'available' // 可代币化（未铸币）
+  | 'pending_deployment' // 已提交铸币申请 · 待合约技术机构部署
+  | 'deploying' // 合约部署中（铸币环节不锁仓）
+  | 'minted' // 已铸币（代币已生成）
+  | 'delivered_to_issuer' // 代币已交付发行方
+  | 'pledged' // 质押中（锁仓仅发生在质押期间）
+  | 'redeemed' // 已解质押（赎回，货权已释放）
+  | 'burned' // 已销毁
+  | 'held_by_huiyin'; // 到期未赎回 · 货权归汇银
+
+export interface WarehouseReceipt {
+  id: string;
+  /** 仓单编号 */
+  receiptNo: string;
+  /** 仓单名称 */
+  name: string;
+  /** 所属仓库（汇银无锡仓） */
+  warehouse: string;
+  /** 归属商户（联合登录的发行方） */
+  ownerCompany: string;
+  /** 仓单明细（汇银线下打包核定） */
+  items: WarehouseReceiptItem[];
+  /** 仓单总价值（报关价合计，元） */
+  totalValue: number;
+  /** 打包日期（汇银线下打包） */
+  packagedAt: string;
+  /** 状态 */
+  status: WarehouseReceiptStatus;
+}
+
+export const WAREHOUSE_RECEIPT_STATUS_LABELS: Record<WarehouseReceiptStatus, string> = {
+  available: '可代币化',
+  pending_deployment: '待部署',
+  deploying: '部署中',
+  minted: '已铸币',
+  delivered_to_issuer: '已交付',
+  pledged: '质押中',
+  redeemed: '已解质押',
+  burned: '已销毁',
+  held_by_huiyin: '货权归汇银',
+};
+
+/** 演示仓单（汇银无锡仓 · 无锡仓商户） */
+export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
+  {
+    id: 'whr_001',
+    receiptNo: 'WHX-WHR-2026-001',
+    name: '服装类存货仓单（第一批）',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '男式羽绒服', spec: '黑色 L 码', expiryDate: '2028-06-30', quantity: 60, unit: '件', unitPrice: 500, subtotal: 30000 },
+      { itemName: '运动鞋', spec: '白色 42 码', expiryDate: '2028-03-31', quantity: 20, unit: '双', unitPrice: 300, subtotal: 6000 },
+    ],
+    totalValue: 36000,
+    packagedAt: '2026-08-10',
+    status: 'available',
+  },
+  {
+    id: 'whr_002',
+    receiptNo: 'WHX-WHR-2026-002',
+    name: '日用百货仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '洗衣液', spec: '2kg 装', expiryDate: '2027-12-31', quantity: 800, unit: '瓶', unitPrice: 25, subtotal: 20000 },
+      { itemName: '纸巾', spec: '家庭装 20 卷', expiryDate: '2028-01-31', quantity: 600, unit: '提', unitPrice: 30, subtotal: 18000 },
+    ],
+    totalValue: 38000,
+    packagedAt: '2026-08-12',
+    status: 'available',
+  },
+  {
+    id: 'whr_003',
+    receiptNo: 'WHX-WHR-2026-003',
+    name: '小家电仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '电风扇', spec: '落地式 3 档', expiryDate: '2029-05-31', quantity: 150, unit: '台', unitPrice: 180, subtotal: 27000 },
+      { itemName: '电水壶', spec: '1.5L 不锈钢', expiryDate: '2029-05-31', quantity: 200, unit: '个', unitPrice: 90, subtotal: 18000 },
+    ],
+    totalValue: 45000,
+    packagedAt: '2026-08-15',
+    status: 'available',
+  },
+];
+
+export function getReceiptById(id: string): WarehouseReceipt | undefined {
+  return WAREHOUSE_RECEIPTS.find((r) => r.id === id || r.receiptNo === id);
+}
+
+export function formatReceiptValue(value: number): string {
+  return `¥${value.toLocaleString('zh-CN')}`;
+}

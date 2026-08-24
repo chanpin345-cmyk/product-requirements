@@ -282,6 +282,8 @@ interface AuthContextType {
   getWhitelistWallets: () => WalletInfo[];
   isWalletWhitelisted: (address: string) => boolean;
   issuerLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
+  /** 汇银无锡仓联合登录：仓库系统授权成功后，以「无锡仓商户」身份登录发行方门户 */
+  huiyinJointLogin: () => Promise<{ success: boolean; message?: string }>;
   registerIssuer: (data: IssuerRegisterData) => Promise<{ success: boolean; message?: string }>;
   issuerChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
   adminChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
@@ -776,6 +778,30 @@ function getMockIssuers(): IssuerUser[] {
       },
       createdAt: '2026-04-24T09:20:00Z',
     },
+    {
+      id: 'issuer_huiyin_wuxi',
+      email: 'wuxi-merchant@huiyin-warehouse.com',
+      name: '无锡仓商户',
+      role: 'issuer',
+      investorType: 'institutional',
+      kycStatus: 'kyb_verified',
+      password: 'Huiyin@2026',
+      twoFactorEnabled: false,
+      companyName: '无锡德汇贸易有限公司（汇银无锡仓商户）',
+      registrationNumber: '91320200MA1WHX2026',
+      jurisdiction: '江苏省无锡市',
+      registrationDate: '2025-03-18',
+      country: 'CN',
+      city: '无锡',
+      address: '江苏省无锡市新吴区汇银无锡仓综合保税区 6 号库',
+      contactName: '无锡仓商户',
+      contactPhone: '+86 510 8888 6666',
+      contactEmail: 'wuxi-merchant@huiyin-warehouse.com',
+      approvalStatus: 'kyb_approved',
+      createdAt: '2026-05-08T09:00:00Z',
+      approvedAt: '2026-05-09T10:00:00Z',
+      approvedBy: 'admin',
+    },
   ];
 }
 
@@ -999,6 +1025,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       saveAuth(storedIssuer);
       return { success: true, status: storedIssuer.approvalStatus };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 汇银无锡仓联合登录：仓库系统授权成功后直接以「无锡仓商户」登录发行方门户（跳过密码/2FA——信任来自仓库系统授权）
+  const huiyinJointLogin = async (): Promise<{ success: boolean; message?: string }> => {
+    setIsLoading(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const huiyinIssuer = getStoredIssuerByEmail('wuxi-merchant@huiyin-warehouse.com');
+      if (!huiyinIssuer) {
+        return { success: false, message: '联合登录账户未就绪，请稍后重试' };
+      }
+      if (huiyinIssuer.approvalStatus === 'suspended') {
+        return { success: false, message: '该商户账户已被停用' };
+      }
+      saveAuth(huiyinIssuer);
+      return { success: true };
     } finally {
       setIsLoading(false);
     }
@@ -1419,6 +1464,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         verifyTwoFactorEnable,
         disableTwoFactor,
         issuerLogin,
+        huiyinJointLogin,
         registerIssuer,
         issuerChangePassword,
         adminChangePassword,
@@ -1458,6 +1504,7 @@ export function useAuth(): AuthContextType {
       verifyTwoFactorEnable: async () => ({ success: false, message: '未初始化' }),
       disableTwoFactor: async () => ({ success: false, message: '未初始化' }),
       issuerLogin: async () => ({ success: false }),
+      huiyinJointLogin: async () => ({ success: false }),
       registerIssuer: async () => ({ success: false }),
       issuerChangePassword: async () => ({ success: false, message: '未登录' }),
       adminChangePassword: async () => ({ success: false, message: '未登录' }),

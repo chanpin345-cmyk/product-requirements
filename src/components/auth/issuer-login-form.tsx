@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Mail, Lock, Building2, Loader2, XCircle, Clock, AlertCircle, CheckCircle, Shield, Send } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, Building2, Loader2, XCircle, Clock, AlertCircle, CheckCircle, Shield, Send, Warehouse } from 'lucide-react';
 import { TwoFactorLoginDialog } from '@/components/auth/two-factor-login-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -154,7 +154,7 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') || '/issuer/dashboard';
-  const { issuerLogin, requestEmailCode } = useAuth();
+  const { issuerLogin, huiyinJointLogin, requestEmailCode } = useAuth();
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -240,6 +240,11 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
       setCodeSending(false);
     }
   }, [countdown, codeSending, formData.email, requestEmailCode]);
+
+  const handleHuiyinJointLogin = () => {
+    setError(null);
+    router.push('/auth/huiyin/authorize');
+  };
 
   return (
     <Card className={cn('border-0 shadow-xl', className)}>
@@ -341,8 +346,8 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               </div>
             </div>
 
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="w-full h-12 bg-indigo-600 hover:bg-indigo-700"
               disabled={loading}
             >
@@ -352,6 +357,26 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
                 '登录'
               )}
             </Button>
+
+            {/* 第三方联合登录：汇银无锡仓 */}
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-gray-400">或使用以下方式登录</span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-12 border-emerald-300 text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400"
+              onClick={handleHuiyinJointLogin}
+            >
+              <Warehouse className="h-4 w-4 mr-2 text-emerald-600" />
+              汇银无锡仓 · 联合登录
+            </Button>
+            <p className="text-xs text-gray-400 text-center">跳转至汇银无锡仓仓库系统完成授权，授权后自动登录发行方门户</p>
           </form>
         )}
         

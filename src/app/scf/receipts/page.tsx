@@ -1,0 +1,273 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, useWarehouseTokenizationSignal,
+} from '@/lib/warehouse-tokenization';
+import { formatReceiptValue } from '@/lib/warehouse-receipts';
+
+/**
+ * 持有的未锁定仓单（汇银供应链金融后台）
+ * ① 归属汇银、未处于质押锁定状态的可处置仓单（含到期未赎回处置所得）
+ * ② 到期未赎回处置操作：货权/代币归汇银 → 解押释放货权 → （可选）自行销毁
+ */
+export default function ScfReceiptsPage() {
+  useWarehouseTokenizationSignal();
+  const [mounted, setMounted] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [matureDialogOpen, setMatureDialogOpen] = useState(false);
+  const [burnDialogOpen, setBurnDialogOpen] = useState(false);
+  const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  const held = useMemo(() => {
+    if (!mounted) return [];
+    return getAllReceiptsWithState().filter(({ state }) => state.ownership === 'held_by_huiyin');
+  }, [mounted]);
+
+  /** 可触发到期处置的仓单：质押计息中且（演示用）随时可标记到期 */
+  const maturingCandidates = useMemo(() => {
+    if (!mounted) return [];
+    return getAllReceiptsWithState().filter(
+      ({ state }) => state.ownership === 'issuer' && state.pledgeStatus === 'accruing',
+    );
+  }, [mounted]);
+
+  const selected = useMemo(() => [...held, ...maturingCandidates].find((r) => r.receipt.id === selectedReceiptId) || null, [held, maturingCandidates, selectedReceiptId]);
+
+  const handleMature = async () => {
+    if (!selectedReceiptId) return;
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      maturedToHuiyin(selectedReceiptId, '汇银质押池（到期处置）');
+      toast.success('到期处置执行完成：货权/代币已归汇银', {
+        description: '汇银已解押释放货权；销毁与否由汇银自行处理；已通知仓库向汇银放货。',
+      });
+      setMatureDialogOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBurn = async () => {
+    if (!selectedReceiptId) return;
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const timestamp = Date.now();
+      huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`);
+      toast.success('汇银已自行销毁代币（到期处置）');
+      setBurnDialogOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <Package className="h-6 w-6 text-emerald-600" />
+          持有的未锁定仓单
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          归属汇银、未处于质押锁定状态的可处置仓单 · 明细（项目目录 / 效期 / 数量）· 到期未赎回处置入口
+        </p>
+      </div>
+
+      {/* 到期处置操作区（质押计息中的仓单） */}
+      {maturingCandidates.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Clock className="h-4 w-4 text-amber-600" />
+              质押计息中仓单（到期处置监控 · {maturingCandidates.length}）
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <p className="text-xs text-gray-400">
+              质押期限届满未赎回的，到期前推送提醒（宽限期）→ 货权/代币归汇银 → 解押释放货权 → 仓库向汇银放货。演示环境可随时触发：
+            </p>
+            {maturingCandidates.map(({ receipt, state }) => (
+              <div key={receipt.id} className="flex flex-wrap items-center justify-between gap-2 border border-amber-200 bg-amber-50/60 rounded-lg p-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <Scale className="h-4 w-4 text-amber-600" />
+                  <span className="font-medium text-gray-800">{receipt.name}</span>
+                  <span className="text-xs text-gray-500">质押中 {state.pledge?.tokenShare}% · 期限 {state.pledge?.termDays} 天</span>
+                </div>
+                <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100"
+                  onClick={() => { setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
+                  <Gavel className="h-3.5 w-3.5 mr-1" /> 模拟到期未赎回处置
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 归属汇银仓单列表 */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">归属汇银仓单（{held.length}）</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!mounted ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
+          ) : held.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-12">
+              暂无归属汇银的仓单——到期未赎回处置后，仓单将归入此处（可随时处置或销毁代币）
+            </p>
+          ) : (
+            held.map(({ receipt, state }) => {
+              const isOpen = expanded === receipt.id;
+              const alreadyBurned = state.pledgeStatus === 'burned';
+              return (
+                <div key={receipt.id} className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="w-full flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 bg-gray-50/70 hover:bg-gray-50 transition-colors text-left cursor-pointer"
+                    onClick={() => setExpanded(isOpen ? null : receipt.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setExpanded(isOpen ? null : receipt.id); }}
+                  >
+                    <div className="flex items-center gap-3">
+                      {isOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">{receipt.name}</span>
+                          <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                          <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">货权归汇银（未锁定）</Badge>
+                          {alreadyBurned && <Badge variant="outline" className="text-[11px] text-red-700 border-red-200">代币已销毁</Badge>}
+                        </div>
+                        <div className="text-xs text-gray-500 mt-0.5">
+                          处置时间 {new Date(state.lastUpdatedAt).toLocaleString('zh-CN')} · 仓单价值 {formatReceiptValue(receipt.totalValue)}
+                        </div>
+                      </div>
+                    </div>
+                    {!alreadyBurned && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setBurnDialogOpen(true); }}
+                      >
+                        <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁代币
+                      </Button>
+                    )}
+                  </div>
+
+                  {isOpen && (
+                    <div className="border-t border-gray-100 px-4 py-3">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
+                        <FileText className="h-3.5 w-3.5" />
+                        仓单明细（项目目录 / 效期 / 数量 · 汇银线下打包核定）
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                              <th className="py-2 pr-4 font-medium">项目目录</th>
+                              <th className="py-2 pr-4 font-medium">规格</th>
+                              <th className="py-2 pr-4 font-medium">效期</th>
+                              <th className="py-2 font-medium text-right">数量</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {receipt.items.map((item, i) => (
+                              <tr key={i} className="border-b border-gray-50 last:border-0">
+                                <td className="py-2.5 pr-4 text-gray-800">{item.itemName}</td>
+                                <td className="py-2.5 pr-4 text-gray-500">{item.spec}</td>
+                                <td className="py-2.5 pr-4 text-gray-500">{item.expiryDate}</td>
+                                <td className="py-2.5 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 到期处置确认 Dialog */}
+      <Dialog open={matureDialogOpen} onOpenChange={setMatureDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Gavel className="h-5 w-5 text-amber-600" />
+              到期未赎回 · 强制处置
+            </DialogTitle>
+            <DialogDescription>
+              质押期限届满且宽限期内未还本付息赎回 → 按协议执行处置
+            </DialogDescription>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-3 text-sm">
+              <div className="border border-gray-200 rounded-lg p-3 space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押份额</span><span className="font-medium">{selected.state.pledge?.tokenShare}%</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
+              </div>
+              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 space-y-1">
+                <p>处置链（2026-08-21 会议确认顺序）：</p>
+                <p>① 到期通知（宽限期提醒）→ ② <b>货权/代币归汇银（质押池）</b> → ③ 汇银解押释放货权（销毁与否自定）→ ④ 仓库向汇银放货（按项目×数量解锁出库）</p>
+                <p>处置全程留痕可审计，非发行方签名。</p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMatureDialogOpen(false)}>取消</Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleMature} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Gavel className="h-4 w-4 mr-1" />}
+              执行处置
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 汇银自行销毁 Dialog */}
+      <Dialog open={burnDialogOpen} onOpenChange={setBurnDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Flame className="h-5 w-5 text-red-600" />
+              汇银自行销毁代币（到期处置后）
+            </DialogTitle>
+            <DialogDescription>
+              解押释放货权后，是否销毁代币由汇银自行处理（销毁与否自定）
+            </DialogDescription>
+          </DialogHeader>
+          {selected && (
+            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
+              <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+              <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（货权已归汇银）</span></div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBurnDialogOpen(false)}>取消</Button>
+            <Button variant="destructive" onClick={handleBurn} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
+              确认销毁
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

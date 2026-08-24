@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -383,7 +384,37 @@ const addressShort = (address: string) => {
 };
 
 export default function ContractProjectsPage() {
-  const [contracts, setContracts] = useState<ContractRecord[]>(initialMockContracts);
+  // 合并任务中心「录入代币合约信息 / 仓单代币化铸币」写入 localStorage 的记录（starrysea_contract_records）
+  const [contracts, setContracts] = useState<ContractRecord[]>(() => {
+    if (typeof window === 'undefined') return initialMockContracts;
+    try {
+      const stored = localStorage.getItem('starrysea_contract_records');
+      if (!stored) return initialMockContracts;
+      const recorded = JSON.parse(stored) as ContractRecord[];
+      const recordedIds = new Set(recorded.map((r) => r.id));
+      return [...recorded, ...initialMockContracts.filter((c) => !recordedIds.has(c.id))];
+    } catch {
+      return initialMockContracts;
+    }
+  });
+  // 监听仓单代币化信号：铸币任务完成后合约工作台实时刷新
+  const warehouseSignal = useWarehouseTokenizationSignal();
+  useEffect(() => {
+    if (warehouseSignal === 0) return;
+    try {
+      const stored = localStorage.getItem('starrysea_contract_records');
+      if (!stored) return;
+      const recorded = JSON.parse(stored) as ContractRecord[];
+      const recordedIds = new Set(recorded.map((r) => r.id));
+      setContracts((prev) => {
+        const prevIds = new Set(prev.map((p) => p.id));
+        const additions = recorded.filter((r) => !prevIds.has(r.id));
+        return additions.length ? [...recorded, ...prev.filter((p) => !recordedIds.has(p.id))] : prev;
+      });
+    } catch {
+      // 解析失败保持现状
+    }
+  }, [warehouseSignal]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
