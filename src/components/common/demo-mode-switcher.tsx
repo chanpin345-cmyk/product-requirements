@@ -56,6 +56,7 @@ export function DemoModeSwitcher() {
       const slug = slugMap[role] || 'licensed-broker';
       return `/intermediary?role=${slug}`;
     }
+    if (role === 'scf_huiyin') return '/scf/dashboard';
     if (role === 'admin') return '/admin';
     return '/';
   };
@@ -81,6 +82,8 @@ export function DemoModeSwitcher() {
         return Landmark;
       case 'intermediary_contract_tech':
         return Cog;
+      case 'scf_huiyin':
+        return Landmark;
       case 'admin':
         return Shield;
       default:

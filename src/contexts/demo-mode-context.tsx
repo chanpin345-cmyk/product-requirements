@@ -25,6 +25,7 @@ export type DemoRole =
   | 'intermediary_secretary'     // 基金秘书
   | 'intermediary_licensed'      // 持牌券商（接管 RWA 运营）
   | 'intermediary_contract_tech'
+  | 'scf_huiyin'                 // 汇银供应链金融后台（仓单代币化 · 演示直进）
   | 'admin';
 
 // ===== 中介机构身份判定 =====
@@ -160,6 +161,14 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
     bgClass: 'bg-orange-50 border-orange-200 hover:bg-orange-100',
   },
   {
+    key: 'scf_huiyin',
+    label: '汇银供应链金融后台',
+    description: '仓单代币化 · 质押池配置与汇银资产视图',
+    icon: '🏦',
+    color: 'text-teal-700',
+    bgClass: 'bg-teal-50 border-teal-200 hover:bg-teal-100',
+  },
+  {
     key: 'admin',
     label: '平台管理员',
     description: '管理后台，审核KYC/KYB和资产发行',
@@ -182,6 +191,7 @@ const DEMO_WALLETS: Record<DemoRole, DemoWallet> = {
   intermediary_secretary: { address: '0xA5B6...7C8D', chain: 'ethereum', balance: '32.400 ETH', connected: false },
   intermediary_licensed: { address: '0xA4B5...6C7D', chain: 'ethereum', balance: '156.800 ETH', connected: false },
   intermediary_contract_tech: { address: '0xA6B7...8C9E', chain: 'ethereum', balance: '28.900 ETH', connected: false },
+  scf_huiyin: { address: '0x9Hui...Yin1', chain: 'ethereum', balance: '0.000 ETH', connected: false },
   admin: { address: '0x0000...0000', chain: 'ethereum', balance: '0.000 ETH', connected: false },
 };
 
