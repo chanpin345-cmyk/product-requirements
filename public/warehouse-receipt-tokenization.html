@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>异类资产发行（仓单代币化）实施方案</title>
+<style>
+  :root {
+    --primary: #1F4E79;
+    --primary-600: #2E75B6;
+    --primary-100: #EAF2FA;
+    --accent: #2E75B6;
+    --orange: #E6A700;
+    --orange-bg: #FFF7E6;
+    --green: #2E7D32;
+    --green-bg: #E8F5E9;
+    --text: #1F2937;
+    --muted: #6B7280;
+    --border: #E5EAF0;
+    --bg: #F5F8FB;
+    --card: #FFFFFF;
+    --shadow: 0 1px 3px rgba(31,78,121,.08), 0 8px 24px rgba(31,78,121,.06);
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (max-width: 820px) { html { scroll-padding-top: 128px; } }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ===== 顶部导航 ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--primary); font-size: 15px; }
+  .topbar .brand .logo {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--primary-600), var(--primary));
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 15px; font-weight: 800;
+  }
+  .topbar nav { display: flex; gap: 6px; }
+  .topbar nav a {
+    text-decoration: none; color: var(--muted); font-size: 13px;
+    padding: 6px 12px; border-radius: 8px; transition: all .2s;
+  }
+  .topbar nav a:hover { color: var(--primary); background: var(--primary-100); }
+  .topbar nav a.active { color: var(--primary); background: var(--primary-100); font-weight: 600; box-shadow: inset 0 0 0 1px #C4DCF5; }
+  /* 章内小导航（长章节快捷跳转） */
+  .subnav {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px;
+    padding: 10px 14px; border-radius: 10px;
+    background: var(--primary-100); border: 1px solid #C4DCF5;
+  }
+  .subnav a {
+    text-decoration: none; color: var(--primary-600); font-size: 12.5px;
+    padding: 4px 11px; border-radius: 999px; background: #fff;
+    border: 1px solid #C4DCF5; transition: all .15s; white-space: nowrap;
+  }
+  .subnav a:hover { color: #fff; background: var(--primary-600); border-color: var(--primary-600); }
+  .tag {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+  }
+  .tag-blue { color: var(--primary-600); background: var(--primary-100); border-color: #C4DCf5; }
+  .tag-orange { color: #9A6B00; background: var(--orange-bg); border-color: #F2D38A; }
+
+  /* ===== 主体布局 ===== */
+  .layout { max-width: 1080px; margin: 0 auto; padding: 96px 32px 64px; }
+
+  /* ===== Hero ===== */
+  .hero {
+    background: linear-gradient(135deg, var(--primary) 0%, #2A5D94 55%, var(--primary-600) 100%);
+    border-radius: 20px; color: #fff; padding: 48px 48px 42px;
+    position: relative; overflow: hidden; box-shadow: var(--shadow);
+  }
+  .hero::before {
+    content: ""; position: absolute; top: -60px; right: -60px;
+    width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.14) 0%, transparent 70%);
+  }
+  .hero::after {
+    content: ""; position: absolute; bottom: -90px; left: 40%;
+    width: 320px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.08) 0%, transparent 70%);
+  }
+  .hero .kicker {
+    display: inline-block; font-size: 12px; letter-spacing: 3px;
+    opacity: .85; margin-bottom: 12px; font-weight: 600;
+  }
+  .hero h1 { font-size: 34px; font-weight: 800; letter-spacing: .5px; margin-bottom: 10px; }
+  .hero .sub { font-size: 15px; opacity: .9; max-width: 640px; }
+  .hero .meta { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; position: relative; z-index: 2; }
+  .hero .meta .tag { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.35); }
+
+  /* ===== 章节 ===== */
+  section.block { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 36px 40px; margin-top: 24px; border: 1px solid var(--border); }
+  .sec-no {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px; background: var(--primary);
+    color: #fff; font-weight: 800; font-size: 15px; margin-right: 12px;
+    box-shadow: 0 2px 6px rgba(31,78,121,.3);
+  }
+  h2 { font-size: 21px; color: var(--primary); display: flex; align-items: center; margin-bottom: 20px; }
+  h3 { font-size: 16px; color: var(--primary-600); margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+  h3::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--primary-600); }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); }
+  .lead { font-size: 15px; color: var(--muted); }
+
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--primary-100); color: var(--primary-600);
+    padding: 1px 7px; border-radius: 6px; font-size: 13px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  /* ===== 卡片 ===== */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 16px;
+    background: #fff; transition: all .2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(31,78,121,.1); }
+  .card .icon { font-size: 20px; margin-bottom: 8px; }
+  .card h4 { font-size: 14.5px; color: var(--primary); margin-bottom: 6px; }
+  .card p { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* ===== 表格 ===== */
+  .table-wrap { overflow-x: auto; margin: 14px 0; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 600px; }
+  thead th {
+    background: var(--primary); color: #fff; text-align: left;
+    padding: 10px 14px; font-weight: 600; white-space: nowrap;
+    position: sticky; top: 0;
+  }
+  tbody td { padding: 10px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #F8FBFE; }
+  tbody tr:hover td { background: var(--primary-100); }
+  td .pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; margin-right: 6px; }
+  .pill-new { background: var(--green-bg); color: var(--green); }
+  .pill-skip { background: #FDECEC; color: #C0392B; }
+
+  /* ===== 高亮块 ===== */
+  .callout { border-radius: 12px; padding: 16px 20px; margin: 14px 0; display: flex; gap: 12px; align-items: flex-start; border: 1px solid; }
+  .callout .emoji { font-size: 18px; line-height: 1.5; }
+  .callout p { margin: 0; font-size: 13.5px; }
+  .callout b { color: var(--primary); }
+  .info { background: var(--primary-100); border-color: #C4DCF5; }
+  .warn { background: var(--orange-bg); border-color: #F2D38A; }
+  .flow-callout { background: #F0F6FC; border-color: #C4DCF5; border-radius: 12px; padding: 14px 18px; margin: 12px 0; font-size: 13.5px; }
+
+  /* ===== SVG 图表通用 ===== */
+  .fig-wrap { overflow-x: auto; margin: 16px 0 4px; -webkit-overflow-scrolling: touch; border-radius: 10px; }
+  .fig { width: 100%; height: auto; display: block; margin: 0 auto; }
+  .fig-cap { text-align: center; color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+
+  /* 图4 交互联动高亮 */
+  .fig.interactive rect.step-box, .fig.interactive rect.cap-box { cursor: pointer; transition: stroke-width .15s, filter .15s; }
+  .fig.interactive rect.step-box.hl, .fig.interactive rect.cap-box.hl {
+    stroke-width: 3.5; filter: drop-shadow(0 0 7px rgba(31,78,121,.5));
+  }
+  .fig.interactive rect.step-box.hl { stroke: #123A5E; }
+  .fig.interactive rect.cap-box.hl { stroke: #123A5E; }
+  .fig-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+  .fig-hint b { color: var(--primary-600); }
+  .sub-h { margin: 22px 0 10px; color: var(--primary); font-size: 15px; }
+
+  /* ===== 决策点 ===== */
+  .decision-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 16px; }
+  .decision {
+    border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    background: #fff; display: grid; grid-template-columns: 60px 1fr; gap: 0;
+  }
+  .decision .num {
+    background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; grid-row: 1 / span 2;
+  }
+  .decision .q { padding: 16px 20px 4px; }
+  .decision .q .dp-title { font-size: 14.5px; margin-bottom: 4px; }
+  .decision .q .dp-title::before { display: none; }
+  .dp-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 9px; border-radius: 999px; vertical-align: 2px; margin-left: 6px; }
+  .dp-badge.confirmed { background: var(--green-bg); color: var(--green); border: 1px solid #C8E6C9; }
+  .dp-badge.pending { background: #FFF7E6; color: #8A5A00; border: 1px solid #F0C36D; }
+  .decision .q p { font-size: 13px; color: var(--muted); margin: 0; }
+  .decision .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 12px 20px 16px; }
+  .decision .cell { padding: 12px 14px; border-radius: 10px; }
+  .decision .cell .tag { font-size: 13.5px; font-weight: 700; margin-bottom: 5px; }
+  .decision .cell p { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.6; }
+  .decision .rec { background: var(--green-bg); border: 1px solid #C8E6C9; }
+  .decision .rec .tag { color: var(--green); }
+  .decision .alt { background: #F8FAFC; border: 1px solid var(--border); }
+  .decision .alt .tag { color: var(--muted); }
+  .decision .opts .cell + .cell { margin-left: 12px; }
+
+  /* ===== 阶段 ===== */
+  .phase-timeline { margin-top: 16px; }
+  .phase { display: grid; grid-template-columns: 90px 1fr 1.2fr; gap: 16px; align-items: start; position: relative; padding-bottom: 22px; }
+  .phase::before { content: ""; position: absolute; left: 44px; top: 34px; bottom: 0; width: 2px; background: var(--border); }
+  .phase:last-child::before { display: none; }
+  .phase .badge {
+    width: 90px; text-align: center; padding: 6px 0; border-radius: 8px;
+    background: var(--primary-100); color: var(--primary-600); font-weight: 700; font-size: 13px;
+    z-index: 1;
+  }
+  .phase .content h4 { font-size: 14.5px; color: var(--primary); margin-bottom: 4px; }
+  .phase .content p { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* ===== 页脚 ===== */
+  .footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 32px 0 12px; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 820px) {
+    .topbar { flex-wrap: wrap; row-gap: 8px; padding: 10px 16px; }
+    .topbar nav {
+      display: flex; order: 3; flex-basis: 100%;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px; padding-bottom: 2px;
+    }
+    .topbar nav::-webkit-scrollbar { display: none; }
+    .topbar nav a {
+      flex: 0 0 auto; white-space: nowrap;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--primary-100); color: var(--primary-600);
+      font-size: 12.5px;
+    }
+    .topbar nav a.active { background: var(--primary); color: #fff; }
+    .topbar .tag { display: none; }
+    .layout { padding: 128px 16px 40px; }
+    section.block { padding: 24px 16px; }
+    .hero { padding: 32px 20px; }
+    .hero h1 { font-size: 24px; line-height: 1.35; }
+    .hero .sub { font-size: 13.5px; }
+    h2 { font-size: 18px; }
+    /* SVG 图横向滚动，避免缩小后文字不可读 */
+    .fig-wrap { -webkit-overflow-scrolling: touch; }
+    .fig-wrap .fig { min-width: 760px; width: 760px; }
+    .decision { grid-template-columns: 44px 1fr; }
+    .decision .num { grid-row: auto; }
+    .decision .opts { grid-template-columns: 1fr; grid-column: 2; }
+    .decision .opts .cell + .cell { margin-left: 0; margin-top: 10px; }
+    .phase { grid-template-columns: 1fr; gap: 8px; }
+    .phase::before { display: none; }
+    .callout { padding: 14px 14px; }
+  }
+  @media (max-width: 480px) {
+    .hero h1 { font-size: 20px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .decision { grid-template-columns: 1fr; }
+    .decision .num { height: 40px; }
+  }
+
+  /* ===== 回到顶部 ===== */
+  #backTop {
+    position: fixed; right: 22px; bottom: 26px; z-index: 99;
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid var(--border); background: rgba(255,255,255,.95);
+    color: var(--primary-600); font-size: 18px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: 0; visibility: hidden;
+    transform: translateY(8px);
+    transition: opacity .2s, transform .2s, visibility .2s;
+    box-shadow: 0 4px 14px rgba(31,78,121,.18);
+  }
+  #backTop.show { opacity: 1; visibility: visible; transform: translateY(0); }
+  #backTop:hover { background: var(--primary-100); }
+
+  /* ===== 打印 / 导出 PDF ===== */
+  @media print {
+    .topbar { display: none; }
+    #backTop { display: none; }
+    .layout { padding: 0; max-width: none; }
+    section.block { box-shadow: none; border: none; padding: 24px 0; margin-top: 0; page-break-inside: avoid; }
+    .hero { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .fig-wrap { overflow: visible; }
+    .fig { max-width: 100%; }
+    .fig.interactive rect.step-box, .fig.interactive rect.cap-box { cursor: default; }
+    a { text-decoration: none; color: inherit; }
+    body { font-size: 12px; }
+    h2 { page-break-after: avoid; }
+    svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* 图4 高约 1722px，超出单页可打印区，独立成页并等比缩放至单页内 */
+    .fig-wrap.tall-fig { break-before: page; break-after: page; page-break-before: always; page-break-after: always; }
+    .fig-wrap.tall-fig .fig { width: 72%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">S</span>
+    <span>Starrysea RWA 资产发行系统</span>
+  </div>
+  <nav>
+    <a href="#overview">方案背景</a>
+    <a href="#flow">业务流程</a>
+    <a href="#demo">完整流程</a>
+    <a href="#scope">实施范围</a>
+    <a href="#tech">技术要点</a>
+    <a href="#phases">实施阶段</a>
+    <a href="#decisions">决策点</a>
+  </nav>
+  <span class="tag tag-blue">产品方案 · v1.0</span>
+</header>
+
+<div class="layout">
+
+  <!-- ========== Hero ========== -->
+  <div class="hero">
+    <div class="kicker">FEATURE PLAN &nbsp;·&nbsp; 仓单代币化</div>
+    <h1>异类资产发行（仓单代币化）实施方案</h1>
+    <p class="sub">为大宗商品仓储仓单提供一条轻量化、低成本的数字化发行通道 —— <b>整仓代币化（已确认）：由汇银线下与客户协调沟通，将允许质押的货品及数量打包成一个可代币化的仓单</b>（1 仓单 = 1 代币），跳过券商复核与证监会审核，由合约技术机构直接完成部署铸币，随后铸币并交付发行方（铸币环节不锁定货物，该类型 RWA 代币不可上线申购）；<b>锁仓仅发生在质押期间</b>——发行方持代币登录投资者门户质押功能页，选汇银质押池质押时，仓库仅<b>锁定质押选定的商品及数量</b>，未质押商品及数量在铸币申请 / 部署 / 铸币 / 交付等任何状态下均可<b>随时提走</b>，并获取港元稳定币 HKDAP 用于业务运营（HKDAP 为<b>第二阶段实施</b>，第一期以快速上线为主）；还款到账确认后解质押（赎回）并<b>同步释放货权</b>，所有未质押的代币（含从未质押与已解押）均可选择销毁（无需审批）或再次质押。<b>质押率不自动计算</b>：由资方线下磋商人工审核定价，线上签约后按人工核定金额放款。</p>
+    <div class="meta">
+      <span class="tag">产品经理 · 需求方案</span>
+      <span class="tag">2026-08-21（含 8/21 会议纪要口径更新）</span>
+      <span class="tag">状态：已确认 5 项 · 待决策 2 项</span>
+    </div>
+  </div>
+
+  <!-- ========== 一、方案背景与目标 ========== -->
+  <section class="block" id="overview">
+    <h2><span class="sec-no">一</span>方案背景与目标</h2>
+    <p class="lead">当前系统已跑通「发行方创建 → 券商/中介接管 → 证监会审核 → 后台审核 → 投资者申购」的标准证券化发行闭环。本方案面向<b>异类资产（仓单代币化）</b>业务，新增一条轻量化发行通道。</p>
+
+    <h3>1.1 痛点分析</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="icon">⚖️</div>
+        <h4>流程偏重</h4>
+        <p>标准发行需经券商复核、证监会审核等多环节，与仓单小额高频的发行节奏不匹配。</p>
+      </div>
+      <div class="card">
+        <div class="icon">📄</div>
+        <h4>资料门槛高</h4>
+        <p>标准发行要求提交证明材料、尽调文档，仓单资产持有方通常不具备此类材料组织能力。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🔐</div>
+        <h4>身份验证缺失</h4>
+        <p>仓单资产与仓单系统强绑定，需要联合仓单系统校验货权归属，避免「货权不明」风险。</p>
+      </div>
+    </div>
+
+    <h3>1.2 设计目标</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="icon">⚡</div>
+        <h4>轻流程</h4>
+        <p>跳过券商复核与证监会审核，由合约技术机构直接完成部署铸币。</p>
+      </div>
+      <div class="card">
+        <div class="icon">📝</div>
+        <h4>简单提交</h4>
+        <p>发行方只需<b>选择仓单 + 填写钱包地址</b>，无需上传证明材料。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🛡️</div>
+        <h4>可信身份</h4>
+        <p>通过仓单系统联合校验登录，确保发行方对所选仓单确有货权。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🔍</div>
+        <h4>可审计</h4>
+        <p>管理后台对异类资产全流程只读可见，保留审计追溯能力。</p>
+      </div>
+    </div>
+
+    <h3>1.3 量化对比：标准发行 vs 异类发行</h3>
+    <p class="lead">以下为面向客户演示的对比口径（基准：单笔仓单小额发行）：</p>
+    <div class="table-wrap">
+      <table aria-label="1.3 量化对比：标准发行 vs 异类发行">
+        <thead><tr><th style="width:22%">维度</th><th>标准证券化发行（现有）</th><th>异类资产 · 仓单代币化（新增）</th></tr></thead>
+        <tbody>
+          <tr><td><b>发行时效</b></td><td>约 30~90 天（券商复核 + 监管审核多轮）</td><td><b>T+1~T+3 天</b>（仓单校验 + 合约部署 + 铸币）</td></tr>
+          <tr><td><b>材料门槛</b></td><td>尽调文档、证明材料、募集文件等全套材料</td><td><b>仅选仓单 + 钱包地址</b>，免证明材料上传</td></tr>
+          <tr><td><b>流程环节</b></td><td>6+ 环节（券商接管 → 复核 → 审核 → 上线 → 后台审核）</td><td><b>4 个环节</b>（联合登录提交 → 部署铸币 → 交付发行方；锁仓仅发生在后续质押环节）</td></tr>
+          <tr><td><b>发行成本</b></td><td>数十万港元级（中介费 + 合规 + 时间成本）</td><td><b>数万港元级</b>（合约部署 + 铸币 gas 为主）</td></tr>
+          <tr><td><b>资金活用</b></td><td>上市后等待投资者申购回款</td><td><b>铸币后即可质押融资</b>（汇银质押池释放 HKDAP），所有未质押的代币均可销毁或再次质押</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="font-size:12.5px">注：上表为方案设计目标口径，实际数据以试点环境跑通后的压测结果为准。</p>
+
+    <div class="callout warn">
+      <span class="emoji">⚠️</span>
+      <p><b>合规提示：</b>本方案面向<b>试点 / 内部沙盒环境</b>的异类资产（仓单代币化）发行，属于轻量化的内部流程通道，<b>不面向公众募资、不替代持牌机构的证券化发行</b>；该类型 RWA 代币<b>不可上线申购</b>，仅交付发行方并用于质押融资等限定用途。正式商业化前需由法务与合规团队评估适用监管框架（如代币化资产的证券定性、投资者适当性等），并在获批范围内开展。</p>
+    </div>
+  </section>
+
+  <!-- ========== 二、整体业务流程 ========== -->
+  <section class="block" id="flow">
+    <h2><span class="sec-no">二</span>整体业务流程</h2>
+
+    <!-- 章内小导航（本章篇幅最长，提供 2.1-2.5 快捷跳转） -->
+    <div class="subnav">
+      <a href="#s21">2.1 流程总览</a>
+      <a href="#s22">2.2 状态流转</a>
+      <a href="#minting-flow">2.3 铸造流程</a>
+      <a href="#s23">2.4 质押池闭环</a>
+      <a href="#s231">2.4.1 全景图</a>
+      <a href="#s232">2.4.2 解押计算</a>
+      <a href="#s233">2.4.3 解押≠销毁</a>
+      <a href="#s233a">销毁流程</a>
+      <a href="#s234">2.4.4 风控</a>
+      <a href="#s235">2.4.5 通知回执</a>
+      <a href="#s24">2.5 角色职责</a>
+      <a href="#signing-flow">2.6 签约流程</a>
+    </div>
+
+    <h3 id="s21">2.1 流程总览</h3>
+    <p class="lead">异类资产发行流程与标准发行流程的对比：</p>
+
+    <!-- 流程图 1：流程对比（重构版：无遮挡、无越界、间距充足） -->
+    <div class="fig-wrap">
+    <svg viewBox="0 0 960 840" class="fig" role="img" aria-label="图1 标准证券化发行与异类资产仓单代币化发行流程对比图（步骤2含汇银线下打包：整仓代币化已确认，协调客户核定允许质押的货品及数量打包成 1 张可代币化仓单，1 仓单 = 1 代币）" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1F4E79"/><stop offset="1" stop-color="#2A5D94"/>
+        </linearGradient>
+        <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2E75B6"/><stop offset="1" stop-color="#5B9BD5"/>
+        </linearGradient>
+        <marker id="arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#8FA9C4"/>
+        </marker>
+      </defs>
+
+      <!-- 列标题 -->
+      <rect x="20" y="20" width="440" height="44" rx="10" fill="url(#g1)"/>
+      <text x="240" y="49" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">标准证券化发行（现有）</text>
+      <rect x="500" y="20" width="440" height="44" rx="10" fill="url(#g2)"/>
+      <text x="720" y="49" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">异类资产 · 仓单代币化（新增）</text>
+
+      <!-- 左列步骤：8 步（3-A 风格：圆形序号 + 步骤框 + 副文案） -->
+      <g font-size="12" font-weight="600">
+        <rect x="40" y="88" width="400" height="44" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="110" r="13" fill="#546E7A"/>
+        <text x="68" y="115" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+        <text x="92" y="115" fill="#1F2937">发行方企业账户登录</text>
+        <line x1="240" y1="132" x2="240" y2="148" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="152" width="400" height="44" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="174" r="13" fill="#546E7A"/>
+        <text x="68" y="179" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+        <text x="92" y="179" fill="#1F2937">提交证明材料与尽调文档</text>
+        <line x1="240" y1="196" x2="240" y2="212" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="216" width="400" height="44" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="238" r="13" fill="#546E7A"/>
+        <text x="68" y="243" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+        <text x="92" y="243" fill="#1F2937">券商接管、补充资料</text>
+        <line x1="240" y1="260" x2="240" y2="276" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="280" width="400" height="44" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="302" r="13" fill="#546E7A"/>
+        <text x="68" y="307" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+        <text x="92" y="307" fill="#1F2937">券商复核</text>
+        <line x1="240" y1="324" x2="240" y2="340" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="344" width="400" height="52" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="370" r="13" fill="#546E7A"/>
+        <text x="68" y="375" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+        <text x="92" y="364" fill="#1F2937">证监会审核</text>
+        <text x="92" y="384" fill="#9CA3AF" font-size="10.5" font-weight="400">pending_sfc_review → sfc_approved</text>
+        <line x1="240" y1="396" x2="240" y2="412" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="416" width="400" height="44" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="438" r="13" fill="#546E7A"/>
+        <text x="68" y="443" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+        <text x="92" y="443" fill="#1F2937">券商发起上线</text>
+        <line x1="240" y1="460" x2="240" y2="476" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="480" width="400" height="52" rx="10" fill="#fff" stroke="#C9D6E3" stroke-width="1.5"/>
+        <circle cx="68" cy="506" r="13" fill="#546E7A"/>
+        <text x="68" y="511" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+        <text x="92" y="500" fill="#1F2937">后台上线审核</text>
+        <text x="92" y="520" fill="#9CA3AF" font-size="10.5" font-weight="400">pending_admin_review → approved</text>
+        <line x1="240" y1="532" x2="240" y2="548" stroke="#8FA9C4" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="552" width="400" height="44" rx="10" fill="url(#g1)"/>
+        <circle cx="68" cy="574" r="13" fill="#123A5E"/>
+        <text x="68" y="579" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">8</text>
+        <text x="92" y="579" fill="#fff">投资者可见，可申购</text>
+      </g>
+
+      <!-- 右列「跳过」徽标：标注被轻流程省略的环节（对应左列券商复核 / 证监会审核高度，虚线水平对齐提示） -->
+      <g>
+        <line x1="446" y1="302" x2="512" y2="302" stroke="#B7C3D0" stroke-width="1" stroke-dasharray="3 3"/>
+        <rect x="516" y="288" width="88" height="28" rx="14" fill="#F6F8FA" stroke="#B7C3D0" stroke-width="1.2"/>
+        <text x="560" y="306" text-anchor="middle" fill="#8A97A5" font-size="10.5" font-weight="600">跳过 ✓ 券商复核</text>
+        <line x1="446" y1="370" x2="512" y2="370" stroke="#B7C3D0" stroke-width="1" stroke-dasharray="3 3"/>
+        <rect x="516" y="356" width="88" height="28" rx="14" fill="#F6F8FA" stroke="#B7C3D0" stroke-width="1.2"/>
+        <text x="560" y="374" text-anchor="middle" fill="#8A97A5" font-size="10.5" font-weight="600">跳过 ✓ 证监会审核</text>
+      </g>
+
+      <!-- 右列步骤：8 步（3-A 风格：圆形序号 + 步骤框 + 副文案） -->
+      <g font-size="12" font-weight="600">
+        <rect x="520" y="88" width="400" height="52" rx="10" fill="#EAF2FA" stroke="#2E75B6" stroke-width="1.5"/>
+        <circle cx="548" cy="114" r="13" fill="#2E75B6"/>
+        <text x="548" y="119" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+        <text x="572" y="108" fill="#1F2937">仓单系统联合校验登录</text>
+        <text x="572" y="128" fill="#6B7280" font-size="10.5" font-weight="400">企业主体 ↔ 仓单账户 ↔ 钱包</text>
+        <line x1="720" y1="140" x2="720" y2="156" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="160" width="400" height="92" rx="10" fill="#F0F9F1" stroke="#2E7D32" stroke-width="1.8"/>
+        <circle cx="548" cy="186" r="13" fill="#2E7D32"/>
+        <text x="548" y="191" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+        <!-- 「线下」角标：区别于线上流程步骤 -->
+        <rect x="856" y="168" width="52" height="20" rx="10" fill="#2E7D32" opacity="0.12"/>
+        <text x="882" y="182" text-anchor="middle" fill="#2E7D32" font-size="10.5" font-weight="700">线 下</text>
+        <text x="572" y="180" fill="#1F2937">选择仓单 + 填写钱包地址</text>
+        <text x="572" y="200" fill="#4C7A50" font-size="10.5" font-weight="700">汇银线下打包（已确认 · 整仓代币化）：核定允许质押的货品及数量</text>
+        <text x="572" y="220" fill="#4C7A50" font-size="10.5" font-weight="700">→ 打包成 1 张可代币化仓单（1 仓单 = 1 代币）· 免证明材料上传</text>
+        <line x1="720" y1="252" x2="720" y2="348" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="352" width="400" height="52" rx="10" fill="#EAF2FA" stroke="#2E75B6" stroke-width="1.5"/>
+        <circle cx="548" cy="378" r="13" fill="#2E75B6"/>
+        <text x="548" y="383" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+        <text x="572" y="372" fill="#1F2937">自动创建部署任务</text>
+        <text x="572" y="392" fill="#6B7280" font-size="10.5" font-weight="400">铸币环节不锁定货物 · 失败仅关闭任务，仓单随时可用</text>
+        <line x1="720" y1="404" x2="720" y2="420" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="424" width="400" height="44" rx="10" fill="#EAF2FA" stroke="#2E75B6" stroke-width="1.5"/>
+        <circle cx="548" cy="446" r="13" fill="#2E75B6"/>
+        <text x="548" y="451" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+        <text x="572" y="451" fill="#1F2937">合约部署</text>
+        <line x1="720" y1="468" x2="720" y2="484" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="488" width="400" height="44" rx="10" fill="#EAF2FA" stroke="#2E75B6" stroke-width="1.5"/>
+        <circle cx="548" cy="510" r="13" fill="#2E75B6"/>
+        <text x="548" y="515" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+        <text x="572" y="515" fill="#1F2937">铸造代币（铸币）</text>
+        <line x1="720" y1="532" x2="720" y2="548" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="552" width="400" height="58" rx="10" fill="#FFF3DC" stroke="#E6A700" stroke-width="1.5"/>
+        <circle cx="548" cy="581" r="13" fill="#E6A700"/>
+        <text x="548" y="586" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+        <text x="572" y="570" fill="#1F2937">投资者门户质押功能页 · 汇银质押池质押</text>
+        <text x="572" y="588" fill="#8A5A00" font-size="10.5" font-weight="400">联合账户登录 · 按代币份额质押（部分 / 全部）</text>
+        <text x="572" y="604" fill="#8A5A00" font-size="10.5" font-weight="400">审批（人工定价）→ 签名 → 🔒锁定选定商品 → 获取 HKDAP</text>
+        <line x1="720" y1="610" x2="720" y2="626" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="630" width="400" height="52" rx="10" fill="#FFF3DC" stroke="#E6A700" stroke-width="1.5"/>
+        <circle cx="548" cy="656" r="13" fill="#E6A700"/>
+        <text x="548" y="661" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+        <text x="572" y="650" fill="#1F2937">还款解质押（赎回）· 释放货权</text>
+        <text x="572" y="670" fill="#8A5A00" font-size="10.5" font-weight="400">还款到账确认 → 双指令：仓库解锁 + 平台更新代币状态</text>
+        <line x1="720" y1="682" x2="720" y2="698" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <rect x="520" y="702" width="400" height="52" rx="10" fill="#F6F8FA" stroke="#546E7A" stroke-width="1.5"/>
+        <circle cx="548" cy="728" r="13" fill="#546E7A"/>
+        <text x="548" y="733" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">8</text>
+        <text x="572" y="722" fill="#1F2937">代币处置：销毁或再次质押</text>
+        <text x="572" y="742" fill="#6B7280" font-size="10.5" font-weight="400">销毁：所有未质押代币均可销毁（含从未质押与已解押）· 签名即生效</text>
+      </g>
+
+      <!-- 中间竖向连接线（视觉引导） -->
+      <g stroke="#D5E2EF" stroke-width="1" stroke-dasharray="4 4">
+        <line x1="480" y1="100" x2="480" y2="754"/>
+      </g>
+
+      <!-- 底部差异提示条（不与任何步骤重叠） -->
+      <rect x="20" y="762" width="920" height="58" rx="10" fill="#FFF7E6" stroke="#E6A700" stroke-width="1.5"/>
+      <text x="480" y="782" text-anchor="middle" fill="#8A5A00" font-size="12" font-weight="600">相比标准发行：跳过券商复核与证监会审核，由合约技术机构直接完成部署铸币 · 该类型 RWA 代币不可上线申购</text>
+      <text x="480" y="804" text-anchor="middle" fill="#A07A30" font-size="10.5">🔑 锁仓仅发生在质押期间（只锁选定商品及数量，未质押部分随时可提走）· 铸币后可在汇银质押池质押获取 HKDAP（第二阶段）· 销毁无需审批</text>
+    </svg>
+    </div>
+    <p class="fig-cap">图 1　标准证券化发行 vs 异类资产（仓单）发行流程对比</p>
+
+    <h3 id="s22">2.2 状态流转</h3>
+    <p>新增轻量状态字段 <code>alternative_listing_status</code>，与标准流程的 <code>investorListingStatus</code> 并行，互不影响：提交铸币申请自动创建部署任务，<b>铸币环节不锁定货物</b>——锁仓<b>仅发生在后续质押期间</b>，且只锁定质押选定的商品及数量，未质押部分随时可提走。<b>代币化维度已确认（2026-08-21）：方案 A 整仓代币化</b>——由<b>汇银线下与客户协调沟通，将允许质押的货品及数量打包成一个可代币化的仓单</b>，1 仓单 = 1 代币，代币对应仓单整体货权；部分融资需求通过<b>代币份额拆分机制</b>（类比比特币拆分为聪，见 2.4.2）在质押环节按份额满足，四状态流转不受影响。</p>
+
+    <div style="margin:18px 0;border:1px solid #C4DCF5;border-radius:14px;padding:16px 18px;background:#F6FAFF;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <b style="font-size:13.5px;color:var(--primary);">⚖️ 代币化维度：整仓代币化（已确认）</b>
+        <span style="font-size:11px;color:#1B5E20;background:#E8F5E9;border:1px solid #B8DFC0;border-radius:10px;padding:2px 8px;font-weight:600;">2026-08-21 拍板 · 方案 A</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <div style="flex:1;min-width:250px;border:1px solid #B8DFC0;border-radius:10px;padding:12px 14px;background:#F0F9F1;">
+          <div style="font-size:12.5px;font-weight:700;color:#1B5E20;margin-bottom:6px;">✅ 方案 A：整仓代币化（已确认）</div>
+          <div style="font-size:12px;color:#1F2937;line-height:1.7;"><b>由汇银线下与客户协调沟通，将允许质押的货品及数量打包成一个可代币化的仓单</b>，1 仓单 = 1 个 RWA 代币；代币对应仓单整体货权。</div>
+          <div style="font-size:11.5px;color:#4C7A50;margin-top:6px;">货品筛选前置到线下打包环节 · 线上流程最简 · 与锁仓「质押期间锁定选定商品及数量」衔接</div>
+        </div>
+        <div style="flex:1;min-width:250px;border:1px solid #C4DCF5;border-radius:10px;padding:12px 14px;background:#fff;">
+          <div style="font-size:12.5px;font-weight:700;color:#123A5E;margin-bottom:6px;">部分融资需求 → 代币份额拆分机制承接</div>
+          <div style="font-size:12px;color:#1F4E79;line-height:1.7;">商家可能只需部分融资、资方可能只接受部分货品——这些诉求在<b>汇银线下打包</b>时协调解决（打包范围即允许质押的货品及数量）；铸币后如需部分融资 / 部分解押，按<b>代币份额</b>操作（类比比特币拆分为聪，见 2.4.2 份额拆分机制）。</div>
+          <div style="font-size:11.5px;color:#4A6FA5;margin-top:6px;">原方案 B（线上按商品目录筛选部分商品代币化）不再采用</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#374151;line-height:1.8;">
+        <b>决策机制：</b>汇银作为质押池运营方，线下与客户协调沟通「允许质押的货品及数量」（高/低价值判断、部分融资诉求均在此环节解决），打包形成<b>一张可代币化的仓单</b>；仓库是中性角色，只管在库与效期，不做价值判断。<Br/>
+        <b>系统定位：</b>发行系统执行代币化、质押、解质押、销毁（不具备仓单项目目录数据筛选能力）；仓单系统负责数据交换。整仓代币化后线上无需商品目录筛选，质押 / 解质押 / 销毁均按<b>代币份额</b>交互（本方案按 A 展开）。
+      </div>
+    </div>
+
+    <!-- 流程图 2：状态流转（重构版：加大间距、无越界） -->
+    <div class="fig-wrap">
+    <svg viewBox="0 0 1000 330" class="fig" role="img" aria-label="图2 异类资产发行状态流转图：待部署、部署中、已铸币、代币交付发行方四状态" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gs1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF5FB"/>
+        </linearGradient>
+        <linearGradient id="gs4" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#43A047"/><stop offset="1" stop-color="#2E7D32"/>
+        </linearGradient>
+        <marker id="arrow2" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#2E75B6"/>
+        </marker>
+      </defs>
+
+      <!-- 顶部事件标签（对齐对应状态框中心 x=132/383/634，垂直虚线指向状态框） -->
+      <g font-size="10.5" font-weight="600">
+        <line x1="132" y1="84" x2="132" y2="96" stroke="#9DB8D4" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <rect x="50" y="58" width="164" height="26" rx="13" fill="#EAF2FA" stroke="#C4DCF5"/>
+        <text x="132" y="76" text-anchor="middle" fill="#1F4E79">提交铸币申请 · 自动创建任务</text>
+        <line x1="383" y1="84" x2="383" y2="96" stroke="#9DB8D4" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <rect x="301" y="58" width="164" height="26" rx="13" fill="#EAF2FA" stroke="#C4DCF5"/>
+        <text x="383" y="76" text-anchor="middle" fill="#1F4E79">合约部署（触发）</text>
+        <line x1="634" y1="84" x2="634" y2="96" stroke="#9DB8D4" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <rect x="552" y="58" width="164" height="26" rx="13" fill="#EAF2FA" stroke="#C4DCF5"/>
+        <text x="634" y="76" text-anchor="middle" fill="#1F4E79">铸币完成（触发）</text>
+      </g>
+
+      <!-- 状态块：4 个（3-A 风格：圆形序号 + 状态名 + 字段副文案） -->
+      <g font-weight="700">
+        <rect x="20" y="98" width="225" height="80" rx="14" fill="url(#gs1)" stroke="#2E75B6" stroke-width="2"/>
+        <circle cx="50" cy="122" r="13" fill="#2E75B6"/>
+        <text x="50" y="127" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+        <text x="146" y="127" text-anchor="middle" fill="#1F2937" font-size="14">待部署</text>
+        <text x="132" y="159" text-anchor="middle" fill="#6B7280" font-size="10.5" font-weight="400">pending_deployment</text>
+
+        <rect x="271" y="98" width="225" height="80" rx="14" fill="url(#gs1)" stroke="#2E75B6" stroke-width="2"/>
+        <circle cx="301" cy="122" r="13" fill="#2E75B6"/>
+        <text x="301" y="127" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+        <text x="397" y="127" text-anchor="middle" fill="#1F2937" font-size="14">部署中</text>
+        <text x="383" y="159" text-anchor="middle" fill="#6B7280" font-size="10.5" font-weight="400">deploying</text>
+
+        <rect x="522" y="98" width="225" height="80" rx="14" fill="#F0F9F1" stroke="#2E7D32" stroke-width="2"/>
+        <circle cx="552" cy="122" r="13" fill="#2E7D32"/>
+        <text x="552" y="127" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+        <text x="648" y="127" text-anchor="middle" fill="#1F2937" font-size="14">已铸币</text>
+        <text x="634" y="159" text-anchor="middle" fill="#6B7280" font-size="10.5" font-weight="400">minted</text>
+
+        <rect x="773" y="98" width="225" height="80" rx="14" fill="url(#gs4)"/>
+        <circle cx="803" cy="122" r="13" fill="#1B5E20"/>
+        <text x="803" y="127" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+        <text x="906" y="127" text-anchor="middle" fill="#fff" font-size="14">代币交付发行方</text>
+        <text x="885" y="159" text-anchor="middle" fill="#E8F5E9" font-size="10.5" font-weight="400">delivered_to_issuer</text>
+      </g>
+
+      <!-- 箭头（水平连接，跨间距中心） -->
+      <g stroke="#2E75B6" stroke-width="2.5" fill="none">
+        <line x1="245" y1="138" x2="267" y2="138" marker-end="url(#arrow2)"/>
+        <line x1="496" y1="138" x2="518" y2="138" marker-end="url(#arrow2)"/>
+        <line x1="747" y1="138" x2="769" y2="138" marker-end="url(#arrow2)"/>
+      </g>
+
+      <!-- 底部说明条 -->
+      <rect x="20" y="214" width="960" height="80" rx="10" fill="#EAF2FA" stroke="#C4DCF5"/>
+      <text x="500" y="238" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="600">该类型 RWA 代币不可上线申购，铸币后直接交付发行方</text>
+      <text x="500" y="258" text-anchor="middle" fill="#4A6FA5" font-size="10.5">铸币环节不锁定货物（未质押商品随时可提走）· 成功交付，可质押融资（审批·人工定价；销毁无需审批）· 180 天届满未赎回 → 货权/代币归汇银、解押释放货权 · 后台只读审计</text>
+      <text x="500" y="280" text-anchor="middle" fill="#1B5E20" font-size="10.5" font-weight="600">⚖ 代币化维度已确认：方案 A 整仓代币化（2026-08-21）——汇银线下打包允许质押的货品及数量成 1 张可代币化仓单，1 仓单 = 1 代币，部分融资按代币份额操作</text>
+
+      <!-- 标注线（从状态块到说明条的注脚） -->
+      <g stroke="#B8CCE0" stroke-width="1" fill="none">
+        <line x1="132" y1="178" x2="132" y2="214"/>
+        <line x1="885" y1="178" x2="885" y2="214"/>
+      </g>
+    </svg>
+    </div>
+    <p class="fig-cap">图 2　异类资产发行状态流转（alternative_listing_status）</p>
+
+    <h3 id="minting-flow">2.3 代币铸造流程：联合登录 → 部署 → 铸币 → 交付（铸币环节不锁仓）</h3>
+    <p>本节完整展开<b>仓单代币化（铸造）主链</b>——发行方与仓单系统<b>联合登录校验</b>后，选择<b>汇银线下打包好的可代币化仓单</b>（整仓代币化，1 仓单 = 1 代币）并填写钱包地址，提交铸币申请自动创建部署任务（<b>铸币环节不锁定货物</b>，防重复发行由「一仓单一部署任务」的任务受理机制保障），合约技术机构自动承接任务完成<b>链上部署与铸造</b>，铸币成功后代币<b>交付发行方</b>；<b>铸币失败仅自动关闭任务、仓单随时可用</b>。<b>锁仓仅发生在 2.4 质押环节</b>——质押时仓库锁定选定的商品及数量，未质押部分随时可提走。全程状态由 <code>alternative_listing_status</code> 四态机驱动（图 2），该类型 RWA 代币<b>不可上线申购</b>，铸币后即进入 2.4 汇银质押池的质押融资环节。</p>
+
+    <div class="fig-wrap">
+    <svg viewBox="0 0 960 720" class="fig" role="img" aria-label="图2-A 代币铸造流程图：左列主链 7 步（联合校验登录、选择仓单填写钱包地址、提交申请自动建任务、合约部署、铸造代币、代币交付发行方、质押时锁定选定商品及数量），右列状态胶囊链 pending_deployment → deploying → minted → delivered_to_issuer，含铸币失败关闭任务回退虚线与底部锁仓规则条" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gm1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2E75B6"/><stop offset="1" stop-color="#1F4E79"/>
+        </linearGradient>
+        <linearGradient id="gm2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2E75B6"/><stop offset="1" stop-color="#1F4E79"/>
+        </linearGradient>
+        <marker id="arrowM" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#5B9BD5"/>
+        </marker>
+        <marker id="arrowMv" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#6B4FA0"/>
+        </marker>
+        <marker id="arrowMr" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#C0392B"/>
+        </marker>
+      </defs>
+
+      <!-- 右列标题：发行状态机 -->
+      <rect x="620" y="22" width="300" height="32" rx="9" fill="url(#gm2)"/>
+      <text x="770" y="43" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">发行状态机 · alternative_listing_status</text>
+
+      <!-- ===== 左列主链 7 步（x=40 w=500） ===== -->
+      <!-- 1 联合校验登录 -->
+      <rect x="40" y="30" width="500" height="52" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="56" r="13" fill="#2E75B6"/>
+      <text x="68" y="61" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+      <text x="96" y="51" fill="#1F2937" font-size="14">仓单系统联合校验登录</text>
+      <text x="96" y="69" fill="#6B7280" font-size="10.5" font-weight="400">企业主体 ↔ 仓单账户 ↔ 钱包地址 三方一致性校验</text>
+      <line x1="290" y1="82" x2="290" y2="96" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+      <line x1="540" y1="56" x2="616" y2="56" stroke="#C4DCF5" stroke-width="1.2"/>
+
+      <!-- 2 选择仓单 + 钱包地址 -->
+      <rect x="40" y="100" width="500" height="52" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="126" r="13" fill="#2E75B6"/>
+      <text x="68" y="131" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+      <text x="96" y="121" fill="#1F2937" font-size="14">选择仓单 + 填写钱包地址</text>
+      <text x="96" y="139" fill="#6B7280" font-size="10.5" font-weight="400">选择汇银线下打包的可代币化仓单（整仓 · 1 仓单 = 1 代币）· 免证明材料上传</text>
+      <line x1="290" y1="152" x2="290" y2="166" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+      <line x1="540" y1="126" x2="616" y2="126" stroke="#C4DCF5" stroke-width="1.2"/>
+
+      <!-- 3 提交铸币申请 -->
+      <rect x="40" y="170" width="500" height="52" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="196" r="13" fill="#2E75B6"/>
+      <text x="68" y="201" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+      <text x="96" y="191" fill="#1F2937" font-size="14">提交铸币申请 · 自动创建部署任务</text>
+      <text x="96" y="209" fill="#6B7280" font-size="10.5" font-weight="400">发行系统承接 · 通知合约技术机构（pending_deployment）· 一仓单一任务防重复</text>
+      <line x1="290" y1="222" x2="290" y2="236" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+      <line x1="540" y1="196" x2="616" y2="196" stroke="#C4DCF5" stroke-width="1.2"/>
+
+      <!-- 4 合约部署（原锁仓节点改为部署，锁仓移至质押环节） -->
+      <rect x="40" y="240" width="500" height="52" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="266" r="13" fill="#2E75B6"/>
+      <text x="68" y="271" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+      <text x="96" y="261" fill="#1F2937" font-size="14">合约部署（合约技术机构执行）</text>
+      <text x="96" y="279" fill="#6B7280" font-size="10.5" font-weight="400">铸币环节不锁定货物 · 未质押商品随时可提走（锁仓见底部规则条）</text>
+      <line x1="290" y1="292" x2="290" y2="306" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+      <line x1="540" y1="266" x2="616" y2="266" stroke="#C4DCF5" stroke-width="1.2"/>
+
+      <!-- 5 铸造代币 -->
+      <rect x="40" y="310" width="500" height="52" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="336" r="13" fill="#2E75B6"/>
+      <text x="68" y="341" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+      <text x="96" y="331" fill="#1F2937" font-size="14">铸造代币（铸币）· 链上生成仓单 RWA 代币</text>
+      <text x="96" y="349" fill="#6B7280" font-size="10.5" font-weight="400">铸币成功 → 代币转正（minted）· 铸币失败 → 自动关闭任务（仓单随时可用）</text>
+      <line x1="290" y1="362" x2="290" y2="376" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+      <line x1="540" y1="336" x2="616" y2="336" stroke="#C4DCF5" stroke-width="1.2"/>
+
+      <!-- 6 代币交付发行方（终态） -->
+      <rect x="40" y="380" width="500" height="52" rx="10" fill="url(#gm1)"/>
+      <circle cx="68" cy="406" r="13" fill="#123A5E"/>
+      <text x="68" y="411" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+      <text x="96" y="401" fill="#fff" font-size="14">代币交付发行方（delivered_to_issuer）</text>
+      <text x="96" y="419" fill="#D6E6F5" font-size="10.5" font-weight="400">该类型 RWA 代币不可上线申购 → 转入 2.4 汇银质押池质押融资</text>
+      <line x1="290" y1="432" x2="290" y2="446" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowM)"/>
+
+      <!-- 7 质押时锁定选定商品及数量（紫，锁仓新位置） -->
+      <rect x="40" y="450" width="500" height="52" rx="10" fill="#F1EDFA" stroke="#6B4FA0" stroke-width="1.5"/>
+      <circle cx="68" cy="476" r="13" fill="#6B4FA0"/>
+      <text x="68" y="481" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+      <text x="96" y="471" fill="#1F2937" font-size="14">🔒 质押时锁定选定商品及数量（后续环节）</text>
+      <text x="96" y="489" fill="#5A4A8A" font-size="10.5" font-weight="400">锁仓仅发生在质押期间 · 未质押商品及数量任何状态随时可提走（详见 2.4）</text>
+
+      <!-- 铸币失败回退虚线：步骤 5 → 关闭任务 -->
+      <rect x="40" y="530" width="500" height="46" rx="10" fill="#FDECEC" stroke="#C0392B" stroke-width="1.4" stroke-dasharray="6 3"/>
+      <circle cx="68" cy="553" r="13" fill="#C0392B"/>
+      <text x="68" y="558" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">↩</text>
+      <text x="96" y="549" fill="#C0392B" font-size="12" font-weight="700">异常路径：铸币失败 → 自动关闭任务</text>
+      <text x="96" y="566" fill="#A35A5A" font-size="10.5" font-weight="400">任务关闭留痕 · 仓单随时可用（无锁仓需解除）· 发行方可重新发起申请</text>
+      <polyline points="540,406 572,406 572,553 548,553" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrowMr)"/>
+
+      <!-- ===== 右列状态胶囊 4 态 ===== -->
+      <g>
+        <rect x="620" y="66" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2"/>
+        <text x="770" y="83" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">待部署</text>
+        <text x="770" y="100" text-anchor="middle" fill="#6B7280" font-size="10.5">pending_deployment（步骤 1-3 · 不锁仓）</text>
+        <rect x="620" y="316" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2"/>
+        <text x="770" y="333" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">部署中</text>
+        <text x="770" y="350" text-anchor="middle" fill="#6B7280" font-size="10.5">deploying（步骤 4 合约部署 · 不锁仓）</text>
+        <rect x="620" y="386" width="300" height="42" rx="9" fill="#F0F9F1" stroke="#2E7D32" stroke-width="1.2"/>
+        <text x="770" y="403" text-anchor="middle" fill="#1B5E20" font-size="12" font-weight="700">已铸币</text>
+        <text x="770" y="420" text-anchor="middle" fill="#4C7A50" font-size="10.5">minted（步骤 5 铸币成功）</text>
+        <rect x="620" y="456" width="300" height="42" rx="9" fill="url(#gm1)"/>
+        <text x="770" y="473" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">代币交付发行方</text>
+        <text x="770" y="490" text-anchor="middle" fill="#D6E6F5" font-size="10.5">delivered_to_issuer（步骤 6 终态）</text>
+      </g>
+
+      <!-- 角色图例 -->
+      <g font-size="10.5" font-weight="600">
+        <circle cx="238" cy="602" r="6" fill="#2E75B6"/>
+        <text x="250" y="606" fill="#1F4E79">发行方 / 发行系统</text>
+        <circle cx="392" cy="602" r="6" fill="#6B4FA0"/>
+        <text x="404" y="606" fill="#5A4A8A">质押锁仓（仓库 · 仅质押期间）</text>
+        <circle cx="566" cy="602" r="6" fill="#C0392B"/>
+        <text x="578" y="606" fill="#C0392B">异常回退</text>
+      </g>
+
+      <!-- 底部规则条 -->
+      <rect x="20" y="624" width="920" height="58" rx="10" fill="#EAF2FA" stroke="#C4DCF5" stroke-width="1.2"/>
+      <text x="480" y="648" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">🔑 锁仓规则（2026-08-21 业务确认）：锁仓仅发生在质押期间，只锁定质押选定的商品及数量</text>
+      <text x="480" y="670" text-anchor="middle" fill="#4A6FA5" font-size="10.5">铸币申请 / 部署 / 铸币 / 交付等任何状态均不锁定货物 · 未质押商品及数量随时可提走 · 防重复发行由任务受理机制保障</text>
+    </svg>
+    </div>
+    <p class="fig-cap">图 2-A　代币铸造（Mint）流程：联合校验登录 → 选择仓单 + 钱包地址 → 提交申请自动建任务 → 合约部署 → 铸造代币 → 交付发行方（铸币环节不锁仓）→ 质押时锁定选定商品及数量；异常路径铸币失败自动关闭任务</p>
+
+    <h3 id="s23">2.4 汇银质押池：质押融资与解质押（赎回）</h3>
+    <p>发行方登录后选择<b>汇银线下打包好的可代币化仓单</b> + 填写钱包地址提交铸币申请（<b>整仓代币化：1 仓单 = 1 代币</b>），合约技术机构完成部署铸币并交付代币（<b>铸币环节不锁定货物</b>）。铸币完成后，发行方可持<b>仓单 RWA 代币</b>登录<b>投资者门户</b>，在门户的<b>质押功能页</b>中选择<b>汇银质押池</b>质押该 RWA 代币——<b>锁仓仅发生在质押期间</b>（仓库只锁定质押选定的商品及数量，未质押商品及数量在铸币申请 / 部署 / 铸币 / 交付等任何状态下均可<b>随时提走</b>），并获得<b>港元稳定币 HKDAP</b> 用于业务运营；质押期间按份额还本付息，后<b>部分解质押或整体解质押（赎回）</b>，代币解除质押返还发行方，<b>所有未质押的代币（含从未质押与已解押）均可选择销毁或再次质押</b>（HKDAP 港元稳定币为<b>第二阶段实施</b>——2026-08-21 会议确认复杂功能放后续阶段，第一期以快速上线为主，还款以现金流 / 稳定币到账为准）。<b>操作规则：质押 / 解质押 / 销毁按代币份额操作（支持部分 / 全部，整仓代币化后无需线上筛选商品目录——允许质押的货品及数量已由汇银线下打包进仓单）；三类操作均需钱包签名确认方可生效。</b>审批机制：<b>仅质押需质押池审批</b>——<b>线下磋商核定融资额 / 质押率 · 资方人工审核定价</b>，确认后线上电子化签约（双方盖章同签协议），<b>防止虚报价格放大融资额</b>；<b>销毁无需审批</b>（销毁与质押池融资无关）。</b><b>解质押与货权释放（2026-08-21 会议确认的关键变更）：解质押时即释放货权</b>——商家还款（现金流 / 稳定币到账）→ 感应确认收款 → 系统执行解押 → <b>同步发出两条指令</b>（通知仓库解除对应货物锁定 + 通知平台更新代币状态）；<b>销毁为商家主动消灭代币，所有未质押的代币（含从未质押与已解押）均可销毁</b>，不触发仓库动作，代币不对外流通（生态内循环）。<b>到期处置：质押期限 180 天，届满未还本付息赎回的，货权/代币按协议归汇银（质押池），汇银解押释放货权（是否销毁代币由汇银自行处理），并通知仓库向汇银放货</b>（详见 2.4.4 风控 · 到期处置与图 3 右侧 D1-D4 分支）。本节分五部分：<b>2.4.1 质押融资闭环</b>（全景图）→ <b>2.4.2 解质押计算逻辑</b>（部分解押）→ <b>2.4.3 解质押 ≠ 销毁</b>（关键规则）→ <b>2.4.4 风控机制</b> → <b>2.4.5 环节通知与出库回执</b>。</p>
+
+    <!-- 2.4.1 流程图 3：汇银质押池业务闭环（含解质押≠销毁、销毁通知仓库） -->
+    <h4 id="s231" class="sub-h">2.4.1　质押融资闭环（全景图）</h4>
+    <div class="fig-wrap">
+    <svg viewBox="0 0 960 960" class="fig" role="img" aria-label="图3 汇银质押池闭环流程图：质押需质押池审批（线下磋商定值 · 人工定价 · 线上签约），销毁无需审批（所有未质押代币均可销毁，销毁与质押池融资无关），计息、解质押赎回、再次质押或销毁全流程；右侧含 180 天到期未赎回处置分支（货权/代币归汇银、解押释放货权，销毁由汇银自行处理）" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gp1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/>
+        </linearGradient>
+        <linearGradient id="gb1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E74C3C"/><stop offset="1" stop-color="#C0392B"/>
+        </linearGradient>
+        <marker id="arrow3" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#D97706"/>
+        </marker>
+        <marker id="arrow3b" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#C0392B"/>
+        </marker>
+        <marker id="arrow3g" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#2E7D32"/>
+        </marker>
+        <marker id="arrow3bl" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#2E75B6"/>
+        </marker>
+        <marker id="arrow3p" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#6B4FA0"/>
+        </marker>
+      </defs>
+
+      <!-- 颜色语义图例（右上空白区） -->
+      <g>
+        <rect x="560" y="30" width="14" height="9" rx="2" fill="#fff" stroke="#E6A700" stroke-width="1.5"/>
+        <text x="580" y="38" fill="#6B7280" font-size="10.5">质押主链</text>
+        <rect x="644" y="30" width="14" height="9" rx="2" fill="#F1EDFA" stroke="#6B4FA0" stroke-width="1.5"/>
+        <text x="664" y="38" fill="#6B7280" font-size="10.5">审批</text>
+        <rect x="704" y="30" width="14" height="9" rx="2" fill="url(#gp1)"/>
+        <text x="724" y="38" fill="#6B7280" font-size="10.5">放款 HKDAP</text>
+        <rect x="800" y="30" width="14" height="9" rx="2" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+        <text x="820" y="38" fill="#6B7280" font-size="10.5">解质押</text>
+        <rect x="560" y="50" width="14" height="9" rx="2" fill="#fff" stroke="#2E7D32" stroke-width="1.5"/>
+        <text x="580" y="58" fill="#6B7280" font-size="10.5">赎回 / 再质押</text>
+        <rect x="672" y="50" width="14" height="9" rx="2" fill="#FDECEC" stroke="#C0392B" stroke-width="1.5"/>
+        <text x="692" y="58" fill="#6B7280" font-size="10.5">销毁 / 到期处置</text>
+        <rect x="796" y="50" width="14" height="9" rx="2" fill="#fff" stroke="#546E7A" stroke-width="1.5"/>
+        <text x="816" y="58" fill="#6B7280" font-size="10.5">仓库</text>
+      </g>
+
+      <!-- 1 质押：进入质押功能页 -->
+      <rect x="40" y="30" width="500" height="54" rx="10" fill="#fff" stroke="#E6A700" stroke-width="1.5"/>
+      <circle cx="68" cy="57" r="14" fill="#E6A700"/>
+      <text x="68" y="62" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+      <text x="96" y="52" fill="#1F2937" font-size="14">进入质押功能页</text>
+      <text x="96" y="70" fill="#6B7280" font-size="10.5" font-weight="400">联合账户登录投资者门户 → 质押功能页 → 选汇银质押池</text>
+      <line x1="290" y1="84" x2="290" y2="104" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow3)"/>
+
+      <!-- 2 质押：选择代币份额（整仓代币化后无需线上筛选商品目录） -->
+      <rect x="40" y="106" width="500" height="54" rx="10" fill="#fff" stroke="#E6A700" stroke-width="1.5"/>
+      <circle cx="68" cy="133" r="14" fill="#E6A700"/>
+      <text x="68" y="138" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+      <text x="96" y="128" fill="#1F2937" font-size="14">选择质押代币份额（部分 / 全部）</text>
+      <text x="96" y="146" fill="#6B7280" font-size="10.5" font-weight="400">整仓代币化后无需线上筛选商品目录 · 货品范围已由汇银线下打包进仓单</text>
+      <line x1="290" y1="160" x2="290" y2="180" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow3)"/>
+
+      <!-- 3 质押审批 + 人工定价 + 线上签约（紫） -->
+      <rect x="40" y="182" width="500" height="54" rx="10" fill="#F1EDFA" stroke="#6B4FA0" stroke-width="1.5"/>
+      <circle cx="68" cy="209" r="14" fill="#6B4FA0"/>
+      <text x="68" y="214" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+      <text x="96" y="204" fill="#1F2937" font-size="14">质押池审批 · 人工定价 · 线上签约</text>
+      <text x="96" y="222" fill="#5A4A8A" font-size="10.5" font-weight="400">线下磋商核定融资额 / 质押率 → 上传货权转让文件 → 双方盖章</text>
+      <line x1="290" y1="236" x2="290" y2="256" stroke="#6B4FA0" stroke-width="2" marker-end="url(#arrow3p)"/>
+
+      <!-- 4 质押：钱包签名确认 -->
+      <rect x="40" y="258" width="500" height="54" rx="10" fill="#fff" stroke="#E6A700" stroke-width="1.5"/>
+      <circle cx="68" cy="285" r="14" fill="#E6A700"/>
+      <text x="68" y="290" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+      <text x="96" y="280" fill="#1F2937" font-size="14">✍️ 钱包签名确认质押 · 🔒锁定选定商品及数量</text>
+      <text x="96" y="298" fill="#6B7280" font-size="10.5" font-weight="400">审批通过后签名生效 · 通知仓库锁定质押选定商品（未质押部分随时可提走）</text>
+      <line x1="290" y1="312" x2="290" y2="332" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow3)"/>
+
+      <!-- 5 质押：释放 HKDAP -->
+      <rect x="40" y="334" width="500" height="54" rx="10" fill="url(#gp1)"/>
+      <circle cx="68" cy="361" r="14" fill="#B45309"/>
+      <text x="68" y="366" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+      <text x="96" y="356" fill="#fff" font-size="14">💰 按人工核定金额释放港元稳定币 HKDAP</text>
+      <text x="96" y="374" fill="#FFF3DC" font-size="10.5" font-weight="400">线下磋商定值 · 资方人工审核定价 · HKDAP 用于业务运营</text>
+
+      <!-- HKDAP → 业务运营（右侧） -->
+      <line x1="540" y1="361" x2="636" y2="361" stroke="#D97706" stroke-width="2" marker-end="url(#arrow3)"/>
+      <rect x="640" y="334" width="300" height="54" rx="10" fill="#F0F9F1" stroke="#2E7D32" stroke-width="1.5"/>
+      <text x="668" y="356" fill="#1F2937" font-size="14">业务运营</text>
+      <text x="668" y="374" fill="#4C7A50" font-size="10.5" font-weight="400">HKDAP 用于日常运营与资金周转</text>
+
+      <!-- 6 计息 -->
+      <line x1="290" y1="388" x2="290" y2="408" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow3)"/>
+      <rect x="40" y="410" width="500" height="54" rx="10" fill="#fff" stroke="#E6A700" stroke-width="1.5"/>
+      <circle cx="68" cy="437" r="14" fill="#E6A700"/>
+      <text x="68" y="442" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+      <text x="96" y="432" fill="#1F2937" font-size="14">质押期间按约定利率计息</text>
+      <text x="96" y="450" fill="#6B7280" font-size="10.5" font-weight="400">以已释放 HKDAP 本金为基准 · 按日计息 · 分档利率</text>
+      <line x1="290" y1="464" x2="290" y2="484" stroke="#E6A700" stroke-width="2" marker-end="url(#arrow3)"/>
+
+      <!-- ===== 右侧：180 天到期未赎回 · 处置分支（与计息/清算风控呼应） ===== -->
+      <!-- 分支引出：步骤 6 计息 → 到期判定菱形 -->
+      <line x1="540" y1="437" x2="576" y2="437" stroke="#C0392B" stroke-width="2" stroke-dasharray="5,3"/>
+      <polygon points="720,392 866,437 720,482 574,437" fill="#FDECEC" stroke="#C0392B" stroke-width="1.8"/>
+      <text x="720" y="432" text-anchor="middle" fill="#C0392B" font-size="12" font-weight="700">质押期限届满 180 天</text>
+      <text x="720" y="450" text-anchor="middle" fill="#A35A5A" font-size="10.5">还本付息解押 or 未赎回？</text>
+
+      <!-- 上分支：正常赎回（从菱形左顶点引出折线指向主链步骤 7，避开业务运营框） -->
+      <polyline points="574,437 556,437 556,500 546,500" fill="none" stroke="#2E7D32" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow3g)"/>
+      <text x="562" y="470" fill="#1B5E20" font-size="10.5" font-weight="600">已赎回 → 主链步骤 ⑦</text>
+
+      <!-- 下分支：未赎回 → 到期处置链（货权归汇银 → 解押释放货权 → 仓库放货） -->
+      <line x1="720" y1="482" x2="720" y2="506" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow3b)"/>
+      <text x="728" y="500" fill="#C0392B" font-size="10.5" font-weight="600">到期未赎回</text>
+
+      <rect x="540" y="510" width="400" height="66" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="568" cy="536" r="14" fill="#C0392B"/>
+      <text x="568" y="541" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">D1</text>
+      <text x="596" y="532" fill="#1F2937" font-size="14">⏳ 到期处置通知（宽限提醒）</text>
+      <text x="596" y="550" fill="#6B7280" font-size="10.5" font-weight="400">到期前推送提醒 · 宽限期内未还本付息</text>
+      <text x="596" y="566" fill="#6B7280" font-size="10.5" font-weight="400">触发质押池强制处置流程</text>
+      <line x1="740" y1="576" x2="740" y2="596" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow3b)"/>
+
+      <rect x="540" y="600" width="400" height="66" rx="10" fill="#FDECEC" stroke="#C0392B" stroke-width="1.8"/>
+      <circle cx="568" cy="626" r="14" fill="#8E2419"/>
+      <text x="568" y="631" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">D2</text>
+      <text x="596" y="622" fill="#1F2937" font-size="14">⚖️ 货权 / 代币归汇银（质押池）</text>
+      <text x="596" y="640" fill="#A35A5A" font-size="10.5" font-weight="400">到期未赎回按协议执行 · 对应货权与代币转移至汇银质押池</text>
+      <text x="596" y="656" fill="#A35A5A" font-size="10.5" font-weight="400">处置过程留痕可审计 · 与违约清算联动</text>
+      <line x1="740" y1="666" x2="740" y2="686" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow3b)"/>
+
+      <rect x="540" y="690" width="400" height="56" rx="10" fill="url(#gb1)"/>
+      <circle cx="568" cy="718" r="14" fill="#8E2419"/>
+      <text x="568" y="723" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">D3</text>
+      <text x="596" y="712" fill="#fff" font-size="14">🔓 汇银解质押代币 · 释放货权</text>
+      <text x="596" y="730" fill="#FADBD8" font-size="10.5" font-weight="400">解押即释放货权（非发行方签名）· 销毁与否由汇银自行处理</text>
+      <line x1="740" y1="746" x2="740" y2="766" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow3b)"/>
+
+      <rect x="540" y="770" width="400" height="54" rx="10" fill="#fff" stroke="#546E7A" stroke-width="1.5"/>
+      <circle cx="568" cy="797" r="14" fill="#546E7A"/>
+      <text x="568" y="802" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">D4</text>
+      <text x="596" y="792" fill="#1F2937" font-size="14">仓库出库 · 货交汇银</text>
+      <text x="596" y="810" fill="#6B7280" font-size="10.5" font-weight="400">按项目×数量解锁出库 · 回执同步审计日志</text>
+
+
+      <!-- 7 解质押（2026-08-21 会议确认：解质押时即释放货权，双指令同步） -->
+      <rect x="40" y="486" width="500" height="54" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="513" r="14" fill="#2E75B6"/>
+      <text x="68" y="518" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+      <text x="96" y="508" fill="#1F2937" font-size="14">解质押 · 还本付息 + 释放货权（赎回）</text>
+      <text x="96" y="526" fill="#6B7280" font-size="10.5" font-weight="400">商家还款到账 → 感应确认收款 → 系统执行解押（2026-08-21 会议确认）</text>
+      <line x1="290" y1="540" x2="290" y2="560" stroke="#2E75B6" stroke-width="2" marker-end="url(#arrow3bl)"/>
+
+      <!-- 8 解质押双指令：仓库解锁 + 平台更新代币状态 -->
+      <rect x="40" y="562" width="500" height="54" rx="10" fill="#fff" stroke="#2E75B6" stroke-width="1.5"/>
+      <circle cx="68" cy="589" r="14" fill="#2E75B6"/>
+      <text x="68" y="594" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">8</text>
+      <text x="96" y="584" fill="#1F2937" font-size="14">⚡ 同步发出两条指令</text>
+      <text x="96" y="602" fill="#6B7280" font-size="10.5" font-weight="400">① 通知仓库：解除对应货物锁定 · ② 通知平台：更新代币状态（可再质押）</text>
+
+      <!-- 9 处置分支 -->
+      <line x1="290" y1="616" x2="290" y2="638" stroke="#2E7D32" stroke-width="2" marker-end="url(#arrow3g)"/>
+      <text x="308" y="652" fill="#1B5E20" font-size="10.5" font-weight="600">9 处置二选一</text>
+
+      <!-- 9A 再次质押（左侧分支：虚线经画布左缘 x=30 回流步骤 2，避开右侧 D1-D4 红框区） -->
+      <polyline points="292,650 30,650 30,137 40,137" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow3g)"/>
+      <text x="161" y="642" text-anchor="middle" fill="#1B5E20" font-size="10.5" font-weight="600">9A 再次质押 · 回流步骤 2 继续融资</text>
+
+      <!-- 9B 销毁（商家主动销毁未质押代币，无需审批，不触发仓库） -->
+      <line x1="290" y1="650" x2="290" y2="660" stroke="#C0392B" stroke-width="2"/>
+      <rect x="40" y="662" width="500" height="54" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="68" cy="689" r="14" fill="#C0392B"/>
+      <text x="68" y="694" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">B1</text>
+      <text x="96" y="684" fill="#1F2937" font-size="14">🔥 销毁（Burn）· 商家主动销毁未质押的代币</text>
+      <text x="96" y="702" fill="#6B7280" font-size="10.5" font-weight="400">所有未质押代币均可销毁（含从未质押与已解押）· 无需审批 · 代币不对外流通（生态内循环）</text>
+      <line x1="290" y1="716" x2="290" y2="736" stroke="#C0392B" stroke-width="2" marker-end="url(#arrow3b)"/>
+
+      <!-- 9B2 钱包签名销毁（纯链上操作，消灭代币，不再通知仓库） -->
+      <rect x="40" y="738" width="500" height="54" rx="10" fill="url(#gb1)"/>
+      <circle cx="68" cy="765" r="14" fill="#8E2419"/>
+      <text x="68" y="770" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">B2</text>
+      <text x="96" y="760" fill="#fff" font-size="14">✍️ 钱包签名销毁 · 链上消灭代币</text>
+      <text x="96" y="778" fill="#FADBD8" font-size="10.5" font-weight="400">代币永久消失 · 留痕可审计 · 不触发仓库动作（第二期可增加系统通知商家销毁空币）</text>
+      <text x="290" y="805" text-anchor="middle" fill="#546E7A" font-size="10.5" font-weight="600">── 以下 B3 承接步骤⑧解押指令①（非销毁链 · 销毁不触发仓库） ──</text>
+
+      <!-- B3 归属连线：步骤⑧「通知仓库」指令直达 B3（蓝色=解质押语义；走画布左缘 x=12，避开 9A 回流线 x=30） -->
+      <polyline points="40,589 12,589 12,837 40,837" fill="none" stroke="#2E75B6" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow3bl)"/>
+      <text x="26" y="713" fill="#2E75B6" font-size="10.5" font-weight="600" transform="rotate(-90 26 713)">指令①通知仓库</text>
+
+      <!-- 仓库系统（解质押即释放货权路径：仓库接收解押指令解锁，不再依赖销毁触发） -->
+      <rect x="40" y="810" width="500" height="54" rx="10" fill="#fff" stroke="#546E7A" stroke-width="1.5"/>
+      <circle cx="68" cy="837" r="14" fill="#546E7A"/>
+      <text x="68" y="842" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">B3</text>
+      <text x="96" y="832" fill="#1F2937" font-size="14">仓库系统 · 接收解押指令解锁货物</text>
+      <text x="96" y="850" fill="#6B7280" font-size="10.5" font-weight="400">与步骤⑧「通知仓库」对应 · 双重验证后处置（与 D4 同一仓库出口）</text>
+      <line x1="540" y1="837" x2="636" y2="837" stroke="#546E7A" stroke-width="1.6" stroke-dasharray="4,3"/>
+      <text x="740" y="830" text-anchor="middle" fill="#546E7A" font-size="10.5" font-weight="600">（出库以解质押释放货权为准）</text>
+
+      <!-- 底部规则条 -->
+      <rect x="20" y="890" width="920" height="62" rx="10" fill="#EAF2FA" stroke="#C4DCF5" stroke-width="1.2"/>
+      <text x="480" y="914" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">🔑 操作规则：锁仓仅发生在质押期间（只锁选定商品及数量，未质押部分随时可提走）· 质押需审批（人工定价·线上签约）· 解质押即释放货权（双指令）· 销毁无需审批</text>
+      <text x="480" y="936" text-anchor="middle" fill="#4A6FA5" font-size="10.5">解质押时即释放货权（2026-08-21 会议确认）· 销毁：所有未质押代币均可销毁（含从未质押与已解押），不触发仓库 · 180 天届满未赎回 → 货权/代币归汇银、解押释放货权（销毁自定 · D1-D4）</text>
+    </svg>
+    </div>
+    <p class="fig-cap">图 3　汇银质押池闭环：质押（选择代币份额（部分/全部，整仓代币化后无需线上筛选商品目录）→质押池审批（线下磋商定值 · 人工定价 · 线上签约）→签名+<b>锁定选定商品及数量（锁仓仅发生在质押期间）</b>→按人工核定金额释放 HKDAP）→ 计息 → 解质押（还款到账确认→解押→<b>双指令同步释放货权：仓库解锁+平台更新代币状态</b>）→ 处置（再次质押 / 销毁：所有未质押代币均可销毁，无需审批、不触发仓库）· <b>到期未赎回分支（D1-D4）</b>：质押期限 180 天届满未赎回 → 货权/代币归汇银（质押池）、汇银解押释放货权（是否销毁由汇银自行处理）、通知仓库向汇银放货</p>
+    <p class="fig-hint">📖 <b>环节导读：</b>① 联合账户登录进入质押功能页 → ② 选择质押代币份额（部分 / 全部；整仓代币化后无需线上筛选商品目录，货品范围已由汇银线下打包进仓单）→ ③ <b>质押池审批 · 人工定价 · 线上签约</b>（线下磋商核定融资额 / 质押率，上传货权转让文件、双方盖章）→ ④ 钱包签名确认质押（<b>同步锁定选定商品及数量——锁仓仅发生在质押期间，未质押部分随时可提走</b>）→ ⑤ 按人工核定金额释放 HKDAP（用于业务运营）→ ⑥ 质押期间按日计息 → ⑦ 解质押：商家还款（现金流/稳定币到账）→ 感应确认收款 → 系统执行解押 → ⑧ <b>同步发出两条指令</b>：通知仓库解除对应货物锁定 + 通知平台更新代币状态 → ⑨ 处置二选一：9A 再次质押（回流步骤②继续融资）或 9B 销毁（<b>商家主动销毁未质押代币（所有未质押代币均可销毁，含从未质押与已解押）→ 钱包签名（无需审批）→ 链上消灭代币</b>，不触发仓库动作；第二期可增加系统通知商家销毁空币）→ <b>到期处置（右侧红色分支）</b>：质押期限 <b>180 天</b>届满时若发行方<b>未还本付息赎回</b>，到期前推送提醒（D1）→ <b>货权/代币归汇银（质押池）</b>（D2，到期未赎回按协议执行、对应货权与代币转移至汇银）→ 宽限期后汇银<b>解押释放货权</b>（D3，是否销毁代币由汇银自行处理）→ 仓库向汇银放货（D4），处置全程留痕可审计。</p>
+
+    <div class="callout info">
+      <span class="emoji">💡</span>
+      <p><b>质押池要点：</b>① 发行方铸币后持代币登录<b>投资者门户质押功能页</b>，选择<b>汇银质押池</b>质押仓单 RWA 代币；② <b>操作规则</b>：质押 / 解质押 / 销毁按<b>代币份额</b>操作（支持部分 / 全部；整仓代币化后无需线上筛选商品目录，允许质押的货品及数量已由汇银线下打包进仓单）；三类操作均需<b>钱包签名确认</b>方可生效；<b>锁仓规则：锁仓仅发生在质押期间，只锁定选定商品及数量，未质押部分在任何状态下随时可提走</b>；③ <b>质押池审批</b>：<b>仅质押需审批</b>——<b>线下磋商核定融资额 / 质押率 · 资方人工审核定价</b>，确认后线上电子化签约（双方签署同一份协议，公章 + 法人章），避免虚报价格放大融资额；<b>销毁无需审批</b>（销毁与质押池融资无关）；④ 质押后按<b>人工核定金额</b>释放<b>港元稳定币 HKDAP</b>，用于发行方业务运营；⑤ 质押期间按约定利率计息；⑥ <b>解质押即释放货权（2026-08-21 会议确认）</b>：商家还款（现金流 / 稳定币到账）→ 感应确认收款 → 系统执行解押 → <b>同步发出两条指令</b>（通知仓库解除对应货物锁定 + 通知平台更新代币状态），代币返还发行方仍可再质押，部分解质押时系统校验<b>剩余质押覆盖率</b>；⑦ <b>质押期限 180 天，届满未赎回</b>的，到期前推送提醒，宽限期后<b>货权/代币归汇银（质押池）</b>，汇银<b>解押释放货权（是否销毁代币由汇银自行处理）</b>，通知仓库向汇银放货（图 3 右侧 D1-D4 分支）；⑧ <b>销毁为商家主动消灭代币，所有未质押的代币（含从未质押与已解押）均可销毁</b>：销毁不触发仓库动作，代币不对外流通（生态内循环），第二期可增加系统通知商家销毁空币；⑨ 该类型 RWA 代币<b>不可上线申购</b>。</p>
+    </div>
+
+    <!-- 2.4.2 解质押（部分解押）计算逻辑 -->
+    <h4 id="s232" class="sub-h">2.4.2　解质押（部分解押）计算逻辑</h4>
+    <div style="margin:20px 0;border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:#FBFDFF;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <span style="font-size:19px;">🧮</span>
+        <span style="color:var(--primary);font-size:15px;font-weight:700;">五步操作 + 系统自动计算 + 覆盖率校验</span>
+        <span style="font-size:11px;color:#B45309;background:#FFF3DC;border-radius:999px;padding:2px 10px;font-weight:600;">部分解押场景</span>
+      </div>
+
+      <!-- 五步操作 -->
+      <div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:16px;">
+        <div style="flex:1;min-width:140px;background:#EAF2FA;border:1px solid #C4DCF5;border-radius:10px;padding:10px 12px;">
+          <b style="font-size:12.5px;color:#1F4E79;">1. 进入解质押页面</b>
+          <p style="margin:4px 0 0;font-size:12px;color:#4A6FA5;">投资者门户 → 质押功能页 → 解质押</p>
+        </div>
+        <div style="align-self:center;font-size:15px;color:#B45309;">→</div>
+        <div style="flex:1;min-width:140px;background:#FFF7E6;border:1px solid #F2D38A;border-radius:10px;padding:10px 12px;">
+          <b style="font-size:12.5px;color:#8A5A00;">2. 选择解押代币份额</b>
+          <p style="margin:4px 0 0;font-size:12px;color:#A07A30;">支持部分 / 全部（按份额核算对应本息）</p>
+        </div>
+        <div style="align-self:center;font-size:15px;color:#B45309;">→</div>
+        <div style="flex:1;min-width:140px;background:#F0F9F1;border:1px solid #B8DFC0;border-radius:10px;padding:10px 12px;">
+          <b style="font-size:12.5px;color:#1B5E20;">3. 系统自动计算</b>
+          <p style="margin:4px 0 0;font-size:12px;color:#4C7A50;">折算份额价值 + 份额本息 + 剩余质押覆盖率</p>
+        </div>
+        <div style="align-self:center;font-size:15px;color:#B45309;">→</div>
+        <div style="flex:1;min-width:140px;background:#FDECEC;border:1px solid #F5C6C6;border-radius:10px;padding:10px 12px;">
+          <b style="font-size:12.5px;color:#C0392B;">4. 钱包签名确认</b>
+          <p style="margin:4px 0 0;font-size:12px;color:#A35A5A;">通过钱包签名完成确认，操作方可生效</p>
+        </div>
+        <div style="align-self:center;font-size:15px;color:#B45309;">→</div>
+        <div style="flex:1;min-width:140px;background:#EAF2FA;border:1px solid #C4DCF5;border-radius:10px;padding:10px 12px;">
+          <b style="font-size:12.5px;color:#1F4E79;">5. 解质押完成</b>
+          <p style="margin:4px 0 0;font-size:12px;color:#4A6FA5;">代币返还发行方 · 仍在，可再质押</p>
+        </div>
+      </div>
+
+      <!-- 计算示例 -->
+      <div style="background:#fff;border:1px dashed #C4DCF5;border-radius:10px;padding:12px 16px;">
+        <p style="margin:0 0 8px;font-size:12.5px;color:#8A5A00;font-weight:600;">📐 计算示例（选择解押代币份额——对应衣服 60 件 + 鞋 20 双的份额 · <b>资方人工核定质押率</b> 70% · 仓单总价值 73,000 元）</p>
+        <p style="margin:0 0 10px;font-size:12px;color:#6B7280;">📦 仓单构成（汇银线下打包 · 报关价合计 73,000 元）：衣服 100 件 × 500 元/件 = 50,000 元 · 鞋 60 双 × 300 元/双 = 18,000 元 · 帽子 50 顶 × 100 元/顶 = 5,000 元 —— 打包成 1 张可代币化仓单，铸币 1 个 RWA 代币</p>
+        <div style="font-size:13px;line-height:2;color:#1F2937;">
+          <div>发行方在解质押页面<b>选择解押代币份额</b> = 对应衣服 <b style="color:#C0392B;font-size:14px;">60 件</b> + 鞋 <b style="color:#C0392B;font-size:14px;">20 双</b>的份额（份额拆分类比比特币拆分为聪）</div>
+          <div>系统核算对应解押代币份额 =（500×60 + 300×20）× 70% ÷ 73,000 ≈ <b style="color:#1F4E79;">0.3452 个 RWA 代币</b>（约占仓单总价值 34.5%）</div>
+          <div><b style="color:#8A5A00;">注：</b>质押率为<span style="color:#8A5A00;font-weight:600;">线下磋商 · 资方人工核定</span>值（本期不自动计算），锁定于质押协议，解押 / 销毁沿用该值</div>
+          <div>等价参考：0.3452 × 73,000 ≈ <b style="color:#1F4E79;">25,200 元</b>解押份额价值（500×60×70% + 300×20×70% = 25,200 元）</div>
+        </div>
+        <div style="margin-top:10px;background:#FFF7E6;border:1px solid #F2D38A;border-radius:8px;padding:8px 12px;font-size:12.8px;color:#8A5A00;line-height:1.9;">
+          💰 <b>份额本息结算（部分解押）：</b>按解押份额结算 —— 归还 <b>0.3452 份额对应的 HKDAP 本金</b>（即质押时该份额释放的 HKDAP）+ <b>该份额存续期利息</b>；剩余份额的 HKDAP 本金与利息继续按约定计息，无需提前结清。
+        </div>
+        <div style="margin-top:10px;background:#FDECEC;border:1px solid #F5C6C6;border-radius:8px;padding:8px 12px;font-size:12.8px;color:#C0392B;line-height:1.9;">
+          🛡️ <b>剩余质押覆盖率校验：</b>每次部分解押，系统自动校验「剩余质押物加权价值 × 质押率 ≥ 未归还 HKDAP 余额」；覆盖不足时<b>拒绝本次解押</b>，并提示先归还部分 HKDAP 或<b>调减解押份额</b>（防止解押过多导致质押不足）。
+        </div>
+        <div style="margin-top:10px;background:#F0F9F1;border:1px solid #B8DFC0;border-radius:8px;padding:8px 12px;font-size:13px;color:#1B5E20;">
+          ✅ <b>钱包签名确认后 → 解质押所选代币份额（对应衣服 60 件 + 鞋 20 双，0.3452 个 RWA 代币 ≈ 25,200 元质押份额，其余代币份额继续质押计息）</b>
+        </div>
+        <div style="margin-top:10px;background:#F9F5FF;border:1px solid #D8CFF0;border-radius:8px;padding:8px 12px;font-size:12.8px;color:#6B4FA0;line-height:1.9;">
+          🔗 <b>代币份额拆分机制（2026-08-21 会议确认）：</b>一个代币可分割成不同份额（<b>类比比特币可拆分为聪等更小单位</b>），区块链天生具备代币拆分属性、技术实现无障碍——赎回部分解除质押，<b>未赎回部分保持质押状态</b>；针对「拆分赎回可能导致对账 / 客户数据同步混乱」的顾虑：所有质押操作均有<b>链上留存痕迹</b>（不可销毁、可随时查询），完全规避逻辑混乱风险。
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.4.3 解质押 vs 销毁 业务逻辑 -->
+    <h4 id="s233" class="sub-h">2.4.3　解质押 ≠ 销毁：代币仍在，可继续质押</h4>
+    <div style="margin:20px 0;border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:#FBFDFF;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <span style="font-size:19px;">🔑</span>
+        <span style="color:var(--primary);font-size:15px;font-weight:700;">解质押 vs 销毁 · 两种处置方式对比</span>
+        <span style="font-size:11px;color:#1B5E20;background:#E8F5E9;border-radius:999px;padding:2px 10px;font-weight:600;">关键业务逻辑</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <!-- 解质押 -->
+        <div style="flex:1;min-width:280px;border:1px solid #C4DCF5;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <span style="width:26px;height:26px;border-radius:8px;background:#EAF2FA;color:#1F4E79;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;">A</span>
+            <b style="font-size:13.5px;color:#1F4E79;">解质押（部分 / 整体赎回）</b>
+          </div>
+          <ul style="margin:0;padding-left:18px;font-size:12.8px;line-height:2;color:#374151;">
+            <li>商家<b>还款（现金流 / 稳定币到账）→ 感应确认收款</b>，选择<b>解押代币份额</b>（支持部分 / 全部，整仓代币化后按份额操作），<b>钱包签名确认</b>后生效</li>
+            <li>按解押份额<b>结算本息</b>（归还份额对应 HKDAP 本金 + 利息）</li>
+            <li>系统校验<b>剩余质押覆盖率</b>，不足则拒绝解押</li>
+            <li><b>解质押时即释放货权（2026-08-21 会议确认）</b>：同步发出两条指令——<b>通知仓库解除对应货物锁定</b> + <b>通知平台更新代币状态</b></li>
+            <li>代币<b>返还发行方</b>，<b>代币仍然存在</b>，可<b>再次质押</b>回流汇银质押池继续融资</li>
+          </ul>
+        </div>
+
+        <!-- 销毁 -->
+        <div style="flex:1;min-width:280px;border:1px solid #F5C6C6;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <span style="width:26px;height:26px;border-radius:8px;background:#FDECEC;color:#C0392B;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;">B</span>
+            <b style="font-size:13.5px;color:#C0392B;">销毁（Burn）</b>
+          </div>
+          <ul style="margin:0;padding-left:18px;font-size:12.8px;line-height:2;color:#374151;">
+            <li><b>商家主动销毁未质押的代币</b>：所有未质押的代币（含从未质押与已解押）均可销毁，销毁针对代币本身，<b>钱包签名确认</b>后链上销毁</li>
+            <li><b>无需质押池审批</b>：销毁与质押池融资无关，签名即生效</li>
+            <li>支持<b>部分销毁</b>：销毁份额按「加权价值 ÷ 仓单总价值」折算（与解质押计算镜像）</li>
+            <li><b>不触发仓库动作</b>：货权已释放，销毁为纯链上操作（第二期可增加系统通知商家销毁空币）</li>
+            <li>代币<b>永久消失</b>，退出流通、<b>不可再质押</b>；代币不对外流通（生态内循环）</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 关键结论 -->
+      <div style="margin-top:12px;background:#EAF2FA;border:1px solid #C4DCF5;border-radius:8px;padding:8px 12px;font-size:13px;color:#1F4E79;line-height:1.8;">
+        💡 <b>关键结论（2026-08-21 会议确认）：</b>解质押 ≠ 销毁 —— <b>解质押</b>是「还钱 + 放货」：商家还款到账确认后解除质押关系，<b>同步释放货权</b>（通知仓库解锁 + 通知平台更新代币状态），<b>代币还在、可继续质押融资</b>；<b>销毁</b>是「消灭代币本身」：商家主动销毁<b>未质押的代币</b>（所有未质押的代币均可销毁，含从未质押与已解押；质押中的须先解质押），<b>无需审批</b>（销毁与质押池融资无关）、<b>不触发仓库动作</b>，风险管控前置到质押环节。发行方可按需：解质押 → 再次质押（继续融资）或 销毁（消灭代币了结代币关系）。<b>质押需质押池审批</b>：<b>线下磋商核定融资额 / 质押率 · 人工审核定价</b>，确认后线上电子化签约，<b>防止发行方虚报价格放大融资额</b>。<b>质押 / 解质押均按代币份额提交（整仓代币化后无需线上筛选商品目录）</b>。审批环节不适用发行方钱包签名，属质押池风控授权操作。
+      </div>
+    </div>
+
+    <!-- 2.4.3-A 代币销毁流程图 -->
+    <h4 id="s233a" class="sub-h">2.4.3-A　代币销毁（Burn）流程图（无需审批 · 所有未质押代币均可销毁）</h4>
+    <div class="fig-wrap">
+    <svg viewBox="0 0 960 680" class="fig" role="img" aria-label="图3-A 代币销毁流程图：左列主流程 5 步（进入销毁页、选择未质押代币份额、系统计算份额、钱包签名无需审批、链上销毁终态），含第二期空币通知规划与出库走解质押路径说明；右列计算示例、无需审批注脚与解质押镜像说明" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gb1b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E74C3C"/><stop offset="1" stop-color="#C0392B"/>
+        </linearGradient>
+        <marker id="arrowBr" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#C0392B"/>
+        </marker>
+        <marker id="arrowBg" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#2E7D32"/>
+        </marker>
+      </defs>
+
+      <!-- ===== 左列：主流程 7 步纵向贯通 ===== -->
+      <!-- 步骤1：进入销毁页面 -->
+      <rect x="40" y="30" width="460" height="54" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="68" cy="57" r="14" fill="#C0392B"/>
+      <text x="68" y="62" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+      <text x="96" y="52" fill="#1F2937" font-size="14">进入销毁页面</text>
+      <text x="96" y="70" fill="#6B7280" font-size="10.5" font-weight="400">投资者门户 → 质押功能页 → 代币销毁</text>
+      <line x1="270" y1="84" x2="270" y2="100" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr)"/>
+
+      <!-- 步骤2：选择待销毁代币份额 -->
+      <rect x="40" y="104" width="460" height="54" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="68" cy="131" r="14" fill="#C0392B"/>
+      <text x="68" y="136" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+      <text x="96" y="126" fill="#1F2937" font-size="14">选择待销毁的未质押代币份额</text>
+      <text x="96" y="144" fill="#6B7280" font-size="10.5" font-weight="400">所有未质押代币均可销毁（含从未质押与已解押）· 支持部分销毁</text>
+      <line x1="270" y1="158" x2="270" y2="174" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr)"/>
+
+      <!-- 步骤3：系统自动计算销毁份额 -->
+      <rect x="40" y="178" width="460" height="80" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="68" cy="214" r="14" fill="#C0392B"/>
+      <text x="68" y="219" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+      <text x="96" y="210" fill="#1F2937" font-size="14">系统自动计算销毁份额</text>
+      <text x="96" y="230" fill="#6B7280" font-size="10.5" font-weight="400">应销毁代币数 = Σ(报关价 × 数量 × 人工核定质押率) ÷ 仓单总价值</text>
+      <text x="96" y="248" fill="#6B7280" font-size="10.5" font-weight="400">支持部分销毁（与解质押计算镜像）· 校验持仓充足</text>
+      <line x1="270" y1="258" x2="270" y2="274" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr)"/>
+
+      <!-- 步骤4：钱包签名确认（无需审批） -->
+      <rect x="40" y="278" width="460" height="66" rx="10" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>
+      <circle cx="68" cy="304" r="14" fill="#C0392B"/>
+      <text x="68" y="309" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+      <text x="96" y="300" fill="#1F2937" font-size="14">✍️ 钱包签名确认</text>
+      <text x="96" y="318" fill="#6B7280" font-size="10.5" font-weight="400">无需审批（销毁与质押池融资无关）· 钱包签名 → 链上销毁交易提交</text>
+      <text x="96" y="334" fill="#6B7280" font-size="10.5" font-weight="400">签名完成方生效 · 操作留痕可审计</text>
+      <line x1="270" y1="344" x2="270" y2="360" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr)"/>
+
+      <!-- 步骤5：链上销毁完成（终态：货权已在解质押时释放，销毁不触发仓库） -->
+      <rect x="40" y="364" width="460" height="56" rx="10" fill="url(#gb1b)"/>
+      <circle cx="68" cy="392" r="14" fill="#8E2419"/>
+      <text x="68" y="397" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+      <text x="96" y="387" fill="#fff" font-size="14">🔥 链上销毁完成（终态）</text>
+      <text x="96" y="405" fill="#FADBD8" font-size="10.5" font-weight="400">代币永久消失 · 退出流通 · 不可再质押 · 不触发仓库动作</text>
+
+      <!-- 第二期规划提示（移至右列顶部空白区，说明卡样式） -->
+      <!-- 第二期规划提示（移至右列顶部空白区，说明卡样式：虚线边框+角标，区别于主流程步骤） -->
+      <rect x="540" y="30" width="400" height="66" rx="10" fill="#F0F9F1" stroke="#2E7D32" stroke-width="1.2" stroke-dasharray="6 3"/>
+      <rect x="876" y="38" width="52" height="20" rx="10" fill="#2E7D32" opacity="0.12"/>
+      <text x="902" y="52" text-anchor="middle" fill="#2E7D32" font-size="10.5" font-weight="700">说 明</text>
+      <text x="560" y="53" fill="#1F2937" font-size="14">＋ 第二期规划：系统通知商家销毁空币</text>
+      <text x="560" y="71" fill="#6B7280" font-size="10.5" font-weight="400">2026-08-21 会议确认：销毁不触发仓库 · 货权已在解质押时释放</text>
+      <text x="560" y="87" fill="#6B7280" font-size="10.5" font-weight="400">销毁记录全量留痕 · 管理后台只读审计</text>
+
+      <!-- 仓库出库指向：解质押路径说明（左列，说明卡样式：虚线边框+角标） -->
+      <rect x="40" y="530" width="460" height="70" rx="10" fill="#fff" stroke="#546E7A" stroke-width="1.2" stroke-dasharray="6 3"/>
+      <rect x="440" y="538" width="52" height="20" rx="10" fill="#546E7A" opacity="0.12"/>
+      <text x="466" y="552" text-anchor="middle" fill="#546E7A" font-size="10.5" font-weight="700">说 明</text>
+      <circle cx="68" cy="557" r="14" fill="#546E7A"/>
+      <text x="68" y="562" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">⇄</text>
+      <text x="96" y="553" fill="#1F2937" font-size="14">实物出库请走「解质押」路径</text>
+      <text x="96" y="571" fill="#6B7280" font-size="10.5" font-weight="400">解质押时已通知仓库解除货物锁定 · 出库以解押指令为准</text>
+      <text x="96" y="587" fill="#6B7280" font-size="10.5" font-weight="400">回执同步发行方门户与管理后台审计日志</text>
+
+      <!-- ===== 右列：计算示例 + 注脚 + 镜像说明 ===== -->
+      <!-- 虚线联动：步骤3 ↔ 计算示例 -->
+      <line x1="500" y1="218" x2="536" y2="218" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+      <!-- 计算示例（与步骤3 同高对齐） -->
+      <rect x="540" y="178" width="400" height="232" rx="12" fill="#FDECEC" stroke="#F5C6C6" stroke-width="1.5"/>
+      <text x="740" y="204" text-anchor="middle" fill="#C0392B" font-size="12" font-weight="700">📐 部分销毁计算示例（多项目）</text>
+      <text x="740" y="226" text-anchor="middle" fill="#1F2937" font-size="10.5">仓单构成（汇银线下打包 · 报关价合计 73,000 元）：</text>
+      <text x="740" y="244" text-anchor="middle" fill="#1F2937" font-size="10.5">衣服 100 件 + 鞋 60 双 + 帽子 50 顶（报关价合计 73,000 元）→ 1 仓单 = 1 代币</text>
+      <text x="740" y="266" text-anchor="middle" fill="#1F2937" font-size="10.5">选择销毁份额（未质押）：衣服 60 件（500 元/件）+ 鞋 20 双（300 元/双）</text>
+      <text x="740" y="284" text-anchor="middle" fill="#1F2937" font-size="10.5">质押率（资方人工核定）70% · 仓单总价值 73,000 元（沿用质押签约锁定值）</text>
+      <text x="740" y="308" text-anchor="middle" fill="#8A5A00" font-size="10.5">衣服加权价值 = 500 × 60 × 70% = 21,000 元</text>
+      <text x="740" y="326" text-anchor="middle" fill="#8A5A00" font-size="10.5">鞋加权价值 = 300 × 20 × 70% = 4,200 元</text>
+      <text x="740" y="344" text-anchor="middle" fill="#8A5A00" font-size="10.5">合计 = 25,200 元</text>
+      <rect x="580" y="356" width="320" height="32" rx="8" fill="#fff" stroke="#F5C6C6" stroke-width="1.2"/>
+      <text x="740" y="377" text-anchor="middle" fill="#C0392B" font-size="12" font-weight="700">应销毁代币数 = 25,200 ÷ 73,000 ≈ 0.3452 个</text>
+
+      <!-- 已还本付息提示注脚 -->
+      <rect x="540" y="430" width="400" height="84" rx="10" fill="#EAF2FA" stroke="#C4DCF5" stroke-width="1.2"/>
+      <text x="740" y="454" text-anchor="middle" fill="#1F4E79" font-size="10.5" font-weight="700">💡 无需审批 · 生态内循环</text>
+      <text x="740" y="473" text-anchor="middle" fill="#4A6FA5" font-size="10.5">销毁与质押池融资无关，销毁为纯链上操作</text>
+      <text x="740" y="489" text-anchor="middle" fill="#4A6FA5" font-size="10.5">代币不对外流通 · 货权已在解质押时释放，不触发仓库</text>
+
+      <!-- 与解质押的镜像关系 -->
+      <rect x="540" y="530" width="400" height="70" rx="10" fill="#F9F5FF" stroke="#D8CFF0" stroke-width="1.2"/>
+      <text x="740" y="554" text-anchor="middle" fill="#6B4FA0" font-size="10.5" font-weight="700">🔗 与解质押的镜像关系</text>
+      <text x="740" y="572" text-anchor="middle" fill="#6B5B8A" font-size="10.5">解押=还钱+放货（代币仍在）· 销毁=消灭代币（货权已释放）</text>
+      <text x="740" y="588" text-anchor="middle" fill="#6B5B8A" font-size="10.5">两者公式同源（Σ 报关价 × 数量 × 质押率），互为镜像</text>
+
+      <!-- 底部规则条 -->
+      <rect x="20" y="622" width="920" height="40" rx="9" fill="#EAF2FA" stroke="#C4DCF5" stroke-width="1.2"/>
+      <text x="480" y="647" text-anchor="middle" fill="#1F4E79" font-size="10.5" font-weight="600">🔑 所有未质押代币均可销毁（含从未质押与已解押，质押中先解押）· 部分销毁按加权价值折算 · 无需审批（销毁与质押池融资无关）· 不触发仓库动作 · 实物出库走解质押路径</text>
+    </svg>
+    </div>
+    <p class="fig-cap">图 3-A　代币销毁（Burn）流程：选择未质押代币份额（所有未质押代币均可销毁）→ 计算份额 → 钱包签名（无需审批）→ 链上销毁（消灭代币，不触发仓库；实物出库走解质押路径；第二期可增加系统通知商家销毁空币）</p>
+
+    <!-- 2.4.4 风控机制 -->
+    <h4 id="s234" class="sub-h">2.4.4　风控机制：逾期 · 补仓 · 清算 · 计息 · 质押审批 · 双重验证 · 180 天到期处置</h4>
+    <div style="margin:20px 0;border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:#FBFDFF;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <div style="flex:1;min-width:230px;border:1px solid #F2D38A;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">⏰</span>
+            <b style="font-size:13.5px;color:#8A5A00;">逾期罚息</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;">超出约定质押期限未还本付息的，自逾期日起按<b>上浮利率</b>（如基准利率 ×1.5）计收罚息；门户推送逾期提醒，逾期记录纳入发行方信用档案。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #C4DCF5;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">📉</span>
+            <b style="font-size:13.5px;color:#1F4E79;">补仓通知（Margin Call）</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;">质押物市值下跌导致<b>实际质押率跌破警戒线</b>（如 60%）时，系统自动通知发行方限期<b>补仓</b>（追加质押代币）或<b>部分还款</b>；逾期未处理进入清算流程。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #F5C6C6;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">⚖️</span>
+            <b style="font-size:13.5px;color:#C0392B;">违约清算</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;">逾期且补仓无效时，质押池有权<b>处置质押代币</b>（协议转让或销毁对应商品回款）优先受偿；处置过程留痕可审计，剩余价值（如有）返还发行方。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #C0392B;border-radius:12px;padding:14px 16px;background:#FDECEC;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">⏳</span>
+            <b style="font-size:13.5px;color:#C0392B;">180 天到期处置（未赎回）</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;"><b>质押期限 180 天</b>，届满发行方<b>未还本付息赎回</b>的：到期前推送提醒（宽限期）→ <b>货权/代币归汇银（质押池）</b>（按协议执行）→ 汇银<b>解押释放货权</b>（非发行方签名，是否销毁代币由汇银自行处理）→ 通知仓库<b>向汇银放货</b>（按项目×数量解锁出库）。处置全程留痕可审计，与违约清算联动；图 3 右侧 D1-D4 分支为完整流程。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #C4A1F5;border-radius:12px;padding:14px 16px;background:#FBF8FF;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">🪙</span>
+            <b style="font-size:13.5px;color:#6B4FA0;">质押审批 · 人工定价</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;"><b>仅质押需质押池审批</b>：<b>线下磋商核定融资额 / 质押率 · 资方人工审核定价</b>，确认后线上电子化签约（双方签署同一份协议，公章 + 法人章），<b>防止发行方虚报价格放大融资额</b>；审批与签约记录留痕可审计。<b>销毁无需审批</b>（销毁与质押池融资无关），商家主动销毁未质押代币即可。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #2E75B6;border-radius:12px;padding:14px 16px;background:#EAF2FA;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">🔍</span>
+            <b style="font-size:13.5px;color:#1F4E79;">双重验证：代币状态 × 仓库状态</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;"><b>2026-08-21 会议确认</b>：代币状态与仓库状态做双重验证，<b>只有两边同时确认后，才对仓库商品做处置</b>（赎回 → 商品出库需链上解押记录与仓库在库状态双向核对一致）；双方系统需实现<b>状态同步接口</b>。配合<b>代币份额拆分（类比聪）+ 链上留存痕迹</b>（不可销毁、可随时查询），规避部分赎回场景的对账与数据同步混乱风险。</p>
+        </div>
+        <div style="flex:1;min-width:230px;border:1px solid #B8DFC0;border-radius:12px;padding:14px 16px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:16px;">🗓️</span>
+            <b style="font-size:13.5px;color:#1B5E20;">利息计提规则</b>
+          </div>
+          <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;">以<b>已释放的 HKDAP 本金</b>为计息基准，<b>按日计息</b>（部分解押还款后按剩余未还本金计息）；利率按质押期限分档，展示年化与日化两种口径，便于对账。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.4.5 环节通知与出库回执 -->
+    <h4 id="s235" class="sub-h">2.4.5　环节通知 · 出库回执 · 双重验证</h4>
+    <div style="margin:20px 0;border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:#FBFDFF;">
+      <div style="background:#fff;border:1px dashed #C4DCF5;border-radius:10px;padding:12px 16px;margin-bottom:14px;">
+        <p style="margin:0 0 6px;font-size:13px;color:#1F4E79;font-weight:600;">📨 关键节点通知 + 回执单据</p>
+        <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;"><b>质押成功（仓库锁定选定商品及数量）</b> / HKDAP 释放 / 利息计提（账单日）/ <b>质押期限 180 天到期提醒（宽限期警示）</b> / <b>还款到账确认（解质押前置）</b> / <b>解质押完成（双指令：仓库解锁 + 代币状态更新）</b> / 销毁完成（未质押代币销毁） / <b>到期强制处置（货权归汇银 · 解押释放货权，销毁自定）</b> —— 每个关键节点向发行方推送<b>站内 + 消息通知</b>，并生成<b>可下载的回执单据</b>（含操作明细、金额、代币数量、链上交易哈希），支持对账与存证。</p>
+      </div>
+      <div style="background:#fff;border:1px dashed #F2D38A;border-radius:10px;padding:12px 16px;margin-bottom:14px;">
+        <p style="margin:0 0 6px;font-size:13px;color:#8A5A00;font-weight:600;">📦 仓库出库状态回流（解质押触发 · 双向闭环）</p>
+        <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;"><b>解质押完成 → 系统通知仓库解除对应货物锁定</b> → 仓库执行出库后<b>状态回流</b>：<code style="background:#FFF7E6;padding:1px 6px;border-radius:4px;font-size:12px;">已通知解锁 → 已出库</code>；出库回执同步至发行方门户与管理后台审计日志，避免「货权已释放、实物未出库」的纠纷。<b>销毁不触发仓库动作</b>（货权已在解质押时释放）。</p>
+      </div>
+      <div style="background:#fff;border:1px dashed #B8DFC0;border-radius:10px;padding:12px 16px;">
+        <p style="margin:0 0 6px;font-size:13px;color:#1B5E20;font-weight:600;">🔍 双重验证：代币状态 × 仓库状态（2026-08-21 会议确认）</p>
+        <p style="margin:0;font-size:12.8px;line-height:1.9;color:#374151;">代币状态与仓库状态做<b>双重验证</b>——<b>只有两边同时确认后，才对仓库商品做处置</b>（如赎回 → 商品出库需链上解押记录与仓库在库状态双向核对一致）；双方系统需实现<b>状态同步接口</b>。所有质押操作均有<b>链上留存痕迹</b>（不可销毁、可随时查询），完全规避对账与客户数据同步的逻辑混乱风险。</p>
+      </div>
+    </div>
+
+    <h3 id="s24">2.5 关键角色职责</h3>
+    <div class="table-wrap">
+      <table aria-label="2.5 关键角色职责">
+        <thead><tr><th style="width:20%">角色</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td><b>发行方</b></td><td>仓单系统联合登录、选择仓单、提交钱包地址（<b>铸币环节不锁定货物</b>）；铸币后持代币登录投资者门户质押功能页，选汇银质押池质押获取 HKDAP；质押 / 解质押<b>按代币份额操作</b>（部分 / 全部；整仓代币化后无需线上筛选商品目录），均通过钱包签名确认；<b>解质押时还款（现金流 / 稳定币到账）并同步释放货权</b>（双指令：仓库解锁 + 平台更新代币状态），<b>所有未质押的代币均可选择销毁（主动消灭代币，无需审批、不触发仓库）或再次质押</b></td></tr>
+          <tr><td><b>合约技术机构</b></td><td>接收自动创建的部署任务，完成合约部署与铸币；铸币失败时自动关闭任务并留痕</td></tr>
+          <tr><td><b>汇银质押池</b></td><td>由投资者门户质押功能页提供，接受仓单 RWA 代币质押，按<b>人工核定金额</b>释放港元稳定币 HKDAP，计息并支持部分 / 整体解质押（赎回）；负责<b>质押审批</b>（<b>线下磋商定值 · 人工审核定价 · 线上签约</b>）。<b>销毁无需质押池审批</b>（销毁与质押池融资无关，所有未质押代币均可销毁）；<b>质押期限 180 天届满未赎回的，货权/代币归汇银（质押池），汇银解押释放货权（是否销毁代币由汇银自行处理）</b>，通知仓库向汇银放货</td></tr>
+          <tr><td><b>仓库系统</b></td><td>提供项目目录 / 效期 / 在库数量数据与<b>状态同步 API 接口</b>（供资产发行平台对接）；<b>质押时锁定选定商品及数量、解押时解锁</b>（锁仓仅发生在质押期间）；<b>与平台代币状态做双重验证</b>（两边同时确认后才对商品做处置）；接收解押指令解除货物锁定并执行出库，回执双向回流</td></tr>
+          <tr><td><b>管理后台</b></td><td>全程只读查看异类资产发行与质押状态，保留审计日志</td></tr>
+          <tr><td><b>投资者</b></td><td>该类型 RWA 代币<b>不可上线申购</b>；投资者门户承载质押功能页入口，供发行方质押融资</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2.6 质押签约流程（2026-08-20 会议确认：线下沟通 + 线上签约 + 链上执行） -->
+    <h3 id="signing-flow">2.6　质押签约流程：线下磋商 → 线上签约 → 链上执行</h3>
+    <div style="margin:20px 0;border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:#FBFDFF;">
+      <div style="background:#fff;border:1px dashed #C4A1F5;border-radius:10px;padding:14px 18px;">
+        <p style="margin:0 0 10px;font-size:13px;color:#6B4FA0;font-weight:600;">📝 三步签约闭环（2026-08-20 需求沟通会已确认）</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;">
+          <div style="flex:1;min-width:150px;background:#F9F5FF;border:1px solid #E2D5F7;border-radius:10px;padding:10px 12px;">
+            <b style="font-size:12.5px;color:#6B4FA0;">① 线下沟通磋商</b>
+            <p style="margin:5px 0 0;font-size:12px;color:#6B5B8A;">资方与发行方线下确定融资额 / 质押率 / 利率，核对仓单信息与市场参考价，形成意向条款</p>
+          </div>
+          <div style="align-self:center;font-size:15px;color:#6B4FA0;">→</div>
+          <div style="flex:1;min-width:150px;background:#F9F5FF;border:1px solid #E2D5F7;border-radius:10px;padding:10px 12px;">
+            <b style="font-size:12.5px;color:#6B4FA0;">② 线上电子化签约</b>
+            <p style="margin:5px 0 0;font-size:12px;color:#6B5B8A;">商家上传<b>盖章的货权转让文件</b>；双方签署同一份协议（<b>公章 + 法人章</b>），汇银审核并确认「允许开始执行质押」</p>
+          </div>
+          <div style="align-self:center;font-size:15px;color:#6B4FA0;">→</div>
+          <div style="flex:1;min-width:150px;background:#F9F5FF;border:1px solid #E2D5F7;border-radius:10px;padding:10px 12px;">
+            <b style="font-size:12.5px;color:#6B4FA0;">③ 链上执行</b>
+            <p style="margin:5px 0 0;font-size:12px;color:#6B5B8A;">签约完成、质押池审批通过后，钱包签名质押仓单 RWA 代币 → 按协议金额释放 HKDAP</p>
+          </div>
+        </div>
+        <div style="margin-top:12px;background:#F9F5FF;border-left:3px solid #6B4FA0;padding:8px 14px;font-size:12.5px;color:#4A3E6E;line-height:1.8;">
+          <b>说明：</b>质押率现阶段<b>不自动计算</b>，由资方<b>人工审核定价</b>；线下沟通确定最终金额，线上完成签约，链上按协议执行 —— 与旧「自动按质押率释放」的口径不同，本期采人力定价。<b>上游价格磋商是否留痕</b>、线上签约系统选型待后续确认。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 三、完整流程与状态图（客户演示版） ========== -->
+  <section class="block" id="demo">
+    <h2><span class="sec-no">三</span>完整流程与状态图（客户演示版）</h2>
+    <p class="lead">以下全景图串联「异类资产 · 仓单代币化」从发行到代币处置的<b>全部环节与全部状态</b>，适合向客户完整演示：<b>左侧</b>为业务步骤，<b>右侧</b>为每一步对应的状态机字段值。全流程由两个状态机覆盖 —— 发行状态机 <code>alternative_listing_status</code>（4 态）与质押状态机 <code>pledge_status</code>（5 态），两者解耦并行、互不干扰。</p>
+
+    <h3>3.0 名词速览</h3>
+    <div class="table-wrap" style="margin-bottom:18px;">
+      <table style="min-width:0;" aria-label="3.0 名词速览">
+        <thead><tr><th style="width:24%">术语</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><b>RWA</b></td><td>Real World Asset（真实世界资产），本方案指大宗商品仓储仓单链上代币化后的数字资产</td></tr>
+          <tr><td><b>仓单代币化</b></td><td>将仓储仓单映射为链上 RWA 代币的过程，仓单即资产凭证，代币即链上权益表示；<b>整仓代币化（已确认）：由汇银线下与客户协调沟通，将允许质押的货品及数量打包成一个可代币化的仓单，1 仓单 = 1 代币</b>；发行系统执行代币化、质押、解质押、销毁（不具备项目目录筛选能力）</td></tr>
+          <tr><td><b>HKDAP</b></td><td>港元稳定币（HKD Asset Protocol 类稳定币），由质押池按<b>人工核定金额</b>释放，供发行方业务运营；<b>第二阶段实施</b>（2026-08-21 会议确认：复杂功能放后续阶段，第一期以快速上线为主，还款以现金流 / 稳定币到账为准）</td></tr>
+          <tr><td><code>alternative_listing_status</code></td><td>异类资产发行状态机（4 态）：待部署 → 部署中 → 已铸币 → 代币交付发行方</td></tr>
+          <tr><td><code>pledge_status</code></td><td>质押状态机（5 态）：可质押 → 质押中 → 计息中 → 已解质押 / 部分解质押（赎回） → 已销毁 / 再次质押（销毁含<b>发行方主动销毁</b>（所有未质押代币均可销毁）与<b>汇银到期处置解押后自行销毁</b>——180 天到期未赎回）</td></tr>
+          <tr><td><code>investorListingStatus</code></td><td>现有标准流程的投资者上线状态，与异类资产状态机并行、互不干扰</td></tr>
+          <tr><td><b>汇银质押池</b></td><td>投资者门户「质押功能页」提供的质押池：接受仓单 RWA 代币质押，按<b>人工核定金额</b>释放 HKDAP，计息并支持部分 / 整体解质押（赎回）；<b>仅质押需质押池审批</b>（线下磋商定值 · 人工审核定价 · 线上签约）；<b>销毁无需审批</b>（销毁与质押池融资无关，所有未质押代币均可销毁）；<b>质押期限 180 天届满未赎回 → 货权/代币归汇银、解押释放货权（销毁由汇银自行处理）</b></td></tr>
+          <tr><td><b>联合校验登录</b></td><td>发行方登录时同时校验「企业主体 ↔ 仓单账户 ↔ 钱包地址」三重绑定关系，确保货权归属</td></tr>
+          <tr><td><b>仓单锁仓 / 解锁</b></td><td><b>锁仓仅发生在质押期间</b>：质押时仓库<b>锁定质押选定的商品及数量</b>（防止货物挪用），解质押时随双指令解锁；<b>铸币申请 / 部署 / 铸币 / 交付等其他状态均不锁定货物</b>，未质押商品及数量随时可提走</td></tr>
+          <tr><td><b>解质押</b></td><td>解除质押关系、<b>同时释放货权（2026-08-21 会议确认）</b>：商家还款（现金流 / 稳定币到账）→ 感应确认收款 → 系统执行解押 → <b>同步发出两条指令</b>（通知仓库解除对应货物锁定 + 通知平台更新代币状态）；按份额结算本息；<b>代币仍在，可再次质押</b></td></tr>
+          <tr><td><b>销毁（Burn）</b></td><td><b>商家主动销毁未质押的代币</b>：所有未质押的代币（含从未质押与已解押）均可销毁，选择份额 → 钱包签名后链上销毁，代币永久消失；<b>无需审批</b>（销毁与质押池融资无关）；<b>不触发仓库动作</b>；代币不对外流通（生态内循环）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 流程图 4：完整业务流程与状态全景（客户演示版） -->
+    <div class="fig-wrap tall-fig">
+    <svg viewBox="0 0 960 1770" class="fig interactive" id="demo-svg" role="img" aria-label="图4 异类资产仓单代币化完整业务流程与状态全景图：15步主链（铸币环节不锁仓，锁仓仅发生在质押期间、只锁选定商品及数量），含质押审批（人工定价·线上签约）、按人工核定金额释放HKDAP，加15A再次质押、15B销毁分支（商家主动销毁未质押代币，所有未质押代币均可销毁，无需审批，不触发仓库）与15C到期未赎回分支（质押期限180天届满→货权/代币归汇银、解押释放货权、仓库放货），双状态机" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gd1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2E75B6"/><stop offset="1" stop-color="#1F4E79"/>
+        </linearGradient>
+        <linearGradient id="gd2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#43A047"/><stop offset="1" stop-color="#2E7D32"/>
+        </linearGradient>
+        <linearGradient id="gb1_4" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E74C3C"/><stop offset="1" stop-color="#C0392B"/>
+        </linearGradient>
+        <linearGradient id="gt1" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2E75B6"/><stop offset="1" stop-color="#1F4E79"/>
+        </linearGradient>
+        <linearGradient id="gt2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/>
+        </linearGradient>
+        <marker id="arrowA" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#5B9BD5"/>
+        </marker>
+        <marker id="arrowB" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#E6A700"/>
+        </marker>
+        <marker id="arrowBr4" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#C0392B"/>
+        </marker>
+        <marker id="arrowBp" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#6B4FA0"/>
+        </marker>
+        <marker id="arrowAl" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+          <path d="M0,0 L9,4 L0,8 z" fill="#8E44AD"/>
+        </marker>
+      </defs>
+
+      <!-- 顶部标题 -->
+      <text x="480" y="30" text-anchor="middle" fill="#1F4E79" font-size="17" font-weight="800">异类资产 · 仓单代币化 —— 完整业务流程与状态全景</text>
+      <text x="480" y="52" text-anchor="middle" fill="#6B7280" font-size="12">发行 → 铸币 → 交付 → 质押 → 解质押（赎回） → 处置 · 每一步对应右侧状态机字段值</text>
+
+      <!-- 图例 -->
+      <circle cx="290" cy="76" r="6" fill="#2E75B6"/>
+      <text x="304" y="80" fill="#1F4E79" font-size="10.5" font-weight="600">阶段一 · 发行与铸币环节</text>
+      <circle cx="545" cy="76" r="6" fill="#E6A700"/>
+      <text x="559" y="80" fill="#9A6B00" font-size="10.5" font-weight="600">阶段二 · 质押与赎回环节</text>
+      <!-- 语义色图例（与图 3 图例同源，两行排布于右上空白区） -->
+      <g>
+        <rect x="679" y="70" width="12" height="8" rx="2" fill="#F1EDFA" stroke="#6B4FA0" stroke-width="1.2"/>
+        <text x="695" y="78" fill="#6B7280" font-size="10.5">质押池审批</text>
+        <rect x="762" y="70" width="12" height="8" rx="2" fill="#fff" stroke="#2E7D32" stroke-width="1.2"/>
+        <text x="778" y="78" fill="#6B7280" font-size="10.5">再次质押回流</text>
+        <rect x="858" y="70" width="12" height="8" rx="2" fill="#FDECEC" stroke="#C0392B" stroke-width="1.2"/>
+        <text x="874" y="78" fill="#6B7280" font-size="10.5">销毁 / 到期处置</text>
+      </g>
+
+            <!-- 阶段一背景 -->
+      <rect x="20" y="94" width="920" height="544" rx="14" fill="#EAF2FA" stroke="#C4DCF5" stroke-width="1.5"/>
+      <rect x="620" y="94" width="300" height="36" rx="9" fill="url(#gt1)"/>
+      <text x="770" y="117" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">阶段一 · alternative_listing_status</text>
+      <text x="40" y="117" fill="#1F4E79" font-size="14" font-weight="800">① 发行 · 铸币环节（不锁仓）</text>
+
+      <!-- 阶段一步骤 1-7（x=40 w=500，编号圆 cx=68） -->
+      <g font-weight="600">
+        <!-- 1 -->
+        <rect x="40" y="142" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap1"/>
+        <circle cx="68" cy="168" r="13" fill="#2E75B6"/>
+        <text x="68" y="173" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+        <text x="96" y="163" fill="#1F2937" font-size="14">仓单系统联合校验登录</text>
+        <text x="96" y="181" fill="#6B7280" font-size="10.5" font-weight="400">企业主体 ↔ 仓单账户 ↔ 钱包地址</text>
+        <line x1="290" y1="194" x2="290" y2="204" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="168" x2="616" y2="168" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 2 -->
+        <rect x="40" y="208" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap2"/>
+        <circle cx="68" cy="234" r="13" fill="#2E75B6"/>
+        <text x="68" y="239" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+        <text x="96" y="229" fill="#1F2937" font-size="14">选择仓单 + 填写钱包地址</text>
+        <text x="96" y="247" fill="#6B7280" font-size="10.5" font-weight="400">选汇银线下打包的可代币化仓单 · 整仓 · 免证明材料上传</text>
+        <line x1="290" y1="260" x2="290" y2="270" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="234" x2="616" y2="234" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 3 -->
+        <rect x="40" y="274" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap3"/>
+        <circle cx="68" cy="300" r="13" fill="#2E75B6"/>
+        <text x="68" y="305" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+        <text x="96" y="295" fill="#1F2937" font-size="14">提交铸币申请 · 自动创建部署任务</text>
+        <text x="96" y="313" fill="#6B7280" font-size="10.5" font-weight="400">合约技术机构承接</text>
+        <line x1="290" y1="326" x2="290" y2="336" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="300" x2="616" y2="300" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 4 合约部署（原锁仓节点改为部署，锁仓移至质押环节） -->
+        <rect x="40" y="340" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap4"/>
+        <circle cx="68" cy="366" r="13" fill="#2E75B6"/>
+        <text x="68" y="371" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+        <text x="96" y="361" fill="#1F2937" font-size="14">合约部署（合约技术机构执行）</text>
+        <text x="96" y="379" fill="#6B7280" font-size="10.5" font-weight="400">铸币环节不锁定货物 · 未质押商品随时可提走</text>
+        <line x1="290" y1="392" x2="290" y2="402" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="366" x2="616" y2="366" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 5 -->
+        <rect x="40" y="406" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap5"/>
+        <circle cx="68" cy="432" r="13" fill="#2E75B6"/>
+        <text x="68" y="437" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+        <text x="96" y="427" fill="#1F2937" font-size="14">合约部署</text>
+        <text x="96" y="445" fill="#6B7280" font-size="10.5" font-weight="400">合约技术机构执行链上部署</text>
+        <line x1="290" y1="458" x2="290" y2="468" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="432" x2="616" y2="432" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 6 -->
+        <rect x="40" y="472" width="500" height="52" rx="9" fill="#fff" stroke="#2E75B6" stroke-width="1.5" class="step-box" data-cap="cap6"/>
+        <circle cx="68" cy="498" r="13" fill="#2E75B6"/>
+        <text x="68" y="503" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+        <text x="96" y="493" fill="#1F2937" font-size="14">铸造代币（铸币）</text>
+        <text x="96" y="511" fill="#6B7280" font-size="10.5" font-weight="400">链上生成仓单 RWA 代币 · 铸币失败 → 自动关闭任务（仓单随时可用）</text>
+        <line x1="290" y1="524" x2="290" y2="534" stroke="#5B9BD5" stroke-width="2" marker-end="url(#arrowA)"/>
+        <line x1="540" y1="498" x2="616" y2="498" stroke="#C4DCF5" stroke-width="1.2"/>
+        <!-- 7（终态：交付发行方） -->
+        <rect x="40" y="538" width="500" height="52" rx="9" fill="url(#gd1)" class="step-box" data-cap="cap7"/>
+        <circle cx="68" cy="564" r="13" fill="#123A5E"/>
+        <text x="68" y="569" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+        <text x="96" y="559" fill="#fff" font-size="14">代币交付发行方</text>
+        <text x="96" y="577" fill="#D6E6F5" font-size="10.5" font-weight="400">该类型 RWA 代币不可上线申购</text>
+        <line x1="290" y1="590" x2="290" y2="652" stroke="#5B9BD5" stroke-width="2.5" marker-end="url(#arrowA)"/>
+        <text x="310" y="626" fill="#1F4E79" font-size="10.5" font-weight="600">✅ 阶段一完成：代币已交付发行方（不锁仓 · 不可上线申购）→ 进入质押融资环节</text>
+        <line x1="540" y1="564" x2="616" y2="564" stroke="#8FB6D8" stroke-width="1.2"/>
+      </g>
+
+      <!-- 阶段一状态胶囊 -->
+      <g>
+        <rect x="620" y="147" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap1" class="cap-box"/>
+        <text x="770" y="164" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">待部署</text>
+        <text x="770" y="181" text-anchor="middle" fill="#6B7280" font-size="10.5">pending_deployment</text>
+        <rect x="620" y="213" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap2" class="cap-box"/>
+        <text x="770" y="230" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">待部署</text>
+        <text x="770" y="247" text-anchor="middle" fill="#6B7280" font-size="10.5">pending_deployment</text>
+        <rect x="620" y="279" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap3" class="cap-box"/>
+        <text x="770" y="296" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">待部署</text>
+        <text x="770" y="313" text-anchor="middle" fill="#6B7280" font-size="10.5">pending_deployment</text>
+        <rect x="620" y="345" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap4" class="cap-box"/>
+        <text x="770" y="362" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">部署中</text>
+        <text x="770" y="379" text-anchor="middle" fill="#6B7280" font-size="10.5">deploying（合约部署 · 不锁仓）</text>
+        <rect x="620" y="411" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap5" class="cap-box"/>
+        <text x="770" y="428" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">部署中</text>
+        <text x="770" y="445" text-anchor="middle" fill="#6B7280" font-size="10.5">deploying</text>
+        <rect x="620" y="477" width="300" height="42" rx="9" fill="#fff" stroke="#C4DCF5" stroke-width="1.2" id="cap6" class="cap-box"/>
+        <text x="770" y="494" text-anchor="middle" fill="#1F4E79" font-size="12" font-weight="700">已铸币</text>
+        <text x="770" y="511" text-anchor="middle" fill="#6B7280" font-size="10.5">minted</text>
+        <rect x="620" y="543" width="300" height="42" rx="9" fill="url(#gd1)" id="cap7" class="cap-box"/>
+        <text x="770" y="560" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">代币交付发行方</text>
+        <text x="770" y="577" text-anchor="middle" fill="#D6E6F5" font-size="10.5">delivered_to_issuer</text>
+      </g>
+
+<!-- 阶段二背景 -->
+      <rect x="20" y="646" width="920" height="934" rx="14" fill="#FFF7E6" stroke="#F2D38A" stroke-width="1.5"/>
+      <rect x="620" y="646" width="300" height="36" rx="9" fill="url(#gt2)"/>
+      <text x="770" y="669" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">阶段二 · pledge_status</text>
+      <text x="40" y="669" fill="#9A6B00" font-size="14" font-weight="800">② 质押融资 · 审批 · 赎回 · 处置环节</text>
+
+      <!-- 阶段二步骤 8-15 含质押审批 + 15A/15B/15C 处置分支 -->
+      <g font-weight="600">
+        <!-- 7 -->
+        <rect x="40" y="694" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap7b"/>
+        <circle cx="68" cy="720" r="13" fill="#E6A700"/>
+        <text x="68" y="725" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">8</text>
+        <text x="96" y="715" fill="#1F2937" font-size="14">登录投资者门户 · 质押功能页</text>
+        <text x="96" y="733" fill="#8A5A00" font-size="10.5" font-weight="400">发行方持代币登录 · 未质押商品随时可提走</text>
+        <line x1="290" y1="746" x2="290" y2="756" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <line x1="540" y1="720" x2="616" y2="720" stroke="#F2D38A" stroke-width="1.2"/>
+        <!-- 8 -->
+        <rect x="40" y="760" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap8b"/>
+        <circle cx="68" cy="786" r="13" fill="#E6A700"/>
+        <text x="68" y="791" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">9</text>
+        <text x="96" y="781" fill="#1F2937" font-size="14">选汇银质押池 · 选择质押代币份额</text>
+        <text x="96" y="799" fill="#8A5A00" font-size="10.5" font-weight="400">支持部分 / 全部 · 整仓代币化后无需线上筛选商品目录 · 提交质押池审批</text>
+        <line x1="290" y1="812" x2="290" y2="822" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <line x1="540" y1="786" x2="622" y2="786" stroke="#F2D38A" stroke-width="1.2"/>
+        <!-- 9 质押审批（紫） -->
+        <rect x="40" y="826" width="500" height="52" rx="9" fill="#F1EDFA" stroke="#6B4FA0" stroke-width="1.5" class="step-box" data-cap="cap8b"/>
+        <circle cx="68" cy="852" r="13" fill="#6B4FA0"/>
+        <text x="68" y="857" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">10</text>
+        <text x="96" y="847" fill="#1F2937" font-size="14">🛡️ 质押池审批 · 人工定价 · 线上签约</text>
+        <text x="96" y="865" fill="#5A4A8A" font-size="10.5" font-weight="400">线下磋商核定融资额 / 质押率 → 上传货权转让文件 → 双方盖章 · 🔒质押时锁定选定商品</text>
+        <line x1="290" y1="878" x2="290" y2="888" stroke="#6B4FA0" stroke-width="2" marker-end="url(#arrowBp)"/>
+        <line x1="540" y1="852" x2="616" y2="852" stroke="#D8CFF0" stroke-width="1.2"/>
+        <!-- 10 -->
+        <rect x="40" y="892" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap9"/>
+        <circle cx="68" cy="918" r="13" fill="#E6A700"/>
+        <text x="68" y="923" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">11</text>
+        <text x="96" y="913" fill="#1F2937" font-size="14">按人工核定金额释放 HKDAP</text>
+        <text x="96" y="931" fill="#8A5A00" font-size="10.5" font-weight="400">港元稳定币 · 线下定值 · 用于业务运营</text>
+        <line x1="290" y1="944" x2="290" y2="954" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <line x1="540" y1="918" x2="616" y2="918" stroke="#F2D38A" stroke-width="1.2"/>
+        <!-- 11 -->
+        <rect x="40" y="958" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap9"/>
+        <circle cx="68" cy="984" r="13" fill="#E6A700"/>
+        <text x="68" y="989" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">12</text>
+        <text x="96" y="979" fill="#1F2937" font-size="14">业务运营</text>
+        <text x="96" y="997" fill="#8A5A00" font-size="10.5" font-weight="400">采购 / 结算 / 资金周转</text>
+        <line x1="290" y1="1010" x2="290" y2="1020" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <!-- 12 -->
+        <rect x="40" y="1024" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap9"/>
+        <circle cx="68" cy="1050" r="13" fill="#E6A700"/>
+        <text x="68" y="1055" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">13</text>
+        <text x="96" y="1045" fill="#1F2937" font-size="14">支付利息</text>
+        <text x="96" y="1063" fill="#8A5A00" font-size="10.5" font-weight="400">按质押期限 / 利率计息</text>
+        <line x1="290" y1="1076" x2="290" y2="1086" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <!-- 13 -->
+        <rect x="40" y="1090" width="500" height="52" rx="9" fill="#fff" stroke="#E6A700" stroke-width="1.5" class="step-box" data-cap="cap10"/>
+        <circle cx="68" cy="1116" r="13" fill="#E6A700"/>
+        <text x="68" y="1121" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">14</text>
+        <text x="96" y="1111" fill="#1F2937" font-size="14">解质押 · 还本付息 + 释放货权（赎回）</text>
+        <text x="96" y="1129" fill="#8A5A00" font-size="10.5" font-weight="400">还款到账确认 → 双指令：仓库解锁 + 平台更新代币状态 · 可再质押</text>
+        <line x1="290" y1="1142" x2="290" y2="1152" stroke="#E6A700" stroke-width="2" marker-end="url(#arrowB)"/>
+        <line x1="540" y1="1116" x2="616" y2="1116" stroke="#F2D38A" stroke-width="1.2"/>
+        <!-- 14（终态：处置选择） -->
+        <rect x="40" y="1156" width="500" height="52" rx="9" fill="url(#gd2)" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1182" r="13" fill="#1B5E20"/>
+        <text x="68" y="1187" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">15</text>
+        <text x="96" y="1177" fill="#fff" font-size="14">代币处置（二选一）：销毁 或 再次质押</text>
+        <text x="96" y="1195" fill="#E8F5E9" font-size="10.5" font-weight="400">代币仍在 · 再次质押回流质押池继续融资 · 销毁：所有未质押代币均可销毁</text>
+        <line x1="540" y1="1182" x2="616" y2="1182" stroke="#A5D6A7" stroke-width="1.2"/>
+        <!-- 15A 再次质押（回流箭头，虚线回到步骤 9） -->
+        <g stroke="#2E7D32" stroke-width="1.6" stroke-dasharray="6 4" fill="none">
+          <polyline points="540,1208 575,1208 575,786 545,786"/>
+        </g>
+        <polygon points="545,786 556,781 556,791" fill="#2E7D32"/>
+        <text x="585" y="1222" fill="#1B5E20" font-size="10.5" font-weight="600">15A 再次质押 · 回流步骤 9 继续融资</text>
+        <!-- 15B 销毁（商家主动销毁未质押代币，无需审批，不触发仓库） -->
+        <line x1="290" y1="1208" x2="290" y2="1226" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr4)"/>
+        <text x="308" y="1222" fill="#C0392B" font-size="10.5" font-weight="600">15B 销毁</text>
+        <rect x="40" y="1230" width="500" height="52" rx="9" fill="#fff" stroke="#C0392B" stroke-width="1.5" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1256" r="13" fill="#C0392B"/>
+        <text x="68" y="1261" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">15B</text>
+        <text x="96" y="1251" fill="#1F2937" font-size="14">🔥 销毁（Burn）· 商家主动销毁未质押的代币</text>
+        <text x="96" y="1269" fill="#6B7280" font-size="10.5" font-weight="400">所有未质押代币均可销毁（含从未质押与已解押）· 无需审批 · 代币不对外流通（生态内循环）</text>
+        <line x1="290" y1="1282" x2="290" y2="1296" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr4)"/>
+        <!-- 15B2 钱包签名销毁（纯链上，不触发仓库） -->
+        <rect x="40" y="1296" width="500" height="52" rx="9" fill="#fff" stroke="#C0392B" stroke-width="1.5" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1322" r="13" fill="#C0392B"/>
+        <text x="68" y="1327" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">15B2</text>
+        <text x="96" y="1317" fill="#1F2937" font-size="14">✍️ 钱包签名销毁 · 链上消灭代币</text>
+        <text x="96" y="1335" fill="#6B7280" font-size="10.5" font-weight="400">代币永久消失 · 留痕可审计 · 不触发仓库（第二期可通知商家销毁空币）</text>
+
+        <!-- 15C 到期未赎回分支（左列底部）：180 天届满 → 货权/代币归汇银 → 解押释放货权 → 仓库放货 -->
+        <!-- 引出：步骤 13 支付利息右侧 → 折线到 15C（x=560，避开 15A 回流线 x=575） -->
+        <polyline points="540,1050 560,1050 560,1394 556,1394" fill="none" stroke="#C0392B" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrowBr4)"/>
+        <text x="588" y="1380" fill="#C0392B" font-size="10.5" font-weight="600">15C 到期未赎回 · 180 天届满触发</text>
+        <rect x="40" y="1370" width="500" height="52" rx="9" fill="#FDECEC" stroke="#C0392B" stroke-width="1.8" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1396" r="13" fill="#C0392B"/>
+        <text x="68" y="1401" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">15C</text>
+        <text x="96" y="1391" fill="#1F2937" font-size="14">⏳ 质押期限 180 天届满 · 未赎回 → 强制处置</text>
+        <text x="96" y="1409" fill="#A35A5A" font-size="10.5" font-weight="400">到期前推送提醒（宽限期）· 宽限期内未还本付息赎回</text>
+        <line x1="290" y1="1422" x2="290" y2="1440" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr4)"/>
+        <rect x="40" y="1444" width="500" height="52" rx="9" fill="#fff" stroke="#C0392B" stroke-width="1.5" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1470" r="13" fill="#C0392B"/>
+        <text x="68" y="1475" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">C1</text>
+        <text x="96" y="1465" fill="#1F2937" font-size="14">⚖️ 货权 / 代币归汇银（质押池）</text>
+        <text x="96" y="1483" fill="#A35A5A" font-size="10.5" font-weight="400">到期未赎回按协议执行 · 货权与代币转移至汇银 · 留痕可审计</text>
+        <line x1="290" y1="1496" x2="290" y2="1514" stroke="#C0392B" stroke-width="2" marker-end="url(#arrowBr4)"/>
+        <rect x="40" y="1518" width="500" height="52" rx="9" fill="url(#gb1_4)" class="step-box" data-cap="cap11"/>
+        <circle cx="68" cy="1544" r="13" fill="#8E2419"/>
+        <text x="68" y="1549" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">C2</text>
+        <text x="96" y="1539" fill="#fff" font-size="14">🔓 汇银解质押代币（释放货权）· 仓库放货</text>
+        <text x="96" y="1557" fill="#FADBD8" font-size="10.5" font-weight="400">销毁与否由汇银自行处理 · 按项目×数量解锁出库 · 回执同步审计日志</text>
+      </g>
+
+      <!-- 阶段二状态胶囊 -->
+      <g>
+        <rect x="620" y="699" width="300" height="42" rx="9" fill="#fff" stroke="#F2D38A" stroke-width="1.2" id="cap7b" class="cap-box"/>
+        <text x="770" y="716" text-anchor="middle" fill="#7C4A03" font-size="12" font-weight="700">可质押</text>
+        <text x="770" y="733" text-anchor="middle" fill="#9A6B00" font-size="10.5">available</text>
+        <rect x="620" y="831" width="300" height="42" rx="9" fill="#fff" stroke="#F2D38A" stroke-width="1.2" id="cap8b" class="cap-box"/>
+        <text x="770" y="848" text-anchor="middle" fill="#7C4A03" font-size="12" font-weight="700">质押中 · 审批中</text>
+        <text x="770" y="865" text-anchor="middle" fill="#9A6B00" font-size="10.5">pledged（含质押池审批）</text>
+        <!-- 步骤 8（输入数量）与步骤 9（审批）汇聚到「质押中 · 审批中」胶囊 -->
+        <g stroke="#E6A700" stroke-width="1.3" stroke-dasharray="5 4" fill="none">
+          <polyline points="540,786 622,786 622,812 618,812"/>
+          <polyline points="540,852 616,852"/>
+        </g>
+        <rect x="620" y="897" width="300" height="42" rx="9" fill="#fff" stroke="#F2D38A" stroke-width="1.2" id="cap9" class="cap-box"/>
+        <text x="770" y="914" text-anchor="middle" fill="#7C4A03" font-size="12" font-weight="700">计息中</text>
+        <text x="770" y="931" text-anchor="middle" fill="#9A6B00" font-size="10.5">accruing</text>
+        <!-- 步骤 11/12 与主胶囊同一状态：汇聚虚线标注 -->
+        <g stroke="#E6A700" stroke-width="1.3" stroke-dasharray="5 4" fill="none">
+          <polyline points="540,984 622,984 622,946 634,946"/>
+          <polyline points="540,1050 636,1050 636,946"/>
+        </g>
+        <text x="770" y="960" text-anchor="middle" fill="#9A6B00" font-size="10.5" font-weight="400">↳ 同一状态（运营 / 还息为「计息中」子阶段）</text>
+        <rect x="620" y="1095" width="300" height="42" rx="9" fill="#fff" stroke="#F2D38A" stroke-width="1.2" id="cap10" class="cap-box"/>
+        <text x="770" y="1112" text-anchor="middle" fill="#7C4A03" font-size="12" font-weight="700">已解质押 / 部分解质押</text>
+        <text x="770" y="1129" text-anchor="middle" fill="#9A6B00" font-size="10.5">redeemed / partially_redeemed</text>
+        <rect x="620" y="1161" width="300" height="42" rx="9" fill="url(#gd2)" id="cap11" class="cap-box"/>
+        <text x="770" y="1178" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">已销毁 / 再次质押</text>
+        <text x="770" y="1195" text-anchor="middle" fill="#E8F5E9" font-size="10.5">burned / re_pledged</text>
+      </g>
+
+      <!-- 底部状态机小结 -->
+      <rect x="20" y="1596" width="920" height="104" rx="10" fill="#F0F6FC" stroke="#C4DCF5" stroke-width="1.2"/>
+      <text x="40" y="1620" fill="#1F4E79" font-size="12" font-weight="700">发行状态机 · alternative_listing_status</text>
+      <rect x="40" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#C4DCF5"/>
+      <text x="68" y="1650" text-anchor="middle" fill="#1F4E79" font-size="10.5">待部署</text>
+      <text x="100" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="112" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#C4DCF5"/>
+      <text x="140" y="1650" text-anchor="middle" fill="#1F4E79" font-size="10.5">部署中</text>
+      <text x="172" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="184" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#C4DCF5"/>
+      <text x="212" y="1650" text-anchor="middle" fill="#1F4E79" font-size="10.5">已铸币</text>
+      <text x="244" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="256" y="1632" width="92" height="28" rx="7" fill="url(#gd1)"/>
+      <text x="302" y="1650" text-anchor="middle" fill="#fff" font-size="10.5">代币交付发行方</text>
+      <text x="490" y="1620" fill="#7C4A03" font-size="12" font-weight="700">质押状态机 · pledge_status</text>
+      <rect x="490" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#F2D38A"/>
+      <text x="518" y="1650" text-anchor="middle" fill="#7C4A03" font-size="10.5">可质押</text>
+      <text x="550" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="562" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#F2D38A"/>
+      <text x="590" y="1650" text-anchor="middle" fill="#7C4A03" font-size="10.5">质押中</text>
+      <text x="622" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="634" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#F2D38A"/>
+      <text x="662" y="1650" text-anchor="middle" fill="#7C4A03" font-size="10.5">计息中</text>
+      <text x="694" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="706" y="1632" width="56" height="28" rx="7" fill="#fff" stroke="#F2D38A"/>
+      <text x="734" y="1650" text-anchor="middle" fill="#7C4A03" font-size="10.5">已解质押</text>
+      <text x="766" y="1650" text-anchor="middle" fill="#9CA3AF" font-size="10.5">→</text>
+      <rect x="778" y="1632" width="86" height="28" rx="7" fill="url(#gd2)"/>
+      <text x="821" y="1650" text-anchor="middle" fill="#fff" font-size="10.5">销毁 / 再质押</text>
+      <!-- 底部关键规则条 -->
+      <rect x="20" y="1714" width="920" height="46" rx="9" fill="#FDECEC" stroke="#F5C6C6" stroke-width="1.2"/>
+      <text x="480" y="1733" text-anchor="middle" fill="#C0392B" font-size="10.5" font-weight="600">🔑 操作规则：锁仓仅发生在质押期间（只锁选定商品及数量，未质押部分随时可提走）· 质押/解质押选项目录/效期/数量 · 钱包签名生效</text>
+      <text x="480" y="1753" text-anchor="middle" fill="#C0392B" font-size="10.5" font-weight="600">仅质押需审批（人工定价·线上签约）· 销毁无需审批 · 解质押≠销毁 · 180 天届满未赎回 → 货权/代币归汇银、解押释放货权（销毁自定）</text>
+    </svg>
+    </div>
+    <p class="fig-hint">💡 <b>交互提示：</b>鼠标悬停左侧任一业务步骤，右侧对应状态胶囊将高亮；悬停胶囊亦可反查对应步骤。</p>
+    <p class="fig-cap">图 4　异类资产 · 仓单代币化 —— 完整业务流程与状态全景（15 步主链 · 铸币环节不锁仓、锁仓仅发生在质押期间 · 质押审批 · 15A 再次质押 / 15B 销毁分支 / <b>15C 到期未赎回分支（180 天届满 → 货权/代币归汇银 · 解押释放货权（销毁自定）· 仓库放货）</b>· 双状态机 · 客户演示版）</p>
+    <h3>3.1 状态机总览</h3>
+    <div class="table-wrap">
+      <table aria-label="3.1 状态机总览">
+        <thead><tr><th style="width:20%">状态机</th><th style="width:32%">状态</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="4"><b>alternative_listing_status</b><br><span class="muted">发行状态机</span></td>
+              <td><code>pending_deployment</code> · 待部署</td><td>发行方提交铸币申请，自动创建部署任务（<b>不锁定货物</b>，一仓单一任务防重复）；等待合约技术机构处理</td></tr>
+          <tr><td><code>deploying</code> · 部署中</td><td>合约技术机构执行合约部署（<b>不锁定货物</b>，未质押商品随时可提走）</td></tr>
+          <tr><td><code>minted</code> · 已铸币</td><td>合约部署完成，链上铸造仓单 RWA 代币；<b>铸币失败 → 自动关闭任务</b>（无锁仓需解除）</td></tr>
+          <tr><td><code>delivered_to_issuer</code> · 代币交付发行方</td><td>铸币完成，代币交付发行方（该类型<b>不可上线申购</b>）</td></tr>
+          <tr><td rowspan="5"><b>pledge_status</b><br><span class="muted">质押状态机</span></td>
+              <td><code>available</code> · 可质押</td><td>发行方持代币，尚未质押</td></tr>
+          <tr><td><code>pledged</code> · 质押中</td><td>在投资者门户质押功能页选择汇银质押池，<b>选择质押代币份额</b>（部分 / 全部；整仓代币化后无需线上筛选商品目录）→ <b>质押池审批 · 人工定价</b>（线下磋商核定融资额 / 质押率 · 线上电子化签约） → 钱包签名后质押仓单 RWA 代币，<b>仓库锁定质押选定的商品及数量（锁仓仅发生在质押期间，未质押部分随时可提走）</b></td></tr>
+          <tr><td><code>accruing</code> · 计息中</td><td>按<b>人工核定金额</b>释放 HKDAP，按期限 / 利率计息，用于业务运营</td></tr>
+          <tr><td><code>redeemed / partially_redeemed</code> · 已解质押 / 部分解质押（赎回）</td><td><b>商家还款到账确认</b>后解除质押（按份额还本付息），<b>同步释放货权</b>（通知仓库解锁 + 通知平台更新代币状态），代币返还发行方；<b>代币仍在，可再次质押</b>（解质押 ≠ 销毁）</td></tr>
+          <tr><td><code>burned / re_pledged</code> · 已销毁 / 再次质押</td><td>未质押代币处置：销毁（<b>商家主动销毁未质押代币（所有未质押代币均可销毁，含从未质押与已解押）→ 钱包签名（无需审批）→ 链上消灭代币，不触发仓库</b>），或再次质押回流质押池继续融资；<b>另：质押期限 180 天届满未赎回 → 货权/代币归汇银（质押池）、汇银解押释放货权（是否销毁代币由汇银自行处理，非发行方签名，按协议执行）</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout info">
+      <span class="emoji">🎯</span>
+      <p><b>演示讲解要点：</b>① 全流程仅两个状态机即可覆盖 —— 发行状态机（4 态）管「从提交到交付」，质押状态机（5 态）管「从质押到处置」；② 两个状态机<b>解耦并行</b>、互不干扰，质押状态不影响发行状态；③ 关键规则：该类型 RWA 代币<b>不可上线申购</b>，铸币后直接交付发行方；④ 全程管理后台<b>只读审计</b>，无审核门槛；⑤ 每个环节的状态变化在投资者门户 / 发行方 / 管理后台实时联动；⑥ <b>解质押 ≠ 销毁</b> —— 解质押是「还钱 + 放货」（代币仍在、可再次质押），<b>销毁是商家主动消灭未质押代币（所有未质押代币均可销毁，含从未质押与已解押）、不触发仓库</b>；⑦ <b>操作规则</b>：质押 / 解质押 / 销毁按<b>代币份额</b>操作（部分 / 全部；整仓代币化后无需线上筛选商品目录，货品范围由汇银线下打包进仓单），三类操作均需钱包签名确认方可生效；⑧ <b>质押池审批</b>：<b>仅质押需审批</b>——<b>线下磋商核定融资额 / 质押率 · 资方人工审核定价</b>，确认后线上电子化签约（双方盖章），<b>防发行方虚报价格</b>；<b>销毁无需审批</b>（销毁与质押池融资无关）；⑨ 风控四件套：逾期罚息、补仓通知、违约清算、<b>180 天到期处置</b>，利息按日计提、以已释放 HKDAP 本金为基准；⑩ <b>仓单锁仓</b>：<b>锁仓仅发生在质押期间</b>——质押时仓库锁定选定商品及数量，未质押部分在铸币申请 / 部署 / 铸币 / 交付等任何状态下<b>随时可提走</b>；解质押时随双指令解锁。</p>
+    </div>
+  </section>
+
+  <!-- ========== 四、实施范围与文件改动 ========== -->
+  <section class="block" id="scope">
+    <h2><span class="sec-no">四</span>实施范围与文件改动</h2>
+
+    <h3>4.1 产品结构：新增资产类型</h3>
+    <p>Product 维度新增资产类型 <code>type: '异类资产'</code>，用于区分标准 RWA 资产与仓单代币化资产。</p>
+    <div class="table-wrap">
+      <table aria-label="4.1 产品结构：新增资产类型">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>资产类型定义</td><td>Product 数据结构新增 <code>type: '异类资产'</code> 枚举值</td></tr>
+          <tr><td>仓单数据模块</td><td>新增 <code>src/lib/warehouse-receipts.ts</code>，内置仓单 mock 数据（仓单编号、货物品类、数量、仓库、货权归属、状态）</td></tr>
+          <tr><td>状态字段</td><td>新增轻量状态 <code>alternative_listing_status</code>（待部署 → 部署中 → 已铸币 → 代币交付发行方）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.2 发行方侧：联合校验登录 + 轻量提交</h3>
+    <div class="table-wrap">
+      <table aria-label="4.2 发行方侧：联合校验登录 + 轻量提交">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>登录流程</td><td><code>src/app/auth/issuer/login</code> 支持仓单系统<b>联合校验登录</b>入口</td></tr>
+          <tr><td>身份上下文</td><td><code>src/contexts/auth-context.tsx</code> 扩展联合校验登录态</td></tr>
+          <tr><td>平台认证</td><td><code>src/lib/platform-auth.ts</code> 对接仓单系统认证校验逻辑</td></tr>
+          <tr><td>提交表单</td><td>发行方提交仅需<b>选择仓单 + 钱包地址</b>，免证明材料上传（<b>铸币环节不锁定货物</b>，未质押商品随时可提走）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.3 中介侧：自动任务 + 只读台账</h3>
+    <div class="table-wrap">
+      <table aria-label="4.3 中介侧：自动任务 + 只读台账">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>任务自动创建</td><td><code>src/lib/intermediary-task-assignments.ts</code> 提交后自动生成合约技术机构部署任务</td></tr>
+          <tr><td>合约工作台</td><td>展示异类资产部署任务，执行部署 + 铸币操作；<b>铸币失败自动关闭任务并留痕</b></td></tr>
+          <tr><td>任务中心</td><td><code>src/app/intermediary/workbench</code> 同步纳入异类资产任务</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.4 管理后台：只读 + 审计</h3>
+    <div class="table-wrap">
+      <table aria-label="4.4 管理后台：只读 + 审计">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>资产列表</td><td><code>src/app/admin/assets</code> 展示异类资产条目，仅只读查看</td></tr>
+          <tr><td>审计追溯</td><td>保留全流程操作留痕，管理后台无审核门槛、无审核按钮（仅<b>质押审批</b>由<b>质押池风控岗</b>执行，与管理后台只读审计并行；销毁无需审批）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.5 门户入口</h3>
+    <div class="table-wrap">
+      <table aria-label="4.5 门户入口">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>首页入口</td><td>系统首页新增「异类资产发行」快捷入口</td></tr>
+          <tr><td>投资者门户 · 质押功能页</td><td>投资者门户新增「质押功能页」，供发行方选择<b>汇银质押池</b>质押仓单 RWA 代币（含<b>质押池审批</b>）、查看利息明细、执行部分 / 整体解质押（赎回）、销毁（<b>无需审批</b>，所有未质押代币均可销毁，签名即生效）</td></tr>
+          <tr><td>不可申购</td><td>该类型 RWA 代币<b>不可上线申购</b>，不进入投资者可申购列表</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.6 汇银质押池：质押融资 + 解质押（赎回）</h3>
+    <div class="table-wrap">
+      <table aria-label="4.6 汇银质押池：质押融资 + 解质押（赎回）">
+        <thead><tr><th style="width:28%">改动点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>质押池模块</td><td>新增 <code>src/lib/pledge-pool.ts</code>，管理质押池配置、质押率、利率、质押/赎回记录</td></tr>
+          <tr><td>质押操作</td><td>发行方在投资者门户质押功能页选择<b>汇银质押池</b>，<b>选择质押代币份额</b>（部分 / 全部；整仓代币化后无需线上筛选商品目录）→ <b>质押池审批（线下磋商定值 · 人工定价 · 线上签约）</b> → 钱包签名，按<b>人工核定金额</b>释放<b>港元稳定币 HKDAP</b></td></tr>
+          <tr><td>利息与解质押</td><td>按质押期限/利率计息，支付利息后支持<b>部分解质押</b>与<b>整体解质押（赎回）</b>，代币解除质押返还发行方</td></tr>
+          <tr><td>解质押后处置</td><td>未质押的 RWA 代币由发行方选择<b>销毁</b>或<b>再次质押</b>（回流汇银质押池继续融资）；销毁<b>无需质押池审批</b>（销毁与质押池融资无关），所有未质押代币均可销毁，选择销毁份额签名即生效</td></tr>
+          <tr><td>质押功能页</td><td>投资者门户新增「质押功能页」：质押（含<b>质押池审批</b>）、利息明细、解质押（赎回）、销毁 / 再次质押操作</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.7 文档同步</h3>
+    <ul>
+      <li><b>发行方 PRD</b>（<code>public/prd/</code>）：新增异类资产发行章节，含联合登录、轻量提交流程、投资者门户质押功能页汇银质押池质押与解质押（赎回）。</li>
+      <li><b>中介 PRD</b>（<code>public/prd/intermediary-prd.md</code>）：合约技术机构新增「仓单部署」任务类型说明。</li>
+      <li><b>平台总览 PRD</b>（<code>public/prd/platform-summary</code>）：补充异类资产业务概览、状态机说明与汇银质押池业务闭环（不可上线申购）。</li>
+    </ul>
+  </section>
+
+  <!-- ========== 五、技术实现要点 ========== -->
+  <section class="block" id="tech">
+    <h2><span class="sec-no">五</span>技术实现要点</h2>
+
+    <h3>5.1 状态机扩展</h3>
+    <ul>
+      <li>新增 <code>alternative_listing_status</code> 与现有 <code>investorListingStatus</code> 并行，不干扰标准流程推导。</li>
+      <li>沿用现有 storage key（<code>starrysea_rwa_workflow_states</code>）与自定义事件（<code>starrysea-rwa-workflow-changed</code>）机制，保证跨门户状态联动。</li>
+      <li>异类资产铸币（minted）后代币<b>交付发行方</b>（delivered_to_issuer），该类型 RWA 代币<b>不可上线申购</b>，不进入投资者可申购列表；质押状态由 <code>pledge_status</code> 单独管理。</li>
+      <li><b>仓单锁仓联动</b>：<b>锁仓仅发生在质押期间</b>——质押时发行系统通知仓库<b>锁定质押选定的商品及数量</b>（只锁所选粒度，不锁整张仓单）；<b>铸币申请 / 部署 / 铸币 / 交付等其他状态均不锁定货物</b>，未质押商品及数量随时可提走；解质押时随双指令（仓库解锁 + 平台更新代币状态）解除锁定。</li>
+    </ul>
+
+    <h3>5.2 联合校验登录</h3>
+    <div class="callout warn">
+      <span class="emoji">🧭</span>
+      <p><b>决策点 1（推荐：预先绑定表）：</b>仓单系统侧预设绑定关系（企业主体 ↔ 仓单系统账户 ↔ 钱包地址），登录时校验绑定有效性；备选方案为按企业身份自动映射，无需预绑但货权校验强度较弱。</p>
+    </div>
+
+    <h3>5.3 仓单数据来源</h3>
+    <div class="callout warn">
+      <span class="emoji">🧭</span>
+      <p><b>决策点 2（推荐：内置 mock）：</b>仓单数据由系统内置 mock 模块（<code>warehouse-receipts.ts</code>）提供，便于原型演示与联调；后续可平滑替换为对接真实仓单系统 API。</p>
+    </div>
+
+    <h3>5.4 铸币后记账模式</h3>
+    <div class="callout warn">
+      <span class="emoji">🧭</span>
+      <p><b>决策点 3（推荐：后台只读审计）：</b>铸币后管理后台可查但无审核门槛，代币直接交付发行方，全流程留痕供审计追溯；备选为后台介入确认后再交付，流程更严但体验较重。</p>
+    </div>
+
+    <h3>5.5 汇银质押池：质押 / 计息 / 解质押（赎回） / 处置</h3>
+    <ul>
+      <li>新增 <code>pledge_status</code> 状态（可质押 → 质押中 → 计息中 → 已解质押/部分解质押（赎回） → 已销毁/再次质押），与 <code>alternative_listing_status</code> 解耦。</li>
+      <li>质押入口位于<b>投资者门户「质押功能页」</b>，发行方持铸币后交付的仓单 RWA 代币，选择<b>汇银质押池</b>质押；<b>锁仓仅发生在质押期间</b>——仓库只锁定质押选定的商品及数量，未质押商品及数量在铸币申请 / 部署 / 铸币 / 交付等任何状态下<b>随时可提走</b>。</li>
+      <li>质押率<b>不自动计算</b>，由资方<b>人工审核定价</b>（线下磋商核定融资额 / 质押率，线上电子化签约后按协议金额释放 HKDAP），释放 HKDAP 与质押物价值挂钩，设预警与清算机制。</li>
+      <li><b>质押池审批</b>：<b>仅质押需审批</b>——线下磋商核定融资额 / 质押率 · 资方人工审核定价，确认后线上电子化签约（双方签署同一份协议，公章 + 法人章），防止发行方虚报价格放大融资额；<b>销毁无需审批</b>（销毁与质押池融资无关），选择销毁份额直接签名销毁。审批与签约记录留痕可审计，审批环节属质押池风控授权操作、不适用发行方钱包签名。</li>
+      <li>利息按质押期限与年化利率计算，支持<b>部分解质押</b>（按比例解除质押、退还部分代币）与<b>整体解质押（赎回）</b>（还本付息后全额解除质押），解质押后代币返还发行方；<b>解质押时即释放货权</b>——系统同步发出两条指令（通知仓库解除货物锁定 + 通知平台更新代币状态），需实现与仓库系统的<b>状态同步接口</b>。</li>
+      <li>未质押的代币由发行方选择<b>销毁</b>或<b>再次质押</b>；<b>销毁为商家主动消灭代币，所有未质押的代币（含从未质押与已解押）均可销毁，无需审批、不触发仓库动作</b>，第二期可增加系统通知商家销毁空币；该类型 RWA 代币<b>不可上线申购、不对外流通（生态内循环）</b>。</li>
+      <li><b>180 天到期处置</b>：质押期限 180 天，届满未赎回的 → 到期前推送提醒（宽限期）→ <b>货权/代币归汇银（质押池）</b>（按协议执行）→ 汇银<b>解押释放货权</b>（系统自动执行，非发行方签名，是否销毁代币由汇银自行处理）→ 通知仓库向汇银放货；需新增<b>到期扫描任务</b>（到期日 / 宽限期配置）与解押释放货权事件留痕。</li>
+      <li>质押 / 解质押 / 计息 / 销毁记录全量留痕，管理后台只读审计。</li>
+    </ul>
+  </section>
+
+  <!-- ========== 六、实施阶段 ========== -->
+  <section class="block" id="phases">
+    <h2><span class="sec-no">六</span>实施阶段划分</h2>
+    <div class="phase-timeline">
+      <div class="phase">
+        <div class="badge">P1 基础建设</div>
+        <div class="content"><h4>资产类型扩展 · 仓单 mock 模块 · 状态字段新增</h4></div>
+        <div class="content"><p>✅ 验收：数据结构就绪，页面无报错</p></div>
+      </div>
+      <div class="phase">
+        <div class="badge">P2 发行方侧</div>
+        <div class="content"><h4>联合校验登录 · 轻量提交表单（选仓单 + 钱包）· 自动创建部署任务（铸币环节不锁仓）</h4></div>
+        <div class="content"><p>✅ 验收：发行方可完成异类资产提交，未质押商品随时可提走</p></div>
+      </div>
+      <div class="phase">
+        <div class="badge">P3 中介侧</div>
+        <div class="content"><h4>自动任务创建 · 合约工作台部署 + 铸币 · 铸币失败自动关闭任务</h4></div>
+        <div class="content"><p>✅ 验收：任务流打通，状态正确流转；失败路径关闭任务、仓单随时可用</p></div>
+      </div>
+      <div class="phase">
+        <div class="badge">P4 门户与后台</div>
+        <div class="content"><h4>投资者门户质押功能页 · 管理后台只读审计 · 首页入口</h4></div>
+        <div class="content"><p>✅ 验收：铸币后交付发行方，不可上线申购</p></div>
+      </div>
+      <div class="phase">
+        <div class="badge">P5 汇银质押池</div>
+        <div class="content"><h4>质押池模块 · 质押放款 HKDAP · 计息与部分/整体解质押（赎回） · 销毁或再次质押</h4></div>
+        <div class="content"><p>✅ 验收：发行方可质押融资、支付利息解质押（赎回）、处置代币</p></div>
+      </div>
+      <div class="phase">
+        <div class="badge">P6 文档同步</div>
+        <div class="content"><h4>发行方 / 中介 / 平台总览 PRD 更新（含汇银质押池）</h4></div>
+        <div class="content"><p>✅ 验收：三份 PRD 与原型一致</p></div>
+      </div>
+    </div>
+
+    <h3>6.1 涉及页面清单</h3>
+    <div class="table-wrap">
+      <table aria-label="6.1 涉及页面清单">
+        <thead><tr><th style="width:42%">页面</th><th>改动</th></tr></thead>
+        <tbody>
+          <tr><td><code>src/app/auth/issuer/login</code></td><td>仓单系统联合校验登录入口</td></tr>
+          <tr><td><code>src/contexts/auth-context.tsx</code></td><td>联合登录态扩展</td></tr>
+          <tr><td><code>src/lib/platform-auth.ts</code></td><td>仓单系统认证校验</td></tr>
+          <tr><td><code>src/lib/warehouse-receipts.ts</code> <span class="pill pill-new">新增</span></td><td>仓单 mock 数据模块</td></tr>
+          <tr><td><code>src/lib/pledge-pool.ts</code> <span class="pill pill-new">新增</span></td><td>汇银质押池：质押率 / 利率 / 质押与赎回 / 销毁记录</td></tr>
+          <tr><td><code>src/lib/rwa-workflow-state.ts</code></td><td>alternative_listing_status 状态支持</td></tr>
+          <tr><td><code>src/lib/intermediary-task-assignments.ts</code></td><td>自动创建部署任务（一仓单一任务防重复）</td></tr>
+          <tr><td><code>src/lib/warehouse-lock.ts</code> <span class="pill pill-new">新增</span></td><td>仓单锁仓 / 解锁联动：质押时锁定选定商品及数量、解押时解锁（锁仓仅发生在质押期间）</td></tr>
+          <tr><td><code>src/app/intermediary/contract-projects</code></td><td>部署 + 铸币操作（铸币失败自动关闭任务并留痕）</td></tr>
+          <tr><td><code>src/app/intermediary/workbench</code></td><td>异类资产任务纳入</td></tr>
+          <tr><td><code>src/app/admin/assets</code></td><td>只读展示与审计（含质押状态）</td></tr>
+          <tr><td>投资者门户「质押功能页」<span class="pill pill-new">新增</span></td><td>汇银质押池质押 / 利息明细 / 部分与整体解质押（赎回） / 销毁或再次质押</td></tr>
+          <tr><td>首页入口</td><td>「异类资产发行」快捷入口</td></tr>
+          <tr><td>投资者可申购列表</td><td>该类型 RWA 代币<b>不可上线申购</b>，不进入列表</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ========== 七、待确认决策点 ========== -->
+  <section class="block" id="decisions">
+    <h2><span class="sec-no">七</span>待确认决策点</h2>
+    <div class="decision-grid">
+      <div class="decision" id="dp1">
+        <div class="num">1</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 1 · 联合校验登录绑定机制 <span class="dp-badge confirmed">已确认</span></h3>
+          <p>仓单系统如何确认发行方对所选仓单的货权归属？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：预先绑定表</div>
+            <p>企业主体 ↔ 仓单账户 ↔ 钱包地址，登录时校验绑定有效性，货权校验强度高。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：企业身份自动映射</div>
+            <p>无需预绑、体验顺畅，但货权校验强度较弱。</p>
+          </div>
+        </div>
+      </div>
+      <div class="decision" id="dp2">
+        <div class="num">2</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 2 · 仓单数据来源 <span class="dp-badge confirmed">已确认</span></h3>
+          <p>仓单信息从哪获取？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：内置 mock 模块</div>
+            <p><code>warehouse-receipts.ts</code> 内置数据，便于原型演示与联调，后续可平滑替换为 API。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：对接真实仓单系统 API</div>
+            <p>数据实时，但依赖外部系统联调周期。</p>
+          </div>
+        </div>
+      </div>
+      <div class="decision" id="dp3">
+        <div class="num">3</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 3 · 铸币后记账模式 <span class="dp-badge confirmed">已确认</span></h3>
+          <p>铸币完成后代币如何交付发行方？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：后台只读审计</div>
+            <p>管理后台可查但无审核门槛，代币直接交付发行方，全流程留痕供审计追溯，体验轻快。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：后台审核确认后交付</div>
+            <p>流程更严，但增加一个审核环节、体验较重。</p>
+          </div>
+        </div>
+      </div>
+      <div class="decision" id="dp4">
+        <div class="num">4</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 4 · 汇银质押池质押率与利率（人工定价） <span class="dp-badge confirmed">已确认</span></h3>
+          <p>仓单 RWA 代币质押后按多少金额释放 HKDAP？质押率现阶段<b>不自动计算</b>，由资方人工审核定价 —— 定价口径、利率如何确定？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：线下磋商人工定价 + 固定/浮动利率</div>
+            <p>资方与发行方线下磋商核定融资额 / 质押率（如 70%），按协议金额释放 HKDAP；利率按质押期限分档，支持部分 / 整体解质押及销毁 / 再次质押。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：自动评估后人工复核</div>
+            <p>系统按仓单价值自动给出质押率初值，资方在审批界面人工核定后生效；效率较高但仍保留人工定价决定权。</p>
+          </div>
+        </div>
+      </div>
+      <div class="decision" id="dp5">
+        <div class="num">5</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 5 · 解押折算与销毁计算中质押率的取值来源 <span class="dp-badge confirmed">已确认</span></h3>
+          <p>解押按「所选代币份额对应的份额价值」折算、销毁按「Σ(报关价 × 数量 × 质押率) ÷ 仓单总价值」计算应销毁代币份额——公式中的质押率与仓单总价值取哪个值？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：沿用质押签约时锁定的质押率</div>
+            <p>质押签约（人工定价）时锁定质押率与仓单总价值，解押折算与销毁计算直接沿用锁定值，前后一致、可对账、无需二次评估。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：按解押时点重新评估</div>
+            <p>每次解质押按当前市场价重新评估质押率，更贴近实时价值，但计算复杂、可能因价格波动引发争议。</p>
+          </div>
+        </div>
+      </div>
+    <div class="decision" id="dp6">
+        <div class="num">6</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 6 · 质押审批机制与会签流程 <span class="dp-badge confirmed">已确认</span></h3>
+          <p><b>仅质押需质押池审批</b>（线下磋商定值 · 人工审核定价 · 线上电子化签约）；销毁无需审批（销毁与质押池融资无关，所有未质押代币均可销毁）。质押审批人如何确定？审批依据（价格/融资额）与时效如何设定？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：质押池指定风控岗审批</div>
+            <p>质押审批依据线下磋商核定的融资额 / 质押率（人工定价），线上签约完成后放款（按协议金额释放 HKDAP）；销毁直接钱包签名生效（无需审批）；设定审批时限（如 T+1），审批与签约记录全量留痕、不适用发行方签名授权。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：自动规则审批 + 人工抽查</div>
+            <p>系统按价格偏离阈值自动审批质押单，仅异常单人工复核；时效快但需人工抽查兜底，规则配置复杂。</p>
+          </div>
+        </div>
+      </div>
+    <div class="decision" id="dp7">
+        <div class="num">7</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 7 · 仓单锁仓 / 解锁机制 <span class="dp-badge confirmed">已确认</span></h3>
+          <p><b>2026-08-21 业务确认：锁仓仅发生在质押期间</b>——质押时锁定选定商品及数量，其他状态下未质押商品随时可提走；铸币环节不锁仓。质押时仓库锁定 / 解押时解锁的回调方式与重试策略如何设计？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：质押时锁仓 + 异步回调 + 解押自动解锁</div>
+            <p>质押审批通过、钱包签名确认后即时通知仓库锁定<b>质押选定的商品及数量</b>（只锁所选粒度，不锁整张仓单）；仓库异步回调确认锁定结果；解质押（赎回）时随双指令自动通知解锁（含超时重试，最多 3 次），全程状态机记录；未质押部分不受任何影响、随时可提走。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：人工触发锁仓</div>
+            <p>由仓库管理员在质押签约后手工确认锁定选定商品，流程兼容存量线下仓单，但增加人工环节、时效慢。</p>
+          </div>
+        </div>
+      </div>
+    <div class="decision" id="dp8">
+        <div class="num">8</div>
+        <div class="q">
+          <h3 class="dp-title">决策点 8 · 线上签约系统选型 <span class="dp-badge pending">待拍板</span></h3>
+          <p>质押签约需「线下磋商 → 线上电子化签约（上传货权转让文件、双方盖章）→ 链上执行」，线上签约采用哪套系统 / 方案？</p>
+        </div>
+        <div class="opts">
+          <div class="cell rec">
+            <div class="tag">✅ 推荐：对接已有电子签平台（如法大大 / e签宝）</div>
+            <p>复用成熟电子签能力，支持双方盖章、文件存证与验签，与发行系统通过应用集成；签约完成后存证哈希回写链上审批记录。</p>
+          </div>
+          <div class="cell alt">
+            <div class="tag">备选：自建轻量签约页 + 线下盖章扫描上传</div>
+            <p>系统提供协议模板与上传入口，双方线下盖章后扫描上传，灰度期间成本低，但无电子签验章 / 存证效力。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="decision" id="dp9" style="margin-top:14px;">
+      <div class="num">9</div>
+      <div class="q">
+        <h3 class="dp-title">决策点 9 · 代币化维度：整仓 vs 商品维度 <span class="dp-badge confirmed">已确认</span></h3>
+        <p><b>2026-08-21 拍板：方案 A 整仓代币化</b>——由汇银线下与客户协调沟通，将允许质押的货品及数量打包成一个可代币化的仓单，1 仓单 = 1 代币。</p>
+      </div>
+      <div class="opts">
+        <div class="cell rec">
+          <div class="tag">✅ 已确认：方案 A · 整仓代币化</div>
+          <p><b>汇银线下与客户协调沟通</b>，核定「允许质押的货品及数量」并<b>打包成一个可代币化的仓单</b>（货品筛选、部分融资诉求、高/低价值取舍均在线下打包环节解决）；线上铸币 1 仓单 = 1 代币，流程最简；铸币后的部分融资 / 部分解押由<b>代币份额拆分机制</b>（类比比特币拆分为聪）承接，与锁仓「质押期间锁定选定商品及数量」衔接。</p>
+        </div>
+        <div class="cell alt">
+          <div class="tag">方案 B：商品维度代币化（未采用）</div>
+          <p>线上按商品目录 / 效期 / 数量筛选部分商品代币化，灵活但流程较重、依赖仓单系统目录筛选能力，与「汇银线下打包」的业务安排不符。</p>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="callout warn" style="margin-top:18px;">
+      <span class="emoji">📌</span>
+      <p><b>说明：</b>以上决策点需产品经理在开发启动前确认，确认后方案即可进入 P1 阶段实施。<b>2026-08-20 需求沟通会已确认 5 项</b>（按商品维度质押/解质押 · 质押率不自动计算 · 销毁无需审批 · 锁仓异步机制 · 线上签约流程）；<b>2026-08-21 新确认</b>：解质押即释放货权 · 销毁空币无需审批 · 代币份额拆分 · <b>代币化维度拍板方案 A 整仓代币化（汇银线下打包可代币化仓单）</b> · 锁仓仅发生在质押期间——其中「按商品维度质押/解质押」线上交互已被「整仓代币化 + 按代币份额操作」取代。<b>销毁口径更新（2026-08-24）：所有未质押的代币（含从未质押与已解押）均可销毁，销毁与质押池融资无关。</b></p>
+    </div>
+
+    <!-- 会议待办跟踪（2026-08-20 需求沟通会） -->
+    <div style="margin-top:18px;border:1px solid #E2D5F7;border-radius:14px;padding:16px 18px;background:#FBF8FF;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <b style="font-size:13.5px;color:#6B4FA0;">📋 2026-08-20 需求沟通会 · 待办与待确认跟踪</b>
+        <span style="font-size:11px;color:#6B4FA0;background:#F1EDFA;border:1px solid #D8CFF0;border-radius:10px;padding:2px 8px;font-weight:600;">P2 跟踪项</span>
+      </div>
+      <div class="table-wrap" style="margin:0;">
+        <table style="min-width:0;" aria-label="2026-08-20 需求沟通会待办与待确认跟踪">
+          <thead><tr><th style="width:8%">#</th><th style="width:20%">类型</th><th style="width:36%">内容</th><th>状态 / 负责人</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>已决策</td><td>代币化维度：<b>方案 A 整仓代币化已拍板（2026-08-21）</b>——汇银线下打包允许质押的货品及数量成 1 张可代币化仓单，1 仓单 = 1 代币</td><td>胡总 / 谢总 / 林总 · 已确认</td></tr>
+            <tr><td>2</td><td>待确认</td><td>货权转让签约流程细节（上市公司管控要求）</td><td>陆总 · 待定</td></tr>
+            <tr><td>3</td><td>待确认</td><td>汇银上游是否需要价格磋商留痕？</td><td>陆总 · 待定</td></tr>
+            <tr><td>4</td><td>技术</td><td>仓单系统对接：打包仓单数据交换接口（整仓代币化后线上无需目录筛选；打包范围由汇银线下核定）</td><td>马传宇 · 仓单系统对接</td></tr>
+            <tr><td>5</td><td>技术</td><td>质押锁仓异步接口设计（发行系统-仓库对接：质押时锁定选定商品及数量，解押时解锁）</td><td>双方技术 · 待定</td></tr>
+            <tr><td>6</td><td>技术</td><td>线上签约系统选型（见决策点 8）</td><td>技术团队 · 待定</td></tr>
+            <tr><td>7</td><td>扩展</td><td>供应链金融第三方代还</td><td>一期不做 · 后期扩展</td></tr>
+            <tr><td>8</td><td>扩展</td><td>港元稳定币兑换功能</td><td>一期不做 · 规则需与渣打银行沟通</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:#6B5B8A;line-height:1.7;">来源：2026-08-20「仓单代币化需求全流程沟通」会议纪要（Hermes Agent 纪要）· 更新于 2026-08-21。</div>
+    </div>
+  </section>
+
+  <div class="footer">
+    Starrysea RWA 资产发行系统 · 异类资产发行（仓单代币化）实施方案 · 2026-08-21
+  </div>
+</div>
+
+<button id="backTop" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== 导航 scroll-spy：滚动时高亮当前章节（offsetTop 缓存 + rAF 节流） ===== */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.topbar nav a'));
+  var sections = navLinks
+    .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+    .filter(function (s) { return s; });
+  var sectionTops = []; // resize 时重算，避免滚动中反复读 offsetTop 触发重排
+
+  function measure() {
+    sectionTops = sections.map(function (s) { return s.offsetTop; });
+  }
+
+  function spy() {
+    var pos = window.scrollY + 100; // 补偿固定导航高度
+    var currentId = null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sectionTops[i] <= pos) currentId = sections[i].id;
+    }
+    // 页面底部时高亮最后一节
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
+      currentId = sections.length ? sections[sections.length - 1].id : null;
+    }
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+    });
+    if (backTop) backTop.classList.toggle('show', window.scrollY > 600);
+  }
+
+  var spyScheduled = false;
+  function onScroll() {
+    if (spyScheduled) return;
+    spyScheduled = true;
+    requestAnimationFrame(function () { spyScheduled = false; spy(); });
+  }
+
+  /* ===== 回到顶部 ===== */
+  var backTop = document.getElementById('backTop');
+  if (backTop) {
+    backTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  measure();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { measure(); spy(); });
+  window.addEventListener('load', measure);
+  spy();
+
+  /* ===== 图4 步骤 ↔ 状态胶囊联动高亮 ===== */
+  var svg = document.getElementById('demo-svg');
+  if (svg) {
+    var stepBoxes = svg.querySelectorAll('rect.step-box');
+    var capBoxes = svg.querySelectorAll('rect.cap-box');
+    var revMap = {}; // 胶囊 → 步骤列表
+    stepBoxes.forEach(function (s) {
+      var c = s.getAttribute('data-cap');
+      (revMap[c] = revMap[c] || []).push(s);
+    });
+
+    function clearHl() {
+      stepBoxes.forEach(function (s) { s.classList.remove('hl'); });
+      capBoxes.forEach(function (s) { s.classList.remove('hl'); });
+    }
+
+    svg.addEventListener('mouseover', function (e) {
+      var t = e.target;
+      if (!t || !t.classList) return;
+      clearHl();
+      if (t.classList.contains('step-box')) {
+        t.classList.add('hl');
+        var cap = document.getElementById(t.getAttribute('data-cap'));
+        if (cap) cap.classList.add('hl');
+      } else if (t.classList.contains('cap-box')) {
+        t.classList.add('hl');
+        var steps = revMap[t.id];
+        if (steps) steps.forEach(function (s) { s.classList.add('hl'); });
+      }
+    });
+    svg.addEventListener('mouseleave', clearHl);
+    // 触屏 / 点击：tap 步骤框或胶囊 → 高亮，tap 其他区域 → 清除（不拦截页面滚动）
+    svg.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.classList) return;
+      if (t.classList.contains('step-box') || t.classList.contains('cap-box')) {
+        clearHl();
+        t.classList.add('hl');
+        if (t.classList.contains('step-box')) {
+          var cap = document.getElementById(t.getAttribute('data-cap'));
+          if (cap) cap.classList.add('hl');
+        } else {
+          var steps = revMap[t.id];
+          if (steps) steps.forEach(function (s) { s.classList.add('hl'); });
+        }
+      } else {
+        clearHl();
+      }
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
