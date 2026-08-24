@@ -21,6 +21,12 @@ export interface WarehouseReceiptItem {
   unitPrice: number;
   /** 小计（数量 × 单价） */
   subtotal: number;
+  /**
+   * 价值占比（%·仓单总价值 = 100%）。铸币时按报关价核定，整个仓单生命周期内保持不变；
+   * 指定品类的数量 → 价值占比 → 代币数量均以此映射。
+   * 例：A 占 30%（100 件）→ 单件占比 0.3%/件。
+   */
+  valueShare: number;
 }
 
 export type WarehouseReceiptStatus =
@@ -75,8 +81,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '男式羽绒服', spec: '黑色 L 码', expiryDate: '2028-06-30', quantity: 60, unit: '件', unitPrice: 500, subtotal: 30000 },
-      { itemName: '运动鞋', spec: '白色 42 码', expiryDate: '2028-03-31', quantity: 20, unit: '双', unitPrice: 300, subtotal: 6000 },
+      { itemName: '男式羽绒服', spec: '黑色 L 码', expiryDate: '2028-06-30', quantity: 60, unit: '件', unitPrice: 500, subtotal: 30000, valueShare: 83.33 },
+      { itemName: '运动鞋', spec: '白色 42 码', expiryDate: '2028-03-31', quantity: 20, unit: '双', unitPrice: 300, subtotal: 6000, valueShare: 16.67 },
     ],
     totalValue: 36000,
     packagedAt: '2026-08-10',
@@ -89,8 +95,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '洗衣液', spec: '2kg 装', expiryDate: '2027-12-31', quantity: 800, unit: '瓶', unitPrice: 25, subtotal: 20000 },
-      { itemName: '纸巾', spec: '家庭装 20 卷', expiryDate: '2028-01-31', quantity: 600, unit: '提', unitPrice: 30, subtotal: 18000 },
+      { itemName: '洗衣液', spec: '2kg 装', expiryDate: '2027-12-31', quantity: 800, unit: '瓶', unitPrice: 25, subtotal: 20000, valueShare: 52.63 },
+      { itemName: '纸巾', spec: '家庭装 20 卷', expiryDate: '2028-01-31', quantity: 600, unit: '提', unitPrice: 30, subtotal: 18000, valueShare: 47.37 },
     ],
     totalValue: 38000,
     packagedAt: '2026-08-12',
@@ -103,8 +109,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '电风扇', spec: '落地式 3 档', expiryDate: '2029-05-31', quantity: 150, unit: '台', unitPrice: 180, subtotal: 27000 },
-      { itemName: '电水壶', spec: '1.5L 不锈钢', expiryDate: '2029-05-31', quantity: 200, unit: '个', unitPrice: 90, subtotal: 18000 },
+      { itemName: '电风扇', spec: '落地式 3 档', expiryDate: '2029-05-31', quantity: 150, unit: '台', unitPrice: 180, subtotal: 27000, valueShare: 60 },
+      { itemName: '电水壶', spec: '1.5L 不锈钢', expiryDate: '2029-05-31', quantity: 200, unit: '个', unitPrice: 90, subtotal: 18000, valueShare: 40 },
     ],
     totalValue: 45000,
     packagedAt: '2026-08-15',
@@ -119,3 +125,47 @@ export function getReceiptById(id: string): WarehouseReceipt | undefined {
 export function formatReceiptValue(value: number): string {
   return `¥${value.toLocaleString('zh-CN')}`;
 }
+
+/* ============ 价值占比 ↔ 代币数量映射（铸币时核定，生命周期内不变） ============ */
+
+/** 单件价值占比（%/件）：品类 valueShare ÷ 品类数量。例：A 占 30% 共 100 件 → 0.3%/件 */
+export function getUnitValueShare(item: WarehouseReceiptItem): number {
+  if (item.quantity <= 0) return 0;
+  return item.valueShare / item.quantity;
+}
+
+/** 指定品类+数量 → 价值占比合计（%）。例：A 品类 20 件 → 0.3×20 = 6% */
+export function calcValueShareOfSelection(
+  receipt: WarehouseReceipt,
+  selections: { itemName: string; quantity: number }[],
+): number {
+  return selections.reduce((sum, sel) => {
+    const item = receipt.items.find((i) => i.itemName === sel.itemName);
+    if (!item || sel.quantity <= 0) return sum;
+    return sum + getUnitValueShare(item) * sel.quantity;
+  }, 0);
+}
+
+/**
+ * 指定品类+数量 → 对应代币数量（价值占比 × 总代币数，1 仓单 = 1 代币）。
+ * 例：A 品类 20 件（占比 6%）→ 0.06 个代币；B 品类 500 个（25%）+ C 1000 个（2%）→ 0.27 个代币。
+ */
+export function calcTokenAmountOfSelection(
+  receipt: WarehouseReceipt,
+  selections: { itemName: string; quantity: number }[],
+): number {
+  return calcValueShareOfSelection(receipt, selections) / 100;
+}
+
+/** 指定品类+数量 → 对应价值（元，按报关单价） */
+export function calcValueOfSelection(
+  selections: { itemName: string; quantity: number; unitPrice: number }[],
+): number {
+  return selections.reduce((sum, s) => sum + s.unitPrice * s.quantity, 0);
+}
+
+/** 格式化代币数量：保留 4 位小数（支持 0.23 个这类小数代币份额） */
+export function formatTokenAmount(amount: number): string {
+  return amount.toFixed(4).replace(/\.?0+$/, '') || '0';
+}
+

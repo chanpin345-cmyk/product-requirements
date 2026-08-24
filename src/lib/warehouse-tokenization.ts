@@ -48,13 +48,28 @@ export interface MintTaskDelivery {
   deliveredBy: string;
 }
 
+/** 品类选择行（质押/解质押时用户指定品类+数量，系统按价值占比映射代币数量） */
+export interface ItemSelection {
+  itemName: string;
+  spec: string;
+  expiryDate: string;
+  quantity: number;
+  unit: string;
+  /** 该品类单件价值占比（%·铸币时核定不变） */
+  unitValueShare: number;
+  /** 本行价值占比合计（%） */
+  valueShare: number;
+}
+
 export interface PledgeRecord {
   id: string;
   receiptId: string;
   receiptNo: string;
   receiptName: string;
-  /** 质押代币份额（部分/全部） */
-  tokenShare: number;
+  /** 质押代币数量（按品类价值占比自动计算，1 仓单 = 1 代币，支持小数如 0.23） */
+  tokenAmount: number;
+  /** 质押价值占比合计（%） */
+  valueShare: number;
   /** 质押率（沿用质押签约锁定值） */
   pledgeRate: number;
   /** 质押核定金额（人工定价） */
@@ -63,8 +78,8 @@ export interface PledgeRecord {
   releasedHkdap: number;
   /** 质押审批状态（仅质押需审批） */
   approvalStatus: 'pending' | 'approved';
-  /** 锁仓明细快照（项目目录/效期/数量——锁仓仅发生在质押期间） */
-  lockedItems: { itemName: string; spec: string; expiryDate: string; quantity: number; unit: string }[];
+  /** 锁仓明细快照（品类+数量+价值占比——锁仓仅发生在质押期间） */
+  lockedItems: ItemSelection[];
   /** 质押期限（天） */
   termDays: number;
   startedAt: string;
@@ -76,15 +91,17 @@ export interface RedemptionRecord {
   receiptId: string;
   receiptNo: string;
   receiptName: string;
-  /** 解押代币份额 */
-  redeemedShare: number;
+  /** 解押代币数量（按品类价值占比自动计算） */
+  redeemedTokenAmount: number;
+  /** 解押价值占比合计（%） */
+  redeemedValueShare: number;
   /** 还款金额 */
   repaidAmount: number;
   /** 双指令执行状态：仓库解锁 + 平台更新代币状态 */
   instructionWarehouse: 'pending' | 'done';
   instructionPlatform: 'pending' | 'done';
-  /** 解锁明细（项目目录/效期/数量） */
-  unlockedItems: { itemName: string; spec: string; expiryDate: string; quantity: number; unit: string }[];
+  /** 解锁明细（品类+数量+价值占比） */
+  unlockedItems: ItemSelection[];
   redeemedAt: string;
 }
 
@@ -93,8 +110,12 @@ export interface BurnRecord {
   receiptId: string;
   receiptNo: string;
   receiptName: string;
-  /** 销毁代币份额（所有未质押的代币均可销毁，含从未质押与已解押） */
-  burnedShare: number;
+  /** 销毁代币数量（按品类价值占比映射，所有未质押代币均可销毁） */
+  burnedTokenAmount: number;
+  /** 销毁价值占比（%） */
+  burnedValueShare: number;
+  /** 销毁品类明细（品类+数量） */
+  burnedItems: ItemSelection[];
   burnTxHash: string;
   /** 销毁发起方：发行方主动 / 汇银到期处置自行销毁 */
   burnedBy: 'issuer' | 'huiyin';
@@ -244,29 +265,34 @@ export function completeMintDelivery(
   return next;
 }
 
-/** 发行方发起质押（按代币份额；进入质押池审批） */
+/**
+ * 发行方发起质押（按品类+数量选择 → 价值占比自动映射代币数量；进入质押池审批）。
+ * @param selections 用户指定的品类及数量（含单件价值占比，由页面用 calcItemSelection 构造）
+ */
 export function submitPledge(
   receiptId: string,
-  tokenShare: number,
-  lockedItems: PledgeRecord['lockedItems'],
+  selections: ItemSelection[],
   operator = '无锡仓商户',
 ) {
   const config = getPledgePoolConfig();
   const receipt = getReceiptById(receiptId);
   if (!receipt) return null;
+  const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
+  const tokenAmount = valueShare / 100;
   const pledgeRate = config.pledgeRate;
-  const approvedAmount = Math.round(receipt.totalValue * (tokenShare / 100) * pledgeRate);
+  const approvedAmount = Math.round(receipt.totalValue * (valueShare / 100) * pledgeRate);
   const record: PledgeRecord = {
     id: `plg_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
-    tokenShare,
+    tokenAmount,
+    valueShare,
     pledgeRate,
     approvedAmount,
     releasedHkdap: 0,
     approvalStatus: 'pending',
-    lockedItems,
+    lockedItems: selections,
     termDays: config.termDays,
     startedAt: nowIso(),
   };
@@ -301,31 +327,35 @@ export function approvePledgeAndRelease(receiptId: string, releasedHkdap: number
   return next;
 }
 
-/** 发行方解质押（还款到账确认 → 双指令：仓库解锁 + 平台更新代币状态） */
+/**
+ * 发行方解质押（按品类+数量选择 → 价值占比自动映射代币数量；还款到账确认 → 双指令：仓库解锁 + 平台更新代币状态）。
+ * 全部解押（占比 ≥ 100%）→ redeemed；部分解押 → partially_redeemed。
+ */
 export function redeemPledge(
   receiptId: string,
-  redeemedShare: number,
+  selections: ItemSelection[],
   repaidAmount: number,
-  unlockedItems: RedemptionRecord['unlockedItems'],
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
+  const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const record: RedemptionRecord = {
     id: `rdm_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
-    redeemedShare,
+    redeemedTokenAmount: valueShare / 100,
+    redeemedValueShare: valueShare,
     repaidAmount,
     instructionWarehouse: 'done',
     instructionPlatform: 'done',
-    unlockedItems,
+    unlockedItems: selections,
     redeemedAt: nowIso(),
   };
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: redeemedShare >= 100 ? 'redeemed' : 'partially_redeemed',
+    pledgeStatus: valueShare >= 99.99 ? 'redeemed' : 'partially_redeemed',
     redemptionHistory: [...state.redemptionHistory, record],
     lastUpdatedBy: operator,
   });
@@ -333,22 +363,28 @@ export function redeemPledge(
   return next;
 }
 
-/** 发行方销毁代币（独立「代币销毁」页面；所有未质押的代币均可销毁，无需审批） */
+/**
+ * 发行方销毁代币（独立「代币销毁」页面；按品类+数量选择 → 价值占比映射代币数量；
+ * 所有未质押的代币均可销毁，无需审批）。
+ */
 export function burnTokens(
   receiptId: string,
-  burnedShare: number,
+  selections: ItemSelection[],
   burnTxHash: string,
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
+  const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const record: BurnRecord = {
     id: `brn_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
-    burnedShare,
+    burnedTokenAmount: valueShare / 100,
+    burnedValueShare: valueShare,
+    burnedItems: selections,
     burnTxHash,
     burnedBy: 'issuer',
     burnedAt: nowIso(),
@@ -373,7 +409,7 @@ export function maturedToHuiyin(receiptId: string, operator = '汇银质押池')
   return next;
 }
 
-/** 汇银到期处置后自行销毁 */
+/** 汇银到期处置后自行销毁（整仓销毁：占比 100% = 1 个代币） */
 export function huiyinBurnAfterMaturity(
   receiptId: string,
   burnTxHash: string,
@@ -382,12 +418,23 @@ export function huiyinBurnAfterMaturity(
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
+  const burnedItems: ItemSelection[] = receipt.items.map((i) => ({
+    itemName: i.itemName,
+    spec: i.spec,
+    expiryDate: i.expiryDate,
+    quantity: i.quantity,
+    unit: i.unit,
+    unitValueShare: i.valueShare / i.quantity,
+    valueShare: i.valueShare,
+  }));
   const record: BurnRecord = {
     id: `brn_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
-    burnedShare: 100,
+    burnedTokenAmount: 1,
+    burnedValueShare: 100,
+    burnedItems,
     burnTxHash,
     burnedBy: 'huiyin',
     burnedAt: nowIso(),

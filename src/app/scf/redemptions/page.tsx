@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
-import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 解质押信息（汇银供应链金融后台）
@@ -79,8 +79,8 @@ export default function ScfRedemptionsPage() {
                     </div>
                     <div className="flex items-center gap-4 text-sm">
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">解押份额</div>
-                        <div className="font-bold text-gray-800">{redemption.redeemedShare}%</div>
+                        <div className="text-[11px] text-gray-400">解押代币</div>
+                        <div className="font-bold text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</div>
                       </div>
                       <div className="text-right">
                         <div className="text-[11px] text-gray-400">还款金额</div>
@@ -109,7 +109,7 @@ export default function ScfRedemptionsPage() {
                       <div className="px-4 pb-4">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
                           <FileText className="h-3.5 w-3.5" />
-                          仓单解锁明细（按项目 × 数量解锁出库）
+                          仓单解锁明细（按品类 × 数量解锁出库 · 占比映射代币）
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
@@ -118,7 +118,8 @@ export default function ScfRedemptionsPage() {
                                 <th className="py-2 pr-4 font-medium">项目目录</th>
                                 <th className="py-2 pr-4 font-medium">规格</th>
                                 <th className="py-2 pr-4 font-medium">效期</th>
-                                <th className="py-2 font-medium text-right">解锁数量</th>
+                                <th className="py-2 pr-4 font-medium text-right">解锁数量</th>
+                                <th className="py-2 pr-4 font-medium text-right">本行占比</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -127,11 +128,15 @@ export default function ScfRedemptionsPage() {
                                   <td className="py-2.5 pr-4 text-gray-800">{item.itemName}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.spec}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.expiryDate}</td>
-                                  <td className="py-2.5 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                                  <td className="py-2.5 pr-4 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                                  <td className="py-2.5 text-right text-emerald-700 font-medium">{item.valueShare.toFixed(4)}%</td>
                                 </tr>
                               ))}
                             </tbody>
                           </table>
+                          <div className="text-xs text-gray-500 pt-2 pb-1">
+                            解押代币合计：<b className="text-blue-700">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>（占比 {redemption.redeemedValueShare.toFixed(4)}%，系统按品类价值占比自动计算）
+                          </div>
                         </div>
                       </div>
                     </div>

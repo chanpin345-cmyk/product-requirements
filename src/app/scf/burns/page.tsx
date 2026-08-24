@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
+import { formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 销毁信息（汇银供应链金融后台）
@@ -47,7 +48,7 @@ export default function ScfBurnsPage() {
                 </Badge>
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                销毁 {r.burnedShare}% 份额 · <span className="font-mono">{r.burnTxHash}</span>
+                销毁 {formatTokenAmount(r.burnedTokenAmount)} 个代币（占比 {r.burnedValueShare.toFixed(4)}%）· <span className="font-mono">{r.burnTxHash}</span>
               </div>
             </div>
             <div className="text-xs text-gray-400 whitespace-nowrap">

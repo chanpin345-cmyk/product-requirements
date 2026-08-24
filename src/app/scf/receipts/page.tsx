@@ -14,7 +14,7 @@ import {
 import {
   getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
-import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 持有的未锁定仓单（汇银供应链金融后台）
@@ -106,7 +106,7 @@ export default function ScfReceiptsPage() {
                 <div className="flex items-center gap-2">
                   <Scale className="h-4 w-4 text-amber-600" />
                   <span className="font-medium text-gray-800">{receipt.name}</span>
-                  <span className="text-xs text-gray-500">质押中 {state.pledge?.tokenShare}% · 期限 {state.pledge?.termDays} 天</span>
+                  <span className="text-xs text-gray-500">质押中 {formatTokenAmount(state.pledge?.tokenAmount || 0)} 个代币 · 期限 {state.pledge?.termDays} 天</span>
                 </div>
                 <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100"
                   onClick={() => { setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
@@ -221,7 +221,7 @@ export default function ScfReceiptsPage() {
             <div className="space-y-3 text-sm">
               <div className="border border-gray-200 rounded-lg p-3 space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押份额</span><span className="font-medium">{selected.state.pledge?.tokenShare}%</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
               </div>
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 space-y-1">

@@ -14,7 +14,7 @@ import {
 import {
   getAllReceiptsWithState, approvePledgeAndRelease, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
-import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 质押信息（汇银供应链金融后台）
@@ -111,7 +111,7 @@ export default function ScfPledgesPage() {
                           {!isActive && <Badge variant="outline" className="text-[11px]">已结束</Badge>}
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          质押 {pledge.tokenShare}% 份额 · 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')}
+                          质押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')}
                         </div>
                       </div>
                     </div>
@@ -147,7 +147,7 @@ export default function ScfPledgesPage() {
                       <div className="px-4 py-3">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
                           <FileText className="h-3.5 w-3.5" />
-                          仓单锁仓明细（锁仓仅发生在质押期间 · 只锁定质押选定商品及数量）
+                          仓单锁仓明细（锁仓仅发生在质押期间 · 只锁定质押选定品类及数量 · 占比映射代币）
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
@@ -156,7 +156,9 @@ export default function ScfPledgesPage() {
                                 <th className="py-2 pr-4 font-medium">项目目录</th>
                                 <th className="py-2 pr-4 font-medium">规格</th>
                                 <th className="py-2 pr-4 font-medium">效期</th>
-                                <th className="py-2 font-medium text-right">锁定数量</th>
+                                <th className="py-2 pr-4 font-medium text-right">锁定数量</th>
+                                <th className="py-2 pr-4 font-medium text-right">单件占比</th>
+                                <th className="py-2 font-medium text-right">本行占比</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -165,7 +167,9 @@ export default function ScfPledgesPage() {
                                   <td className="py-2.5 pr-4 text-gray-800">{item.itemName}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.spec}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.expiryDate}</td>
-                                  <td className="py-2.5 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                                  <td className="py-2.5 pr-4 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                                  <td className="py-2.5 pr-4 text-right text-gray-500 text-xs">{item.unitValueShare.toFixed(4)}%</td>
+                                  <td className="py-2.5 text-right text-emerald-700 font-medium">{item.valueShare.toFixed(4)}%</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -173,8 +177,8 @@ export default function ScfPledgesPage() {
                         </div>
                       </div>
                       <div className="px-4 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 border-t border-gray-50 pt-3">
+                        <span>质押代币数量：{formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(4)}%）</span>
                         <span>质押率（人工核定）：{pledge.pledgeRate}%</span>
-                        <span>质押协议锁定值 · 解押/销毁沿用</span>
                         {pledge.approvedAt && <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" />审批时间 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>}
                       </div>
                     </div>
@@ -202,7 +206,7 @@ export default function ScfPledgesPage() {
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押份额</span><span className="font-medium">{selected.pledge.tokenShare}%</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
               </div>

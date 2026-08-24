@@ -12,7 +12,7 @@ import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
-import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 汇银供应链金融后台 · 业务总览
@@ -49,11 +49,11 @@ export default function ScfDashboardPage() {
     const events: { time: string; text: string; tone: string }[] = [];
     receipts.forEach(({ receipt, state }) => {
       state.pledgeHistory.forEach((p) =>
-        events.push({ time: p.startedAt, text: `${receipt.name} 发起质押（${p.tokenShare}% 份额，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
+        events.push({ time: p.startedAt, text: `${receipt.name} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
       state.redemptionHistory.forEach((r) =>
-        events.push({ time: r.redeemedAt, text: `${receipt.name} 解质押赎回（${r.redeemedShare}% 份额，还款 ${formatReceiptValue(r.repaidAmount)}）`, tone: 'blue' }));
+        events.push({ time: r.redeemedAt, text: `${receipt.name} 解质押赎回（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，还款 ${formatReceiptValue(r.repaidAmount)}）`, tone: 'blue' }));
       state.burnHistory.forEach((b) =>
-        events.push({ time: b.burnedAt, text: `${receipt.name} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${b.burnedShare}%）`, tone: 'red' }));
+        events.push({ time: b.burnedAt, text: `${receipt.name} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个代币）`, tone: 'red' }));
     });
     return events.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 8);
   }, [receipts]);
