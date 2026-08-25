@@ -181,7 +181,8 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
  * - whr_003 小家电仓单：质押审批中（待 SCF 后台「审批并放款」演示）
  * - whr_004 食品仓单：180 天到期未赎回 → 货权归汇银（含汇银自行销毁记录，SCF 处置演示）
  * - whr_005 纺织仓单：铸币申请已提交 → 待部署（配套中介后台铸币任务，演示 Starry 接单）
- * - whr_006 五金仓单：可代币化起点（未申请铸币，演示发行方发起全流程）
+ * - whr_006 五金仓单：已交付且从未质押（演示发行方「按品类发起质押」——全部/部分质押入口）
+ * - whr_007 服装辅料仓单：可代币化起点（未申请铸币，演示发行方发起全流程）
  */
 function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const now = new Date();
@@ -356,6 +357,27 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       burnHistory: [],
       lastUpdatedAt: daysAgo(1),
       lastUpdatedBy: '无锡仓商户',
+    },
+    {
+      receiptId: 'whr_006',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'available',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0xa9C3f6E1d8B4a7C2e5F9b1D4a8E6c3B0f7D2a5E8',
+        chain: 'starrysea',
+        mintTxHash: '0x8e1B4d7C2a5F9e3D6b1A8c4F7d2E5b9C3a6D1f8B',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(2),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledgeHistory: [],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(2),
+      lastUpdatedBy: 'Starry 合约技术服务机构 · 孙工',
     },
   ];
 }
