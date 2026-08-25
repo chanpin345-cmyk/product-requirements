@@ -44,15 +44,22 @@ export default function TokenBurnPage() {
     [receipts],
   );
 
-  /** 计算该仓单当前可销毁的最大代币数量：1 代币 − 已质押占用的份额 */
+  /** 计算该仓单当前可销毁的最大代币数量：1 代币 − 当前在押份额（部分解押后按剩余在押扣减） */
   const getBurnableMax = (receiptId: string): number => {
     const entry = receipts.find((r) => r.receipt.id === receiptId);
     if (!entry) return 1;
-    const pledge = entry.state.pledge;
-    const pledgedAmount = pledge && (entry.state.pledgeStatus === 'pledged' || entry.state.pledgeStatus === 'accruing')
-      ? pledge.tokenAmount
-      : 0;
-    return Math.max(0, 1 - pledgedAmount);
+    const { pledge, pledgeStatus } = entry.state;
+    if (!pledge) return 1;
+    if (pledgeStatus === 'pledged' || pledgeStatus === 'accruing') {
+      // 全额在押（尚未解押）
+      return Math.max(0, 1 - pledge.tokenAmount);
+    }
+    if (pledgeStatus === 'partially_redeemed') {
+      // 部分解押：剩余在押 = 质押总量 − 已解押量
+      const redeemed = entry.state.redemptionHistory.reduce((sum, r) => sum + r.redeemedTokenAmount, 0);
+      return Math.max(0, 1 - (pledge.tokenAmount - redeemed));
+    }
+    return 1;
   };
 
   const openBurnDialog = (receiptId: string) => {

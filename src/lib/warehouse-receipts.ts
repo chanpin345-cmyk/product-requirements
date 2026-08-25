@@ -116,6 +116,48 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     packagedAt: '2026-08-15',
     status: 'available',
   },
+  {
+    id: 'whr_004',
+    receiptNo: 'WHX-WHR-2026-004',
+    name: '食品类仓单（到期处置演示）',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '进口橄榄油', spec: '750ml 礼盒', expiryDate: '2027-09-30', quantity: 120, unit: '瓶', unitPrice: 150, subtotal: 18000, valueShare: 56.25 },
+      { itemName: '坚果礼盒', spec: '1.5kg 混装', expiryDate: '2027-06-30', quantity: 140, unit: '盒', unitPrice: 100, subtotal: 14000, valueShare: 43.75 },
+    ],
+    totalValue: 32000,
+    packagedAt: '2026-02-01',
+    status: 'available',
+  },
+  {
+    id: 'whr_005',
+    receiptNo: 'WHX-WHR-2026-005',
+    name: '纺织面料仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '精梳棉面料', spec: '120g/㎡ 卷装', expiryDate: '2030-12-31', quantity: 300, unit: '卷', unitPrice: 200, subtotal: 60000, valueShare: 66.67 },
+      { itemName: '涤纶里布', spec: '68D 卷装', expiryDate: '2030-12-31', quantity: 400, unit: '卷', unitPrice: 75, subtotal: 30000, valueShare: 33.33 },
+    ],
+    totalValue: 90000,
+    packagedAt: '2026-08-18',
+    status: 'available',
+  },
+  {
+    id: 'whr_006',
+    receiptNo: 'WHX-WHR-2026-006',
+    name: '五金工具仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '电动扳手', spec: '20V 锂电套装', expiryDate: '2031-03-31', quantity: 80, unit: '套', unitPrice: 450, subtotal: 36000, valueShare: 60 },
+      { itemName: '手动工具组套', spec: '58 件家用', expiryDate: '2031-03-31', quantity: 120, unit: '套', unitPrice: 200, subtotal: 24000, valueShare: 40 },
+    ],
+    totalValue: 60000,
+    packagedAt: '2026-08-20',
+    status: 'available',
+  },
 ];
 
 export function getReceiptById(id: string): WarehouseReceipt | undefined {

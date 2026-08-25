@@ -164,13 +164,200 @@ function defaultState(receipt: WarehouseReceipt): WarehouseTokenizationState {
 export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
   if (typeof window === 'undefined') return [];
   const stored = localStorage.getItem(STORAGE_KEY);
-  if (!stored) return [];
+  if (!stored) return buildDemoSeedStates();
   try {
     const parsed = JSON.parse(stored) as WarehouseTokenizationState[];
     return parsed.filter((s) => s && typeof s.receiptId === 'string');
   } catch {
-    return [];
+    return buildDemoSeedStates();
   }
+}
+
+/**
+ * 演示种子数据：localStorage 无数据时展示（首次进页即有全生命周期各状态的仓单，
+ * 方便给开发同事讲解；用户任意操作后会写入真实数据并覆盖种子）。
+ * - whr_001 服装仓单：走完全流程 → 已部分解质押（含质押/解押历史，余额可销毁演示）
+ * - whr_002 百货仓单：进行中 → 质押计息中（在押，HKDAP 已放款）
+ * - whr_003 小家电仓单：质押审批中（待 SCF 后台「审批并放款」演示）
+ * - whr_004 食品仓单：180 天到期未赎回 → 货权归汇银（含汇银自行销毁记录，SCF 处置演示）
+ * - whr_005 纺织仓单：铸币申请已提交 → 待部署（配套中介后台铸币任务，演示 Starry 接单）
+ * - whr_006 五金仓单：可代币化起点（未申请铸币，演示发行方发起全流程）
+ */
+function buildDemoSeedStates(): WarehouseTokenizationState[] {
+  const now = new Date();
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+
+  const receipt1 = getReceiptById('whr_001');
+  const receipt2 = getReceiptById('whr_002');
+  const receipt3 = getReceiptById('whr_003');
+  const receipt4 = getReceiptById('whr_004');
+  if (!receipt1 || !receipt2 || !receipt3 || !receipt4) return [];
+
+  const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
+    receipt.items.map((i) => ({
+      itemName: i.itemName,
+      spec: i.spec,
+      expiryDate: i.expiryDate,
+      quantity: i.quantity,
+      unit: i.unit,
+      unitValueShare: i.valueShare / i.quantity,
+      valueShare: i.valueShare,
+    }));
+
+  const seed1PledgeItems = itemsOf(receipt1);
+  const seed3PledgeItems = itemsOf(receipt3);
+  const seed4PledgeItems = itemsOf(receipt4);
+  const seed1RedeemItems: ItemSelection[] = [
+    { ...seed1PledgeItems[0], quantity: 30, valueShare: Number((seed1PledgeItems[0].unitValueShare * 30).toFixed(4)) },
+  ];
+  const seed2PledgeItems = itemsOf(receipt2);
+
+  const mkPledge = (id: string, receipt: typeof receipt1, opts: {
+    approved: boolean; approvedAmount: number; released: number; startedDaysAgo: number; approvedDaysAgo?: number;
+  }): PledgeRecord => ({
+    id,
+    receiptId: receipt.id,
+    receiptNo: receipt.receiptNo,
+    receiptName: receipt.name,
+    tokenAmount: 1,
+    valueShare: 100,
+    pledgeRate: 70,
+    approvedAmount: opts.approvedAmount,
+    releasedHkdap: opts.released,
+    approvalStatus: opts.approved ? 'approved' : 'pending',
+    lockedItems: itemsOf(receipt),
+    termDays: 180,
+    startedAt: daysAgo(opts.startedDaysAgo),
+    approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
+  });
+
+  return [
+    {
+      receiptId: 'whr_001',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'partially_redeemed',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x7f4A9c3dE5b21F8a6C0d94e2B3f5A8d1C6e7B9f3',
+        chain: 'starrysea',
+        mintTxHash: '0x9e2B5d7F1a4C8e3D6b0F2a5C9e7D1b4F8a3E6C9d',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(30),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 25200, released: 25200, startedDaysAgo: 28, approvedDaysAgo: 27 }),
+      pledgeHistory: [mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 25200, released: 25200, startedDaysAgo: 28, approvedDaysAgo: 27 })],
+      redemptionHistory: [
+        {
+          id: 'rdm_seed_001',
+          receiptId: 'whr_001',
+          receiptNo: receipt1.receiptNo,
+          receiptName: receipt1.name,
+          redeemedTokenAmount: 0.4167,
+          redeemedValueShare: 41.67,
+          repaidAmount: 10500,
+          instructionWarehouse: 'done',
+          instructionPlatform: 'done',
+          unlockedItems: seed1RedeemItems,
+          redeemedAt: daysAgo(6),
+        },
+      ],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(6),
+      lastUpdatedBy: '无锡仓商户',
+    },
+    {
+      receiptId: 'whr_002',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'accruing',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x3c8D2b1F6a4E9d7C5b0A8e2F1d4C7b9A6e3D0F5c',
+        chain: 'starrysea',
+        mintTxHash: '0x5a7C3e9B1d6F8a4E2c7B9d0A3f6C2e8B1d5A7f4E',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(20),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_002', receipt2, { approved: true, approvedAmount: 26600, released: 26600, startedDaysAgo: 18, approvedDaysAgo: 17 }),
+      pledgeHistory: [mkPledge('plg_seed_002', receipt2, { approved: true, approvedAmount: 26600, released: 26600, startedDaysAgo: 18, approvedDaysAgo: 17 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(17),
+      lastUpdatedBy: '汇银质押池风控岗',
+    },
+    {
+      receiptId: 'whr_003',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'pledged',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0xb2E7a1C9d4F6b8A3e5D0c7F2a9B4e1D8c6A3f7E0',
+        chain: 'starrysea',
+        mintTxHash: '0x7d4E1b8C2a6F9d3E5c7B1a4D8e2F6b9C3d5A1f8E',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(4),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_003', receipt3, { approved: false, approvedAmount: 31500, released: 0, startedDaysAgo: 2 }),
+      pledgeHistory: [mkPledge('plg_seed_003', receipt3, { approved: false, approvedAmount: 31500, released: 0, startedDaysAgo: 2 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(2),
+      lastUpdatedBy: '无锡仓商户',
+    },
+    {
+      receiptId: 'whr_004',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'redeemed',
+      ownership: 'held_by_huiyin',
+      issuerWalletAddress: '0x5tR2...K9m4',
+      mintDelivery: {
+        contractAddress: '0xe1D4a7B2c9F3e6A1d8C5b2F7a4E9d1C6b3A8f5E2',
+        chain: 'starrysea',
+        mintTxHash: '0x2b8E5d1A7c4F9e3B6d2A8f5C1e7B4d9A3f6C2e8B',
+        mintedAmount: 1,
+        deliveredWallet: '0x5tR2...K9m4',
+        deliveredAt: daysAgo(210),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_004', receipt4, { approved: true, approvedAmount: 22400, released: 22400, startedDaysAgo: 200, approvedDaysAgo: 199 }),
+      pledgeHistory: [mkPledge('plg_seed_004', receipt4, { approved: true, approvedAmount: 22400, released: 22400, startedDaysAgo: 200, approvedDaysAgo: 199 })],
+      redemptionHistory: [],
+      burnHistory: [
+        {
+          id: 'brn_seed_004',
+          receiptId: 'whr_004',
+          receiptNo: receipt4.receiptNo,
+          receiptName: receipt4.name,
+          burnedTokenAmount: 1,
+          burnTxHash: '0x4f1A8d3E6b9C2a7F5d0E4c8B1a6F3d9C7e2B5a8D',
+          burnedBy: 'huiyin',
+          burnedAt: daysAgo(3),
+        },
+      ],
+      lastUpdatedAt: daysAgo(3),
+      lastUpdatedBy: '汇银质押池（到期处置）',
+    },
+    {
+      receiptId: 'whr_005',
+      alternativeListingStatus: 'pending_deployment',
+      pledgeStatus: 'available',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      pledgeHistory: [],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(1),
+      lastUpdatedBy: '无锡仓商户',
+    },
+  ];
 }
 
 export function getWarehouseTokenizationState(receiptId: string): WarehouseTokenizationState | null {
@@ -188,10 +375,34 @@ export function getReceiptWithState(
 }
 
 export function getAllReceiptsWithState(): { receipt: WarehouseReceipt; state: WarehouseTokenizationState }[] {
-  return WAREHOUSE_RECEIPTS.map((receipt) => ({
+  const all = WAREHOUSE_RECEIPTS.map((receipt) => ({
     receipt,
     state: getWarehouseTokenizationState(receipt.id) || defaultState(receipt),
   }));
+  // 读取时同步仓单静态状态（种子数据/外部写入后保证徽章一致）
+  all.forEach(({ receipt, state }) => applyReceiptStatus(receipt, state));
+  return all;
+}
+
+/** 按双状态机推导仓单静态状态（供读取路径与操作路径共用） */
+function applyReceiptStatus(receipt: WarehouseReceipt, state: WarehouseTokenizationState) {
+  if (state.ownership === 'held_by_huiyin') {
+    receipt.status = 'held_by_huiyin';
+    return;
+  }
+  if (state.pledgeStatus === 'burned') {
+    receipt.status = 'burned';
+    return;
+  }
+  if (state.pledgeStatus === 'redeemed' || state.pledgeStatus === 'partially_redeemed' || state.pledgeStatus === 're_pledged') {
+    receipt.status = 'redeemed';
+    return;
+  }
+  if (state.pledgeStatus === 'pledged' || state.pledgeStatus === 'accruing') {
+    receipt.status = 'pledged';
+    return;
+  }
+  receipt.status = state.alternativeListingStatus as WarehouseReceiptStatus;
 }
 
 function saveStates(states: WarehouseTokenizationState[]) {
@@ -435,23 +646,7 @@ function syncReceiptStatus(receiptId: string) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return;
-  if (state.ownership === 'held_by_huiyin') {
-    receipt.status = 'held_by_huiyin';
-    return;
-  }
-  if (state.pledgeStatus === 'burned') {
-    receipt.status = 'burned';
-    return;
-  }
-  if (state.pledgeStatus === 'redeemed' || state.pledgeStatus === 'partially_redeemed' || state.pledgeStatus === 're_pledged') {
-    receipt.status = 'redeemed';
-    return;
-  }
-  if (state.pledgeStatus === 'pledged' || state.pledgeStatus === 'accruing') {
-    receipt.status = 'pledged';
-    return;
-  }
-  receipt.status = state.alternativeListingStatus as WarehouseReceiptStatus;
+  applyReceiptStatus(receipt, state);
 }
 
 /* ============ 状态展示 ============ */

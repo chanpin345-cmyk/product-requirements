@@ -145,6 +145,25 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     status: 'blocked',
     deliverables: ['漏洞复测报告', '修复说明', '链上配置变更记录'],
   },
+  {
+    id: 'assign_warehouse_seed',
+    assetId: 'whr_005',
+    assetName: '纺织面料仓单',
+    assetCode: 'WHX-WHR-2026-005',
+    assetLifecycleStatus: '待部署',
+    intermediaryId: 'intermediary_18',
+    intermediaryName: '链合约技术服务有限公司',
+    intermediaryType: 'contract_tech_firm',
+    taskType: '仓单代币化铸币',
+    sourceNode: '仓单代币化 · 铸币申请',
+    assignmentMode: 'broker_operation',
+    description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4...F3b2（演示种子任务——配套发行方门户「待部署」状态仓单）',
+    dueDate: '2026-08-28',
+    assignedBy: '无锡仓商户（汇银联合登录）',
+    sourceRecord: 'TASK-WHR-MINT-SEED',
+    status: 'assigned',
+    deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],
+  },
 ];
 
 export function getStoredIssuerTaskAssignments(): IssuerTaskAssignment[] {
