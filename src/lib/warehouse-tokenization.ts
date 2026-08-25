@@ -110,12 +110,8 @@ export interface BurnRecord {
   receiptId: string;
   receiptNo: string;
   receiptName: string;
-  /** 销毁代币数量（按品类价值占比映射，所有未质押代币均可销毁） */
+  /** 销毁代币数量（发行方直接输入未质押代币数量，签名即销毁，无需品类映射） */
   burnedTokenAmount: number;
-  /** 销毁价值占比（%） */
-  burnedValueShare: number;
-  /** 销毁品类明细（品类+数量） */
-  burnedItems: ItemSelection[];
   burnTxHash: string;
   /** 销毁发起方：发行方主动 / 汇银到期处置自行销毁 */
   burnedBy: 'issuer' | 'huiyin';
@@ -364,27 +360,24 @@ export function redeemPledge(
 }
 
 /**
- * 发行方销毁代币（独立「代币销毁」页面；按品类+数量选择 → 价值占比映射代币数量；
- * 所有未质押的代币均可销毁，无需审批）。
+ * 发行方销毁代币（独立「代币销毁」页面；直接输入未质押的代币数量，签名即销毁——
+ * 无需录入品类/效期/数量换算；所有未质押的代币均可销毁，无需审批，不触发仓库动作）。
  */
 export function burnTokens(
   receiptId: string,
-  selections: ItemSelection[],
+  burnAmount: number,
   burnTxHash: string,
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
-  const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const record: BurnRecord = {
     id: `brn_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
-    burnedTokenAmount: valueShare / 100,
-    burnedValueShare: valueShare,
-    burnedItems: selections,
+    burnedTokenAmount: burnAmount,
     burnTxHash,
     burnedBy: 'issuer',
     burnedAt: nowIso(),
@@ -409,7 +402,7 @@ export function maturedToHuiyin(receiptId: string, operator = '汇银质押池')
   return next;
 }
 
-/** 汇银到期处置后自行销毁（整仓销毁：占比 100% = 1 个代币） */
+/** 汇银到期处置后自行销毁（整仓销毁：1 仓单 = 1 代币） */
 export function huiyinBurnAfterMaturity(
   receiptId: string,
   burnTxHash: string,
@@ -418,23 +411,12 @@ export function huiyinBurnAfterMaturity(
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
-  const burnedItems: ItemSelection[] = receipt.items.map((i) => ({
-    itemName: i.itemName,
-    spec: i.spec,
-    expiryDate: i.expiryDate,
-    quantity: i.quantity,
-    unit: i.unit,
-    unitValueShare: i.valueShare / i.quantity,
-    valueShare: i.valueShare,
-  }));
   const record: BurnRecord = {
     id: `brn_${Date.now()}`,
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
     burnedTokenAmount: 1,
-    burnedValueShare: 100,
-    burnedItems,
     burnTxHash,
     burnedBy: 'huiyin',
     burnedAt: nowIso(),
