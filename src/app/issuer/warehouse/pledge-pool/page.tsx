@@ -65,12 +65,15 @@ function ItemSelectionTable({
   onChange,
   lockedQuantities,
   lockedLabel,
+  extraCalc,
 }: {
   receipt: WarehouseReceipt;
   drafts: SelectionDraft[];
   onChange: (next: SelectionDraft[]) => void;
   lockedQuantities?: Record<string, number>;
   lockedLabel?: string;
+  /** 追加统计块（如解质押的本金/利息/应还合计），并入「系统自动计算」脚注展示 */
+  extraCalc?: { label: string; value: string; accent?: boolean }[];
 }) {
   const selections = buildSelections(receipt, drafts);
   const totalShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
@@ -144,26 +147,35 @@ function ItemSelectionTable({
       </div>
 
       {/* 汇总计算条 */}
-      <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex items-center gap-1.5 text-sm">
+      <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+        <div className="flex items-center gap-1.5 text-sm mb-2.5">
           <Calculator className="h-4 w-4 text-emerald-600" />
           <span className="text-gray-600">系统自动计算：</span>
         </div>
-        <div>
-          <span className="text-xs text-gray-500">报关价总估值</span>
-          <div className="font-bold text-gray-900 text-lg leading-tight">{formatReceiptValue(totalValuation)}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3">
+          <div>
+            <div className="text-xs text-gray-500">报关价总估值</div>
+            <div className="font-bold text-gray-900 text-base leading-tight">{formatReceiptValue(totalValuation)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">价值占比合计</div>
+            <div className="font-bold text-gray-900 text-base leading-tight">{totalShare.toFixed(4)}%</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">对应代币数量</div>
+            <div className="font-bold text-emerald-700 text-base leading-tight">{formatTokenAmount(tokenAmount)} 个</div>
+          </div>
+          {extraCalc?.map((c) => (
+            <div key={c.label}>
+              <div className="text-xs text-gray-500">{c.label}</div>
+              <div className={`font-bold text-base leading-tight ${c.accent ? 'text-blue-700' : 'text-gray-900'}`}>{c.value}</div>
+            </div>
+          ))}
         </div>
-        <div className="h-8 w-px bg-emerald-200" />
-        <div>
-          <span className="text-xs text-gray-500">价值占比合计</span>
-          <div className="font-bold text-gray-900 text-lg leading-tight">{totalShare.toFixed(4)}%</div>
-        </div>
-        <div className="h-8 w-px bg-emerald-200" />
-        <div>
-          <span className="text-xs text-gray-500">对应代币数量（1 仓单 = 1 代币）</span>
-          <div className="font-bold text-emerald-700 text-lg leading-tight">{formatTokenAmount(tokenAmount)} 个</div>
-        </div>
-        <p className="text-[11px] text-gray-400 basis-full">报关价总估值 = Σ（报关单价 × 选择数量）；代币数量按铸币时核定的单件价值占比（生命周期内不变）自动映射，支持小数代币份额（如 0.23 个）</p>
+        <p className="text-[11px] text-gray-400 mt-2.5 pt-2 border-t border-emerald-100">
+          报关价总估值 = Σ（报关单价 × 选择数量）；代币数量按铸币时核定的单件价值占比（生命周期内不变）自动映射。
+          {extraCalc ? ' 应还金额 = 本金（解押占比 × 已放款）+ 利息（年化利率 × 计息天数 ÷ 365）。' : ''}
+        </p>
       </div>
     </div>
   );
@@ -239,7 +251,6 @@ export default function PledgePoolPage() {
   const [redeemStep, setRedeemStep] = useState<1 | 2>(1);
   const [selectedRedeemReceiptId, setSelectedRedeemReceiptId] = useState<string | null>(null);
   const [redeemDrafts, setRedeemDrafts] = useState<SelectionDraft[]>([]);
-  const [repayAmount, setRepayAmount] = useState('');
   /** 已还款凭证（提交解质押申请时上传） */
   const [repayProofFile, setRepayProofFile] = useState<{ name: string; size?: number; dataUrl?: string } | null>(null);
 
@@ -270,6 +281,19 @@ export default function PledgePoolPage() {
     return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && r.state.pledge?.approvalStatus === 'rejected') || null;
   }, [pledgeable, tokenized, selectedPledgeReceiptId]);
   const selectedRedeem = useMemo(() => redeemable.find((r) => r.receipt.id === selectedRedeemReceiptId) || null, [redeemable, selectedRedeemReceiptId]);
+
+  /** 解质押自动计算：应还本金 + 按日计提利息 = 应还合计（还款金额无需手工录入） */
+  const redeemSelections = selectedRedeem ? buildSelections(selectedRedeem.receipt, redeemDrafts) : [];
+  const selectedRedeemShare = redeemSelections.reduce((s, x) => s + x.valueShare, 0);
+  const pledgeForRedeem = selectedRedeem?.state.pledge;
+  const redeemPrincipal = pledgeForRedeem && pledgeForRedeem.valueShare > 0
+    ? (pledgeForRedeem.releasedHkdap * selectedRedeemShare) / pledgeForRedeem.valueShare
+    : 0;
+  const redeemInterestDays = pledgeForRedeem?.approvedAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
+    : 0;
+  const redeemInterest = config ? redeemPrincipal * (config.annualRate / 100) * (redeemInterestDays / 365) : 0;
+  const redeemTotal = Math.round((redeemPrincipal + redeemInterest) * 100) / 100;
 
   /** 钱包签名转币目标（已审批·待代币入池的仓单） */
   const transferTarget = useMemo(() => tokenized.find((r) => r.receipt.id === transferDialogReceiptId) || null, [tokenized, transferDialogReceiptId]);
@@ -419,7 +443,6 @@ export default function PledgePoolPage() {
       checked: Boolean(lockedMap[i.itemName]),
       quantity: String(lockedMap[i.itemName] || i.quantity),
     })));
-    setRepayAmount(String(target.state.pledge?.approvedAmount || ''));
     setRedeemStep(2);
   };
 
@@ -430,9 +453,8 @@ export default function PledgePoolPage() {
       toast.error('请至少勾选一个货物品类并输入数量');
       return;
     }
-    const amount = Number(repayAmount);
-    if (!amount || amount <= 0) {
-      toast.error('请输入还款金额');
+    if (redeemTotal <= 0) {
+      toast.error('解押金额过小，请确认勾选品类与数量');
       return;
     }
     if (!repayProofFile) {
@@ -442,7 +464,7 @@ export default function PledgePoolPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      redeemPledge(selectedRedeemReceiptId, selections, amount, repayProofFile);
+      redeemPledge(selectedRedeemReceiptId, selections, redeemTotal, repayProofFile);
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
       toast.success('解质押申请已提交，等待汇银后台审核', {
         description: `解押 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币 · 已上传还款凭证；审核通过后返还代币并解锁仓库`,
@@ -934,11 +956,18 @@ export default function PledgePoolPage() {
                 onChange={setRedeemDrafts}
                 lockedQuantities={Object.fromEntries((selectedRedeem.state.pledge?.lockedItems || []).map((li) => [li.itemName, li.quantity]))}
                 lockedLabel="在押"
+                extraCalc={[
+                  { label: '本金', value: formatReceiptValue(redeemPrincipal) },
+                  { label: `利息（计息 ${redeemInterestDays} 天）`, value: formatReceiptValue(redeemInterest) },
+                  { label: '应还合计', value: formatReceiptValue(redeemTotal), accent: true },
+                ]}
               />
               <div className="space-y-1.5">
-                <Label>还款金额（元）</Label>
-                <Input type="number" min={0} value={repayAmount} onChange={(e) => setRepayAmount(e.target.value)} placeholder="本金 + 利息" />
-                <p className="text-xs text-gray-400">提交解质押申请后由汇银后台审核（确认收到该笔还款）；审核通过后返还代币并同步解锁仓库</p>
+                <Label>还款金额（元 · 系统自动计算）</Label>
+                <div className="rounded-md border border-gray-200 bg-blue-50 px-3 py-2.5 text-lg font-bold text-blue-700">
+                  {formatReceiptValue(redeemTotal)}
+                </div>
+                <p className="text-xs text-gray-400">应还金额 = 本金（按解押占比折算已放款）+ 利息（年化 {config?.annualRate ?? 8.5}% · 按日计提 {redeemInterestDays} 天）；无需手工录入。提交后由汇银后台审核，通过后返还代币并同步解锁仓库。</p>
               </div>
               <div className="space-y-1.5">
                 <Label>已还款凭证</Label>

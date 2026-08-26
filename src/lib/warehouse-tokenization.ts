@@ -239,8 +239,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const receipt14 = getReceiptById('whr_014');
   const receipt15 = getReceiptById('whr_015');
   const receipt16 = getReceiptById('whr_016');
+  const receipt17 = getReceiptById('whr_017');
   if (!receipt1 || !receipt2 || !receipt3 || !receipt4 || !receipt6 || !receipt8 || !receipt9
-    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16) return [];
+    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16 || !receipt17) return [];
 
   const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
     receipt.items.map((i) => ({
@@ -762,6 +763,29 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(1),
+      lastUpdatedBy: '汇银质押池风控岗',
+    },
+    {
+      receiptId: 'whr_017',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'accruing',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x3aB7d9E2f1C6b8A4e5D0c3F7a2B9e4C1d8F6a3B0',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR017',
+        mintTxHash: '0x7c2A9e5D1b8F4a6C3e0B7d2A5f9c6E1b8D4a3F7c',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(26),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_017', receipt17, { approved: true, approvedAmount: 56280, released: 56280, startedDaysAgo: 25, approvedDaysAgo: 23 }),
+      pledgeHistory: [mkPledge('plg_seed_017', receipt17, { approved: true, approvedAmount: 56280, released: 56280, startedDaysAgo: 25, approvedDaysAgo: 23 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(23),
       lastUpdatedBy: '汇银质押池风控岗',
     },
   ];

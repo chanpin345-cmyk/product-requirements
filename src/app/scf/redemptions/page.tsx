@@ -295,7 +295,7 @@ export default function ScfRedemptionsPage() {
 
       {/* 解质押审核 Dialog：确认收到该笔还款 → 审核通过（返还代币 + 仓库解锁） */}
       <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-2xl max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-amber-600" />
@@ -318,8 +318,32 @@ export default function ScfRedemptionsPage() {
                   )}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包</span><span className="font-medium font-mono text-xs break-all text-right">{selected.state.issuerWalletAddress || '—'}</span></div>
               </div>
-              <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 text-xs text-gray-600">
-                解锁明细：{selected.redemption.unlockedItems.map((u) => `${u.itemName} × ${u.quantity}${u.unit}`).join('、')}
+              <div className="rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与发行方申请时一致）</div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                      <th className="py-2 pr-3 font-medium">项目目录</th>
+                      <th className="py-2 pr-3 font-medium">规格</th>
+                      <th className="py-2 pr-3 font-medium">效期</th>
+                      <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
+                      <th className="py-2 pr-3 font-medium text-right">报关单价</th>
+                      <th className="py-2 font-medium text-right">报关价总估值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selected.redemption.unlockedItems.map((item, i) => (
+                      <tr key={i} className="border-b border-gray-50 last:border-0">
+                        <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
+                        <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
+                        <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                        <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                        <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
+                        <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
               <p className="text-xs text-gray-400">通过后：指令① 同步通知仓库系统解锁对应商品品类及数量；指令② 质押池合约返还 RWA 代币到钱包 → 完成解质押</p>
             </div>

@@ -300,6 +300,20 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     packagedAt: '2026-08-22',
     status: 'pledged',
   },
+  {
+    id: 'whr_017',
+    receiptNo: 'WHX-WHR-2026-017',
+    name: '家居用品仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '保温杯', spec: '316 不锈钢 500ml', expiryDate: '2028-11-30', quantity: 600, unit: '个', unitPrice: 49, subtotal: 29400, valueShare: 49 },
+      { itemName: '纯棉四件套', spec: '1.8m 印花', expiryDate: '2028-11-30', quantity: 200, unit: '套', unitPrice: 255, subtotal: 51000, valueShare: 51 },
+    ],
+    totalValue: 80400,
+    packagedAt: '2026-08-11',
+    status: 'pledged',
+  },
 ];
 
 export function getReceiptById(id: string): WarehouseReceipt | undefined {
