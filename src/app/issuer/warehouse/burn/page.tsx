@@ -50,7 +50,7 @@ export default function TokenBurnPage() {
     if (!entry) return 1;
     const { pledge, pledgeStatus } = entry.state;
     if (!pledge) return 1;
-    if (pledgeStatus === 'pledged' || pledgeStatus === 'accruing') {
+    if (pledgeStatus === 'pledged' || pledgeStatus === 'approved' || pledgeStatus === 'transferred' || pledgeStatus === 'accruing') {
       // 全额在押（尚未解押）
       return Math.max(0, 1 - pledge.tokenAmount);
     }

@@ -412,10 +412,11 @@ const [uploadFile, setUploadFile] = useState<File | null>(null);
 const [uploadNote, setUploadNote] = useState('');
 const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
   const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
-  /** 仓单代币化铸币交付表单：合约地址 / 链 / 铸币 TxHash / 铸币数量 / 交付钱包地址 */
+  /** 仓单代币化铸币交付表单：合约地址 / 链 / 代币符号 / 铸币 TxHash / 铸币数量 / 交付钱包地址 */
   const [warehouseMintForm, setWarehouseMintForm] = useState({
     contractAddress: '',
     chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism',
+    tokenSymbol: '',
     mintTxHash: '',
     mintedAmount: '1',
     note: '',
@@ -789,6 +790,10 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       toast.error('请填写合约地址与铸币交易哈希');
       return;
     }
+    if (!warehouseMintForm.tokenSymbol.trim()) {
+      toast.error('请填写代币符号（如 WHR001）');
+      return;
+    }
     const assignment = getAssignmentByTaskId(task.id);
     // receiptId 存在 assignment.assetId（发行方提交时以仓单 id 作为 assetId）
     const receiptId = assignment?.assetId || '';
@@ -801,6 +806,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       {
         contractAddress: warehouseMintForm.contractAddress.trim(),
         chain: warehouseMintForm.chain,
+        tokenSymbol: warehouseMintForm.tokenSymbol.trim().toUpperCase(),
         mintTxHash: warehouseMintForm.mintTxHash.trim(),
         mintedAmount: Number(warehouseMintForm.mintedAmount) || 1,
         deliveredWallet,
@@ -825,7 +831,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
         status: 'deployed',
         tokenInfo: {
           tokenName: `${assignment?.assetName || '仓单'} RWA`,
-          tokenSymbol: 'WHR',
+          tokenSymbol: (warehouseMintForm.tokenSymbol.trim().toUpperCase() || 'WHR'),
           decimals: '18',
           totalSupply: warehouseMintForm.mintedAmount,
         },
@@ -860,6 +866,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       setWarehouseMintForm({
         contractAddress: '',
         chain: 'starrysea',
+        tokenSymbol: '',
         mintTxHash: '',
         mintedAmount: '1',
         note: '',
@@ -1454,6 +1461,15 @@ const onboardingRecord = registeredIntermediary
                             placeholder="1"
                           />
                         </div>
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">代币符号 *</Label>
+                        <Input
+                          value={warehouseMintForm.tokenSymbol}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, tokenSymbol: e.target.value })}
+                          placeholder="如 WHR001"
+                          className="font-mono"
+                        />
                       </div>
                       <div className="grid gap-2">
                         <Label className="text-xs text-gray-600">铸币交易哈希 *</Label>

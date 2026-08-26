@@ -19,7 +19,7 @@ export interface WarehouseReceiptItem {
   unit: string;
   /** 报关单价（元） */
   unitPrice: number;
-  /** 小计（数量 × 单价） */
+  /** 报关价总估值（数量 × 报关单价） */
   subtotal: number;
   /**
    * 价值占比（%·仓单总价值 = 100%）。铸币时按报关价核定，整个仓单生命周期内保持不变；
@@ -34,6 +34,7 @@ export type WarehouseReceiptStatus =
   | 'pending_deployment' // 已提交铸币申请 · 待合约技术机构部署
   | 'deploying' // 合约部署中（铸币环节不锁仓）
   | 'minted' // 已铸币（代币已生成）
+  | 'mint_failed' // 铸币失败（任务关闭，仓单随时可用）
   | 'delivered_to_issuer' // 代币已交付发行方
   | 'pledged' // 质押中（锁仓仅发生在质押期间）
   | 'redeemed' // 已解质押（赎回，货权已释放）
@@ -65,6 +66,7 @@ export const WAREHOUSE_RECEIPT_STATUS_LABELS: Record<WarehouseReceiptStatus, str
   pending_deployment: '待部署',
   deploying: '部署中',
   minted: '已铸币',
+  mint_failed: '铸币失败（可重新申请）',
   delivered_to_issuer: '已交付',
   pledged: '质押中',
   redeemed: '已解质押',
@@ -74,6 +76,20 @@ export const WAREHOUSE_RECEIPT_STATUS_LABELS: Record<WarehouseReceiptStatus, str
 
 /** 演示仓单（汇银无锡仓 · 无锡仓商户） */
 export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
+  {
+    id: 'whr_007',
+    receiptNo: 'WHX-WHR-2026-007',
+    name: '服装辅料仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '定制纽扣', spec: '树脂 18mm', expiryDate: '2030-06-30', quantity: 2000, unit: '粒', unitPrice: 1.5, subtotal: 3000, valueShare: 50 },
+      { itemName: '拉链', spec: '尼龙 60cm', expiryDate: '2030-06-30', quantity: 1000, unit: '条', unitPrice: 3, subtotal: 3000, valueShare: 50 },
+    ],
+    totalValue: 6000,
+    packagedAt: '2026-08-22',
+    status: 'available',
+  },
   {
     id: 'whr_001',
     receiptNo: 'WHX-WHR-2026-001',
@@ -159,18 +175,130 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     status: 'available',
   },
   {
-    id: 'whr_007',
-    receiptNo: 'WHX-WHR-2026-007',
-    name: '服装辅料仓单',
+    id: 'whr_008',
+    receiptNo: 'WHX-WHR-2026-008',
+    name: '家纺床品仓单',
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '定制纽扣', spec: '树脂 18mm', expiryDate: '2030-06-30', quantity: 2000, unit: '粒', unitPrice: 1.5, subtotal: 3000, valueShare: 50 },
-      { itemName: '拉链', spec: '尼龙 60cm', expiryDate: '2030-06-30', quantity: 1000, unit: '条', unitPrice: 3, subtotal: 3000, valueShare: 50 },
+      { itemName: '全棉四件套', spec: '1.8m 床单件套', expiryDate: '2028-09-30', quantity: 200, unit: '套', unitPrice: 260, subtotal: 52000, valueShare: 52 },
+      { itemName: '蚕丝被', spec: '2.0m 冬被', expiryDate: '2028-09-30', quantity: 100, unit: '床', unitPrice: 480, subtotal: 48000, valueShare: 48 },
     ],
-    totalValue: 6000,
-    packagedAt: '2026-08-22',
+    totalValue: 100000,
+    packagedAt: '2026-08-24',
+    status: 'pledged',
+  },
+  {
+    id: 'whr_009',
+    receiptNo: 'WHX-WHR-2026-009',
+    name: '电子数码仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '智能手表', spec: '运动款 44mm', expiryDate: '2028-12-31', quantity: 300, unit: '只', unitPrice: 320, subtotal: 96000, valueShare: 60 },
+      { itemName: '蓝牙耳机', spec: 'ANC 降噪款', expiryDate: '2028-12-31', quantity: 500, unit: '副', unitPrice: 80, subtotal: 40000, valueShare: 40 },
+    ],
+    totalValue: 136000,
+    packagedAt: '2026-08-24',
+    status: 'pledged',
+  },
+  {
+    id: 'whr_010',
+    receiptNo: 'WHX-WHR-2026-010',
+    name: '电工五金仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '交流接触器', spec: '380V 40A', expiryDate: '2028-11-30', quantity: 300, unit: '台', unitPrice: 86, subtotal: 25800, valueShare: 52 },
+      { itemName: '小型断路器', spec: '2P 32A', expiryDate: '2028-11-30', quantity: 500, unit: '台', unitPrice: 48, subtotal: 24000, valueShare: 48 },
+    ],
+    totalValue: 49800,
+    packagedAt: '2026-08-18',
+    status: 'deploying',
+  },
+  {
+    id: 'whr_011',
+    receiptNo: 'WHX-WHR-2026-011',
+    name: '数码配件仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '移动电源', spec: '20000mAh', expiryDate: '2028-12-31', quantity: 200, unit: '个', unitPrice: 129, subtotal: 25800, valueShare: 52 },
+      { itemName: '快充数据线', spec: 'USB-C 60W', expiryDate: '2028-12-31', quantity: 1000, unit: '条', unitPrice: 12, subtotal: 12000, valueShare: 48 },
+    ],
+    totalValue: 37800,
+    packagedAt: '2026-08-15',
+    status: 'minted',
+  },
+  {
+    id: 'whr_012',
+    receiptNo: 'WHX-WHR-2026-012',
+    name: '陶瓷餐具仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '骨瓷碗具', spec: '6 件套', expiryDate: '2030-06-30', quantity: 150, unit: '套', unitPrice: 96, subtotal: 14400, valueShare: 60 },
+      { itemName: '陶瓷马克杯', spec: '400ml', expiryDate: '2030-06-30', quantity: 500, unit: '只', unitPrice: 12, subtotal: 6000, valueShare: 40 },
+    ],
+    totalValue: 20400,
+    packagedAt: '2026-08-20',
     status: 'available',
+  },
+  {
+    id: 'whr_013',
+    receiptNo: 'WHX-WHR-2026-013',
+    name: '文具办公仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: 'A4 复印纸', spec: '80g 500 张', expiryDate: '2028-10-31', quantity: 400, unit: '箱', unitPrice: 46, subtotal: 18400, valueShare: 46 },
+      { itemName: '中性笔', spec: '0.5mm 12 支装', expiryDate: '2028-10-31', quantity: 1200, unit: '盒', unitPrice: 18, subtotal: 21600, valueShare: 54 },
+    ],
+    totalValue: 40000,
+    packagedAt: '2026-08-08',
+    status: 'redeemed',
+  },
+  {
+    id: 'whr_014',
+    receiptNo: 'WHX-WHR-2026-014',
+    name: '清洁日化仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '洗衣液', spec: '5L 深层洁净', expiryDate: '2028-09-30', quantity: 400, unit: '桶', unitPrice: 26, subtotal: 10400, valueShare: 52 },
+      { itemName: '洗洁精', spec: '1.5kg 柠檬', expiryDate: '2028-09-30', quantity: 600, unit: '瓶', unitPrice: 16, subtotal: 9600, valueShare: 48 },
+    ],
+    totalValue: 20000,
+    packagedAt: '2026-08-12',
+    status: 'burned',
+  },
+  {
+    id: 'whr_015',
+    receiptNo: 'WHX-WHR-2026-015',
+    name: '户外运动仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '野营帐篷', spec: '双人自动速开', expiryDate: '2028-08-31', quantity: 150, unit: '套', unitPrice: 180, subtotal: 27000, valueShare: 54 },
+      { itemName: '折叠椅', spec: '户外便携', expiryDate: '2028-08-31', quantity: 500, unit: '把', unitPrice: 46, subtotal: 23000, valueShare: 46 },
+    ],
+    totalValue: 50000,
+    packagedAt: '2026-08-05',
+    status: 'pledged',
+  },
+  {
+    id: 'whr_016',
+    receiptNo: 'WHX-WHR-2026-016',
+    name: '个人护理仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '电动牙刷', spec: '声波 智能款', expiryDate: '2028-10-31', quantity: 400, unit: '支', unitPrice: 65, subtotal: 26000, valueShare: 52 },
+      { itemName: '洁面乳', spec: '氨基酸 150ml', expiryDate: '2028-10-31', quantity: 800, unit: '瓶', unitPrice: 30, subtotal: 24000, valueShare: 48 },
+    ],
+    totalValue: 50000,
+    packagedAt: '2026-08-22',
+    status: 'pledged',
   },
 ];
 

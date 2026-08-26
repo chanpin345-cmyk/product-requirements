@@ -51,7 +51,10 @@ export default function WarehouseTokenizationPage() {
   const isHuiyinMerchant = user?.email === 'wuxi-merchant@huiyin-warehouse.com';
 
   const handleOpenDialog = (receiptId: string) => {
+    const target = receipts.find((r) => r.receipt.id === receiptId);
     setSelectedReceiptId(receiptId);
+    // 铸币失败后重新提交时预填上次使用的钱包地址
+    setWalletAddress(target?.state.issuerWalletAddress || '');
     setDialogOpen(true);
   };
 
@@ -176,7 +179,13 @@ export default function WarehouseTokenizationPage() {
                           发起铸币申请
                           <ChevronRight className="h-4 w-4 ml-1" />
                         </Button>
-                      ) : state.alternativeListingStatus === 'delivered_to_issuer' ? (
+                      ) : state.alternativeListingStatus === 'mint_failed' && state.pledgeStatus === 'available' ? (
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => handleOpenDialog(receipt.id)}>
+                          <RefreshCw className="h-3.5 w-3.5 mr-1" /> 重新提交铸币申请
+                        </Button>
+                      ) : state.alternativeListingStatus === 'delivered_to_issuer'
+                        && state.ownership !== 'held_by_huiyin'
+                        && state.pledgeStatus !== 'burned' ? (
                         <Button size="sm" variant="outline" onClick={() => router.push('/issuer/warehouse/pledge-pool')}>
                           前往质押 <ArrowRight className="h-4 w-4 ml-1" />
                         </Button>
@@ -194,7 +203,7 @@ export default function WarehouseTokenizationPage() {
                           <th className="px-4 py-2 font-medium">效期</th>
                           <th className="px-4 py-2 font-medium text-right">数量</th>
                           <th className="px-4 py-2 font-medium text-right">报关单价</th>
-                          <th className="px-4 py-2 font-medium text-right">小计</th>
+                          <th className="px-4 py-2 font-medium text-right">报关价总估值</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -227,6 +236,7 @@ export default function WarehouseTokenizationPage() {
                       </div>
                       {state.mintDelivery && (
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-400">
+                          <span>代币符号：<b className="text-gray-500">{state.mintDelivery.tokenSymbol || '—'}</b></span>
                           <span>合约：{state.mintDelivery.contractAddress.slice(0, 18)}…</span>
                           <span>链：{state.mintDelivery.chain}</span>
                           <span>TxHash：{state.mintDelivery.mintTxHash.slice(0, 16)}…</span>
@@ -246,9 +256,11 @@ export default function WarehouseTokenizationPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>发起铸币申请（整仓代币化）</DialogTitle>
+            <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
             <DialogDescription>
-              仅需选择仓单 + 填写钱包地址，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币。
+              {selected?.state.alternativeListingStatus === 'mint_failed'
+                ? '上次铸币失败（任务关闭，仓单随时可用）。重新填写钱包地址后提交，由合约技术服务机构（Starry）重新部署与铸币。'
+                : '仅需选择仓单 + 填写钱包地址，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币。'}
             </DialogDescription>
           </DialogHeader>
           {selected && (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, CircleDollarSign, Percent, CalendarClock,
-  Wallet, History, Calculator, ChevronRight, ArrowRight, FileText,
+  Wallet, History, Calculator, ChevronRight, ArrowRight, FileText, FileCheck, Undo2, XCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,10 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  getAllReceiptsWithState, submitPledge, redeemPledge, PLEDGE_STATUS_LABELS,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  getAllReceiptsWithState, submitPledge, redeemPledge, recordTokenTransferred, cancelPledge, cancelRedemption, PLEDGE_STATUS_LABELS,
   useWarehouseTokenizationSignal, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
 } from '@/lib/warehouse-tokenization';
 import {
@@ -47,6 +50,7 @@ function buildSelections(receipt: WarehouseReceipt, drafts: SelectionDraft[]): I
         expiryDate: item.expiryDate,
         quantity: qty,
         unit: item.unit,
+        unitPrice: item.unitPrice,
         unitValueShare,
         valueShare: Number((unitValueShare * qty).toFixed(4)),
       };
@@ -71,6 +75,10 @@ function ItemSelectionTable({
   const selections = buildSelections(receipt, drafts);
   const totalShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const tokenAmount = totalShare / 100;
+  const totalValuation = selections.reduce(
+    (sum, s) => sum + (receipt.items.find((i) => i.itemName === s.itemName)?.unitPrice ?? 0) * s.quantity,
+    0,
+  );
 
   const update = (itemName: string, patch: Partial<SelectionDraft>) => {
     onChange(drafts.map((d) => (d.itemName === itemName ? { ...d, ...patch } : d)));
@@ -87,16 +95,14 @@ function ItemSelectionTable({
               <th className="px-3 py-2 font-medium">效期</th>
               <th className="px-3 py-2 font-medium text-right">仓单总量</th>
               <th className="px-3 py-2 font-medium w-32">数量</th>
-              <th className="px-3 py-2 font-medium text-right">单件占比</th>
-              <th className="px-3 py-2 font-medium text-right">本行占比</th>
+              <th className="px-3 py-2 font-medium text-right">报关单价</th>
+              <th className="px-3 py-2 font-medium text-right">报关价总估值</th>
             </tr>
           </thead>
           <tbody>
             {receipt.items.map((item) => {
               const draft = drafts.find((d) => d.itemName === item.itemName)!;
-              const unitShare = getUnitValueShare(item);
               const qty = draft.checked ? Math.min(Number(draft.quantity) || 0, item.quantity) : 0;
-              const lineShare = unitShare * qty;
               const lockedQty = lockedQuantities?.[item.itemName] || 0;
               return (
                 <tr key={item.itemName} className={`border-b border-gray-50 last:border-0 ${draft.checked ? 'bg-emerald-50/40' : ''}`}>
@@ -128,8 +134,8 @@ function ItemSelectionTable({
                       className="h-8 text-sm"
                     />
                   </td>
-                  <td className="px-3 py-2.5 text-right text-gray-500 text-xs">{unitShare.toFixed(4)}%</td>
-                  <td className="px-3 py-2.5 text-right font-medium text-emerald-700">{draft.checked ? `${lineShare.toFixed(4)}%` : '—'}</td>
+                  <td className="px-3 py-2.5 text-right text-gray-500 text-xs">{formatReceiptValue(item.unitPrice)}</td>
+                  <td className="px-3 py-2.5 text-right font-medium text-emerald-700">{draft.checked ? formatReceiptValue(item.unitPrice * qty) : '—'}</td>
                 </tr>
               );
             })}
@@ -144,6 +150,11 @@ function ItemSelectionTable({
           <span className="text-gray-600">系统自动计算：</span>
         </div>
         <div>
+          <span className="text-xs text-gray-500">报关价总估值</span>
+          <div className="font-bold text-gray-900 text-lg leading-tight">{formatReceiptValue(totalValuation)}</div>
+        </div>
+        <div className="h-8 w-px bg-emerald-200" />
+        <div>
           <span className="text-xs text-gray-500">价值占比合计</span>
           <div className="font-bold text-gray-900 text-lg leading-tight">{totalShare.toFixed(4)}%</div>
         </div>
@@ -152,7 +163,7 @@ function ItemSelectionTable({
           <span className="text-xs text-gray-500">对应代币数量（1 仓单 = 1 代币）</span>
           <div className="font-bold text-emerald-700 text-lg leading-tight">{formatTokenAmount(tokenAmount)} 个</div>
         </div>
-        <p className="text-[11px] text-gray-400 basis-full">按各品类单件价值占比（铸币时核定、生命周期内不变）自动映射；支持小数代币份额（如 0.23 个）</p>
+        <p className="text-[11px] text-gray-400 basis-full">报关价总估值 = Σ（报关单价 × 选择数量）；代币数量按铸币时核定的单件价值占比（生命周期内不变）自动映射，支持小数代币份额（如 0.23 个）</p>
       </div>
     </div>
   );
@@ -229,6 +240,12 @@ export default function PledgePoolPage() {
   const [selectedRedeemReceiptId, setSelectedRedeemReceiptId] = useState<string | null>(null);
   const [redeemDrafts, setRedeemDrafts] = useState<SelectionDraft[]>([]);
   const [repayAmount, setRepayAmount] = useState('');
+  /** 已还款凭证（提交解质押申请时上传） */
+  const [repayProofFile, setRepayProofFile] = useState<{ name: string; size?: number; dataUrl?: string } | null>(null);
+
+  // 钱包签名转代币入池（汇银审批通过后：已审批 · 待代币入池 → 签名转入质押池）
+  const [transferDialogReceiptId, setTransferDialogReceiptId] = useState<string | null>(null);
+  const [signerWallet, setSignerWallet] = useState('MetaMask');
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -240,11 +257,40 @@ export default function PledgePoolPage() {
   const tokenized = receipts.filter(({ state }) => state.alternativeListingStatus === 'delivered_to_issuer');
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
-  /** 可发起解质押：在押（审批中/计息中） */
-  const redeemable = tokenized.filter(({ state }) => ['pledged', 'accruing'].includes(state.pledgeStatus));
+  /** 可发起解质押：在押（审批中/计息中）且当前无待审核的解押申请 */
+  const redeemable = tokenized.filter(({ state }) =>
+    ['pledged', 'accruing'].includes(state.pledgeStatus)
+    && !state.redemptionHistory.some((r) => r.approvalStatus === 'pending'),
+  );
 
-  const selectedPledge = useMemo(() => pledgeable.find((r) => r.receipt.id === selectedPledgeReceiptId) || null, [pledgeable, selectedPledgeReceiptId]);
+  const selectedPledge = useMemo(() => {
+    const direct = pledgeable.find((r) => r.receipt.id === selectedPledgeReceiptId);
+    if (direct) return direct;
+    // 被驳回的仓单可从卡片「修改并重新提交」进入第 2 步重提
+    return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && r.state.pledge?.approvalStatus === 'rejected') || null;
+  }, [pledgeable, tokenized, selectedPledgeReceiptId]);
   const selectedRedeem = useMemo(() => redeemable.find((r) => r.receipt.id === selectedRedeemReceiptId) || null, [redeemable, selectedRedeemReceiptId]);
+
+  /** 钱包签名转币目标（已审批·待代币入池的仓单） */
+  const transferTarget = useMemo(() => tokenized.find((r) => r.receipt.id === transferDialogReceiptId) || null, [tokenized, transferDialogReceiptId]);
+  const pledgeForTransfer = transferTarget?.state.pledge || null;
+
+  const handleTransferToPool = async () => {
+    if (!transferDialogReceiptId || !pledgeForTransfer) return;
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const timestamp = Date.now();
+      const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...transfer`;
+      recordTokenTransferred(transferDialogReceiptId, { signerWallet, txHash }, '无锡仓商户');
+      toast.success('签名确认成功 · RWA 代币已转入汇银质押池', {
+        description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币 · ${signerWallet} · TxHash ${txHash.slice(0, 14)}… · 等待汇银确认放款`,
+      });
+      setTransferDialogReceiptId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   /** 汇总历史：全部仓单的质押记录 + 解质押记录（时间倒序） */
   const allHistory = useMemo(() => {
@@ -301,11 +347,61 @@ export default function PledgePoolPage() {
     }
   };
 
+  /* ============ 撤销 / 驳回重提 ============ */
+  const handleCancelPledge = async (receiptId: string) => {
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      cancelPledge(receiptId, '无锡仓商户');
+      toast.success('已撤销质押申请', { description: '货权已解锁，该仓单可再次发起质押' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelRedemption = async (receiptId: string, redemptionId: string) => {
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      cancelRedemption(receiptId, redemptionId, '无锡仓商户');
+      toast.success('已撤销解质押申请', { description: '该仓单可在押继续，可重新发起解质押' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /** 被驳回后「修改并重新提交」：直接用驳回记录的锁仓明细预填，进第 2 步 */
+  const reopenRejectedPledge = (receiptId: string) => {
+    const target = tokenized.find((r) => r.receipt.id === receiptId);
+    const rec = target?.state.pledge;
+    if (!target || !rec) return;
+    setSelectedPledgeReceiptId(receiptId);
+    setPledgeDrafts(
+      target.receipt.items.map((i) => {
+        const li = rec.lockedItems.find((l) => l.itemName === i.itemName);
+        return { itemName: i.itemName, checked: !!li, quantity: li ? String(li.quantity) : String(i.quantity) };
+      }),
+    );
+    setPledgeStep(2);
+    setPledgeDialogOpen(true);
+  };
+
+  /** 读取文件为 dataUrl（本地预览用）；>2MB 仅记元信息 */
+  const readFileAsDataUrl = (f: File): Promise<string | undefined> =>
+    new Promise((resolve) => {
+      if (f.size > 2 * 1024 * 1024) return resolve(undefined);
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(f);
+    });
+
   /* ============ 解质押流程 ============ */
   const openRedeemDialog = (preselectReceiptId?: string) => {
     setRedeemStep(1);
     setSelectedRedeemReceiptId(preselectReceiptId || null);
     setRedeemDrafts([]);
+    setRepayProofFile(null);
     setRedeemDialogOpen(true);
   };
 
@@ -339,14 +435,19 @@ export default function PledgePoolPage() {
       toast.error('请输入还款金额');
       return;
     }
+    if (!repayProofFile) {
+      toast.error('请上传已还款凭证');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      redeemPledge(selectedRedeemReceiptId, selections, amount);
+      redeemPledge(selectedRedeemReceiptId, selections, amount, repayProofFile);
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
-      toast.success('解质押（赎回）完成，货权已同步释放', {
-        description: `解押 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币；双指令已执行（仓库解锁 + 平台更新代币状态）`,
+      toast.success('解质押申请已提交，等待汇银后台审核', {
+        description: `解押 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币 · 已上传还款凭证；审核通过后返还代币并解锁仓库`,
       });
+      setRepayProofFile(null);
       setRedeemDialogOpen(false);
     } finally {
       setSubmitting(false);
@@ -360,8 +461,20 @@ export default function PledgePoolPage() {
         <Lock className="h-4 w-4 text-amber-600" />
         <span className="font-semibold text-gray-900 text-sm">{receiptName}</span>
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
-        <Badge className={p.approvalStatus === 'approved' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' : 'bg-amber-100 text-amber-800 hover:bg-amber-100'}>
-          {p.approvalStatus === 'approved' ? '已放款（计息中）' : '质押池审核中（人工定价）'}
+        <Badge className={
+          p.releasedAt ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+          : p.tokenTransferredAt ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
+          : p.approvalStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+          : p.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700 hover:bg-red-100'
+          : p.approvalStatus === 'cancelled' ? 'bg-gray-200 text-gray-500 hover:bg-gray-200'
+          : 'bg-amber-100 text-amber-800 hover:bg-amber-100'
+        }>
+          {p.releasedAt ? '已放款（计息中）'
+           : p.tokenTransferredAt ? '代币已入池 · 待放款'
+           : p.approvalStatus === 'approved' ? '已审批 · 待代币入池'
+           : p.approvalStatus === 'rejected' ? '审批被驳回'
+           : p.approvalStatus === 'cancelled' ? '已撤销'
+           : '质押池审核中（人工定价）'}
         </Badge>
         <span className="text-xs text-gray-400 ml-auto">{new Date(p.startedAt).toLocaleString('zh-CN')}</span>
       </div>
@@ -387,14 +500,28 @@ export default function PledgePoolPage() {
         <Unlock className="h-4 w-4 text-blue-600" />
         <span className="font-semibold text-gray-900 text-sm">{receiptName}</span>
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
-        <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">已解押（货权已释放）</Badge>
-        <span className="text-xs text-gray-400 ml-auto">{new Date(r.redeemedAt).toLocaleString('zh-CN')}</span>
+        <Badge className={
+          r.approvalStatus === 'pending' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
+          : r.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700 hover:bg-red-100'
+          : r.approvalStatus === 'cancelled' ? 'bg-gray-200 text-gray-500 hover:bg-gray-200'
+          : 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+        }>
+          {r.approvalStatus === 'pending' ? '解质押审核中'
+           : r.approvalStatus === 'rejected' ? '已驳回'
+           : r.approvalStatus === 'cancelled' ? '已撤销'
+           : '已审核通过 · 已解押（货权已释放）'}
+        </Badge>
+        <span className="text-xs text-gray-400 ml-auto">
+          {r.approvedAt ? `审核通过 ${new Date(r.approvedAt).toLocaleString('zh-CN')}` : `申请 ${new Date(r.redeemedAt).toLocaleString('zh-CN')}`}
+        </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-4 text-sm">
         <div><div className="text-[11px] text-gray-400">解押代币数量</div><div className="font-medium text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</div></div>
         <div><div className="text-[11px] text-gray-400">价值占比</div><div className="font-medium text-gray-800">{r.redeemedValueShare.toFixed(4)}%</div></div>
-        <div><div className="text-[11px] text-gray-400">还款金额</div><div className="font-medium text-blue-700">{formatReceiptValue(r.repaidAmount)}</div></div>
-        <div><div className="text-[11px] text-gray-400">双指令</div><div className="font-medium text-emerald-700">仓库解锁 ✓ 代币状态 ✓</div></div>
+        <div><div className="text-[11px] text-gray-400">还款金额</div><div className="font-medium text-blue-700">{formatReceiptValue(r.repaidAmount)}{r.repaymentProof ? ' · 已附凭证' : ''}</div></div>
+        <div><div className="text-[11px] text-gray-400">双指令</div><div className="font-medium text-emerald-700">
+          {r.instructionWarehouse === 'done' && r.instructionPlatform === 'done' ? '仓库解锁 ✓ 返还代币 ✓' : '仓库解锁 … 返还代币 …'}
+        </div></div>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {r.unlockedItems.map((ui) => (
@@ -435,16 +562,6 @@ export default function PledgePoolPage() {
             页面
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <Button className="bg-emerald-600 hover:bg-emerald-700 h-11 px-5" onClick={() => openPledgeDialog()}>
-            <Lock className="h-4 w-4 mr-1.5" />
-            发起质押
-          </Button>
-          <Button variant="outline" className="h-11 px-5 border-blue-300 text-blue-700 hover:bg-blue-50" onClick={() => openRedeemDialog()}>
-            <Unlock className="h-4 w-4 mr-1.5" />
-            发起解质押
-          </Button>
-        </div>
       </div>
 
       {/* 池级参数卡（SCF 后台可调，此处只读展示） */}
@@ -470,10 +587,44 @@ export default function PledgePoolPage() {
         </div>
       )}
 
+      {/* 操作引导：发起质押 / 发起解质押（置于「我的质押」模块上方） */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => openPledgeDialog()}
+          className="group flex items-center gap-4 rounded-xl border-2 border-emerald-200 bg-gradient-to-r from-emerald-50 to-white p-4 text-left transition-all hover:border-emerald-400 hover:shadow-md"
+        >
+          <div className="h-11 w-11 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <Lock className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-gray-900">发起质押</div>
+            <div className="text-xs text-gray-500 mt-0.5">选择已代币化仓单与品类数量，提交质押池后台审核（人工定价）</div>
+          </div>
+          <Badge className="shrink-0 bg-emerald-100 text-emerald-800">可质押 {pledgeable.length} 张</Badge>
+          <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+        </button>
+        <button
+          type="button"
+          onClick={() => openRedeemDialog()}
+          className="group flex items-center gap-4 rounded-xl border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-white p-4 text-left transition-all hover:border-blue-400 hover:shadow-md"
+        >
+          <div className="h-11 w-11 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <Unlock className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-gray-900">发起解质押</div>
+            <div className="text-xs text-gray-500 mt-0.5">在押仓单还款并上传已还款凭证，汇银审核通过后返还代币并解锁仓库</div>
+          </div>
+          <Badge className="shrink-0 bg-blue-100 text-blue-800">可解押 {redeemable.length} 张</Badge>
+          <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+        </button>
+      </div>
+
       {/* 代币列表（当前状态总览） */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">仓单 RWA 代币（{tokenized.length}）· 当前状态</CardTitle>
+          <CardTitle className="text-base">我的质押（{tokenized.length}）</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {!mounted ? (
@@ -487,9 +638,8 @@ export default function PledgePoolPage() {
             </div>
           ) : (
             tokenized.map(({ receipt, state }) => {
-              const canPledge = ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus);
-              const canRedeem = ['pledged', 'accruing'].includes(state.pledgeStatus);
               const pledge = state.pledge;
+              const pendingRedemption = state.redemptionHistory.find((r) => r.approvalStatus === 'pending') || null;
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -502,25 +652,15 @@ export default function PledgePoolPage() {
                         仓单价值 {formatReceiptValue(receipt.totalValue)} · 1 仓单 = 1 代币 · 各品类占比铸币时核定不变
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge className={
-                        state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
-                        : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
-                      }>
-                        {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
-                      </Badge>
-                      {canPledge && (
-                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => openPledgeDialog(receipt.id)}>
-                          <Lock className="h-3.5 w-3.5 mr-1" /> 质押
-                        </Button>
-                      )}
-                      {canRedeem && (
-                        <Button size="sm" variant="outline" onClick={() => openRedeemDialog(receipt.id)}>
-                          <Unlock className="h-3.5 w-3.5 mr-1" /> 解质押
-                        </Button>
-                      )}
-                    </div>
+                    <Badge className={
+                      state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+                      : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
+                      : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+                      : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
+                    }>
+                      {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
+                    </Badge>
                   </div>
 
                   {/* 质押详情 */}
@@ -542,6 +682,72 @@ export default function PledgePoolPage() {
                         <div className="text-[11px] text-gray-400">已释放 HKDAP</div>
                         <div className="font-medium text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                       </div>
+                    </div>
+                  )}
+
+                  {/* 质押审批中 · 可撤销 */}
+                  {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3">
+                      <div className="text-sm text-amber-700 flex items-center gap-2">
+                        <Lock className="h-4 w-4 shrink-0" />
+                        <span>质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类</span>
+                      </div>
+                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-700 shrink-0" onClick={() => handleCancelPledge(receipt.id)} disabled={submitting}>
+                        <XCircle className="h-3.5 w-3.5 mr-1" /> 撤销申请
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* 审批被驳回 · 修改重新提交 / 撤销 */}
+                  {pledge?.approvalStatus === 'rejected' && (
+                    <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
+                      <div className="text-red-700 flex items-center gap-2">
+                        <XCircle className="h-4 w-4 shrink-0" />
+                        <b>审批被驳回</b>：{pledge.rejectReason || '未填写理由'}{pledge.rejectedAt ? `（${new Date(pledge.rejectedAt).toLocaleString('zh-CN')}）` : ''}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
+                          <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
+                        </Button>
+                        <Button size="sm" variant="outline" className="border-gray-300 text-gray-600" onClick={() => handleCancelPledge(receipt.id)} disabled={submitting}>
+                          撤销申请
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 汇银已审批 · 待代币入池 → 钱包签名转入质押池 */}
+                  {state.pledgeStatus === 'approved' && pledge && (
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3">
+                      <div className="text-sm text-gray-600">
+                        汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
+                        {pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
+                        <span className="block text-xs text-gray-400 mt-0.5">请用插件钱包 / WalletConnect 签名，将对应 RWA 代币转入汇银质押池</span>
+                      </div>
+                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setTransferDialogReceiptId(receipt.id); setSignerWallet('MetaMask'); }}>
+                        <Wallet className="h-3.5 w-3.5 mr-1" /> 钱包签名 · 确认转入质押池
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* 代币已入池 · 待汇银放款 */}
+                  {state.pledgeStatus === 'transferred' && pledge && (
+                    <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700 flex items-center gap-2">
+                      <Landmark className="h-4 w-4 shrink-0" />
+                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银确认放款</span>
+                    </div>
+                  )}
+
+                  {/* 解质押审核中（已提交申请 · 待汇银审核通过后返还代币并解锁仓库） */}
+                  {state.pledgeStatus === 'accruing' && pendingRedemption && (
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                      <div className="flex items-center gap-2">
+                        <Unlock className="h-4 w-4 shrink-0" />
+                        <span>解质押申请已提交 · 等待汇银后台审核（通过后返还代币到钱包并解锁对应品类）</span>
+                      </div>
+                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-700 shrink-0" onClick={() => handleCancelRedemption(receipt.id, pendingRedemption.id)} disabled={submitting}>
+                        <XCircle className="h-3.5 w-3.5 mr-1" /> 撤销申请
+                      </Button>
                     </div>
                   )}
 
@@ -587,9 +793,54 @@ export default function PledgePoolPage() {
         </CardContent>
       </Card>
 
+      {/* 钱包签名转入质押池 Dialog（汇银审批通过后 · 发行方签名确认转代币入池） */}
+      <Dialog open={transferDialogReceiptId !== null} onOpenChange={(open) => { if (!open) setTransferDialogReceiptId(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-blue-600" />
+              钱包签名 · 确认转入质押池
+            </DialogTitle>
+            <DialogDescription>
+              汇银已审批通过（核定金额 + 合同已归档）。请用插件钱包 / WalletConnect 签名确认，将对应 RWA 代币转账至汇银质押池托管地址
+            </DialogDescription>
+          </DialogHeader>
+          {pledgeForTransfer && transferTarget && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{transferTarget.receipt.name} · {transferTarget.receipt.receiptNo}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
+                {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><span className="font-medium font-mono text-xs break-all text-right">0xHuiyin-PledgePool-0x7b6A…5fE2</span></div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>签名钱包</Label>
+                <Select value={signerWallet} onValueChange={setSignerWallet}>
+                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
+                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
+                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-gray-400">签名后模拟链上转账（代币进入汇银质押池地址）；汇银确认代币入池后放款</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTransferDialogReceiptId(null)}>取消</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleTransferToPool} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
+              签名确认 · 转币入池
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* 质押 Dialog（两步：① 选择仓单 → ② 选择品类/数量/效期） */}
       <Dialog open={pledgeDialogOpen} onOpenChange={setPledgeDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-600" />
@@ -646,7 +897,7 @@ export default function PledgePoolPage() {
 
       {/* 解质押 Dialog（两步：① 选择在押仓单 → ② 选择品类+还款确认） */}
       <Dialog open={redeemDialogOpen} onOpenChange={setRedeemDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Unlock className="h-4 w-4 text-blue-600" />
@@ -687,16 +938,30 @@ export default function PledgePoolPage() {
               <div className="space-y-1.5">
                 <Label>还款金额（元）</Label>
                 <Input type="number" min={0} value={repayAmount} onChange={(e) => setRepayAmount(e.target.value)} placeholder="本金 + 利息" />
-                <p className="text-xs text-gray-400">还款到账确认后执行解押（演示环境即时到账）；解押后代币可再次质押或销毁</p>
+                <p className="text-xs text-gray-400">提交解质押申请后由汇银后台审核（确认收到该笔还款）；审核通过后返还代币并同步解锁仓库</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>已还款凭证</Label>
+                <Input
+                  type="file"
+                  className="h-10 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:text-xs file:text-blue-700"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setRepayProofFile({ name: f.name, size: f.size, dataUrl: await readFileAsDataUrl(f) });
+                  }}
+                />
+                {repayProofFile && (
+                  <p className="text-xs text-gray-400">已选择：{repayProofFile.name}{repayProofFile.size ? `（${(repayProofFile.size / 1024).toFixed(0)} KB）` : ''}</p>
+                )}
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
-                解质押后：所选品类货权同步释放（仓库解锁对应商品及数量）；对应代币份额解除质押返还发行方。
+                审核通过后：质押池合约返还对应 RWA 代币到你的钱包地址，并通知仓库系统解锁所选品类及数量（货权释放）。
               </div>
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setRedeemStep(1)}>← 重新选择仓单</Button>
                 <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRedeem} disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Unlock className="h-4 w-4 mr-1" />}
-                  确认还款并解押
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileCheck className="h-4 w-4 mr-1" />}
+                  提交解质押申请（待汇银审核）
                 </Button>
               </div>
             </div>

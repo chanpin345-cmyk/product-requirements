@@ -28,7 +28,9 @@ export default function ScfDashboardPage() {
   const config = useMemo(() => (mounted ? getPledgePoolConfig() : null), [mounted]);
 
   const stats = useMemo(() => {
-    const pledged = receipts.filter((r) => r.state.pledgeStatus === 'pledged' || r.state.pledgeStatus === 'accruing');
+    const pledged = receipts.filter((r) =>
+      ['pledged', 'approved', 'transferred', 'accruing'].includes(r.state.pledgeStatus),
+    );
     const totalPledgedValue = pledged.reduce((sum, r) => sum + (r.state.pledge?.approvedAmount || 0), 0);
     const totalReleasedHkdap = pledged.reduce((sum, r) => sum + (r.state.pledge?.releasedHkdap || 0), 0);
     const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending').length;
