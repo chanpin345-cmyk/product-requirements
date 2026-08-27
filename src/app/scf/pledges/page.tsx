@@ -186,7 +186,7 @@ export default function ScfPledgesPage() {
                           {!isActive && <Badge variant="outline" className="text-[11px]">已结束</Badge>}
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          质押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')}
+                          质押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')} · 归属商家 {receipt.ownerCompany}
                         </div>
                       </div>
                     </div>
@@ -329,7 +329,7 @@ export default function ScfPledgesPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
@@ -428,7 +428,7 @@ export default function ScfPledgesPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
               </div>

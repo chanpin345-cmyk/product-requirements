@@ -97,6 +97,7 @@ function ItemSelectionTable({
               <th className="px-3 py-2 font-medium">项目目录</th>
               <th className="px-3 py-2 font-medium">效期</th>
               <th className="px-3 py-2 font-medium text-right">仓单总量</th>
+              <th className="px-3 py-2 font-medium text-right">可质押数量</th>
               <th className="px-3 py-2 font-medium w-32">数量</th>
               <th className="px-3 py-2 font-medium text-right">报关单价</th>
               <th className="px-3 py-2 font-medium text-right">报关价总估值</th>
@@ -125,6 +126,10 @@ function ItemSelectionTable({
                     {lockedQty > 0 && (
                       <div className="text-[10px] text-amber-600">{lockedLabel || '在押'} {lockedQty}{item.unit}</div>
                     )}
+                  </td>
+                  <td className="px-3 py-2.5 text-right text-gray-500">
+                    {Math.max(0, item.quantity - lockedQty)} {item.unit}
+                    {lockedQty > 0 && <div className="text-[10px] text-blue-600">可再质押</div>}
                   </td>
                   <td className="px-3 py-2.5">
                     <Input
@@ -662,6 +667,18 @@ export default function PledgePoolPage() {
             tokenized.map(({ receipt, state }) => {
               const pledge = state.pledge;
               const pendingRedemption = state.redemptionHistory.find((r) => r.approvalStatus === 'pending') || null;
+              const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
+              const redeemedTokens = state.redemptionHistory
+                .filter((r) => r.approvalStatus === 'approved')
+                .reduce((s, r) => s + r.redeemedTokenAmount, 0);
+              const activePledge = ['pledged', 'approved', 'transferred', 'accruing', 're_pledged'].includes(state.pledgeStatus);
+              const burnedOrHeld = state.pledgeStatus === 'burned' || state.ownership === 'held_by_huiyin';
+              const pledgedAmount = activePledge
+                ? (pledge?.tokenAmount ?? mintedAmount)
+                : state.pledgeStatus === 'partially_redeemed'
+                  ? Math.max(0, mintedAmount - redeemedTokens)
+                  : 0;
+              const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -672,6 +689,12 @@ export default function PledgePoolPage() {
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">
                         仓单价值 {formatReceiptValue(receipt.totalValue)} · 1 仓单 = 1 代币 · 各品类占比铸币时核定不变
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+                        <span className="text-gray-500">代币符号 <b className="text-gray-800 font-mono">{state.mintDelivery?.tokenSymbol || '—'}</b></span>
+                        <span className="text-gray-500">铸币数量 <b className="text-gray-800">{formatTokenAmount(mintedAmount)} 个</b></span>
+                        <span className="text-gray-500">已质押 <b className="text-gray-800">{formatTokenAmount(pledgedAmount)} 个</b></span>
+                        <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                       </div>
                     </div>
                     <Badge className={
@@ -900,7 +923,9 @@ export default function PledgePoolPage() {
                 </div>
                 <span className="font-bold text-emerald-700">{formatReceiptValue(selectedPledge.receipt.totalValue)}</span>
               </div>
-              <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts} />
+              <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
+                lockedQuantities={selectedPledge.state.pledge?.lockedItems ? Object.fromEntries(selectedPledge.state.pledge.lockedItems.map((li) => [li.itemName, li.quantity])) : undefined}
+                lockedLabel="在押" />
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
                 {config ? `池级默认质押率 ${config.pledgeRate}%（实际由资方线下磋商人工核定）。` : ''}

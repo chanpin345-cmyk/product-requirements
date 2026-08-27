@@ -314,6 +314,62 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     packagedAt: '2026-08-11',
     status: 'pledged',
   },
+  {
+    id: 'whr_018',
+    receiptNo: 'WHX-WHR-2026-018',
+    name: '干货粮油仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '五常大米', spec: '5kg 真空装', expiryDate: '2028-04-30', quantity: 400, unit: '袋', unitPrice: 38, subtotal: 15200, valueShare: 49 },
+      { itemName: '花生调和油', spec: '5L 桶装', expiryDate: '2028-04-30', quantity: 250, unit: '桶', unitPrice: 64, subtotal: 16000, valueShare: 51 },
+    ],
+    totalValue: 31200,
+    packagedAt: '2026-07-30',
+    status: 'held_by_huiyin',
+  },
+  {
+    id: 'whr_019',
+    receiptNo: 'WHX-WHR-2026-019',
+    name: '调味品仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '生抽酱油', spec: '1.9L 瓶装', expiryDate: '2028-02-28', quantity: 400, unit: '瓶', unitPrice: 18, subtotal: 7200, valueShare: 60 },
+      { itemName: '蚝油', spec: '700g 瓶装', expiryDate: '2028-02-28', quantity: 300, unit: '瓶', unitPrice: 16, subtotal: 4800, valueShare: 40 },
+    ],
+    totalValue: 12000,
+    packagedAt: '2026-08-01',
+    status: 'held_by_huiyin',
+  },
+  {
+    id: 'whr_020',
+    receiptNo: 'WHX-WHR-2026-020',
+    name: '母婴用品仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '婴儿纸尿裤', spec: 'XL 码 52 片', expiryDate: '2028-01-31', quantity: 400, unit: '包', unitPrice: 45, subtotal: 18000, valueShare: 60 },
+      { itemName: '婴儿湿巾', spec: '80 抽 手口可用', expiryDate: '2028-01-31', quantity: 800, unit: '提', unitPrice: 10, subtotal: 8000, valueShare: 40 },
+    ],
+    totalValue: 26000,
+    packagedAt: '2026-08-20',
+    status: 'pledged',
+  },
+  {
+    id: 'whr_021',
+    receiptNo: 'WHX-WHR-2026-021',
+    name: '酒水饮料仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '精酿啤酒', spec: '500ml×24 箱', expiryDate: '2028-03-31', quantity: 300, unit: '箱', unitPrice: 82, subtotal: 24600, valueShare: 60 },
+      { itemName: '矿泉水', spec: '550ml×24 箱', expiryDate: '2028-03-31', quantity: 600, unit: '箱', unitPrice: 27, subtotal: 16200, valueShare: 40 },
+    ],
+    totalValue: 40800,
+    packagedAt: '2026-08-19',
+    status: 'pledged',
+  },
 ];
 
 export function getReceiptById(id: string): WarehouseReceipt | undefined {

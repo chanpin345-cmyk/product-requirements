@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel,
+  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, useWarehouseTokenizationSignal,
+  getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, releaseHuiyinPledge, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
@@ -23,6 +23,7 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  */
 export default function ScfReceiptsPage() {
   useWarehouseTokenizationSignal();
+  const warehouseSignal = useWarehouseTokenizationSignal();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [matureDialogOpen, setMatureDialogOpen] = useState(false);
@@ -33,17 +34,19 @@ export default function ScfReceiptsPage() {
   useEffect(() => setMounted(true), []);
 
   const held = useMemo(() => {
+    void warehouseSignal; // 信号版本仅作刷新触发
     if (!mounted) return [];
     return getAllReceiptsWithState().filter(({ state }) => state.ownership === 'held_by_huiyin');
-  }, [mounted]);
+  }, [mounted, warehouseSignal]);
 
   /** 可触发到期处置的仓单：质押计息中且（演示用）随时可标记到期 */
   const maturingCandidates = useMemo(() => {
+    void warehouseSignal;
     if (!mounted) return [];
     return getAllReceiptsWithState().filter(
       ({ state }) => state.ownership === 'issuer' && state.pledgeStatus === 'accruing',
     );
-  }, [mounted]);
+  }, [mounted, warehouseSignal]);
 
   const selected = useMemo(() => [...held, ...maturingCandidates].find((r) => r.receipt.id === selectedReceiptId) || null, [held, maturingCandidates, selectedReceiptId]);
 
@@ -76,6 +79,20 @@ export default function ScfReceiptsPage() {
     }
   };
 
+  /** 货权归汇银的仓单：汇银解质押仓库，解除质押锁仓 → 未锁定（方可达提货/自行销毁） */
+  const handleReleasePledge = async (receiptId: string) => {
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      releaseHuiyinPledge(receiptId, '汇银质押池（解锁仓库）');
+      toast.success('已解质押解锁仓库 · 转为未锁定', {
+        description: '仓库质押锁仓已解除，汇银可提货或自行销毁代币。',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -84,7 +101,7 @@ export default function ScfReceiptsPage() {
           持有的未锁定仓单
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          归属汇银、未处于质押锁定状态的可处置仓单 · 明细（项目目录 / 效期 / 数量）· 到期未赎回处置入口
+          归属汇银的可处置仓单（质押锁仓中的需汇银「解质押 · 解锁仓库」后方可提货/销毁） · 明细（项目目录 / 效期 / 数量） · 到期未赎回处置入口
         </p>
       </div>
 
@@ -101,19 +118,75 @@ export default function ScfReceiptsPage() {
             <p className="text-xs text-gray-400">
               质押期限届满未赎回的，到期前推送提醒（宽限期）→ 货权/代币归汇银 → 解押释放货权 → 仓库向汇银放货。演示环境可随时触发：
             </p>
-            {maturingCandidates.map(({ receipt, state }) => (
-              <div key={receipt.id} className="flex flex-wrap items-center justify-between gap-2 border border-amber-200 bg-amber-50/60 rounded-lg p-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <Scale className="h-4 w-4 text-amber-600" />
-                  <span className="font-medium text-gray-800">{receipt.name}</span>
-                  <span className="text-xs text-gray-500">质押中 {formatTokenAmount(state.pledge?.tokenAmount || 0)} 个代币 · 期限 {state.pledge?.termDays} 天</span>
+            {maturingCandidates.map(({ receipt, state }) => {
+              const key = `mature_${receipt.id}`;
+              const isOpen = expanded === key;
+              const pledge = state.pledge;
+              return (
+                <div key={receipt.id} className="border border-amber-200 bg-amber-50/60 rounded-lg overflow-hidden">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm cursor-pointer hover:bg-amber-100/60"
+                    onClick={() => setExpanded(isOpen ? null : key)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setExpanded(isOpen ? null : key); }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Scale className="h-4 w-4 text-amber-600" />
+                      <span className="font-medium text-gray-800">{receipt.name}</span>
+                      <span className="text-xs text-gray-500">质押中 {formatTokenAmount(pledge?.tokenAmount || 0)} 个代币 · 期限 {pledge?.termDays} 天 · 归属商家 {receipt.ownerCompany}</span>
+                      <button type="button" onClick={() => setExpanded(isOpen ? null : key)} className="text-xs text-amber-700 underline">
+                        {isOpen ? '收起商品明细' : '查看商品明细'}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isOpen ? <ChevronDown className="h-4 w-4 text-amber-500" /> : <ChevronRight className="h-4 w-4 text-amber-500" />}
+                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100"
+                        onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
+                        <Gavel className="h-3.5 w-3.5 mr-1" /> 模拟到期未赎回处置
+                      </Button>
+                    </div>
+                  </div>
+                  {isOpen && pledge && pledge.lockedItems.length > 0 && (
+                    <div className="border-t border-amber-200 px-3 pb-3">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mt-2 mb-1">
+                        <FileText className="h-3.5 w-3.5" />
+                        在押商品明细（锁仓仅发生在质押期间）
+                      </div>
+                      <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                              <th className="py-2 pr-3 font-medium">项目目录</th>
+                              <th className="py-2 pr-3 font-medium">规格</th>
+                              <th className="py-2 pr-3 font-medium">效期</th>
+                              <th className="py-2 pr-3 font-medium text-right">锁定数量</th>
+                              <th className="py-2 pr-3 font-medium text-right">报关单价</th>
+                              <th className="py-2 font-medium text-right">报关价总估值</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {pledge.lockedItems.map((item, i) => (
+                              <tr key={i} className="border-b border-gray-50 last:border-0">
+                                <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
+                                <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
+                                <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                                <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                                <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
+                                <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="mt-1.5 text-[11px] text-gray-500">
+                        质押代币 {formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(2)}%）· 质押率 {pledge.approvalStatus === 'approved' ? `${pledge.pledgeRate}%` : '—'} · 核定金额 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100"
-                  onClick={() => { setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
-                  <Gavel className="h-3.5 w-3.5 mr-1" /> 模拟到期未赎回处置
-                </Button>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       )}
@@ -149,15 +222,25 @@ export default function ScfReceiptsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900">{receipt.name}</span>
                           <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
-                          <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">货权归汇银（未锁定）</Badge>
-                          {alreadyBurned && <Badge variant="outline" className="text-[11px] text-red-700 border-red-200">代币已销毁</Badge>}
+                          <Badge className={alreadyBurned || state.heldPledgeReleased ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-amber-100 text-amber-800 hover:bg-amber-100'}>
+                          {alreadyBurned ? '货权归汇银（已销毁）' : state.heldPledgeReleased ? '货权归汇银（未锁定）' : '货权归汇银（质押锁仓中）'}
+                        </Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          处置时间 {new Date(state.lastUpdatedAt).toLocaleString('zh-CN')} · 仓单价值 {formatReceiptValue(receipt.totalValue)}
+                          处置时间 {new Date(state.lastUpdatedAt).toLocaleString('zh-CN')} · 仓单价值 {formatReceiptValue(receipt.totalValue)} · 归属商家 {receipt.ownerCompany}
                         </div>
                       </div>
                     </div>
-                    {!alreadyBurned && (
+                    {!alreadyBurned && !state.heldPledgeReleased && (
+                      <Button
+                        size="sm"
+                        className="bg-amber-600 hover:bg-amber-700"
+                        onClick={(e) => { e.stopPropagation(); handleReleasePledge(receipt.id); }}
+                      >
+                        <Unlock className="h-3.5 w-3.5 mr-1" /> 汇银解质押 · 解锁仓库
+                      </Button>
+                    )}
+                    {!alreadyBurned && state.heldPledgeReleased && (
                       <Button
                         size="sm"
                         variant="destructive"
@@ -220,7 +303,7 @@ export default function ScfReceiptsPage() {
           {selected && (
             <div className="space-y-3 text-sm">
               <div className="border border-gray-200 rounded-lg p-3 space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
               </div>
@@ -255,7 +338,7 @@ export default function ScfReceiptsPage() {
           </DialogHeader>
           {selected && (
             <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
               <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（货权已归汇银）</span></div>
             </div>
           )}

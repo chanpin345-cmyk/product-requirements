@@ -155,7 +155,7 @@ export default function ScfRedemptionsPage() {
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
                           申请 {new Date(redemption.redeemedAt).toLocaleString('zh-CN')}
-                          {redemption.approvedAt && <> · 审核通过 {new Date(redemption.approvedAt).toLocaleString('zh-CN')}</>}
+                          {redemption.approvedAt && <> · 审核通过 {new Date(redemption.approvedAt).toLocaleString('zh-CN')}</>} · 归属商家 {receipt.ownerCompany}
                         </div>
                       </div>
                     </div>
@@ -308,7 +308,7 @@ export default function ScfRedemptionsPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(selected.redemption.redeemedTokenAmount)} 个（占比 {selected.redemption.redeemedValueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">还款金额</span><span className="font-bold text-blue-700">{formatReceiptValue(selected.redemption.repaidAmount)}</span></div>
@@ -373,7 +373,7 @@ export default function ScfRedemptionsPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">还款金额</span><span className="font-bold text-blue-700">{formatReceiptValue(selected.redemption.repaidAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(selected.redemption.redeemedTokenAmount)} 个</span></div>
               </div>

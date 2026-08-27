@@ -163,6 +163,8 @@ export interface WarehouseTokenizationState {
   pledgeStatus: PledgeStatus;
   /** 货权归属（到期未赎回 180 天 → 归汇银） */
   ownership: HuiyinOwnershipStatus;
+  /** 汇银是否已解质押解锁仓库（货权归汇银后，质押锁仓需汇银解质押释放，方可提货/销毁） */
+  heldPledgeReleased?: boolean;
   /** 发行方提交铸币申请时的钱包地址 */
   issuerWalletAddress?: string;
   /** 铸币任务交付信息（合约技术机构填写） */
@@ -240,8 +242,13 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const receipt15 = getReceiptById('whr_015');
   const receipt16 = getReceiptById('whr_016');
   const receipt17 = getReceiptById('whr_017');
+  const receipt18 = getReceiptById('whr_018');
+  const receipt19 = getReceiptById('whr_019');
+  const receipt20 = getReceiptById('whr_020');
+  const receipt21 = getReceiptById('whr_021');
   if (!receipt1 || !receipt2 || !receipt3 || !receipt4 || !receipt6 || !receipt8 || !receipt9
-    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16 || !receipt17) return [];
+    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16 || !receipt17
+    || !receipt18 || !receipt19 || !receipt20 || !receipt21) return [];
 
   const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
     receipt.items.map((i) => ({
@@ -788,6 +795,110 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       lastUpdatedAt: daysAgo(23),
       lastUpdatedBy: '汇银质押池风控岗',
     },
+    {
+      receiptId: 'whr_018',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'redeemed',
+      ownership: 'held_by_huiyin',
+      heldPledgeReleased: true,
+      issuerWalletAddress: '0x5tR2...K9m4',
+      mintDelivery: {
+        contractAddress: '0x8c1F4b7A2e6D9a3C5b0E8f1d4A7c2B9e6F3a8D0c',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR018',
+        mintTxHash: '0x3a9C6e1B8d4F7a2C5b0E9f3A6d8C1b4E7a2F5d9B',
+        mintedAmount: 1,
+        deliveredWallet: '0x5tR2...K9m4',
+        deliveredAt: daysAgo(210),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_018', receipt18, { approved: true, approvedAmount: 21840, released: 21840, startedDaysAgo: 205, approvedDaysAgo: 204 }),
+      pledgeHistory: [mkPledge('plg_seed_018', receipt18, { approved: true, approvedAmount: 21840, released: 21840, startedDaysAgo: 205, approvedDaysAgo: 204 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(3),
+      lastUpdatedBy: '汇银质押池（解锁仓库）',
+    },
+    {
+      receiptId: 'whr_019',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'burned',
+      ownership: 'held_by_huiyin',
+      heldPledgeReleased: true,
+      issuerWalletAddress: '0x5tR2...K9m4',
+      mintDelivery: {
+        contractAddress: '0x2e6A9d3B8c5F1a7D4b0E9c2A5f7d1B4e8C3a6F0d',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR019',
+        mintTxHash: '0x7b1D6e3A9c4F8a2B5d0E7c3A6f9C2b1E4d7A8c5B',
+        mintedAmount: 1,
+        deliveredWallet: '0x5tR2...K9m4',
+        deliveredAt: daysAgo(215),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledgeHistory: [mkPledge('plg_seed_019', receipt19, { approved: true, approvedAmount: 8400, released: 8400, startedDaysAgo: 210, approvedDaysAgo: 209 })],
+      redemptionHistory: [],
+      burnHistory: [
+        {
+          id: 'burn_seed_019',
+          receiptId: 'whr_019',
+          receiptNo: receipt19.receiptNo,
+          receiptName: receipt19.name,
+          burnedTokenAmount: 1,
+          burnTxHash: '0x6b3e8d2a5f1c9a4b7e0d6c3f8a2b5e1d4c7a9f3b',
+          burnedBy: 'huiyin',
+          burnedAt: daysAgo(2),
+        },
+      ],
+      lastUpdatedAt: daysAgo(2),
+      lastUpdatedBy: '汇银质押池（到期处置）',
+    },
+    {
+      receiptId: 'whr_020',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'pledged',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x5f1A8c3B9e2D6a4C7b0E5f8A3d1C6b9E4a7F2d0c',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR020',
+        mintTxHash: '0x1a9C4e8B3d6F5a2C7b0E9f1A4c8D3b6F5a9E2c7',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(5),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_020', receipt20, { approved: false, approvedAmount: 18200, released: 0, startedDaysAgo: 3 }),
+      pledgeHistory: [mkPledge('plg_seed_020', receipt20, { approved: false, approvedAmount: 18200, released: 0, startedDaysAgo: 3 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(3),
+      lastUpdatedBy: '无锡仓商户',
+    },
+    {
+      receiptId: 'whr_021',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'pledged',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x2e7B9d4A6f1C3a8E5b0D6c9F2a4B7e1C8d3A5f0b',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR021',
+        mintTxHash: '0x9c2A5e7B1d4F8a3C6b0E2f5A9d7C1b4E8a6F3c5',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(6),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledge: mkPledge('plg_seed_021', receipt21, { approved: false, approvedAmount: 28560, released: 0, startedDaysAgo: 4 }),
+      pledgeHistory: [mkPledge('plg_seed_021', receipt21, { approved: false, approvedAmount: 28560, released: 0, startedDaysAgo: 4 })],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(4),
+      lastUpdatedBy: '无锡仓商户',
+    },
   ];
 }
 
@@ -1257,6 +1368,18 @@ export function maturedToHuiyin(receiptId: string, operator = '汇银质押池')
   return next;
 }
 
+/** 货权归汇银的仓单 → 汇银解质押仓库（解锁质押锁仓，置为「未锁定」，方可达提货/自行销毁） */
+export function releaseHuiyinPledge(receiptId: string, operator = '汇银质押池') {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state || state.ownership !== 'held_by_huiyin') return null;
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    heldPledgeReleased: true,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
 /** 汇银到期处置后自行销毁（整仓销毁：1 仓单 = 1 代币） */
 export function huiyinBurnAfterMaturity(
   receiptId: string,
@@ -1318,7 +1441,9 @@ export const PLEDGE_STATUS_LABELS: Record<PledgeStatus, string> = {
 
 /** 跨门户状态徽章（综合两轴） */
 export function getWarehouseBadgeLabel(state: WarehouseTokenizationState): string {
-  if (state.ownership === 'held_by_huiyin') return '到期未赎回 · 货权归汇银';
+  if (state.ownership === 'held_by_huiyin') {
+    return state.heldPledgeReleased ? '货权归汇银 · 未锁定（可提货）' : '货权归汇银 · 质押锁仓中（待汇银解质押）';
+  }
   if (state.pledgeStatus === 'burned') return '已销毁';
   if (state.pledgeStatus === 'redeemed' || state.pledgeStatus === 'partially_redeemed') {
     return state.pledgeStatus === 'redeemed' ? '已解质押（赎回）' : '部分解质押';
