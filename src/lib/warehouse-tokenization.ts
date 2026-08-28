@@ -107,8 +107,12 @@ export interface PledgeRecord {
   transferTxHash?: string;
   /** 签名钱包（插件钱包/WalletConnect 选择） */
   transferSignerWallet?: string;
-  /** 放款完成时间（代币入池后汇银放款） */
+  /** 放款完成时间（汇银后台钱包签名放款） */
   releasedAt?: string;
+  /** 质押池放款 HKDAP 到用户钱包的 txHash（链上放款记录） */
+  hkdapReleaseTxHash?: string;
+  /** 汇银放款签名钱包（插件钱包/WalletConnect · 地址尾号） */
+  releaseSignerWallet?: string;
 }
 
 export interface RedemptionRecord {
@@ -120,20 +124,31 @@ export interface RedemptionRecord {
   redeemedTokenAmount: number;
   /** 解押价值占比合计（%） */
   redeemedValueShare: number;
-  /** 还款金额 */
+  /** 应还本金（按解押占比折算已放款 HKDAP） */
+  principalAmount: number;
+  /** 应还利息（年化利率按日计提） */
+  interestAmount: number;
+  /** 应还本息合计 = 用户签名转账 HKDAP 到质押池的金额 */
   repaidAmount: number;
-  /** 已还款凭证（用户申请时上传，模拟；dataUrl 用于预览） */
-  repaymentProof?: { name: string; size?: number; dataUrl?: string };
-  /** 解质押审核状态：pending=提交后待汇银审核；approved=汇银审核通过已执行；rejected=汇银驳回；cancelled=发行方撤销 */
-  approvalStatus: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  /** 审核通过时间 */
-  approvedAt?: string;
-  /** 驳回理由 / 驳回时间（汇银驳回） */
-  rejectReason?: string;
-  rejectedAt?: string;
-  /** 撤销时间（发行方撤销申请） */
-  cancelledAt?: string;
-  /** 双指令执行状态（审核通过后执行）：① 仓库解锁（同步通知仓库系统解锁商品） + ② 质押池合约返还 RWA 代币到用户钱包（平台更新代币状态）；failed=跨系统异步执行失败，可重试 */
+  /**
+   * 链上流转状态：repaid=用户已签名将本息 HKDAP 转入质押池（记录落库即此状态，待合约核对）；
+   * settled=质押池合约核对到账无误，已解质押并将仓单 RWA 代币转账回用户钱包 + 通知仓库系统解除锁仓（终态）；
+   * cancelled=合约核验地址不一致等异常时的冻结态（演示用，正常流程不出现）
+   */
+  approvalStatus: 'repaid' | 'settled' | 'cancelled';
+  /** 用户签名转账本息 HKDAP 到质押池的时间 */
+  repaidAt?: string;
+  /** 用户 → 质押池 HKDAP 转账 txHash（链上还款记录） */
+  repayTxHash?: string;
+  /** 发起转账的钱包（签名钱包名 · 地址尾号，用于与质押申请钱包比对） */
+  repayFromWallet?: string;
+  /** 质押池合约核对通过并解质押的时间 */
+  settledAt?: string;
+  /** 质押池 → 用户钱包 RWA 代币转账 txHash（链上解押返还记录） */
+  returnTxHash?: string;
+  /** 钱包地址一致性校验结果（转账地址必须与申请质押时的钱包地址一致，合约自动核验） */
+  walletMatched?: boolean;
+  /** 双指令执行状态（合约解质押后自动执行）：① 仓库解锁（通知仓库系统解锁商品） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
   instructionWarehouse: 'pending' | 'done' | 'failed';
   instructionPlatform: 'pending' | 'done' | 'failed';
   /** 解锁明细（品类+数量+价值占比） */
@@ -206,6 +221,18 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
   if (!stored) return buildDemoSeedStates();
   try {
     const parsed = JSON.parse(stored) as WarehouseTokenizationState[];
+    // 数据版本迁移：旧版（还款凭证人工审核流）数据结构与新版（链上转账自动核付）不兼容，直接重置为演示种子
+    const isLegacy = parsed.some((s) =>
+      s.redemptionHistory?.some((r) =>
+        (r as { approvedAt?: unknown }).approvedAt !== undefined
+        || (r as { repaymentProof?: unknown }).repaymentProof !== undefined
+        || r.approvalStatus === ('approved' as never) || r.approvalStatus === ('rejected' as never),
+      ),
+    );
+    if (isLegacy) {
+      localStorage.removeItem(STORAGE_KEY);
+      return buildDemoSeedStates();
+    }
     return parsed.filter((s) => s && typeof s.receiptId === 'string');
   } catch {
     return buildDemoSeedStates();
@@ -217,10 +244,8 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
  * 方便给开发同事讲解；用户任意操作后会写入真实数据并覆盖种子）。
  * - whr_001 服装仓单：走完全流程 → 已部分解质押（含质押/解押历史，余额可销毁演示）
  * - whr_002 百货仓单：进行中 → 质押计息中（在押，HKDAP 已放款）
- * - whr_003 小家电仓单：质押审批中（待 SCF 后台「审批并放款」演示）
  * - whr_004 食品仓单：180 天到期未赎回 → 货权归汇银（含汇银自行销毁记录，SCF 处置演示）
  * - whr_005 纺织仓单：铸币申请已提交 → 待部署（配套中介后台铸币任务，演示 Starry 接单）
- * - whr_006 五金仓单：已交付且从未质押（演示发行方「按品类发起质押」——全部/部分质押入口）
  * - whr_007 服装辅料仓单：可代币化起点（未申请铸币，演示发行方发起全流程）
  */
 function buildDemoSeedStates(): WarehouseTokenizationState[] {
@@ -229,11 +254,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
 
   const receipt1 = getReceiptById('whr_001');
   const receipt2 = getReceiptById('whr_002');
-  const receipt3 = getReceiptById('whr_003');
   const receipt4 = getReceiptById('whr_004');
-  const receipt6 = getReceiptById('whr_006');
   const receipt8 = getReceiptById('whr_008');
-  const receipt9 = getReceiptById('whr_009');
   const receipt10 = getReceiptById('whr_010');
   const receipt11 = getReceiptById('whr_011');
   const receipt12 = getReceiptById('whr_012');
@@ -241,14 +263,21 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const receipt14 = getReceiptById('whr_014');
   const receipt15 = getReceiptById('whr_015');
   const receipt16 = getReceiptById('whr_016');
-  const receipt17 = getReceiptById('whr_017');
   const receipt18 = getReceiptById('whr_018');
   const receipt19 = getReceiptById('whr_019');
   const receipt20 = getReceiptById('whr_020');
   const receipt21 = getReceiptById('whr_021');
-  if (!receipt1 || !receipt2 || !receipt3 || !receipt4 || !receipt6 || !receipt8 || !receipt9
-    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16 || !receipt17
-    || !receipt18 || !receipt19 || !receipt20 || !receipt21) return [];
+  // 质押/解质押演示扩充批（6 张干净可质押 whr_101~106 + 6 张已放款计息中 whr_107~112）
+  const demoReceipts = (['whr_101', 'whr_102', 'whr_103', 'whr_104', 'whr_105', 'whr_106', 'whr_107', 'whr_108', 'whr_109', 'whr_110', 'whr_111', 'whr_112'] as const)
+    .map((id) => getReceiptById(id));
+  const demoReceiptsValid = demoReceipts.every((r): r is NonNullable<typeof r> => Boolean(r));
+  // 铸币流程演示批（5 张可代币化 whr_113~117）
+  const mintDemoReceipts = (['whr_113', 'whr_114', 'whr_115', 'whr_116', 'whr_117'] as const)
+    .map((id) => getReceiptById(id));
+  const mintDemoReceiptsValid = mintDemoReceipts.every((r): r is NonNullable<typeof r> => Boolean(r));
+  if (!receipt1 || !receipt2 || !receipt4 || !receipt8
+    || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16
+    || !receipt18 || !receipt19 || !receipt20 || !receipt21 || !demoReceiptsValid || !mintDemoReceiptsValid) return [];
 
   const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
     receipt.items.map((i) => ({
@@ -263,8 +292,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     }));
 
   const seed1PledgeItems = itemsOf(receipt1);
-  const seed3PledgeItems = itemsOf(receipt3);
-  const seed4PledgeItems = itemsOf(receipt4);
   const seed1RedeemItems: ItemSelection[] = [
     { ...seed1PledgeItems[0], quantity: 30, valueShare: Number((seed1PledgeItems[0].unitValueShare * 30).toFixed(4)) },
   ];
@@ -288,9 +315,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     termDays: 180,
     startedAt: daysAgo(opts.startedDaysAgo),
     approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
+    // 已放款的记录补链上放款凭证（质押池合约 → 用户钱包 HKDAP 转账）
+    // 已放款的记录补链上凭证：用户钱包签名转代币入池 + 汇银后台钱包签名放款 HKDAP（均含钱包地址）
+    tokenTransferredAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
+    transferTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}c3d4a5f6e7b8c9d1a2f4e6b8` : undefined,
+    transferSignerWallet: opts.released > 0 ? 'MetaMask · 0x9Wx4...F3b2' : undefined,
+    hkdapReleaseTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}a7f0e2b9c3d4a5f6e7b8c9d1a2f` : undefined,
+    releaseSignerWallet: opts.released > 0 ? 'MetaMask · 0xHY-sc-7fE2' : undefined,
   });
 
-  /** 演示新质押流程两条中间态记录：已审批·待代币入池（whr_008） / 代币已入池·待放款（whr_009） */
+  /** 演示新质押流程中间态记录：已审批·待代币入池（whr_008） */
   const seed8Pledge: PledgeRecord = {
     id: 'plg_seed_008',
     receiptId: 'whr_008',
@@ -310,29 +344,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     contractNo: 'HY-PL-2026-0088',
     contractFile: { name: '汇银质押合同_家纺床品仓单.pdf', size: 1284000 },
   };
-  const seed9Pledge: PledgeRecord = {
-    id: 'plg_seed_009',
-    receiptId: 'whr_009',
-    receiptNo: 'WHX-WHR-2026-009',
-    receiptName: '电子数码仓单',
-    tokenAmount: 1,
-    valueShare: 100,
-    pledgeRate: 70,
-    approvedAmount: 95200,
-    referenceAmount: 95200,
-    releasedHkdap: 0,
-    approvalStatus: 'approved',
-    lockedItems: itemsOf(receipt9),
-    termDays: 180,
-    startedAt: daysAgo(4),
-    approvedAt: daysAgo(3),
-    contractNo: 'HY-PL-2026-0089',
-    contractFile: { name: '汇银质押合同_电子数码仓单.pdf', size: 1423000 },
-    tokenTransferredAt: daysAgo(1),
-    transferTxHash: '0x3f9a2e6b8c1d45a7f0e2b9c3d4a5f6e7b8c9d1a2f',
-    transferSignerWallet: 'MetaMask · 0x9Wx4...F3b2',
-  };
-
   return [
     {
       receiptId: 'whr_001',
@@ -360,9 +371,10 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt1.name,
           redeemedTokenAmount: 0.4167,
           redeemedValueShare: 41.67,
-          repaidAmount: 10500,
+          principalAmount: 10500,
+          interestAmount: 9.78,
+          repaidAmount: 10509.78,
           approvalStatus: 'cancelled',
-          cancelledAt: daysAgo(8),
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: seed1RedeemItems,
@@ -375,9 +387,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt1.name,
           redeemedTokenAmount: 0.4167,
           redeemedValueShare: 41.67,
-          repaidAmount: 10500,
-          approvalStatus: 'approved',
-          approvedAt: daysAgo(5),
+          principalAmount: 10500,
+          interestAmount: 12.23,
+          repaidAmount: 10512.23,
+          approvalStatus: 'settled',
+          repaidAt: daysAgo(6),
+          repayTxHash: '0xa4c7e1f9b2d6a8c3e5f0b7d4a9c2e6f1b8d3a7c5',
+          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          settledAt: daysAgo(5),
+          returnTxHash: '0x6b2e8d4a1c9f3b7e5a0d8c2f6b4e9a1d7c3f5b8e',
+          walletMatched: true,
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: seed1RedeemItems,
@@ -417,11 +436,10 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt2.name,
           redeemedTokenAmount: 0.5263,
           redeemedValueShare: 52.63,
-          repaidAmount: 14000,
-          repaymentProof: { name: '还款凭证_日用百货仓单.pdf', size: 986000 },
-          approvalStatus: 'rejected',
-          rejectReason: '还款凭证金额与到账记录不符，请核实后重新提交',
-          rejectedAt: daysAgo(5),
+          principalAmount: 14000,
+          interestAmount: 47.15,
+          repaidAmount: 14047.15,
+          approvalStatus: 'cancelled',
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: [seed2PledgeItems[0]],
@@ -434,9 +452,15 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt2.name,
           redeemedTokenAmount: 0.5263,
           redeemedValueShare: 52.63,
-          repaidAmount: 14000,
-          repaymentProof: { name: '还款凭证_日用百货仓单.pdf', size: 986000 },
-          approvalStatus: 'pending',
+          principalAmount: 14000,
+          interestAmount: 3.36,
+          repaidAmount: 14003.36,
+          // 演示「HKDAP 已到账 · 待合约核付」中间态（SCF 页「合约核付」按钮入口）
+          approvalStatus: 'repaid',
+          repaidAt: daysAgo(1),
+          repayTxHash: '0xb7e4d1a8c2f6e9b3a5d0c8f2e6a9d4b7c1f5e8a2',
+          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          walletMatched: true,
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: [seed2PledgeItems[0]],
@@ -446,29 +470,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       burnHistory: [],
       lastUpdatedAt: daysAgo(17),
       lastUpdatedBy: '汇银质押池风控岗',
-    },
-    {
-      receiptId: 'whr_003',
-      alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'pledged',
-      ownership: 'issuer',
-      issuerWalletAddress: '0x9Wx4...F3b2',
-      mintDelivery: {
-        contractAddress: '0xb2E7a1C9d4F6b8A3e5D0c7F2a9B4e1D8c6A3f7E0',
-        chain: 'starrysea',
-        tokenSymbol: 'WHR003',
-        mintTxHash: '0x7d4E1b8C2a6F9d3E5c7B1a4D8e2F6b9C3d5A1f8E',
-        mintedAmount: 1,
-        deliveredWallet: '0x9Wx4...F3b2',
-        deliveredAt: daysAgo(4),
-        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
-      },
-      pledge: mkPledge('plg_seed_003', receipt3, { approved: false, approvedAmount: 31500, released: 0, startedDaysAgo: 2 }),
-      pledgeHistory: [mkPledge('plg_seed_003', receipt3, { approved: false, approvedAmount: 31500, released: 0, startedDaysAgo: 2 })],
-      redemptionHistory: [],
-      burnHistory: [],
-      lastUpdatedAt: daysAgo(2),
-      lastUpdatedBy: '无锡仓商户',
     },
     {
       receiptId: 'whr_004',
@@ -517,30 +518,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       lastUpdatedBy: '无锡仓商户',
     },
     {
-      receiptId: 'whr_006',
-      alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'available',
-      ownership: 'issuer',
-      issuerWalletAddress: '0x9Wx4...F3b2',
-      mintDelivery: {
-        contractAddress: '0xa9C3f6E1d8B4a7C2e5F9b1D4a8E6c3B0f7D2a5E8',
-        chain: 'starrysea',
-        tokenSymbol: 'WHR006',
-        mintTxHash: '0x8e1B4d7C2a5F9e3D6b1A8c4F7d2E5b9C3a6D1f8B',
-        mintedAmount: 1,
-        deliveredWallet: '0x9Wx4...F3b2',
-        deliveredAt: daysAgo(2),
-        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
-      },
-      pledgeHistory: [
-        { ...mkPledge('plg_seed_006c', receipt6, { approved: false, approvedAmount: 10500, released: 0, startedDaysAgo: 7 }), approvalStatus: 'cancelled', cancelledAt: daysAgo(5) },
-      ],
-      redemptionHistory: [],
-      burnHistory: [],
-      lastUpdatedAt: daysAgo(2),
-      lastUpdatedBy: 'Starry 合约技术服务机构 · 孙工',
-    },
-    {
       receiptId: 'whr_008',
       alternativeListingStatus: 'delivered_to_issuer',
       pledgeStatus: 'approved',
@@ -564,29 +541,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       lastUpdatedBy: '汇银质押池风控岗',
     },
     {
-      receiptId: 'whr_009',
-      alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'transferred',
-      ownership: 'issuer',
-      issuerWalletAddress: '0x9Wx4...F3b2',
-      mintDelivery: {
-        contractAddress: '0xf2A7d9C4b6E1a8F3c5B0d7E2a9F4c6B1d8E3a0C5f',
-        chain: 'starrysea',
-        tokenSymbol: 'WHR009',
-        mintTxHash: '0x6c1E9b4D7a2F8c5B0e3A6d9C2f5E8b1A4c7D0f3a',
-        mintedAmount: 1,
-        deliveredWallet: '0x9Wx4...F3b2',
-        deliveredAt: daysAgo(5),
-        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
-      },
-      pledge: seed9Pledge,
-      pledgeHistory: [seed9Pledge],
-      redemptionHistory: [],
-      burnHistory: [],
-      lastUpdatedAt: daysAgo(1),
-      lastUpdatedBy: '无锡仓商户',
-    },
-    {
       receiptId: 'whr_010',
       alternativeListingStatus: 'deploying',
       pledgeStatus: 'available',
@@ -608,6 +562,29 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(3),
+      lastUpdatedBy: 'Starry 合约技术服务机构 · 孙工',
+    },
+    {
+      // 服装辅料仓单：已交付 · 从未质押——扩充「发起质押」演示起点（可质押列表）
+      receiptId: 'whr_007',
+      alternativeListingStatus: 'delivered_to_issuer',
+      pledgeStatus: 'available',
+      ownership: 'issuer',
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      mintDelivery: {
+        contractAddress: '0x5d9C3f7A2b6E8d1B4a0F5c8E3b7D2a9F6c1E4b8A',
+        chain: 'starrysea',
+        tokenSymbol: 'WHR007',
+        mintTxHash: '0x2b8e5c1f9a4d7e3b6c0f2a8d5e1b7c4a9f3d6e2b',
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(9),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      },
+      pledgeHistory: [],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(9),
       lastUpdatedBy: 'Starry 合约技术服务机构 · 孙工',
     },
     {
@@ -648,10 +625,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt13.name,
           redeemedTokenAmount: 1,
           redeemedValueShare: 100,
-          repaidAmount: 28000,
-          repaymentProof: { name: '还款凭证_文具办公仓单.pdf', size: 1024000 },
-          approvalStatus: 'approved',
-          approvedAt: daysAgo(2),
+          principalAmount: 28000,
+          interestAmount: 51.78,
+          repaidAmount: 28051.78,
+          approvalStatus: 'settled',
+          repaidAt: daysAgo(3),
+          repayTxHash: '0xf7a1c4e8b3d6a9c2e5f0b8d4a7c1e6f3b9d2a5c8',
+          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          settledAt: daysAgo(2),
+          returnTxHash: '0x3e8b1d6a4f9c2e7b5a0d3f8c1e6b4a9d2f7c5e3b',
+          walletMatched: true,
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: itemsOf(receipt13),
@@ -724,9 +707,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptName: receipt15.name,
           redeemedTokenAmount: 1,
           redeemedValueShare: 100,
-          repaidAmount: 35000,
-          approvalStatus: 'approved',
-          approvedAt: daysAgo(12),
+          principalAmount: 35000,
+          interestAmount: 2.33,
+          repaidAmount: 35002.33,
+          approvalStatus: 'settled',
+          repaidAt: daysAgo(13),
+          repayTxHash: '0xc9e2b5f8a4d7c1e3b6f0a9d4c7e2b5f8a1d6c3e9',
+          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          settledAt: daysAgo(12),
+          returnTxHash: '0x5a8c2e6f9b3d1a7c4e0f8b2d5a9c6e1f3b7d4a8c',
+          walletMatched: true,
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: itemsOf(receipt15),
@@ -770,29 +760,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(1),
-      lastUpdatedBy: '汇银质押池风控岗',
-    },
-    {
-      receiptId: 'whr_017',
-      alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'accruing',
-      ownership: 'issuer',
-      issuerWalletAddress: '0x9Wx4...F3b2',
-      mintDelivery: {
-        contractAddress: '0x3aB7d9E2f1C6b8A4e5D0c3F7a2B9e4C1d8F6a3B0',
-        chain: 'starrysea',
-        tokenSymbol: 'WHR017',
-        mintTxHash: '0x7c2A9e5D1b8F4a6C3e0B7d2A5f9c6E1b8D4a3F7c',
-        mintedAmount: 1,
-        deliveredWallet: '0x9Wx4...F3b2',
-        deliveredAt: daysAgo(26),
-        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
-      },
-      pledge: mkPledge('plg_seed_017', receipt17, { approved: true, approvedAmount: 56280, released: 56280, startedDaysAgo: 25, approvedDaysAgo: 23 }),
-      pledgeHistory: [mkPledge('plg_seed_017', receipt17, { approved: true, approvedAmount: 56280, released: 56280, startedDaysAgo: 25, approvedDaysAgo: 23 })],
-      redemptionHistory: [],
-      burnHistory: [],
-      lastUpdatedAt: daysAgo(23),
       lastUpdatedBy: '汇银质押池风控岗',
     },
     {
@@ -879,7 +846,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     {
       receiptId: 'whr_021',
       alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'pledged',
+      // 演示「代币已入池 · 待汇银放款」中间态（SCF 质押信息「放款」按钮入口：钱包签名转账 HKDAP）
+      pledgeStatus: 'transferred',
       ownership: 'issuer',
       issuerWalletAddress: '0x9Wx4...F3b2',
       mintDelivery: {
@@ -892,13 +860,93 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         deliveredAt: daysAgo(6),
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       },
-      pledge: mkPledge('plg_seed_021', receipt21, { approved: false, approvedAmount: 28560, released: 0, startedDaysAgo: 4 }),
-      pledgeHistory: [mkPledge('plg_seed_021', receipt21, { approved: false, approvedAmount: 28560, released: 0, startedDaysAgo: 4 })],
+      pledge: {
+        ...mkPledge('plg_seed_021', receipt21, { approved: true, approvedAmount: 28560, released: 0, startedDaysAgo: 4, approvedDaysAgo: 3 }),
+        tokenTransferredAt: daysAgo(1),
+        transferTxHash: '0x8f3d6b9c2a5e1f7b4d0c8a3e6f9b2d5c1a7e4f8b',
+        transferSignerWallet: 'MetaMask · 0x9Wx4...F3b2',
+      },
+      pledgeHistory: [
+        {
+          ...mkPledge('plg_seed_021', receipt21, { approved: true, approvedAmount: 28560, released: 0, startedDaysAgo: 4, approvedDaysAgo: 3 }),
+          tokenTransferredAt: daysAgo(1),
+          transferTxHash: '0x8f3d6b9c2a5e1f7b4d0c8a3e6f9b2d5c1a7e4f8b',
+          transferSignerWallet: 'MetaMask · 0x9Wx4...F3b2',
+        },
+      ],
       redemptionHistory: [],
       burnHistory: [],
-      lastUpdatedAt: daysAgo(4),
+      lastUpdatedAt: daysAgo(1),
       lastUpdatedBy: '无锡仓商户',
     },
+    // ── 演示扩充批：6 张从未质押（可质押）+ 6 张已放款计息中（可解押），数据干净无历史噪音 ──
+    ...demoReceipts.map((receipt, idx) => {
+      const id = receipt.id;
+      const seq = id.replace('whr_', '');
+      const isPledgeable = idx < 6; // 101~106 可质押；107~112 已放款计息中
+      const mintDaysAgo = 20 - idx;
+      const mintDelivery = {
+        contractAddress: `0xd${seq}a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C`,
+        chain: 'starrysea' as const,
+        tokenSymbol: `WHR${seq}`,
+        mintTxHash: `0x${seq}d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9`,
+        mintedAmount: 1,
+        deliveredWallet: '0x9Wx4...F3b2',
+        deliveredAt: daysAgo(mintDaysAgo),
+        deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+      };
+      if (isPledgeable) {
+        return {
+          receiptId: id,
+          alternativeListingStatus: 'delivered_to_issuer' as const,
+          pledgeStatus: 'available' as const,
+          ownership: 'issuer' as const,
+          issuerWalletAddress: '0x9Wx4...F3b2',
+          mintDelivery,
+          pledgeHistory: [],
+          redemptionHistory: [],
+          burnHistory: [],
+          lastUpdatedAt: daysAgo(mintDaysAgo),
+          lastUpdatedBy: 'Starry 合约技术服务机构 · 孙工',
+        };
+      }
+      // 已放款计息中（可解押）：审批 → 签名入池 → 汇银放款全链凭证齐全
+      const approvedAmount = Math.round(receipt.totalValue * 0.7);
+      const pledge = {
+        ...mkPledge(`plg_seed_${seq}`, receipt, { approved: true, approvedAmount, released: approvedAmount, startedDaysAgo: mintDaysAgo - 3, approvedDaysAgo: mintDaysAgo - 5 }),
+        tokenTransferredAt: daysAgo(mintDaysAgo - 4),
+        transferTxHash: `0x${seq}b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b`,
+        transferSignerWallet: 'MetaMask · 0x9Wx4...F3b2',
+        releaseSignerWallet: 'MetaMask · 0xHY-sc-7fE2',
+      };
+      return {
+        receiptId: id,
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4...F3b2',
+        mintDelivery,
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(mintDaysAgo - 4),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    }),
+    // ── 铸币流程演示批：5 张可代币化（从未申请铸币，工作台「申请铸币」起点）──
+    ...mintDemoReceipts.map((receipt) => ({
+      receiptId: receipt.id,
+      alternativeListingStatus: 'not_applied' as const,
+      pledgeStatus: 'available' as const,
+      ownership: 'issuer' as const,
+      issuerWalletAddress: '0x9Wx4...F3b2',
+      pledgeHistory: [],
+      redemptionHistory: [],
+      burnHistory: [],
+      lastUpdatedAt: daysAgo(0),
+      lastUpdatedBy: '无锡仓商户',
+    })),
   ];
 }
 
@@ -1137,54 +1185,13 @@ export function cancelPledge(receiptId: string, operator = '无锡仓商户') {
   return next;
 }
 
-/** 汇银驳回解质押申请（附理由）→ 申请打回，仓单仍计息在押；发行方可重新提交 */
-export function rejectRedemption(receiptId: string, redemptionId: string, reason: string, operator = '汇银质押池风控岗') {
-  const state = getWarehouseTokenizationState(receiptId);
-  if (!state) return null;
-  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'pending');
-  if (!target) return null;
-  const record: RedemptionRecord = {
-    ...target,
-    approvalStatus: 'rejected',
-    rejectReason: reason,
-    rejectedAt: nowIso(),
-  };
-  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
-  const next = upsertWarehouseTokenizationState(receiptId, {
-    redemptionHistory: history,
-    lastUpdatedBy: operator,
-  });
-  syncReceiptStatus(receiptId);
-  return next;
-}
-
-/** 发行方撤销待审核的解质押申请 → 申请取消，仓单恢复可再次发起解押 */
-export function cancelRedemption(receiptId: string, redemptionId: string, operator = '无锡仓商户') {
-  const state = getWarehouseTokenizationState(receiptId);
-  if (!state) return null;
-  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'pending');
-  if (!target) return null;
-  const record: RedemptionRecord = {
-    ...target,
-    approvalStatus: 'cancelled',
-    cancelledAt: nowIso(),
-  };
-  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
-  const next = upsertWarehouseTokenizationState(receiptId, {
-    redemptionHistory: history,
-    lastUpdatedBy: operator,
-  });
-  syncReceiptStatus(receiptId);
-  return next;
-}
-
 /** 演示：模拟某条双指令跨系统异步执行失败（用于展示「重试」能力） */
-export function simulateInstructionFailure(receiptId: string, redemptionId: string, which: 'warehouse' | 'platform', operator = '汇银质押池风控岗') {
+export function simulateInstructionFailure(receiptId: string, redemptionId: string, which: 'warehouse' | 'platform', operator = '质押池合约（自动核付）') {
   return setRedemptionInstruction(receiptId, redemptionId, which, 'failed', operator);
 }
 
 /** 失败指令重试 → 重跑并置为已确认 */
-export function retryInstruction(receiptId: string, redemptionId: string, which: 'warehouse' | 'platform', operator = '汇银质押池风控岗') {
+export function retryInstruction(receiptId: string, redemptionId: string, which: 'warehouse' | 'platform', operator = '质押池合约（自动核付）') {
   return setRedemptionInstruction(receiptId, redemptionId, which, 'done', operator);
 }
 
@@ -1213,7 +1220,7 @@ function setRedemptionInstruction(
   return next;
 }
 
-/** 发行方钱包签名确认 → RWA 代币转账入汇银质押池（状态「代币已入池·待放款」） */
+/** 发行方钱包签名确认 → RWA 代币转账入汇银质押池；质押池收到代币后【自动】按审批核定金额放款 HKDAP（进入计息） */
 export function recordTokenTransferred(
   receiptId: string,
   opts: { signerWallet: string; txHash: string },
@@ -1226,6 +1233,7 @@ export function recordTokenTransferred(
     tokenTransferredAt: nowIso(),
     transferTxHash: opts.txHash,
     transferSignerWallet: opts.signerWallet,
+    // 仅代币入池，不自动放款——放款由汇银后台核验入池后钱包签名手动执行（releasePledgeHkdap）
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -1238,14 +1246,24 @@ export function recordTokenTransferred(
   return next;
 }
 
-/** 汇银确认代币已入池 → 放款（按审批核定金额），状态「已放款·计息中」并标记已放款时间 */
-export function releasePledge(receiptId: string, operator = '汇银质押池风控岗') {
+/**
+ * 汇银后台放款：确认用户已质押代币进入质押池后，风控岗用插件钱包 / WalletConnect 签名，
+ * 将审批核定金额的港元稳定币 HKDAP 转账至用户的质押登记钱包地址 → 计息开始，完成质押流程。
+ */
+export function releasePledgeHkdap(
+  receiptId: string,
+  opts: { signerWallet: string; txHash: string },
+  operator = '汇银质押池风控岗',
+) {
   const state = getWarehouseTokenizationState(receiptId);
-  if (!state?.pledge) return null;
+  if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
+  const timestamp = Date.now();
   const pledge: PledgeRecord = {
     ...state.pledge,
     releasedHkdap: state.pledge.approvedAmount,
     releasedAt: nowIso(),
+    hkdapReleaseTxHash: opts.txHash || `0x${timestamp.toString(16).padStart(8, '0')}...release`,
+    releaseSignerWallet: opts.signerWallet,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -1259,20 +1277,24 @@ export function releasePledge(receiptId: string, operator = '汇银质押池风�
 }
 
 /**
- * 发行方提交解质押申请（按品类+数量选择 → 价值占比自动映射代币数量；上传已还款凭证 → 提交汇银后台审核）。
- * 审核通过前不改在押状态（双指令待执行）；审核通过后（approveRedemption）才返还代币 + 仓库解锁。
+ * 发行方钱包签名转账 = 解质押发起（无申请单/无人工审核，链上直驱）：
+ * 用户在第 2 步选好品类后连接钱包（须与质押申请钱包一致），签名将本息 HKDAP 一次性转至质押池，
+ * 此刻直接落一条「已到账」解质押记录（含品类明细快照 + 转账 TxHash）→ 合约核对到账后 settleRedemption 自动解质押。
  */
 export function redeemPledge(
   receiptId: string,
   selections: ItemSelection[],
-  repaidAmount: number,
-  repaymentProof?: { name: string; size?: number },
+  amounts: { principal: number; interest: number; total: number },
+  opts: { signerWallet: string; walletAddress: string; txHash: string },
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
+  // 钱包地址一致性：必须与铸币交付 / 质押申请时的发行方钱包地址完全一致（合约地址白名单核验）
+  const walletMatched = Boolean(state.issuerWalletAddress) && opts.walletAddress === state.issuerWalletAddress;
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
+  const now = nowIso();
   const record: RedemptionRecord = {
     id: `rdm_${Date.now()}`,
     receiptId,
@@ -1280,13 +1302,18 @@ export function redeemPledge(
     receiptName: receipt.name,
     redeemedTokenAmount: valueShare / 100,
     redeemedValueShare: valueShare,
-    repaidAmount,
-    repaymentProof,
-    approvalStatus: 'pending',
+    principalAmount: amounts.principal,
+    interestAmount: amounts.interest,
+    repaidAmount: amounts.total,
+    approvalStatus: 'repaid',
+    repaidAt: now,
+    repayTxHash: opts.txHash,
+    repayFromWallet: opts.signerWallet,
+    walletMatched,
     instructionWarehouse: 'pending',
     instructionPlatform: 'pending',
     unlockedItems: selections,
-    redeemedAt: nowIso(),
+    redeemedAt: now,
   };
   const next = upsertWarehouseTokenizationState(receiptId, {
     redemptionHistory: [...state.redemptionHistory, record],
@@ -1297,24 +1324,28 @@ export function redeemPledge(
 }
 
 /**
- * 汇银审核通过解质押申请：确认已收到该笔还款 → 双指令执行（① 质押池合约返还 RWA 代币到用户钱包地址 ② 同步通知仓库系统解锁商品品类及数量）；
- * 按累计已审核通过的解押占比推进 pledged 状态为 redeemed（≥100%）/ partially_redeemed。
+ * 质押池合约核对：收到用户的本息 HKDAP 转账 → 核对金额与来源钱包地址无误后【自动】解质押——
+ * ① 质押池合约将对应仓单 RWA 代币转账回用户钱包地址；② 同步通知仓库系统解除锁仓。
+ * 全程无需汇银人工审核（演示中由 SCF「解质押信息」页触发链上合约回调）。
  */
-export function approveRedemption(receiptId: string, redemptionId: string, operator = '汇银质押池风控岗') {
+export function settleRedemption(receiptId: string, redemptionId: string, operator = '质押池合约（自动核付）') {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
-  const target = state.redemptionHistory.find((r) => r.id === redemptionId);
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'repaid');
   if (!target) return null;
+  const timestamp = Date.now();
+  const returnTxHash = `0x${timestamp.toString(16).padStart(8, '0')}...redeem`;
   const record: RedemptionRecord = {
     ...target,
-    approvalStatus: 'approved',
-    approvedAt: nowIso(),
+    approvalStatus: 'settled',
+    settledAt: nowIso(),
+    returnTxHash,
     instructionWarehouse: 'done',
     instructionPlatform: 'done',
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
   const approvedShare = history
-    .filter((r) => r.approvalStatus === 'approved')
+    .filter((r) => r.approvalStatus === 'settled')
     .reduce((sum, r) => sum + r.redeemedValueShare, 0);
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus: approvedShare >= 99.99 ? 'redeemed' : 'partially_redeemed',

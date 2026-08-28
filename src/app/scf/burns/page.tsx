@@ -93,7 +93,7 @@ export default function ScfBurnsPage() {
                 {renderList(issuerBurns, '暂无发行方销毁记录——发行方在发行方门户「代币销毁」页面操作')}
               </TabsContent>
               <TabsContent value="huiyin" className="mt-4">
-                {renderList(huiyinBurns, '暂无汇银销毁记录——到期处置解押后可在「持有的未锁定仓单」页自行销毁')}
+                {renderList(huiyinBurns, '暂无汇银销毁记录——到期处置解押后可在「逾期待处置」页自行销毁')}
               </TabsContent>
             </Tabs>
           </CardContent>

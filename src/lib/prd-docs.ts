@@ -283,7 +283,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
       { label: 'SCF 质押池配置', href: '/scf/pledge-pool', description: '查看/配置/调整质押池参数（留痕）。' },
       { label: 'SCF 质押信息', href: '/scf/pledges', description: '质押记录、锁仓明细与审批放款。' },
       { label: 'SCF 解质押信息', href: '/scf/redemptions', description: '赎回记录与解锁明细。' },
-      { label: 'SCF 持有的未锁定仓单', href: '/scf/receipts', description: '归属汇银仓单与到期处置。' },
+      { label: 'SCF 逾期待处置', href: '/scf/receipts', description: '归属汇银仓单与到期处置。' },
       { label: 'SCF 销毁信息', href: '/scf/burns', description: '全部销毁记录（双视角 Tabs）。' },
     ],
     diagrams: [

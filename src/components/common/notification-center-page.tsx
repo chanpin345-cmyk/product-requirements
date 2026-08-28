@@ -18,6 +18,7 @@ import {
   Filter,
   Trash2,
   Inbox,
+  Landmark,
 } from 'lucide-react';
 import { useInvestorData } from '@/contexts/investor-data-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
@@ -42,7 +43,7 @@ interface Notification {
   timestamp: string;
   read: boolean;
   actionUrl?: string;
-  source?: 'platform' | 'issuer' | 'intermediary' | 'todo' | 'system';
+  source?: 'platform' | 'issuer' | 'intermediary' | 'todo' | 'system' | 'warehouse';
   actionLabel?: string;
   priority?: 'high' | 'medium' | 'low';
 }
@@ -133,6 +134,7 @@ const SOURCE_LABELS: Record<string, string> = {
   platform: '平台',
   issuer: '发行方',
   intermediary: '中介机构',
+  warehouse: '仓单系统',
   todo: '待办',
   system: '系统',
 };
@@ -368,6 +370,55 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
           source: 'todo',
           priority: 'high',
         },
+        // 仓单系统（汇银无锡仓）消息提醒样例：与弹出面板保持一致
+        {
+          id: 'issuer-warehouse-1',
+          type: 'success',
+          title: '仓单系统：HKDAP 放款到账',
+          description: '「健身器材仓单」（WHR107）质押代币已入池，汇银已放款 ¥121,380 HKDAP 至你的钱包（0x9Wx4...F3b2），计息开始。',
+          timestamp: '10分钟前',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看质押',
+          source: 'warehouse',
+          priority: 'high',
+        },
+        {
+          id: 'issuer-warehouse-2',
+          type: 'info',
+          title: '仓单系统：代币解押返还完成',
+          description: '「文具办公仓单」本息 ¥28,051.78 HKDAP 合约核付通过，1 个仓单 RWA 代币已返还你的钱包地址，仓库同步解锁对应品类。',
+          timestamp: '2小时前',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看解押记录',
+          source: 'warehouse',
+          priority: 'medium',
+        },
+        {
+          id: 'issuer-warehouse-3',
+          type: 'warning',
+          title: '仓单系统：质押审批通过待签名转币',
+          description: '「家纺床品仓单」（WHR008）质押申请已审批通过（核定 ¥70,000），请连接钱包将 RWA 代币签名转入质押池后自动放款。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '去签名',
+          source: 'warehouse',
+          priority: 'medium',
+        },
+        {
+          id: 'issuer-warehouse-4',
+          type: 'error',
+          title: '仓单系统：质押期限即将届满',
+          description: '「健身器材仓单」质押将于 7 天后到期（宽限期 7 天），如需继续融资请尽快还款解押或与资方线下磋商展期，逾期货权将归汇银。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看仓单',
+          source: 'warehouse',
+          priority: 'high',
+        },
         {
           id: 'issuer-platform-1',
           type: 'info',
@@ -518,7 +569,9 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
                       onClick={() => openNotification(notification)}
                     >
                       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${config.bg}`}>
-                        {notification.source === 'issuer' ? (
+                        {notification.source === 'warehouse' ? (
+                          <Landmark className={`h-5 w-5 ${config.color}`} />
+                        ) : notification.source === 'issuer' ? (
                           <Megaphone className={`h-5 w-5 ${config.color}`} />
                         ) : notification.id.includes('dividend') ? (
                           <CircleDollarSign className={`h-5 w-5 ${config.color}`} />

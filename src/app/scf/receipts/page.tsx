@@ -17,7 +17,7 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
- * 持有的未锁定仓单（汇银供应链金融后台）
+ * 逾期待处置（汇银供应链金融后台）
  * ① 归属汇银、未处于质押锁定状态的可处置仓单（含到期未赎回处置所得）
  * ② 到期未赎回处置操作：货权/代币归汇银 → 解押释放货权 → （可选）自行销毁
  */
@@ -98,7 +98,7 @@ export default function ScfReceiptsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <Package className="h-6 w-6 text-emerald-600" />
-          持有的未锁定仓单
+          逾期待处置
         </h1>
         <p className="text-sm text-gray-500 mt-1">
           归属汇银的可处置仓单（质押锁仓中的需汇银「解质押 · 解锁仓库」后方可提货/销毁） · 明细（项目目录 / 效期 / 数量） · 到期未赎回处置入口

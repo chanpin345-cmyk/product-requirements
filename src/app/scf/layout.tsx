@@ -30,7 +30,7 @@ const NAV_SECTIONS = [
   {
     title: '仓单资产',
     items: [
-      { href: '/scf/receipts', label: '持有的未锁定仓单', icon: Package },
+      { href: '/scf/receipts', label: '逾期待处置', icon: Package },
       { href: '/scf/burns', label: '销毁信息', icon: Flame },
     ],
   },

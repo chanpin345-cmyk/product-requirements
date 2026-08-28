@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye } from 'lucide-react';
+import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,18 +11,21 @@ import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import {
-  getAllReceiptsWithState, approvePledge, rejectPledge, releasePledge, useWarehouseTokenizationSignal,
+  getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
  * 质押信息（汇银供应链金融后台）
- * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批与 HKDAP 放款
+ * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 HKDAP 放款（钱包签名转账）
  */
 export default function ScfPledgesPage() {
-  useWarehouseTokenizationSignal();
+  const warehouseSignal = useWarehouseTokenizationSignal();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
@@ -30,14 +33,18 @@ export default function ScfPledgesPage() {
   const [amountInput, setAmountInput] = useState('');
   const [contractNo, setContractNo] = useState('');
   const [contractFile, setContractFile] = useState<PreviewableFile | null>(null);
-  const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  // HKDAP 放款（代币已入池·待放款 → 钱包签名转账放款）
+  const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+  const [releaseSignerWallet, setReleaseSignerWallet] = useState('MetaMask');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<PreviewableFile | null>(null);
   const [previewRows, setPreviewRows] = useState<[string, string][]>([]);
   const [previewDocLabel, setPreviewDocLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  /** 按仓单筛选（仓单号 / 仓单名称模糊匹配，空 = 全部） */
+  const [receiptFilter, setReceiptFilter] = useState('');
 
   /** 打开合同/凭证文件预览：有 dataUrl 内嵌渲染，无则展示模拟文档 */
   const openPreview = (file: PreviewableFile | null | undefined, docLabel: string, rows: [string, string][]) => {
@@ -50,16 +57,24 @@ export default function ScfPledgesPage() {
   useEffect(() => setMounted(true), []);
 
   const records = useMemo(() => {
+    void warehouseSignal; // 放款/审批后数据信号触发重读，刷新列表与按钮
     if (!mounted) return [];
     return getAllReceiptsWithState()
       .filter(({ state }) => state.pledgeHistory.length > 0)
       .flatMap(({ receipt, state }) =>
-        state.pledgeHistory.map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus })),
+        state.pledgeHistory.map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress })),
       )
       .sort((a, b) => new Date(b.pledge.startedAt).getTime() - new Date(a.pledge.startedAt).getTime());
-  }, [mounted]);
+  }, [mounted, warehouseSignal]);
 
   const selected = useMemo(() => records.find((r) => r.receipt.id === selectedReceiptId) || null, [records, selectedReceiptId]);
+
+  const filteredRecords = useMemo(() => {
+    if (!receiptFilter.trim()) return records;
+    const q = receiptFilter.trim().toLowerCase();
+    return records.filter(({ receipt }) =>
+      receipt.receiptNo.toLowerCase().includes(q) || receipt.name.toLowerCase().includes(q));
+  }, [records, receiptFilter]);
 
   const handleApprove = async () => {
     if (!selectedReceiptId || !selected) return;
@@ -89,21 +104,6 @@ export default function ScfPledgesPage() {
     }
   };
 
-  const handleRelease = async () => {
-    if (!selectedReceiptId || !selected) return;
-    setSubmitting(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      releasePledge(selectedReceiptId, '汇银质押池风控岗');
-      toast.success('放款完成·已标记已放款', {
-        description: `按核定金额 ${formatReceiptValue(selected.pledge.approvedAmount)} 释放 HKDAP · 进入计息 · 发行方门户与总览已同步`,
-      });
-      setReleaseDialogOpen(false);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleReject = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!rejectReason.trim()) {
@@ -117,6 +117,25 @@ export default function ScfPledgesPage() {
       toast.success('质押申请已驳回', { description: `已通知发行方：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       setRejectReason('');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /** HKDAP 放款：核验用户代币已入池 → 汇银钱包签名将核定金额 HKDAP 转账至用户质押登记钱包 → 计息开始 */
+  const handleRelease = async () => {
+    if (!selectedReceiptId || !selected) return;
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const timestamp = Date.now();
+      const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...release`;
+      const walletAddress = releaseSignerWallet === 'MetaMask' ? '0xHY-sc-7fE2' : '0xHY-wc-2mR8';
+      releasePledgeHkdap(selectedReceiptId, { signerWallet: `${releaseSignerWallet} · ${walletAddress}`, txHash });
+      toast.success('HKDAP 放款成功 · 质押完成', {
+        description: `${formatReceiptValue(selected.pledge.approvedAmount)} HKDAP 已签名转账至用户钱包（${selected.issuerWalletAddress || '—'}）· TxHash ${txHash.slice(0, 14)}… · 计息开始`,
+      });
+      setReleaseDialogOpen(false);
     } finally {
       setSubmitting(false);
     }
@@ -146,15 +165,32 @@ export default function ScfPledgesPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">质押记录（{records.length}）</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <CardTitle className="text-base">质押记录（{filteredRecords.length}{receiptFilter.trim() ? ` / 共 ${records.length}` : ''}）</CardTitle>
+            <div className="relative w-full sm:w-72">
+              <Input
+                value={receiptFilter}
+                onChange={(e) => setReceiptFilter(e.target.value)}
+                placeholder="按仓单筛选：仓单号 / 仓单名称"
+                className="h-9 text-sm pr-8"
+              />
+              {receiptFilter && (
+                <button
+                  type="button"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                  onClick={() => setReceiptFilter('')}
+                >✕</button>
+              )}
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
-          ) : records.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-12">暂无质押记录——发行方在「汇银质押池」发起质押后将在此显示</p>
+          ) : filteredRecords.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的质押记录' : '暂无质押记录——发行方在「汇银质押池」发起质押后将在此显示'}</p>
           ) : (
-            records.map(({ receipt, pledge, currentStatus }) => {
+            filteredRecords.map(({ receipt, pledge, currentStatus }) => {
               const key = `${receipt.id}_${pledge.id}`;
               const isOpen = expanded === key;
               const isPending = pledge.approvalStatus === 'pending';
@@ -237,6 +273,7 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
+                            setReleaseSignerWallet('MetaMask');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -302,7 +339,10 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · ${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
-                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}</span>
+                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.releaseSignerWallet ? ` · 放款钱包 ${pledge.releaseSignerWallet}` : ''}{pledge.hkdapReleaseTxHash ? ` · ${pledge.hkdapReleaseTxHash.slice(0, 14)}…` : ''}</span>
+                        )}
+                        {currentStatus === 'transferred' && (
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 HKDAP 后计息开始）</span>
                         )}
                       </div>
                     </div>
@@ -373,41 +413,46 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 放款 Dialog：确认代币已入池 → 按核定金额放款并标记已放款 */}
+      {/* HKDAP 放款 Dialog：核验代币入池 → 汇银钱包签名转账核定金额至用户质押登记钱包 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CircleDollarSign className="h-5 w-5 text-emerald-600" />
-              放款确认 · 代币已入池
+              <Landmark className="h-5 w-5 text-emerald-600" />
+              HKDAP 放款 · 钱包签名转账
             </DialogTitle>
             <DialogDescription>
-              已确认发行方将 RWA 代币签名转入质押池 → 按审批核定金额释放 HKDAP 并标记已放款
+              用户已质押 RWA 代币进入质押池（入池凭证已核验）→ 风控岗用插件钱包 / WalletConnect 签名，将审批核定金额的 HKDAP 转账至用户的质押登记钱包地址，放款后计息开始
             </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
-              <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-600">仓单</span><span className="font-medium">{selected.receipt.name}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">已入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">签名钱包</span><span className="font-medium font-mono text-xs">{selected.pledge.transferSignerWallet || '—'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">入池凭证 TxHash</span><span className="font-medium font-mono text-xs">{selected.pledge.transferTxHash ? `${selected.pledge.transferTxHash.slice(0, 18)}…` : '—'}</span></div>
-                {selected.pledge.tokenTransferredAt && (
-                  <div className="flex justify-between"><span className="text-gray-600">入池时间</span><span className="font-medium">{new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}</span></div>
-                )}
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name} · <span className="font-mono text-xs">{selected.receipt.receiptNo}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">入池凭证</span><span className="font-medium font-mono text-xs break-all text-right">{selected.pledge.transferTxHash?.slice(0, 20) || '—'}{selected.pledge.tokenTransferredAt ? `（${new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}）` : ''}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（用户质押登记钱包）</span><span className="font-medium font-mono text-xs break-all text-right">{selected?.issuerWalletAddress || '—'}</span></div>
               </div>
-              <div className="flex justify-between items-center rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                <span className="text-gray-500">放款金额（= 审批核定）</span>
-                <span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span>
+              <div className="space-y-1.5">
+                <Label>放款签名钱包</Label>
+                <Select value={releaseSignerWallet} onValueChange={setReleaseSignerWallet}>
+                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
+                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
+                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <p className="text-xs text-gray-400">放款后状态 → 已放款（计息中）；发行方门户与总览数据实时同步</p>
+              <p className="text-xs text-gray-400">签名后模拟链上转账（HKDAP 进入用户钱包地址）；放款完成即计息开始，发行方门户同步显示已放款状态</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-              确认放款 · 标记已放款
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
+              签名确认 · 放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''} HKDAP
             </Button>
           </DialogFooter>
         </DialogContent>

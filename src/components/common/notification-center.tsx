@@ -46,7 +46,7 @@ interface Notification {
   timestamp: string;
   read: boolean;
   actionUrl?: string;
-  source?: 'platform' | 'issuer' | 'intermediary' | 'todo' | 'system';
+  source?: 'platform' | 'issuer' | 'intermediary' | 'todo' | 'system' | 'warehouse';
   actionLabel?: string;
 }
 
@@ -340,6 +340,51 @@ export function NotificationCenter() {
           actionLabel: '去查看',
           source: 'todo',
         },
+        // 仓单系统（汇银无锡仓）消息提醒样例：质押 / 解质押 / 铸币交付 / 到期处置
+        {
+          id: 'issuer-warehouse-1',
+          type: 'success',
+          title: '仓单系统：HKDAP 放款到账',
+          description: '「健身器材仓单」（WHR107）质押代币已入池，汇银已放款 ¥121,380 HKDAP 至你的钱包（0x9Wx4...F3b2），计息开始。',
+          timestamp: '10分钟前',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看质押',
+          source: 'warehouse',
+        },
+        {
+          id: 'issuer-warehouse-2',
+          type: 'info',
+          title: '仓单系统：代币解押返还完成',
+          description: '「文具办公仓单」本息 ¥28,051.78 HKDAP 合约核付通过，1 个仓单 RWA 代币已返还你的钱包地址，仓库同步解锁对应品类。',
+          timestamp: '2小时前',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看解押记录',
+          source: 'warehouse',
+        },
+        {
+          id: 'issuer-warehouse-3',
+          type: 'warning',
+          title: '仓单系统：质押审批通过待签名转币',
+          description: '「家纺床品仓单」（WHR008）质押申请已审批通过（核定 ¥70,000），请连接钱包将 RWA 代币签名转入质押池后自动放款。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '去签名',
+          source: 'warehouse',
+        },
+        {
+          id: 'issuer-warehouse-4',
+          type: 'error',
+          title: '仓单系统：质押期限即将届满',
+          description: '「健身器材仓单」质押将于 7 天后到期（宽限期 7 天），如需继续融资请尽快还款解押或与资方线下磋商展期，逾期货权将归汇银。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看仓单',
+          source: 'warehouse',
+        },
         {
           id: 'issuer-platform-1',
           type: 'info',
@@ -398,6 +443,7 @@ export function NotificationCenter() {
       case 'platform': return '平台';
       case 'issuer': return '发行方';
       case 'intermediary': return '中介机构';
+      case 'warehouse': return '仓单系统';
       case 'todo': return '待办';
       default: return '系统';
     }
@@ -453,7 +499,9 @@ export function NotificationCenter() {
                   className={`group flex items-start gap-3 p-3 border-b last:border-0 hover:bg-gray-50 cursor-pointer ${!notification.read ? 'bg-blue-50/50' : ''}`}
                   onClick={() => openNotification(notification)}
                 >
-                  {notification.source === 'issuer' ? (
+                  {notification.source === 'warehouse' ? (
+                    <Landmark className="h-5 w-5 mt-0.5 flex-shrink-0 text-emerald-500" />
+                  ) : notification.source === 'issuer' ? (
                     <Megaphone className="h-5 w-5 mt-0.5 flex-shrink-0 text-amber-500" />
                   ) : notification.id.includes('dividend') ? (
                     <CircleDollarSign className="h-5 w-5 mt-0.5 flex-shrink-0 text-emerald-500" />

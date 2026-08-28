@@ -43,7 +43,7 @@ export default function ScfDashboardPage() {
   const blocks = [
     { href: '/scf/pledges', icon: Lock, label: '质押信息', desc: '质押记录 · 锁仓明细（项目目录/效期/数量）', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
     { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '赎回记录 · 解锁明细 · 双指令状态', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
-    { href: '/scf/receipts', icon: Package, label: '持有的未锁定仓单', desc: '归属汇银可处置仓单 · 到期未赎回', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+    { href: '/scf/receipts', icon: Package, label: '逾期待处置', desc: '归属汇银可处置仓单 · 到期未赎回', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
     { href: '/scf/burns', icon: Flame, label: '销毁信息', desc: '发行方销毁 + 汇银到期处置销毁', count: stats.burnCount, color: 'bg-red-50 border-red-200 text-red-700' },
   ];
 

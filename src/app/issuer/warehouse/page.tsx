@@ -170,7 +170,7 @@ export default function WarehouseTokenizationPage() {
               const issueProgressIndex = issueSteps.indexOf(state.alternativeListingStatus as typeof issueSteps[number]);
               const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
               const redeemedTokens = state.redemptionHistory
-                .filter((r) => r.approvalStatus === 'approved')
+                .filter((r) => r.approvalStatus === 'settled')
                 .reduce((s, r) => s + r.redeemedTokenAmount, 0);
               const activePledge = ['pledged', 'approved', 'transferred', 'accruing', 're_pledged'].includes(state.pledgeStatus);
               const burnedOrHeld = state.pledgeStatus === 'burned' || state.ownership === 'held_by_huiyin';
