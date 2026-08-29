@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Slider } from '@/components/ui/slider';
-import { Brain, TrendingUp, Shield, Target, Sparkles, ArrowRight, Star, BarChart3, PieChart } from 'lucide-react';
+import { Brain, TrendingUp, Shield, Target, Sparkles, BarChart3, PieChart } from 'lucide-react';
 
 interface Recommendation {
   id: string;

@@ -32,7 +32,6 @@ import {
   type AssetAttributeConfigState,
   type AssetTypeConfig,
   type IssuanceStepFieldOption,
-  type AssetTypeStepFieldOverride,
   type IssuanceStepFieldDataType,
   type IssuanceStepFieldEnumDisplay,
   type IssuanceStepFieldSelectionMode,
@@ -77,10 +76,6 @@ function stringifyFieldOptions(options: IssuanceStepFieldOption[] | undefined) {
     const base = `${item.value}|${item.label}`;
     return item.description ? `${base}|${item.description}` : base;
   }).join('\n');
-}
-
-function getSelectionModeLabel(mode: IssuanceStepFieldSelectionMode) {
-  return mode === 'multiple' ? '多选' : '单选';
 }
 
 function normalizeFieldOptions(options: IssuanceStepFieldOption[] | undefined) {
@@ -803,7 +798,7 @@ export default function AdminAssetAttributesPage() {
 
                       {complianceModules.length === 0 && (
                         <div className="rounded-2xl border border-dashed border-gray-300 bg-slate-50 p-8 text-center text-sm text-gray-500">
-                          尚未配置任何合规模块。点击"新增合规模块"开始配置。
+                          尚未配置任何合规模块。点击“新增合规模块”开始配置。
                         </div>
                       )}
 

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Landmark, Lock, Unlock, Package, Flame, Percent, CircleDollarSign, Loader2, ArrowRight, Clock,
+  Landmark, Lock, Unlock, Package, Flame, CircleDollarSign, Loader2, ArrowRight, Clock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Layers, Upload, ArrowRight, Building2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,6 @@ import { submitIssuerKYB } from '@/contexts/auth-context';
 
 export default function IssuerOnboardingPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   const [docType, setDocType] = useState<'domestic_business_license' | 'overseas_cr_certificate'>(
     'domestic_business_license',
@@ -56,7 +55,6 @@ export default function IssuerOnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const redirect = useMemo(() => searchParams.get('redirect') || '/issuer/assets', [searchParams]);
   const email = user?.email || '';
 
   const fillDemoMaterials = () => {

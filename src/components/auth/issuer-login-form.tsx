@@ -154,7 +154,7 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') || '/issuer/dashboard';
-  const { issuerLogin, huiyinJointLogin, requestEmailCode } = useAuth();
+  const { issuerLogin, requestEmailCode } = useAuth();
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);

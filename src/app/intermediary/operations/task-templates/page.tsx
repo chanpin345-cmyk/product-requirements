@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -39,9 +38,8 @@ import {
   type TaskTemplatePriority,
   type TaskTemplatePeriodicity,
 } from '@/lib/task-templates';
-import { useDemoMode } from '@/contexts/demo-mode-context';
-import { getStoredProducts, type Product } from '@/lib/product-utils';
-import { getAllApprovedIntermediaries, type Intermediary } from '@/lib/intermediary-utils';
+import { getStoredProducts } from '@/lib/product-utils';
+import { getAllApprovedIntermediaries } from '@/lib/intermediary-utils';
 import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
 import { toast } from 'sonner';
 
@@ -50,8 +48,6 @@ type IntermediaryType = 'law_firm' | 'accounting_firm' | 'security_audit_firm' |
 const ALL_INTERMEDIARY_TYPES: IntermediaryType[] = ['law_firm', 'accounting_firm', 'security_audit_firm', 'fund_secretary', 'contract_tech_firm'];
 
 export default function TaskTemplatesPage() {
-  const router = useRouter();
-  const { currentRole } = useDemoMode();
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterIntermediaryType, setFilterIntermediaryType] = useState<string>('all');
@@ -592,7 +588,7 @@ function TemplateEditorDialog({
     if (editingTemplate) {
       updateTaskTemplate(editingTemplate.id, templateData);
     } else {
-      createTaskTemplate(templateData as any);
+      createTaskTemplate(templateData);
     }
     onSaved();
   };

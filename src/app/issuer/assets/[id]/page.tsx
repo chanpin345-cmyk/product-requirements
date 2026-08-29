@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -23,8 +23,6 @@ import {
   Trash2,
   X,
   CalendarDays,
-  ArrowRight,
-  ListChecks,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,9 +35,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useNAVData } from '@/contexts/nav-data-context';
 import {
-  getGroupedProductServiceProviders,
   getProductPrimaryProviderIdsByType,
-  getRolePrimaryProviderSummaries,
   getStoredProducts,
   type Product,
 } from '@/lib/product-utils';
@@ -58,8 +54,8 @@ import {
   type Intermediary,
 } from '@/lib/intermediary-utils';
 import { getAssetNotificationSummary, getServiceProviderChangeLogs, updateProductServiceProviders } from '@/lib/issuer-service-provider-ops';
-import { getTaskOperationBadgeClass, getTaskOperationLabel, getTaskOperationLogs } from '@/lib/task-operation-log';
-import { getRwaWorkflowState, getWorkflowBadgeLabel, getWorkflowStepSummary, upsertRwaWorkflowState, useRwaWorkflowStateSignal } from '@/lib/rwa-workflow-state';
+import { getTaskOperationLabel, getTaskOperationLogs } from '@/lib/task-operation-log';
+import { getRwaWorkflowState, getWorkflowBadgeLabel, upsertRwaWorkflowState, useRwaWorkflowStateSignal } from '@/lib/rwa-workflow-state';
 import { getLicensedBrokerWalletPackage, useLicensedBrokerWalletPackageSignal } from '@/lib/licensed-broker-wallets';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -196,7 +192,6 @@ interface Asset {
   documents: AssetDocumentRecord[];
 }
 
-type ProviderSelectionState = { selected: boolean; isPrimary: boolean };
 type GroupedProviderBucket = {
   type: AssignableIntermediaryType;
   label: string;
@@ -239,18 +234,6 @@ interface ProjectUpdateRecord {
   description: string;
 }
 
-interface IssuerUpdateReviewRecord {
-  id: string;
-  title: string;
-  source: string;
-  updatedAt: string;
-  status: 'pending' | 'approved' | 'rejected';
-  description: string;
-  reviewer?: string;
-  reviewedAt?: string;
-  reviewNote?: string;
-}
-
 interface LifecycleStep {
   key: string;
   step: string;
@@ -267,6 +250,18 @@ interface PendingTaskHint {
   status: 'pending' | 'blocked';
   reason: string;
   fileName?: string;
+}
+
+interface IssuerUpdateReviewRecord {
+  id: string;
+  title: string;
+  source: string;
+  updatedAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+  description: string;
+  reviewer?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
 }
 
 const PRODUCT_TYPE_LABELS: Record<string, string> = {
@@ -338,20 +333,6 @@ function readIssuerUpdateReviews(): IssuerUpdateReviewRecord[] {
   } catch {
     return [];
   }
-}
-
-function saveIssuerUpdateReviews(records: IssuerUpdateReviewRecord[]) {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(ISSUER_UPDATE_REVIEW_STORAGE_KEY, JSON.stringify(records));
-}
-
-function mapIssuerDocumentSourceToIntermediaryType(source: string): IssuerTaskAssignment['intermediaryType'] | null {
-  if (source.includes('律师')) return 'law_firm';
-  if (source.includes('会计')) return 'accounting_firm';
-  if (source.includes('基金秘书')) return 'fund_secretary';
-  if (source.includes('持牌券商') || source.includes('持牌机构')) return 'licensed_entity';
-  if (source.includes('技术') || source.includes('审计机构')) return 'security_audit_firm';
-  return null;
 }
 
 function formatProductType(type: string) {
@@ -1096,13 +1077,6 @@ const getAuditStatusBadgeClass = (auditStatus?: string) => {
   return classes[auditStatus || ''] || 'bg-gray-100 text-gray-700';
 };
 
-const deliveryStatusConfig: Record<DeliveryStatus, { label: string; className: string }> = {
-  completed: { label: '已完成', className: 'bg-emerald-100 text-emerald-700' },
-  pending: { label: '进行中', className: 'bg-blue-100 text-blue-700' },
-  rejected: { label: '需补正', className: 'bg-red-100 text-red-700' },
-  not_started: { label: '未开始', className: 'bg-slate-100 text-slate-700' },
-};
-
 function getIntermediaryDeliveries(assetId: string): IntermediaryDelivery[] {
   const base: IntermediaryDelivery[] = [
     {
@@ -1222,10 +1196,6 @@ function getDynamicLifecycleSteps(
     stage === 'admin_approved' ||
     sfcStatus !== 'not_submitted';
   const sfcApproved = sfcStatus === 'sfc_approved';
-  const listingSubmitted =
-    stage === 'submitted_to_admin' ||
-    listingStatus === 'pending_admin_review' ||
-    listingStatus === 'approved';
   const listed = listingStatus === 'approved';
 
   return [
@@ -1304,14 +1274,13 @@ export default function IssuerAssetDetailPage() {
   const [investors, setInvestors] = useState<Investor[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [showInvestorList, setShowInvestorList] = useState(false);
-  const [issuerUpdateReviews, setIssuerUpdateReviews] = useState<IssuerUpdateReviewRecord[]>([]);
+  const [, setIssuerUpdateReviews] = useState<IssuerUpdateReviewRecord[]>([]);
   const [previewDocument, setPreviewDocument] = useState<AssetDocumentRecord | null>(null);
   const [showProviderDialog, setShowProviderDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [providerReason, setProviderReason] = useState('根据当前项目进度调整服务机构分工与主协作机构。');
   const [providerSelectionMap, setProviderSelectionMap] = useState<Record<string, { selected: boolean; isPrimary: boolean }>>({});
   const [providerAgreementUploads, setProviderAgreementUploads] = useState<Record<string, ProviderAgreementUpload>>({});
-  const [collaborationDetailFilter, setCollaborationDetailFilter] = useState<'all' | 'incomplete' | 'pending' | 'completed'>('incomplete');
   const [activeTab, setActiveTab] = useState('overview');
   const [documentProviderTab, setDocumentProviderTab] = useState<string>('');
   const [changeLogsVersion, setChangeLogsVersion] = useState(0);
@@ -1576,7 +1545,6 @@ export default function IssuerAssetDetailPage() {
   const pending = isAssetPending(asset.status, asset.auditStatus);
   const intermediaryDeliveries = dynamicProduct ? getDynamicIntermediaryDeliveries(dynamicProduct) : getIntermediaryDeliveries(asset.id);
   const projectUpdates = dynamicProduct ? getDynamicProjectUpdates(dynamicProduct, intermediaryDeliveries) : getProjectUpdates(asset.id);
-  const completedDeliveries = intermediaryDeliveries.filter(item => item.status === 'completed').length;
   const blockedDeliveries = intermediaryDeliveries.filter(item => item.status === 'rejected').length;
   const pendingDeliveries = intermediaryDeliveries.filter(item => item.status === 'pending' || item.status === 'not_started').length;
   const overallProgress = intermediaryDeliveries.length > 0
@@ -1585,11 +1553,9 @@ export default function IssuerAssetDetailPage() {
   const pendingTaskHints = getPendingTaskHints(asset.id);
   const providerChangeLogs = getServiceProviderChangeLogs(asset.id);
   const notificationSummary = getAssetNotificationSummary(asset.id);
-  const taskOperations = getTaskOperationLogs({ assetId: asset.id });
   void workflowSignal;
   void walletPackageSignal;
   const workflowState = getRwaWorkflowState(asset.id, dynamicProduct);
-  const workflowSteps = getWorkflowStepSummary(workflowState);
   const activeAssignments = getStoredIssuerTaskAssignments().filter((assignment) => assignment.assetId === asset.id);
   const taskStatusSummary = {
     assigned: activeAssignments.filter((assignment) => assignment.status === 'assigned').length,
@@ -1597,67 +1563,8 @@ export default function IssuerAssetDetailPage() {
     completed: activeAssignments.filter((assignment) => assignment.status === 'completed').length,
     blocked: activeAssignments.filter((assignment) => assignment.status === 'blocked').length,
   };
-  const groupedPendingTaskHints = pendingTaskHints.reduce<Record<string, PendingTaskHint[]>>((groups, task) => {
-    if (!groups[task.role]) groups[task.role] = [];
-    groups[task.role].push(task);
-    return groups;
-  }, {});
-  const incompleteDeliveries = intermediaryDeliveries.filter((item) => item.status !== 'completed');
-  const pendingReviewDeliveries = intermediaryDeliveries.filter((item) => item.files.some((file) => file.status === 'pending'));
-  const collaborationFileSummary = intermediaryDeliveries.reduce(
-    (summary, delivery) => ({
-      required: summary.required + delivery.requiredFiles,
-      uploaded: summary.uploaded + delivery.uploadedFiles,
-      approved: summary.approved + delivery.approvedFiles,
-    }),
-    { required: 0, uploaded: 0, approved: 0 },
-  );
-  const latestCollaborationUpdate = intermediaryDeliveries
-    .map((delivery) => delivery.latestUpdate)
-    .filter(Boolean)
-    .sort((left, right) => right.localeCompare(left))[0] || '-';
-  const filteredIntermediaryDeliveries = collaborationDetailFilter === 'all'
-    ? intermediaryDeliveries
-    : collaborationDetailFilter === 'incomplete'
-      ? incompleteDeliveries
-      : collaborationDetailFilter === 'pending'
-        ? pendingReviewDeliveries
-        : intermediaryDeliveries.filter((item) => item.status === 'completed');
   const lifecycleSteps = getDynamicLifecycleSteps(asset, intermediaryDeliveries, projectUpdates, pendingTaskHints, workflowState);
   const hasCollaborationData = intermediaryDeliveries.length > 0;
-  const licensedBrokerDelivery = intermediaryDeliveries.find((delivery) => delivery.intermediaryType === 'licensed_entity');
-  const licensedBrokerWalletFiles = licensedBrokerDelivery?.files.filter((file) => file.reviewSource === 'wallet_package') || [];
-  const licensedBrokerWalletSummary = {
-    total: LICENSED_BROKER_WALLET_REQUIREMENTS.length,
-    pending: licensedBrokerWalletFiles.filter((file) => file.status === 'pending' || file.status === 'not_started').length,
-    approved: licensedBrokerWalletFiles.filter((file) => file.status === 'completed').length,
-    rejected: licensedBrokerWalletFiles.filter((file) => file.status === 'rejected').length,
-  };
-  const projectStatusIntermediaryDeliveries = intermediaryDeliveries.filter((delivery, index, deliveries) => {
-    if (delivery.intermediaryType !== 'licensed_entity') return true;
-    return deliveries.findIndex((item) => item.intermediaryType === 'licensed_entity') === index;
-  });
-  const hiddenLicensedBrokerDeliveryCount = intermediaryDeliveries.filter((delivery) => delivery.intermediaryType === 'licensed_entity').length - 1;
-  const getVisibleDeliveryFiles = (delivery: IntermediaryDelivery) =>
-    delivery.intermediaryType === 'licensed_entity'
-      ? delivery.files.filter((file) => file.reviewSource !== 'wallet_package')
-      : delivery.files;
-  const licensedBrokerWalletGroups = [
-    {
-      key: 'issuer_wallets',
-      title: '项目方钱包',
-      owner: '项目方',
-      files: licensedBrokerWalletFiles.filter((file) => /项目方|Owner/.test(file.name)),
-    },
-    {
-      key: 'broker_wallets',
-      title: '持牌券商钱包',
-      owner: '持牌券商',
-      files: licensedBrokerWalletFiles.filter((file) => /持牌券商|Agent/.test(file.name)),
-    },
-  ].filter((group) => group.files.length > 0);
-  const visibleProjectUpdates = projectUpdates.slice(0, 5);
-  const hiddenProjectUpdateCount = Math.max(projectUpdates.length - visibleProjectUpdates.length, 0);
   const showOperationalMetrics = Boolean(dynamicProduct) || launched || pending;
   const hasWorkflowDemoData = Boolean(dynamicProduct) || launched || pending;
   const navSummaryForView = getProductNAV(params.id as string);
@@ -1874,8 +1781,6 @@ export default function IssuerAssetDetailPage() {
     setShowProviderDialog(false);
   };
 
-  const canSubmitBrokerReview = false;
-
   const issuerNextStepHint =
     workflowState.investorListingStatus === 'approved'
       ? '项目已通过管理后台上线审核并上线投资者门户，当前进入持续运营与信息披露阶段。'
@@ -1919,190 +1824,10 @@ export default function IssuerAssetDetailPage() {
               ? '持牌券商 / 中介机构'
               : '发行方';
 
-  const issuerPrimaryAction =
-    workflowState.investorListingStatus === 'approved'
-      ? {
-          key: 'live_ops',
-          label: '当前主动作：持续运营与信息披露',
-          hint: '项目已通过管理后台上线审核并上线投资者门户，发行方关注持续运营、分红与信息披露。',
-        }
-      : workflowState.investorListingStatus === 'pending_admin_review' ||
-          workflowState.issuerSubmissionStage === 'submitted_to_admin'
-        ? {
-            key: 'wait_admin_listing',
-            label: '当前主动作：等待管理后台上线审核',
-            hint: '持牌券商已发起上线投资者门户申请并同步提交项目基础信息资料，当前等待管理后台上线审核结论。',
-          }
-        : workflowState.investorListingStatus === 'ready_to_apply' || workflowState.sfcReviewStatus === 'sfc_approved'
-          ? {
-              key: 'wait_broker_listing_apply',
-              label: '当前主动作：等待持牌券商发起上线申请',
-              hint: '证监会审核已通过，等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料，提交后进入管理后台上线审核。',
-            }
-          : workflowState.sfcReviewStatus === 'pending_sfc_review'
-            ? {
-                key: 'wait_sfc',
-                label: '当前主动作：等待证监会审核',
-                hint: '持牌券商已逐项复核通过并提交证监会审核，当前等待证监会审核结论。',
-              }
-            : workflowState.sfcReviewStatus === 'sfc_rejected'
-              ? {
-                  key: 'fix_sfc',
-                  label: '当前主动作：协调持牌券商补正后重新提交证监会',
-                  hint: '证监会审核未通过，持牌券商需根据驳回原因修改资料后重新提交证监会审核。',
-                }
-              : workflowState.issuerSubmissionStage === 'broker_approved'
-                ? {
-                    key: 'broker_submit_sfc',
-                    label: '当前主动作：等待持牌券商提交证监会审核',
-                    hint: '持牌券商已完成中介资料逐项复核，准备连接权限钱包签名后提交证监会审核。',
-                  }
-                : blockedDeliveries > 0
-                  ? {
-                      key: 'fix_deliveries',
-                      label: '当前主动作：协调中介机构补正资料',
-                      hint: '当前存在被驳回或待补正的协作资料，请先推进对应机构补件后再继续流转。',
-                    }
-                  : pendingDeliveries > 0
-                    ? {
-                        key: 'follow_deliveries',
-                        label: '当前主动作：继续跟进中介协作交付',
-                        hint: '仍有中介机构任务、文件或钱包报备未完成，发行方需继续催办并查看最新进度。',
-                      }
-                    : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
-                        workflowState.issuerSubmissionStage === 'collaboration_in_progress'
-                      ? {
-                          key: 'broker_takeover',
-                          label: '当前主动作：等待持牌券商接管与中介协作',
-                          hint: '发行方已提交资产并指定持牌券商，当前由持牌券商指派中介机构、派发任务并补全资料。',
-                        }
-                      : {
-                          key: 'issuer_submit',
-                          label: '当前主动作：发行方提交资产发行申请',
-                          hint: '发行方需填写资产名称并选择持牌券商后提交，资产进入“待券商接管”状态。',
-                        };
 
-  const issuerSubmitButtonStateLabel =
-    workflowState.investorListingStatus === 'approved'
-      ? '已上线'
-      : workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
-          workflowState.investorListingStatus === 'pending_admin_review'
-        ? '已提交后台'
-        : workflowState.sfcReviewStatus === 'pending_sfc_review'
-          ? '证监会审核中'
-          : workflowState.issuerSubmissionStage === 'broker_approved'
-            ? '待提交证监会'
-            : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
-                workflowState.issuerSubmissionStage === 'collaboration_in_progress'
-              ? '券商接管中'
-              : canSubmitBrokerReview
-                ? '自动流转'
-                : issuerPrimaryAction.key === 'broker_takeover'
-                  ? '自动流转中'
-                  : '未到步骤';
 
-  const issuerUpdateReviewSummary = launched && issuerUpdateReviews.length > 0
-    ? issuerUpdateReviews.reduce(
-        (summary, record) => {
-          if (record.status === 'approved') summary.approved += 1;
-          else if (record.status === 'rejected') summary.rejected += 1;
-          else summary.pending += 1;
-          return summary;
-        },
-        { approved: 0, rejected: 0, pending: 0 },
-      )
-    : null;
 
-  const issuerApplicationFlowSteps = [
-    {
-      key: 'issuer_submit',
-      title: '1. 发行方提交',
-      description: '发行方填写资产名称并选择持牌券商后提交，资产进入待券商接管状态。',
-      state:
-        workflowState.issuerSubmissionStage === 'collaboration_in_progress' ||
-        workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
-        workflowState.issuerSubmissionStage === 'broker_approved' ||
-        workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
-        workflowState.issuerSubmissionStage === 'admin_approved'
-          ? '已完成'
-          : '进行中',
-      active: workflowState.issuerSubmissionStage === 'draft' || !workflowState.issuerSubmissionStage,
-    },
-    {
-      key: 'broker_takeover_collaboration',
-      title: '2. 持牌券商接管与中介协作',
-      description: '券商指派律所/会所/基金秘书/合约技术/安全审计等中介，中介上传资料。',
-      state:
-        workflowState.issuerSubmissionStage === 'broker_approved' ||
-        workflowState.issuerSubmissionStage === 'submitted_to_admin' ||
-        workflowState.issuerSubmissionStage === 'admin_approved' ||
-        workflowState.sfcReviewStatus !== 'not_submitted'
-          ? '已完成'
-          : blockedDeliveries > 0
-            ? '待补正'
-            : pendingDeliveries > 0
-              ? '进行中'
-              : workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
-                  workflowState.issuerSubmissionStage === 'collaboration_in_progress'
-                ? '进行中'
-                : '待开始',
-      active:
-        (workflowState.issuerSubmissionStage === 'submitted_to_broker' ||
-          workflowState.issuerSubmissionStage === 'collaboration_in_progress') &&
-        workflowState.sfcReviewStatus === 'not_submitted',
-    },
-    {
-      key: 'broker_review_and_sfc',
-      title: '3. 持牌券商复核 + 证监会审核',
-      description: '券商逐项审核中介资料，通过后通过权限钱包签名提交证监会审核。',
-      state:
-        workflowState.sfcReviewStatus === 'sfc_approved'
-          ? '已通过'
-          : workflowState.sfcReviewStatus === 'sfc_rejected'
-            ? '已驳回'
-            : workflowState.sfcReviewStatus === 'pending_sfc_review'
-              ? '证监会审核中'
-              : workflowState.issuerSubmissionStage === 'broker_approved'
-                ? '待提交证监会'
-                : '未开始',
-      active:
-        workflowState.issuerSubmissionStage === 'broker_approved' ||
-        workflowState.sfcReviewStatus === 'pending_sfc_review' ||
-        workflowState.sfcReviewStatus === 'sfc_rejected',
-    },
-    {
-      key: 'admin_listing_review',
-      title: '4. 管理后台上线审核',
-      description: '证监会审核通过后，持牌券商发起上线投资者门户申请并同步提交项目基础信息资料，管理后台单次审核通过即上线投资者门户。',
-      state:
-        workflowState.investorListingStatus === 'approved'
-          ? '已上线'
-          : workflowState.investorListingStatus === 'pending_admin_review'
-            ? '审核中'
-            : workflowState.investorListingStatus === 'rejected'
-              ? '已驳回'
-              : workflowState.sfcReviewStatus === 'sfc_approved'
-                ? '待券商发起上线申请'
-                : '未开始',
-      active:
-        workflowState.investorListingStatus === 'pending_admin_review' ||
-        (workflowState.sfcReviewStatus === 'sfc_approved' &&
-          workflowState.investorListingStatus !== 'approved' &&
-          workflowState.investorListingStatus !== 'rejected'),
-    },
-  ];
 
-  const issuerUpdatePrimaryAction = !launched
-    ? null
-    : issuerUpdateReviewSummary && issuerUpdateReviewSummary.pending > 0
-      ? {
-          label: '当前主动作：审核已上线资产的最新更新',
-          hint: '已上线后的文件补充、资料更新、分红与运营类更新在此只做留痕查看，不属于发行方审核事项。',
-        }
-      : {
-          label: '当前主动作：持续查看更新与留痕',
-          hint: '当前没有需要发行方处理的更新项，可继续查看历史更新记录、归档内容和补正意见。',
-        };
 
   return (
     <div className="space-y-6">
@@ -2774,7 +2499,6 @@ export default function IssuerAssetDetailPage() {
                             <div className="mb-3 flex items-center justify-between">
                               <p className="text-sm font-semibold text-gray-900">发行方 KYB 认证信息</p>
                               {(() => {
-                                const kyb = dynamicProduct?.issuerKYB;
                                 const kybStatus = dynamicProduct && (dynamicProduct.status === 'approved' || dynamicProduct.status === 'suspended') ? 'verified' : 'pending';
                                 return (
                                   <Badge variant={kybStatus === 'verified' ? 'default' : 'secondary'} className={kybStatus === 'verified' ? 'bg-emerald-600' : ''}>

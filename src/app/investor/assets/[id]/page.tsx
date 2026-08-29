@@ -44,7 +44,6 @@ import { getRwaDocumentGroup, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_M
 import { getRwaWorkflowState, getWorkflowBadgeLabel, useRwaWorkflowStateSignal } from "@/lib/rwa-workflow-state";
 import { getTopWalletHoldingsForAsset } from "@/lib/rwa-demo-shared";
 import { useAssetAttributeConfig } from "@/lib/asset-attribute-config";
-import { CrossPortalAssetStatusBar } from "@/components/common/cross-portal-asset-status-bar";
 type AssetType = "money_market_fund" | "fixed_income_fund" | "equity_fund" | "equity_token" | "finance_lease" | "private_equity" | "private_credit" | "real_estate_fund" | "private_company_equity" | "private_fund_equity";
 
 const ASSET_TYPE_CONFIG: Record<AssetType, {
@@ -698,38 +697,7 @@ export default function AssetDetailPage() {
     });
 
     const visibleDocumentGroups = (Object.keys(groupedDocuments) as DocumentGroupKey[]).filter((key) => groupedDocuments[key].length > 0);
-    const currentWorkflowState = getRwaWorkflowState(asset.id);
     const topWalletHoldings = getTopWalletHoldingsForAsset(asset.id, 5);
-    const secretaryProviders = (asset.serviceProviders || []).filter((provider) => provider.type === "fund_secretary");
-    const secretaryDocuments = (asset.allDocuments || []).filter((document) => {
-        const groupKey = getRwaDocumentGroup(document, asset.serviceProviders || []) as DocumentGroupKey;
-        if (groupKey === "fund_secretary") return true;
-        if (secretaryProviders.some((provider) => provider.name === document.source)) return true;
-        return /基金秘书|秘书|董事会|投决会|会议纪要|法定申报|NAV|净值|收益/.test(`${document.name} ${document.typeLabel} ${document.source}`);
-    });
-    const latestSecretaryUpdatedAt = secretaryDocuments.length > 0
-        ? [...secretaryDocuments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0].updatedAt
-        : "-";
-    const secretaryDisclosureRows = [
-        {
-            key: "minutes",
-            title: "董事会 / 投决会纪要",
-            hint: "基金秘书归档治理会议决议，供投资者查看披露状态",
-            doc: secretaryDocuments.find((document) => /董事会|投决会|会议纪要/.test(document.name)),
-        },
-        {
-            key: "filing",
-            title: "法定申报台账",
-            hint: "展示 NAR1 / BR / SCR 等法定申报节点与归档进度",
-            doc: secretaryDocuments.find((document) => /法定申报|NAR1|BR|SCR/.test(document.name)),
-        },
-        {
-            key: "nav",
-            title: "NAV / 年化收益维护记录",
-            hint: "展示基金秘书维护的净值披露与收益说明",
-            doc: secretaryDocuments.find((document) => /NAV|净值|收益/.test(`${document.name} ${document.typeLabel}`)),
-        },
-    ];
     const publishedDocumentCount = asset.allDocuments?.length || 0;
     const groupedServiceProviders = SERVICE_PROVIDER_ROLE_ORDER.map((providerType) => ({
         type: providerType,

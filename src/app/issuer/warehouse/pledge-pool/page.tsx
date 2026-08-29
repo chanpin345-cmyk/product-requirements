@@ -312,8 +312,10 @@ export default function PledgePoolPage() {
   const redeemPrincipal = pledgeForRedeem && pledgeForRedeem.valueShare > 0
     ? (pledgeForRedeem.releasedHkdap * selectedRedeemShare) / pledgeForRedeem.valueShare
     : 0;
+  // 挂载时刻快照（Date.now 为不纯函数，渲染期不可直接调用；用 state 惰性初始化保证每次渲染取值一致）
+  const [nowTs] = useState(() => Date.now());
   const redeemInterestDays = pledgeForRedeem?.approvedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
+    ? Math.max(0, Math.floor((nowTs - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
     : 0;
   const redeemInterest = config ? redeemPrincipal * (config.annualRate / 100) * (redeemInterestDays / 365) : 0;
   const redeemTotal = Math.round((redeemPrincipal + redeemInterest) * 100) / 100;

@@ -1,14 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Upload,
   FileText,
   Download,
-  Trash2,
   Plus,
   CheckCircle2,
   Clock,
@@ -27,7 +25,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { useI18n } from '@/i18n';
 
 type ReportStatus = 'pending' | 'approved' | 'rejected';
 type ReportType = 'annual_audit' | 'quarterly_report' | 'valuation_report' | 'compliance_report' | 'aml_audit' | 'smart_contract_audit' | 'other';
@@ -74,7 +71,6 @@ const MOCK_REPORTS: UploadedFile[] = [
 ];
 
 export default function AssetReportsPage() {
-  const { t } = useI18n();
   const router = useRouter();
   const params = useParams();
   const [reports, setReports] = useState<UploadedFile[]>(MOCK_REPORTS);
@@ -95,8 +91,6 @@ export default function AssetReportsPage() {
       .filter(r => r.type === type.value)
       .sort((a, b) => b.version! - a.version!)[0],
   }));
-
-  const currentTypeReports = reportsByType.find(t => t.value === activeTab);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -131,10 +125,6 @@ export default function AssetReportsPage() {
     setUploading(false);
     setShowUploadModal(false);
     setUploadFile(null);
-  };
-
-  const handleDelete = (reportId: string) => {
-    setReports(reports.filter(r => r.id !== reportId));
   };
 
   const getStatusBadge = (status: ReportStatus) => {

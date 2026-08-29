@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataPagination } from '@/components/common/data-pagination';
-import { PenTool, FileText, Upload, Eye, Download, Clock, CheckCircle, AlertTriangle, Archive } from 'lucide-react';
+import { PenTool, FileText, Upload, Eye, Download, Clock, CheckCircle, Archive } from 'lucide-react';
 import {
   INTERMEDIARY_SIGNATURE_UPLOAD_ACCEPTED_FORMATS,
   INTERMEDIARY_UPLOAD_MAX_SIZE_MB,

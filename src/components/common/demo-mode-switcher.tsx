@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Settings,
@@ -18,7 +18,6 @@ import {
   Landmark,
   FileText,
   CheckCircle2,
-  Circle,
   Cog,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';

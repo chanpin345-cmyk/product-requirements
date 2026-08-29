@@ -19,11 +19,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Upload,
-  Plus,
   Send,
   FileSpreadsheet,
   CheckCircle2,
@@ -63,7 +61,7 @@ export default function IssuerBatchOperationsPage() {
   const [tab, setTab] = useState('whitelist');
   const [batchJobs, setBatchJobs] = useState<BatchJob[]>(mockBatchJobs);
   const [showWhitelistDialog, setShowWhitelistDialog] = useState(false);
-  const [showNotifyDialog, setShowNotifyDialog] = useState(false);
+  const [, setShowNotifyDialog] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState('1');
   const [csvText, setCsvText] = useState('');
   const [notifyTitle, setNotifyTitle] = useState('');

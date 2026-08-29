@@ -11,10 +11,6 @@ import {
   Edit,
   History,
   AlertCircle,
-  FileCheck2,
-  ClipboardCheck,
-  Scale,
-  CheckCircle2,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -223,14 +219,10 @@ export default function IssuerAssetsPage() {
     );
   }
 
-  const hasRejectedMaterial = reviewFeedbacks.length > 0;
   const workflowStates = assets.map((asset) => ({
     asset,
     workflow: getRwaWorkflowState(asset.id),
   }));
-  const assetsWaitingIssuerSubmission = workflowStates.filter(({ workflow }) =>
-    workflow.collaborationStatus === 'materials_in_progress' || workflow.collaborationStatus === 'broker_review_pending',
-  ).length;
   const assetsWaitingBrokerReview = workflowStates.filter(({ workflow }) =>
     workflow.issuerSubmissionStage === 'submitted_to_broker',
   ).length;
@@ -244,11 +236,6 @@ export default function IssuerAssetsPage() {
     workflow.investorListingStatus === 'pending_admin_review' ||
     workflow.investorListingStatus === 'approved',
   ).length;
-  const hasPendingReview =
-    assetsWaitingIssuerSubmission > 0 ||
-    assetsWaitingBrokerReview > 0 ||
-    assetsWaitingAdminReview > 0;
-  const hasApprovedAsset = workflowStates.some(({ workflow }) => workflow.investorListingStatus === 'approved');
   return (
     <div className="space-y-6">
       {/* Page Header */}

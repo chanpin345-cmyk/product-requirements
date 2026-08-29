@@ -4,18 +4,15 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
-  Bell,
   CheckCircle2,
   AlertTriangle,
   Info,
-  X,
   Check,
   Megaphone,
   CircleDollarSign,
   FileText,
   ShoppingBag,
   Briefcase,
-  Filter,
   Trash2,
   Inbox,
   Landmark,
@@ -166,7 +163,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
     if (registered && isCustomRegisteredIntermediary(registered.contactEmail)) {
       return registered.type as IntermediaryType;
     }
-    return getIntermediaryType(currentRole as any) || 'accounting_firm';
+    return getIntermediaryType(currentRole) || 'accounting_firm';
   }, [currentRole, portal]);
 
   const notifications = useMemo<Notification[]>(() => {
@@ -288,7 +285,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
       }
 
       const brokerNotifications: Notification[] = [];
-      if (isLicensedIntermediary(currentRole as any) || intermediaryType === 'licensed_entity') {
+      if (isLicensedIntermediary(currentRole) || intermediaryType === 'licensed_entity') {
         const allAssignments = getStoredIssuerTaskAssignments();
         const pendingReview = allAssignments.filter(a => a.status === 'completed');
         const adminRejected = allAssignments.filter(a => a.status === 'blocked' && a.rejectReason?.includes('管理后台'));
@@ -325,7 +322,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
       }
 
       const fundSecretaryNotifications: Notification[] = [];
-      if (isFundSecretary(currentRole as any) || intermediaryType === 'fund_secretary') {
+      if (isFundSecretary(currentRole) || intermediaryType === 'fund_secretary') {
         fundSecretaryNotifications.push({
           id: 'secretary-todo-nav',
           type: 'info',

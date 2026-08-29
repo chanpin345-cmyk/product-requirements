@@ -6,29 +6,20 @@ import {
   Wallet,
   TrendingUp,
   TrendingDown,
-  Percent,
   Lock,
-  PieChart,
   ChevronRight,
   ExternalLink,
   Clock,
   CircleDollarSign,
   Layers,
-  Shield,
   Plus,
   ArrowLeft,
-  Link2,
   Copy,
   CheckCircle2,
-  AlertCircle,
   BarChart3,
-  Calendar,
-  ArrowUpRight,
   Activity,
   Target,
-  Zap,
   Globe,
-  Hash,
   Info,
   Timer,
 } from 'lucide-react';
@@ -36,7 +27,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import {
   Tooltip,
@@ -592,7 +582,6 @@ export default function PortfolioPage() {
               const totalWallets = chainData.reduce((sum, c) => sum + c.wallets.length, 0);
               const chains = chainData.map(c => c.chain);
               const assetMeta = MOCK_ASSET_META[position.id] || MOCK_ASSET_META['1'];
-              const chainPnL = chainData.reduce((sum, c) => sum + c.totalPnL, 0);
               return (
                 <div
                   key={position.id}
@@ -722,11 +711,9 @@ interface PositionDetailViewProps {
 }
 
 function PositionDetailView({ position, onBack, chainData, lockSchedule, dividendHistory, navHistory, tradeRecords, assetMeta }: PositionDetailViewProps) {
-  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState('holdings');
   const totalWallets = chainData.reduce((sum, c) => sum + c.wallets.length, 0);
   const totalChainValue = chainData.reduce((sum, c) => sum + c.totalValue, 0);
-  const totalChainPnL = chainData.reduce((sum, c) => sum + c.totalPnL, 0);
   const availableShares = position.totalShares - position.lockedShares;
   const lockProgress = position.totalShares > 0 ? ((position.totalShares - position.lockedShares) / position.totalShares) * 100 : 100;
 

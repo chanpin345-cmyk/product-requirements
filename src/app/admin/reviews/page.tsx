@@ -28,7 +28,6 @@ import {
 import { DataPagination } from '@/components/common/data-pagination';
 import { toast } from 'sonner';
 import { getPendingAdminAssetReviewItems } from '@/lib/admin-asset-overview';
-import { buildInvestorKycHref } from '@/lib/investor-certification-flow';
 
 // Mock pending items
 const ASSET_PENDING_ITEMS = getPendingAdminAssetReviewItems();
@@ -133,7 +132,6 @@ export default function AdminReviewPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [queueMode, setQueueMode] = useState<ReviewQueueMode>('priority');
   const totalPending = pendingQueues.kyc.length + pendingQueues.intermediaries.length + pendingQueues.products.length + pendingQueues.issuers.length;
-  const highPriorityCount = pendingQueues.products.length + pendingQueues.issuers.length;
   const allItems: PendingReviewItem[] = [
     ...pendingQueues.kyc.map((i, index) => ({
       ...i,

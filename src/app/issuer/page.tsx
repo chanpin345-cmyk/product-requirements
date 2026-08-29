@@ -8,13 +8,10 @@ import {
   Zap,
   ArrowRight,
 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 // Public Landing Page for unauthenticated users
 function PublicLanding() {
-  const pathname = '/issuer';
-  
   const navItems = [
     { href: '/issuer', label: '首页', active: true },
     { href: '/#features', label: '平台优势', active: false },

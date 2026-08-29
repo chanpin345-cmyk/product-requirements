@@ -44,25 +44,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
-import { Separator } from '@/components/ui/separator';
 
 // =============== 配置数据 ===============
-const KYC_LEVELS = [
-  { value: 'L1', label: 'L1 基础认证', desc: '姓名、身份证、银行卡', color: 'bg-[rgb(238,253,246)] border-[rgb(32,221,164)]/40 text-[rgb(16,120,90)]' },
-  { value: 'L2', label: 'L2 增强认证', desc: 'L1 + 视频认证 + 财务证明', color: 'bg-purple-50 border-purple-200 text-purple-700' },
-  { value: 'L3', label: 'L3 机构认证', desc: 'L2 + 营业执照 + 法人授权', color: 'bg-amber-50 border-amber-200 text-amber-700' },
-];
-
 const INVESTOR_TYPES = [
   { value: 'professional', label: '合格投资者', desc: '仅面向合格投资者发售' },
-];
-
-const RISK_LEVELS = [
-  { value: 1, label: 'R1', desc: '保守型', color: 'bg-green-100 border-green-300 text-green-700' },
-  { value: 2, label: 'R2', desc: '稳健型', color: 'bg-emerald-100 border-emerald-300 text-emerald-700' },
-  { value: 3, label: 'R3', desc: '平衡型', color: 'bg-yellow-100 border-yellow-300 text-yellow-700' },
-  { value: 4, label: 'R4', desc: '进取型', color: 'bg-orange-100 border-orange-300 text-orange-700' },
-  { value: 5, label: 'R5', desc: '激进型', color: 'bg-red-100 border-red-300 text-red-700' },
 ];
 
 const COMMON_COUNTRIES = ['中国', '美国', '新加坡', '中国香港', '日本', '英国', '德国', '韩国', '阿联酋', '瑞士'];
@@ -123,12 +108,9 @@ const TYPE_LABELS = {
 // =============== 主页面 ===============
 export default function ComplianceConfigPrototype() {
   // Module A
-  const [kycLevel, setKycLevel] = useState<string>('L2');
   const [nationalityMode, setNationalityMode] = useState<'whitelist' | 'blacklist'>('whitelist');
   const [nationalityList, setNationalityList] = useState<string[]>(['中国', '新加坡']);
   const [newCountry, setNewCountry] = useState('');
-  const [investorTypes, setInvestorTypes] = useState<string[]>(['professional']);
-  const [riskLevel, setRiskLevel] = useState<number>(3);
 
   // Module B
   const [minSubscription, setMinSubscription] = useState('10000');
@@ -153,10 +135,6 @@ export default function ComplianceConfigPrototype() {
 
   // 测试模拟
   const [showSimulator, setShowSimulator] = useState(false);
-
-  const toggleInvestorType = (t: string) => {
-    setInvestorTypes(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
-  };
 
   const addCountry = (c?: string) => {
     const country = (c ?? newCountry).trim();
@@ -578,7 +556,7 @@ export default function ComplianceConfigPrototype() {
                               </div>
                               <EmptyTitle className="text-sm text-slate-500">暂无黑名单条目</EmptyTitle>
                               <EmptyDescription className="text-xs text-slate-400">
-                                点击上方"添加条目"按钮添加自定义黑名单
+                                点击上方“添加条目”按钮添加自定义黑名单
                               </EmptyDescription>
                             </Empty>
                           </TableCell>

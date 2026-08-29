@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Building2,
@@ -11,8 +10,6 @@ import {
   FileText,
   Trash2,
   Loader2,
-  Plus,
-  X,
   ChevronRight,
   Clock,
   Shield,
@@ -32,14 +29,12 @@ import { useAuth } from '@/contexts/auth-context';
 import {
   IntermediaryType,
   IntermediaryDocument,
-  DocumentType,
   INTERMEDIARY_TYPE_CONFIG,
   DOCUMENT_TYPE_CONFIG,
   registerIntermediary,
 } from '@/lib/intermediary-utils';
 
 export default function IntermediariesRegisterPage() {
-  const router = useRouter();
   const { user, isAuthenticated } = useAuth();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -60,8 +55,6 @@ export default function IntermediariesRegisterPage() {
   const [documents, setDocuments] = useState<IntermediaryDocument[]>([]);
 
   // Validation
-  const isStep1Valid = true;
-  
   // Step 2 validation - depends on selected type
   const isStep2Valid = true; // Demo mode: no validation required
 	

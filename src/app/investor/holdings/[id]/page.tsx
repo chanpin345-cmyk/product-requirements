@@ -11,17 +11,12 @@ import {
   PieChart,
   Clock,
   CheckCircle,
-  Loader2,
-  ChevronRight,
   BarChart3,
   DollarSign,
   Activity,
-  ArrowUpRight,
-  Shield,
   Calendar,
   Building2,
   Copy,
-  KeyRound,
   Layers,
   Lock,
   CircleDollarSign,
@@ -31,7 +26,6 @@ import {
   Timer,
   Globe,
   Info,
-  Hash,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

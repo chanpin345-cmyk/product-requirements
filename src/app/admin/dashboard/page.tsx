@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Shield,
   Layers,
-  ArrowRight,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {

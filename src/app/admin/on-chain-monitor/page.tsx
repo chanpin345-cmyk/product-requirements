@@ -3,9 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { DataPagination } from '@/components/common/data-pagination';
-import { Activity, ArrowUpRight, ArrowDownRight, Clock, AlertTriangle, CheckCircle, Link2, BarChart3, Cpu, Database, Wifi } from 'lucide-react';
+import { Activity, ArrowUpRight, ArrowDownRight, AlertTriangle, CheckCircle, Link2, BarChart3, Database } from 'lucide-react';
 
 const CHAIN_MONITORS = [
   { chain: 'Ethereum', chainId: 1, contracts: 5, totalTx: 12450, pendingTx: 12, avgGas: '23 Gwei', blockHeight: 19234567, status: 'healthy' as const },

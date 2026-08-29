@@ -2,14 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { DataPagination } from '@/components/common/data-pagination';
-import { Coins, Unlock, Vote, Clock, PieChart, TrendingUp, Users, AlertTriangle } from 'lucide-react';
+import { Coins, Unlock, Vote, PieChart } from 'lucide-react';
+
+const RELEASE_SCHEDULE = [
+  { period: 'TGE (发行日)', public_: 20, team: 0, treasury: 10, reserve: 0 },
+  { period: '第3个月', public_: 30, team: 0, treasury: 20, reserve: 0 },
+  { period: '第6个月', public_: 50, team: 10, treasury: 30, reserve: 0 },
+  { period: '第12个月', public_: 75, team: 25, treasury: 50, reserve: 10 },
+  { period: '第24个月', public_: 100, team: 50, treasury: 75, reserve: 25 },
+  { period: '第36个月', public_: 100, team: 100, treasury: 100, reserve: 50 },
+];
 
 export default function TokenEconomicsPage() {
-  const PAGE_SIZE = 4;
+const PAGE_SIZE = 4;
   const [totalSupply] = useState(10000000);
   const [publicRatioArr, setPublicRatioArr] = useState([60]);
   const publicRatio = publicRatioArr[0];
@@ -18,16 +25,8 @@ export default function TokenEconomicsPage() {
   const [reserveRatio] = useState(15);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const releaseSchedule = [
-    { period: 'TGE (发行日)', public_: 20, team: 0, treasury: 10, reserve: 0 },
-    { period: '第3个月', public_: 30, team: 0, treasury: 20, reserve: 0 },
-    { period: '第6个月', public_: 50, team: 10, treasury: 30, reserve: 0 },
-    { period: '第12个月', public_: 75, team: 25, treasury: 50, reserve: 10 },
-    { period: '第24个月', public_: 100, team: 50, treasury: 75, reserve: 25 },
-    { period: '第36个月', public_: 100, team: 100, treasury: 100, reserve: 50 },
-  ];
   const paginatedReleaseSchedule = useMemo(
-    () => releaseSchedule.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    () => RELEASE_SCHEDULE.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
     [currentPage]
   );
 
@@ -95,7 +94,7 @@ export default function TokenEconomicsPage() {
           <DataPagination
             currentPage={currentPage}
             pageSize={PAGE_SIZE}
-            totalItems={releaseSchedule.length}
+            totalItems={RELEASE_SCHEDULE.length}
             onPageChange={setCurrentPage}
           />
         </CardContent>

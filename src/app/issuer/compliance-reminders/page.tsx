@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,31 +33,6 @@ interface Reminder {
   description: string;
   status: 'upcoming' | 'due_soon' | 'overdue' | 'completed';
 }
-
-interface ReportCycle {
-  id: string;
-  assetName: string;
-  reportType: string;
-  cycleDays: number;
-  remindDaysBefore: number;
-  notifyEmail: boolean;
-  notifySms: boolean;
-  notifyInApp: boolean;
-  enabled: boolean;
-  lastReportDate: string;
-  nextReportDate: string;
-}
-
-const mockReportCycles: ReportCycle[] = [
-  { id: 'rc1', assetName: '全球美元货币市场基金', reportType: '月度运营报告', cycleDays: 30, remindDaysBefore: 5, notifyEmail: true, notifySms: true, notifyInApp: true, enabled: true, lastReportDate: '2024-07-01', nextReportDate: '2024-08-01' },
-  { id: 'rc2', assetName: '全球美元货币市场基金', reportType: '季度审计报告', cycleDays: 90, remindDaysBefore: 15, notifyEmail: true, notifySms: false, notifyInApp: true, enabled: true, lastReportDate: '2024-04-01', nextReportDate: '2024-07-01' },
-  { id: 'rc3', assetName: '亚太投资级债券基金', reportType: '月度运营报告', cycleDays: 30, remindDaysBefore: 5, notifyEmail: true, notifySms: true, notifyInApp: true, enabled: true, lastReportDate: '2024-07-01', nextReportDate: '2024-08-01' },
-  { id: 'rc4', assetName: '亚太投资级债券基金', reportType: '半年度审计报告', cycleDays: 180, remindDaysBefore: 30, notifyEmail: true, notifySms: true, notifyInApp: true, enabled: true, lastReportDate: '2024-01-01', nextReportDate: '2024-07-01' },
-  { id: 'rc5', assetName: '标普500指数ETF', reportType: '季度NAV报告', cycleDays: 90, remindDaysBefore: 10, notifyEmail: true, notifySms: false, notifyInApp: true, enabled: false, lastReportDate: '2024-04-01', nextReportDate: '2024-07-01' },
-  { id: 'rc6', assetName: '绿色能源基础设施基金', reportType: '年度合规审计', cycleDays: 365, remindDaysBefore: 30, notifyEmail: true, notifySms: true, notifyInApp: true, enabled: true, lastReportDate: '2023-08-01', nextReportDate: '2024-08-01' },
-  { id: 'rc7', assetName: '科技创新股权基金', reportType: '季度财务报告', cycleDays: 90, remindDaysBefore: 7, notifyEmail: true, notifySms: false, notifyInApp: true, enabled: true, lastReportDate: '2024-04-01', nextReportDate: '2024-07-01' },
-  { id: 'rc8', assetName: '星辰科技 Pre-IPO 股权', reportType: '半年度估值报告', cycleDays: 180, remindDaysBefore: 15, notifyEmail: true, notifySms: true, notifyInApp: true, enabled: true, lastReportDate: '2024-01-15', nextReportDate: '2024-07-15' },
-];
 
 const mockReminders: Reminder[] = [
   {
@@ -101,8 +76,6 @@ const mockReminders: Reminder[] = [
 export default function IssuerComplianceRemindersPage() {
   const [reminders, setReminders] = useState<Reminder[]>(mockReminders);
   const [tab, setTab] = useState('all');
-  const [reportCycles, setReportCycles] = useState<ReportCycle[]>(mockReportCycles);
-  const [editCycle, setEditCycle] = useState<ReportCycle | null>(null);
 
   const filtered = tab === 'all' ? reminders : reminders.filter(r => r.status === tab);
 
@@ -250,6 +223,16 @@ export default function IssuerComplianceRemindersPage() {
 }
 
 
+interface ReportCycleItem {
+  type: string;
+  cycleMonths: number;
+  nextDue: string;
+  remindDaysBefore: number;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  status: string;
+}
+
 function ReportCycleSettings() {
   const [reportCycles, setReportCycles] = useState([
     { id: 1, assetName: '全球美元货币市场基金', assetCode: 'MMF-001', reportTypes: [
@@ -276,7 +259,7 @@ function ReportCycleSettings() {
     ]},
   ]);
   const [expandedAsset, setExpandedAsset] = useState<number | null>(null);
-  const [editCycle, setEditCycle] = useState<any>(null);
+  const [editCycle, setEditCycle] = useState<{ assetId: number; idx: number } | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState('');
   const [newReport, setNewReport] = useState({ type: '', cycleMonths: 3, remindDaysBefore: 5, notifyEmail: true, notifySms: false });
@@ -290,7 +273,7 @@ function ReportCycleSettings() {
     }));
   };
 
-  const handleUpdateCycle = (assetId: number, reportIdx: number, field: string, value: any) => {
+  const handleUpdateCycle = (assetId: number, reportIdx: number, field: keyof ReportCycleItem, value: ReportCycleItem[keyof ReportCycleItem]) => {
     setReportCycles(prev => prev.map(a => {
       if (a.id !== assetId) return a;
       const newTypes = [...a.reportTypes];
@@ -314,7 +297,7 @@ function ReportCycleSettings() {
   const handleDeleteReport = (assetId: number, reportIdx: number) => {
     setReportCycles(prev => prev.map(a => {
       if (a.id !== assetId) return a;
-      const newTypes = a.reportTypes.filter((_: any, i: number) => i !== reportIdx);
+      const newTypes = a.reportTypes.filter((_, i: number) => i !== reportIdx);
       return { ...a, reportTypes: newTypes };
     }));
   };

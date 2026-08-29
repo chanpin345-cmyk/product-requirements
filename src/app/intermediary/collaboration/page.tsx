@@ -281,6 +281,8 @@ const toggleIntermediaryExpanded = (key: string) => {
 
   const products = useMemo(
     () => getStoredProducts().filter((product) => (product.serviceProviders || []).some((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)),
+    // refreshKey 有意保留：手动刷新时强制从 storage 重读
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [refreshKey],
   );
  const storedAssignments = useMemo(() => {
@@ -288,8 +290,12 @@ const toggleIntermediaryExpanded = (key: string) => {
  return getStoredIssuerTaskAssignments().filter((assignment) => assignment.intermediaryType !== 'licensed_entity');
  }, [refreshKey]);
  const assignments = useMemo(() => buildDemoCollaborationTasks(storedAssignments), [storedAssignments]);
+   // refreshKey 有意保留：手动刷新时强制从 storage 重读
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const providerDirectory = useMemo(() => getAllApprovedIntermediaries(), [refreshKey]);
 
+  // refreshKey 有意保留：手动刷新时强制从 storage 重读
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const taskTemplates = useMemo(() => getTaskTemplates().filter((t) => t.isEnabled), [refreshKey]);
   const selectedTemplate = useMemo(
     () => taskTemplates.find((t) => t.id === selectedTemplateId) || null,

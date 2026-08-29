@@ -8,18 +8,14 @@ import {
   CheckCircle2,
   Clock,
   Coins,
-  Copy,
   Download,
   Eye,
   ExternalLink,
-  FileCheck2,
   FileCode2,
-  FileUp,
   Landmark,
   Mail,
   MessageSquare,
   Plus,
-  Save,
   ClipboardCheck,
   ShieldCheck,
   Smartphone,
@@ -30,7 +26,6 @@ import {
   Scale,
   XCircle,
   ImagePlus,
-  Upload,
   Pencil,
   ChevronDown,
   ArrowLeft,
@@ -40,7 +35,6 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -50,20 +44,17 @@ import { DocumentPreviewDialog } from '@/components/common/document-preview-dial
 import {
   INITIAL_PROJECTS,
   buildDynamicProjects,
-  isValidEvmAddress,
   LAUNCH_CONFIG,
   type LicensedWallet,
   type RwaProject,
   type WalletType,
   MINT_STATUS_CONFIG,
   ReadOnlyItem,
-  shortAddress,
   STATUS_CONFIG,
   WALLET_TYPE_META,
 } from '@/app/intermediary/operations/_licensed-broker-shared';
 import { getRolePrimaryProviderSummaries, getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import { buildRwaAssetView } from '@/lib/rwa-asset-view';
-import { INTERMEDIARY_UPLOAD_HELPER_TEXT } from '@/lib/intermediary-upload-rules';
 import { cn } from '@/lib/utils';
 import {
   getRwaWorkflowState,
@@ -72,12 +63,7 @@ import {
   upsertRwaWorkflowState,
   useRwaWorkflowStateSignal,
 } from '@/lib/rwa-workflow-state';
-import { upsertLicensedBrokerWalletPackage } from '@/lib/licensed-broker-wallets';
-import {
-  useAssetAttributeConfig,
-  type IssuanceStepFieldConfig,
-  type AssetTypeConfig,
-} from '@/lib/asset-attribute-config';
+import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
 import { toast } from 'sonner';
 import {
   ASSIGNABLE_INTERMEDIARY_TYPES,
@@ -88,7 +74,6 @@ import {
 } from '@/lib/intermediary-utils';
 import { assignTaskAndNotify, updateProductServiceProviders } from '@/lib/issuer-service-provider-ops';
 import { getStoredIssuerTaskAssignments, getAssignmentStatusLabel } from '@/lib/intermediary-task-assignments';
-import { submitToSFCReview, simulateSFCReviewProcess, type SFCReviewRequest } from '@/lib/sfc-service';
 import { getEnabledIssuanceTaskTemplates, applyIssuanceTemplateVariables } from '@/lib/issuance-task-template-config';
 
 const BROKER_REVIEW_STATUS_STORAGE_KEY = 'starrysea_broker_review_status_map';
@@ -111,26 +96,6 @@ const WALLET_TASK_TYPES: WalletType[] = [
   'owner_issuer',
   'agent_broker',
 ];
-
-function supportsPrimarySecondary(walletType: WalletType) {
-  return walletType === 'fundraising_primary' || walletType === 'reserve_issuer';
-}
-
-function getWalletRoleLabel(wallet: LicensedWallet) {
-  if (wallet.type === 'fundraising_primary') return wallet.isPrimary ? '主募资钱包' : '副募资钱包';
-  if (wallet.type === 'reserve_issuer') return wallet.isPrimary ? '主备用金钱包' : '副备用金钱包';
-  return wallet.isActive ? '当前使用' : '未启用';
-}
-
-function getNewWalletLabel(type: WalletType, existingWallets: LicensedWallet[]) {
-  if (type === 'fundraising_primary') {
-    return existingWallets.some((wallet) => wallet.isPrimary) ? '副募资钱包（项目方）' : '主募资钱包（项目方）';
-  }
-  if (type === 'reserve_issuer') {
-    return existingWallets.some((wallet) => wallet.isPrimary) ? '副备用金钱包（项目方）' : '主备用金钱包（项目方）';
-  }
-  return WALLET_TYPE_META[type].label;
-}
 
 function readBrokerReviewStatusMap(assetId: string): Record<string, 'pending' | 'approved' | 'rejected'> {
   if (typeof window === 'undefined') return {};
@@ -212,6 +177,15 @@ function getBrokerWorkflowStatusMeta(
     launch: { label: launchLabel, className: launchClassName },
     execution: { label: mintLabel, className: mintClassName },
   };
+}
+
+/** 模拟钱包连接校验（演示用 70% 概率连到正确钱包）；放组件外避免渲染期调用不纯的 Math.random */
+function simulateWalletConnection(brokerAgentWalletAddress: string): { isCorrect: boolean; address: string } {
+  const isCorrect = Math.random() > 0.3;
+  const address = isCorrect
+    ? brokerAgentWalletAddress
+    : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
+  return { isCorrect, address };
 }
 
 export default function FundraisingWalletsPage() {
@@ -321,9 +295,6 @@ const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
 
   const listingFormValid = Object.keys(listingFormErrors).length === 0;
   const listingFormErrorCount = Object.keys(listingFormErrors).length;
-  const [sfcAgentConnected, setSfcAgentConnected] = useState(false);
-  const [sfcAgentAddress, setSfcAgentAddress] = useState('');
-  const [sfcAgentMethod, setSfcAgentMethod] = useState<'plugin' | 'walletconnect'>('plugin');
   const [sfcSubmitting, setSfcSubmitting] = useState(false);
   // 券商指派中介机构 + 派发首发任务
   const [showAssignIntermediaryDialog, setShowAssignIntermediaryDialog] = useState(false);
@@ -348,7 +319,7 @@ const [discloseToInvestor, setDiscloseToInvestor] = useState(true);
   const linkedAssetView = useMemo(() => (linkedProduct ? buildRwaAssetView(linkedProduct) : null), [linkedProduct]);
   const reviewProviders = useMemo(
     () => linkedProduct?.serviceProviders?.length ? linkedProduct.serviceProviders : (linkedAssetView?.serviceProviders || []),
-    [linkedAssetView?.serviceProviders, linkedProduct?.serviceProviders],
+    [linkedAssetView, linkedProduct],
   );
 void workflowVersion;
   const workflowState = getRwaWorkflowState(selectedProject.assetId, linkedProduct);
@@ -357,6 +328,7 @@ void workflowVersion;
     (workflowState.investorListingStatus === 'approved' ||
       workflowState.issuerSubmissionStage === 'admin_approved');
 
+  // 演示种子：仅挂载时播种一次，故意不随 projects 变化重跑
   useEffect(() => {
     const readyProject = projects.find((p) => p.assetId === '1') || projects[0];
     if (!readyProject) return;
@@ -373,9 +345,10 @@ void workflowVersion;
       lastUpdatedBy: '系统',
     }, product);
     setWorkflowVersion((prev) => prev + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 演示种子仅挂载时播种一次
   }, []);
 
-  // 演示场景：标普500指数ETF（assetId='4'）被管理后台拒绝上线，券商可在此查看拒绝原因
+  // 演示场景：标普500指数ETF（assetId='4'）被管理后台拒绝上线，券商可在此查看拒绝原因（仅挂载时播种一次）
   useEffect(() => {
     const demoProject = projects.find((p) => p.assetId === '4');
     if (!demoProject) return;
@@ -392,6 +365,7 @@ void workflowVersion;
       lastUpdatedBy: '管理后台',
     }, product);
     setWorkflowVersion((prev) => prev + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 演示种子仅挂载时播种一次
   }, []);
 
   useEffect(() => {
@@ -475,7 +449,7 @@ void workflowVersion;
     });
 
     return [...items, ...assetAllocationItems];
-  }, [extraReviewStatusMap, linkedProduct, useApprovedReviewDefaultsForCurrentProject]);
+  }, [extraReviewStatusMap, linkedAssetView, linkedProduct, useApprovedReviewDefaultsForCurrentProject]);
 
   const intermediarySubmissionItems = useMemo<DialogReviewItem[]>(() => {
     const providers = reviewProviders;
@@ -570,28 +544,6 @@ history: [
 { version: 'v1.0', updatedAt: walletUpdatedAt, status: walletPackageStatus, summary: walletPackageStatus === 'approved' ? '持牌券商钱包资料包已复核通过。' : walletPackageStatus === 'rejected' ? '钱包资料包已驳回，待持牌券商补正。' : '待持牌券商提交或复核。', isLatest: true },
 ],
 };
-const walletItems: DialogReviewItem[] = selectedProject.wallets.map((wallet) => {
-const status = extraReviewStatusMap[`${selectedProject.id}-${wallet.id}-review`] || (useApprovedReviewDefaultsForCurrentProject ? 'approved' : wallet.status === 'approved' ? 'approved' : wallet.status === 'rejected' ? 'rejected' : 'pending');
-return {
-id: `${selectedProject.id}-${wallet.id}-review`,
-title: wallet.label,
-owner: walletOwner,
-category: WALLET_TYPE_META[wallet.type].label,
-summary: `地址：${wallet.address || '未维护'}；链：${wallet.chain}；资产/币种：${wallet.currency}；用途：${wallet.purpose || '-'}。`,
-description: `${wallet.label} 用于 ${wallet.purpose || '对应业务环节'}，链：${wallet.chain}，币种：${wallet.currency}，由持牌券商按首发任务要求提交地址确认与签名授权。`,
-startAt: '2026-01-10',
-dueAt: '2026-04-30',
-completedAt: status === 'approved' ? wallet.updatedAt : undefined,
-fileMeta: '地址确认资料',
-updatedAt: wallet.updatedAt,
-status,
-fileName: wallet.approvalFile || walletPackageApprovalFile || `${wallet.label}_地址确认资料.pdf`,
-source: 'intermediary_submission' as const,
-history: [
-{ version: 'v1.0', updatedAt: wallet.updatedAt, status, summary: status === 'approved' ? '钱包信息已复核通过。' : status === 'rejected' ? '钱包信息已驳回，待持牌券商补正。' : '待持牌券商复核钱包信息。', isLatest: true },
-],
-};
-});
 const brokerGeneralFileStatus = extraReviewStatusMap[`${selectedProject.id}-broker-general-files`] || 'pending';
 const brokerGeneralFileItem: DialogReviewItem = {
 id: `${selectedProject.id}-broker-general-files`,
@@ -729,32 +681,7 @@ history: [],
 },
 ] : [];
 return [...issuerSubmissionItems, ...intermediarySubmissionItems, walletPackageItem, brokerGeneralFileItem, ...nativeItems, ...adminRejectedDemoItems];
-}, [extraReviewStatusMap, issuerSubmissionItems, intermediarySubmissionItems, selectedProject.assetCode, selectedProject.id, selectedProject.reviewItems, selectedProject.wallets, useApprovedReviewDefaultsForCurrentProject, walletPackageApprovalFile]);
-
-  const intermediaryReviewGroups = useMemo(() => {
-    const issuerNames = new Set<string>(['发行方']);
-    if (linkedProduct?.issuerName) issuerNames.add(linkedProduct.issuerName);
-    if (selectedProject.issuer) issuerNames.add(selectedProject.issuer);
-
-    const groups = new Map<string, DialogReviewItem[]>();
-    projectDialogReviewItems.forEach((item) => {
-      if (issuerNames.has(item.owner)) return;
-      if (!groups.has(item.owner)) groups.set(item.owner, []);
-      groups.get(item.owner)!.push(item);
-    });
-
-    const providerOrder = reviewProviders.map((provider) => provider.name);
-    const sortedOwners = Array.from(groups.keys()).sort((a, b) => {
-      const aIndex = providerOrder.indexOf(a);
-      const bIndex = providerOrder.indexOf(b);
-      if (aIndex >= 0 && bIndex >= 0) return aIndex - bIndex;
-      if (aIndex >= 0) return -1;
-      if (bIndex >= 0) return 1;
-      return a.localeCompare(b, 'zh-CN');
-    });
-
-    return sortedOwners.map((owner) => ({ owner, items: groups.get(owner) || [] }));
-  }, [linkedProduct?.issuerName, projectDialogReviewItems, reviewProviders, selectedProject.issuer]);
+}, [extraReviewStatusMap, issuerSubmissionItems, intermediarySubmissionItems, selectedProject, useApprovedReviewDefaultsForCurrentProject, walletPackageApprovalFile]);
 
 const institutionReviewGroups = useMemo(() => {
     const issuerAliases = new Set<string>(['发行方']);
@@ -871,7 +798,7 @@ const institutionReviewGroups = useMemo(() => {
     }
     const demoGroups = demoRoleSpecs.map((spec) => ({ title: spec.providerName, tag: spec.tag, items: spec.items }));
     return [...result, ...demoGroups];
-}, [linkedProduct?.issuerName, projectDialogReviewItems, reviewProviders, selectedProject.issuer]);
+}, [linkedProduct, projectDialogReviewItems, reviewProviders, selectedProject.issuer]);
 
 const activeInstitutionReviewGroup = useMemo(() => {
   if (institutionReviewGroups.length === 0) return null;
@@ -1089,126 +1016,6 @@ const dialogPreviewReviewItem = useMemo(
     ];
   }, [selectedProject, workflowState]);
 
-  const updateWallet = (walletId: string, patch: Partial<LicensedWallet>) => {
-    updateProject(project => ({
-      ...project,
-      wallets: project.wallets.map(wallet =>
-        wallet.id === walletId ? { ...wallet, ...patch, updatedAt: '刚刚' } : wallet,
-      ),
-    }));
-  };
-
-  const addWallet = (type: WalletType) => {
-    const meta = WALLET_TYPE_META[type];
-    const sameTypeWallets = selectedProject.wallets.filter((wallet) => wallet.type === type);
-    const label = getNewWalletLabel(type, sameTypeWallets);
-    const nextWallet: LicensedWallet = {
-      id: `w-${Date.now()}`,
-      type,
-      label,
-      chain: 'Ethereum',
-      address: '',
-      currency: type === 'mint_receipt_broker' || type === 'operation_broker'
-        ? 'RWA Token'
-        : type === 'owner_issuer'
-          ? 'Owner Role'
-          : type === 'agent_broker'
-            ? 'Agent Role'
-            : 'USDC',
-      purpose: `${label}待维护，请补充用途说明并上传对应审批文件。`,
-      status: 'draft',
-      updatedAt: '刚刚',
-      isActive: true,
-      isPrimary: supportsPrimarySecondary(type) ? sameTypeWallets.length === 0 : undefined,
-    };
-    updateProject(project => ({ ...project, wallets: [...project.wallets, nextWallet] }));
-  };
-
-  const removeWallet = (walletId: string) => {
-    updateProject(project => ({ ...project, wallets: project.wallets.filter(wallet => wallet.id !== walletId) }));
-  };
-
-  const setPrimarySecondaryWallet = (type: Extract<WalletType, 'fundraising_primary' | 'reserve_issuer'>, walletId: string, primary: boolean) => {
-    updateProject(project => ({
-      ...project,
-      wallets: project.wallets.map(wallet => {
-        if (wallet.type !== type) return wallet;
-        if (primary) {
-          return wallet.id === walletId
-            ? { ...wallet, isActive: true, isPrimary: true, updatedAt: '刚刚' }
-            : { ...wallet, isActive: true, isPrimary: false, updatedAt: '刚刚' };
-        }
-        if (!primary && wallet.type === type && wallet.id !== walletId) {
-          const targetWallet = project.wallets.find((candidate) => candidate.id === walletId);
-          const hasOtherPrimary = project.wallets.some((candidate) => candidate.type === type && candidate.id !== walletId && candidate.isPrimary);
-          if (!hasOtherPrimary && targetWallet) {
-            const firstOtherWallet = project.wallets.find((candidate) => candidate.type === type && candidate.id !== walletId);
-            if (firstOtherWallet?.id === wallet.id) return { ...wallet, isActive: true, isPrimary: true, updatedAt: '刚刚' };
-          }
-        }
-        return wallet.id === walletId
-          ? { ...wallet, isActive: true, isPrimary: false, updatedAt: '刚刚' }
-          : wallet;
-      }),
-    }));
-    setSavedAt(primary ? '已切换主钱包' : '已设置副钱包');
-  };
-
-  const setSingleWalletActive = (type: Exclude<WalletType, 'fundraising_primary'>, walletId: string) => {
-    updateProject(project => ({
-      ...project,
-      wallets: project.wallets.map(wallet =>
-        wallet.type === type
-          ? { ...wallet, isActive: wallet.id === walletId, updatedAt: '刚刚' }
-          : wallet,
-      ),
-    }));
-    setSavedAt('已更新当前启用钱包');
-  };
-
-  const withdrawWallet = (walletId: string) => {
-    removeWallet(walletId);
-    setSavedAt('已撤回并删除提交记录');
-    toast.success('已撤回钱包提交', {
-      description: '该钱包记录已从当前项目移除，可重新录入后再次提交审核。',
-    });
-  };
-
-  const submitForReview = (walletId: string) => {
-    const targetWallet = selectedProject.wallets.find((wallet) => wallet.id === walletId);
-    if (!targetWallet) {
-      toast.error('未找到待提交的钱包记录');
-      return;
-    }
-    if (!targetWallet.address || !isValidEvmAddress(targetWallet.address)) {
-      toast.error('请先填写有效的钱包地址');
-      return;
-    }
-    if (!targetWallet.purpose?.trim()) {
-      toast.error('请先填写钱包用途说明');
-      return;
-    }
-    if (!walletPackageApprovalFile) {
-      toast.error('请先上传共用审批/报备文件', {
-        description: '首发钱包任务包只需上传一份文件，所有钱包共用该附件提交至持牌券商项目审核台流转。',
-      });
-      return;
-    }
-    updateWallet(walletId, { status: 'pending' });
-    setSavedAt('已提交持牌券商审核流转');
-    toast.success('钱包任务已提交至持牌券商审核流转', {
-      description: `${WALLET_TYPE_META[targetWallet.type].label} 将与共用审批/报备文件一并进入持牌券商项目审核台复核。`,
-    });
-  };
-
-  const saveDraft = () => {
-    upsertLicensedBrokerWalletPackage(selectedProject.assetId, selectedProject.wallets, '持牌券商');
-    setSavedAt(new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
-    toast.success('草稿已保存', {
-      description: '当前项目管理配置与 6 类钱包资料包已保存。',
-    });
-  };
-
 const openListingSubmitDialog = () => {
     if (!reviewStatusSummary.reviewReady) {
       toast.info('当前资料审核尚未完成', {
@@ -1246,10 +1053,7 @@ const openListingSubmitDialog = () => {
 
   // 提交上线审核前连接签名钱包（复用 Agent 权限钱包地址校验）
   const connectListingWallet = (method: 'plugin' | 'walletconnect') => {
-    const isCorrectWallet = Math.random() > 0.3;
-    const actualAddress = isCorrectWallet
-      ? brokerAgentWalletAddress
-      : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
+    const { isCorrect: isCorrectWallet, address: actualAddress } = simulateWalletConnection(brokerAgentWalletAddress);
     if (!isCorrectWallet) {
       setListingWalletError({ address: actualAddress, method });
       setListingWalletConnected(false);
@@ -1321,14 +1125,13 @@ const openListingSubmitDialog = () => {
   };
 
   // 当前项目备案的 Agent 权限钱包地址（演示用：基于 assetId 派生稳定地址）
-  const brokerAgentWalletAddress = useMemo(() => {
-    const base = selectedProject.assetId === '1'
-      ? '0x7c7D8e8F9a9B0011223344556677889900AaBbCc'
-      : `0x${String(selectedProject.assetId || '0').slice(0, 2).padStart(2, '0')}AA0011223344556677889900AaBbCcDdEeFf`;
-    return base;
-  }, [selectedProject.assetId]);
+  const brokerAgentWalletAddress = selectedProject.assetId === '1'
+    ? '0x7c7D8e8F9a9B0011223344556677889900AaBbCc'
+    : `0x${String(selectedProject.assetId || '0').slice(0, 2).padStart(2, '0')}AA0011223344556677889900AaBbCcDdEeFf`;
 
   // 券商可指派的中介机构候选（按当前所选类型过滤已审核通过的机构）
+  // workflowVersion 有意保留：工作流推进后强制重读 storage
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const approvedIntermediaries = useMemo(() => getAllApprovedIntermediaries(), [workflowVersion]);
   const assignableIntermediaryOptions = useMemo(
     () => approvedIntermediaries.filter((item) => item.type === assignIntermediaryType),
@@ -1337,12 +1140,14 @@ const openListingSubmitDialog = () => {
   // 当前所选中介类型下可用的首发任务模板
   const assignableTaskTemplates = useMemo(
     () => getEnabledIssuanceTaskTemplates().filter((t) => t.intermediaryType === assignIntermediaryType),
-    [],
+    [assignIntermediaryType],
   );
 
   // 当前项目下所有已派发任务（用于按中介机构聚合展示）
   const projectTaskAssignments = useMemo(
     () => linkedProduct ? getStoredIssuerTaskAssignments().filter((a) => a.assetId === linkedProduct.id) : [],
+    // workflowVersion 有意保留：工作流推进后强制重读 storage
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [linkedProduct, workflowVersion],
   );
 
@@ -1424,26 +1229,6 @@ const openListingSubmitDialog = () => {
   };
 
   // 券商补全资产资料：把表单回写到 product 持久化
-  // 提交证监会前连接 Agent 权限钱包（复用 whitelist 的连接+错误提示模式）
-  const connectSfcAgentWallet = (method: 'plugin' | 'walletconnect') => {
-    const isCorrectWallet = Math.random() > 0.3;
-    const actualAddress = isCorrectWallet
-      ? brokerAgentWalletAddress
-      : `0xWrong${Math.random().toString(16).slice(2, 10).padEnd(8, '0').toUpperCase()}1234567890AbCdEf`;
-    if (!isCorrectWallet) {
-      toast.error('Agent 钱包连接错误', {
-        description: `当前连接的钱包地址（${actualAddress.slice(0, 10)}…${actualAddress.slice(-6)}）与该 RWA 资产备案的 Agent 权限钱包不匹配，请切换至正确钱包后重试。`,
-      });
-      return;
-    }
-    setSfcAgentAddress(brokerAgentWalletAddress);
-    setSfcAgentMethod(method);
-    setSfcAgentConnected(true);
-    toast.success(method === 'plugin' ? '插件钱包连接成功' : 'WalletConnect 连接成功', {
-      description: 'Agent 权限钱包已登录，可对本次证监会提交进行签名。',
-    });
-  };
-
   // 证监会审核：根据券商选择的审核结论直接写状态
   const submitSfcReview = async () => {
     if (!linkedProduct) return;
@@ -1563,18 +1348,6 @@ setPreviewReviewItemId(null);
 }
 };
 
-const approveAllPendingReviewItems = () => {
-    const pendingItems = projectDialogReviewItems.filter((item) => item.status === 'pending');
-    if (pendingItems.length === 0) {
-      toast.success('当前没有待审核资料');
-      return;
-    }
-
-    setDiscloseConfirmItem(null);
-    setDiscloseConfirmItems(pendingItems);
-    setDiscloseToInvestor(true);
-  };
-
   const handleDownloadReviewItem = (fileName: string) => {
     const content = [
       'Starrysea - 持牌券商项目审核资料下载',
@@ -1629,16 +1402,6 @@ const approveAllPendingReviewItems = () => {
     };
   }, [groupedWallets]);
 
-  const mintReady = useMemo(() => {
-    const fundraisingReady = groupedWallets.fundraising_primary.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    const reserveReady = groupedWallets.reserve_issuer.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    const mintReceiptReady = groupedWallets.mint_receipt_broker.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    const operationReady = groupedWallets.operation_broker.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    const ownerReady = groupedWallets.owner_issuer.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    const agentReady = groupedWallets.agent_broker.some(wallet => wallet.status === 'approved' && wallet.isActive);
-    return fundraisingReady && reserveReady && mintReceiptReady && operationReady && ownerReady && agentReady;
-  }, [groupedWallets]);
-
   const reviewStatusSummary = useMemo(() => {
     const items = projectDialogReviewItems;
     const approved = items.filter((item) => item.status === 'approved').length;
@@ -1666,63 +1429,6 @@ const approveAllPendingReviewItems = () => {
     reviewStatusSummary.reviewReady &&
     workflowState.sfcReviewStatus === 'sfc_approved' &&
     workflowState.investorListingStatus === 'ready_to_apply';
-
-  const workflowActionSteps = useMemo(() => {
-    return [
-      {
-        key: 'broker_review',
-        title: '1. 资料准备与任务审核',
-        description: '券商指定中介机构、分配任务，并逐项审核发行方与各中介机构提交的资料。',
-        state:
-          reviewStatusSummary.reviewReady
-            ? '已完成'
-            : reviewStatusSummary.rejected > 0
-              ? '待补正'
-              : reviewStatusSummary.pending > 0
-                ? '进行中'
-                : '待开始',
-        active:
-          workflowState.issuerSubmissionStage === 'submitted_to_broker' &&
-          workflowState.sfcReviewStatus !== 'sfc_approved' &&
-          workflowState.investorListingStatus !== 'pending_admin_review' &&
-          workflowState.investorListingStatus !== 'approved',
-      },
-      {
-        key: 'sfc_submit',
-        title: '2. 提交证监会审核',
-        description: '任务审核全部通过后，券商用 Agent 权限钱包签名，并通过 API 提交证监会审批。',
-        state:
-          workflowState.sfcReviewStatus === 'sfc_approved'
-            ? '已通过'
-            : workflowState.sfcReviewStatus === 'sfc_rejected'
-              ? '待补正'
-              : workflowState.sfcReviewStatus === 'pending_sfc_review'
-                ? '证监会审核中'
-                : canSubmitSfcReview
-                  ? '可提交'
-                  : '未就绪',
-        active:
-          reviewStatusSummary.reviewReady &&
-          workflowState.sfcReviewStatus !== 'sfc_approved' &&
-          workflowState.investorListingStatus !== 'pending_admin_review' &&
-          workflowState.investorListingStatus !== 'approved',
-      },
-      {
-        key: 'listing_apply',
-        title: '3. 发起上线申请并同步提交项目基础信息资料',
-        description: '证监会审批通过后，券商发起上线投资者门户申请，同步提交资产概况、底层资产信息、代币参数与合规信息等项目基础信息资料，由管理后台进行单次上线审核，通过后完成上线投资者门户。',
-        state:
-          workflowState.investorListingStatus === 'approved'
-            ? '已上线'
-            : workflowState.investorListingStatus === 'pending_admin_review'
-              ? '待上线审核'
-              : canSubmitListingReview
-                ? '可提交'
-                : '未开始',
-        active: workflowState.investorListingStatus === 'ready_to_apply',
-      },
-    ];
-  }, [canSubmitListingReview, canSubmitSfcReview, reviewStatusSummary, workflowState]);
 
   const brokerNextOwnerLabel =
     workflowState.investorListingStatus === 'approved'
@@ -1831,6 +1537,7 @@ const approveAllPendingReviewItems = () => {
     reviewStatusSummary.rejected,
     workflowState.investorListingStatus,
     workflowState.issuerSubmissionStage,
+    workflowState.latestStatusNote,
     workflowState.sfcReviewStatus,
   ]);
 
@@ -2189,7 +1896,7 @@ const approveAllPendingReviewItems = () => {
                           <div className="flex-1">
                             <p className="text-sm font-semibold text-red-900">管理后台已拒绝上线</p>
                             <p className="mt-1 text-xs text-red-700">
-                              管理后台已拒绝该项目的上线申请，请阅读以下拒绝原因，补正资料后在下方"提交上线审核"重新发起申请。
+                              管理后台已拒绝该项目的上线申请，请阅读以下拒绝原因，补正资料后在下方“提交上线审核”重新发起申请。
                             </p>
                             <div className="mt-3 rounded-md border border-red-200 bg-white p-3">
                               <p className="text-xs font-medium text-red-800">拒绝原因</p>
@@ -2226,7 +1933,7 @@ const approveAllPendingReviewItems = () => {
                         </p>
                         <div className="mt-3 space-y-2">
                           {dedupedServiceProviders.length === 0 ? (
-                            <p className="text-xs text-slate-500">暂无已指派的服务机构，点击右上角"指派中介机构"开始选派。</p>
+                            <p className="text-xs text-slate-500">暂无已指派的服务机构，点击右上角“指派中介机构”开始选派。</p>
                           ) : (
                             dedupedServiceProviders.map((sp) => {
                               const spTasks = projectTaskAssignments.filter((a) => a.intermediaryId === sp.id);
@@ -2855,7 +2562,8 @@ const approveAllPendingReviewItems = () => {
         showDownload={true}
         onDownload={() => dialogPreviewReviewItem && handleDownloadReviewItem(dialogPreviewReviewItem.fileName)}
         contentClassName="!max-w-4xl"
-        children={dialogPreviewReviewItem && (
+      >
+        {dialogPreviewReviewItem && (
           <>
             {dialogPreviewReviewItem.id === `${selectedProject.id}-wallet-package` && (() => {
           const demoWalletAddresses: Record<string, string> = {
@@ -3061,7 +2769,7 @@ const approveAllPendingReviewItems = () => {
             </Button>
           </div>
         )}
-      />
+      </DocumentPreviewDialog>
 
       <Dialog open={!!rejectingReviewItem} onOpenChange={(open) => {
         if (!open) {
@@ -4105,7 +3813,7 @@ const approveAllPendingReviewItems = () => {
                 </SelectContent>
               </Select>
               {assignableTaskTemplates.length === 0 && (
-                <p className="text-xs text-amber-700">该类型暂无启用的首发任务模板，将在管理后台"首发任务模板配置"中创建后可选。</p>
+                <p className="text-xs text-amber-700">该类型暂无启用的首发任务模板，将在管理后台“首发任务模板配置”中创建后可选。</p>
               )}
             </div>
           </div>

@@ -1,23 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Globe, ArrowRight, CheckCircle, Clock, AlertTriangle, Zap, Layers, ShieldCheck, Loader2 } from 'lucide-react';
+import { Globe, CheckCircle, Clock, AlertTriangle, Zap, Layers, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface ChainDeployment {
-  chain: string;
-  chainId: number;
-  status: 'deployed' | 'pending' | 'not_deployed';
-  contractAddress: string;
-  deployedAt: string;
-  tokenSupply: string;
-  holders: number;
-  tvl: string;
-}
 
 const MOCK_ASSETS = [
   { id: 'a1', name: '全球美元货币市场基金', chains: [
@@ -43,7 +32,7 @@ const AVAILABLE_CHAINS = [
 
 export default function CrossChainPage() {
   const [showDeploy, setShowDeploy] = useState(false);
-  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
+  const [, setSelectedAsset] = useState<string | null>(null);
   const [deploying, setDeploying] = useState(false);
 
   const handleDeploy = () => {

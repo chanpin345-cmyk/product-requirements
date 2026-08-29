@@ -17,9 +17,6 @@ import {
   Layers,
   TrendingUp,
   ChevronRight,
-  FileText,
-  LogIn,
-  UserPlus,
   Mail,
   Phone,
   MapPin,
@@ -30,7 +27,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/contexts/auth-context';
 import { INTERMEDIARY_TYPE_CONFIG, getAllApprovedIntermediaries, IntermediaryType } from '@/lib/intermediary-utils';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
@@ -41,12 +37,6 @@ const navItems = [
   { href: '#partners', labelKey: 'navPartners' },
   { href: '#contact', labelKey: 'navContact' },
 ] as const;
-
-const heroHighlights = [
-  { step: '01', label: '一期闭环目标', value: '发行 → 审核 → 代币化 → 上线 → 申购', caption: '核心业务主线', tone: 'from-blue-400/20 via-blue-300/10 to-transparent', accent: 'text-cyan-100' },
-  { step: '02', label: '覆盖门户', value: '投资者 / 发行方 / 中介机构 / 管理后台', caption: '四端统一协作', tone: 'from-violet-400/20 via-violet-300/10 to-transparent', accent: 'text-violet-100' },
-  { step: '03', label: '准入机制', value: '登录校验 + 合格投资者认证 + 申购流转', caption: '申购前置校验', tone: 'from-emerald-400/20 via-emerald-300/10 to-transparent', accent: 'text-emerald-100' },
-];
 
 const platformMetricCards = [
   {
@@ -91,23 +81,6 @@ const platformMetricCards = [
   },
 ] as const;
 
-const chainList = [
-  { name: 'Ethereum', block: '21,345,872', tps: '12.4', delay: '0s' },
-  { name: 'Polygon', block: '68,214,530', tps: '48.2', delay: '0.4s' },
-  { name: 'Arbitrum', block: '312,847,196', tps: '65.1', delay: '0.8s' },
-  { name: 'Optimism', block: '189,452,301', tps: '38.7', delay: '1.2s' },
-  { name: 'Base', block: '95,623,844', tps: '52.9', delay: '1.6s' },
-];
-
-const advantageCards = [
-  { icon: 'Shield', color: 'cyan', titleKey: 'ercCompliance', descKey: 'ercComplianceDesc', tag: '合规代币化证券标准', border: 'hover:border-cyan-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(34,211,238,0.18)]', bg: 'bg-cyan-300/15', text: 'text-cyan-200', tagText: 'text-cyan-100' },
-  { icon: 'Globe', color: 'indigo', titleKey: 'multiChain', descKey: 'multiChainDesc', tag: '多链部署、跨链互通', border: 'hover:border-indigo-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(129,140,248,0.18)]', bg: 'bg-indigo-300/15', text: 'text-indigo-200', tagText: 'text-indigo-100' },
-  { icon: 'Lock', color: 'emerald', titleKey: 'kycAml', descKey: 'kycAmlDesc', tag: '严格的投资者认证体系', border: 'hover:border-emerald-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(52,211,153,0.18)]', bg: 'bg-emerald-300/15', text: 'text-emerald-200', tagText: 'text-emerald-100' },
-  { icon: 'TrendingUp', color: 'amber', titleKey: 'navOracle', descKey: 'navOracleDesc', tag: '实时净值、权威数据', border: 'hover:border-amber-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(251,191,36,0.18)]', bg: 'bg-amber-300/15', text: 'text-amber-200', tagText: 'text-amber-100' },
-  { icon: 'Activity', color: 'violet', titleKey: 'settlement', descKey: 'settlementDesc', tag: 'T+0 结算、高效流转', border: 'hover:border-violet-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(167,139,250,0.18)]', bg: 'bg-violet-300/15', text: 'text-violet-200', tagText: 'text-violet-100' },
-  { icon: 'Clock', color: 'rose', titleKey: 'auditTrail', descKey: 'auditTrailDesc', tag: '完整审计、全程可追溯', border: 'hover:border-rose-300/50', shadow: 'hover:shadow-[0_24px_58px_rgba(251,113,133,0.18)]', bg: 'bg-rose-300/15', text: 'text-rose-200', tagText: 'text-rose-100' },
-];
-
 function useCountUp(target: string, visible: boolean): string {
   const [display, setDisplay] = useState(target);
   useEffect(() => {
@@ -129,6 +102,49 @@ function useCountUp(target: string, visible: boolean): string {
     return () => clearInterval(timer);
   }, [visible, target]);
   return display;
+}
+
+/** 平台概览指标卡：独立组件使 useCountUp 符合 Hooks 规则（不能在 map 回调中调用） */
+type PlatformMetricCard = (typeof platformMetricCards)[number];
+function AnimatedStatCard({ item, visible }: { item: PlatformMetricCard; visible: boolean }) {
+  const Icon = item.icon;
+  const numVal = useCountUp(item.value, visible);
+  return (
+    <div className="rounded-2xl border border-white/12 bg-white/10 p-5 shadow-[0_18px_50px_rgba(2,6,23,0.18)] backdrop-blur transition-all duration-500 hover:scale-[1.03] hover:shadow-[0_24px_60px_rgba(6,182,212,0.2)]" style={{ animation: `fadeInUp 0.5s ease-out 0.1s both` }}>
+      <div className="flex items-center justify-between">
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${item.bg}`}>
+          <Icon className={`h-5 w-5 ${item.accent}`} />
+        </div>
+        <span className="text-[11px] text-white/50">
+          <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse mr-1 align-middle" />
+          实时概览
+        </span>
+      </div>
+      <p className="mt-6 text-4xl font-semibold tracking-tight text-white">{numVal}</p>
+      <p className="mt-2 text-sm text-white/74">{item.label}</p>
+      <div className="mt-4 flex items-center justify-between text-[11px]">
+        <span className="rounded-full border border-white/12 bg-white/10 px-2 py-1 font-medium text-white/88">
+          {item.trend}
+        </span>
+        <span className="text-right text-white/55">{item.status}</span>
+      </div>
+      {/* Mini sparkline bars - dynamic bounce */}
+      <div className="mt-3 flex items-end gap-[3px] h-8">
+        {(item.bars || []).map((h, i) => (
+          <div key={i} className="flex-1 rounded-sm"
+            style={{
+              height: h,
+              transformOrigin: 'bottom',
+              backgroundColor: `rgba(255,255,255,${0.12 + i * 0.04})`,
+              animation: visible
+                ? `sparklineFill 0.6s ease-out ${i * 0.08}s both, barBounce ${1.8 + i * 0.3}s ease-in-out ${0.8 + i * 0.4}s infinite`
+                : 'none',
+            } as React.CSSProperties & { '--bar-base': string }}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 // Chain Icon Component
 const ChainIcon = ({ chain, size = 'h-4 w-4' }: { chain: string; size?: string }) => {
@@ -216,13 +232,11 @@ const heroAnimations = `
 
 export default function HomePage() {
   const { t } = useI18n();
-  const { isAuthenticated } = useAuth();
   const [intermediaries, setIntermediaries] = useState<ReturnType<typeof getAllApprovedIntermediaries>>([]);
   const [mounted, setMounted] = useState(false);
   const [statsVisible, setStatsVisible] = useState(false);
   const [productsVisible, setProductsVisible] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
-  const [copiedText, setCopiedText] = useState('');
   const [expandedChain, setExpandedChain] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null!);
@@ -374,8 +388,7 @@ export default function HomePage() {
           
           {/* 主标题 - 流动渐变动画 */}
           <h1 className="mx-auto max-w-4xl" style={{ animation: 'fadeInUp 0.7s ease-out 0.1s both' }}>
- <span className="text-4xl font-black tracking-tight sm:text-7xl bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(90deg,#fff 0%,#a5f3fc 20%,#67e8f9 40%,#6ee7b7 55%,#a5f3fc 70%,#fff 100%)' }}
-              style={{ backgroundSize: '300% 100%', animation: 'titleGradient 6s ease-in-out infinite' }}>
+ <span className="text-4xl font-black tracking-tight sm:text-7xl bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(90deg,#fff 0%,#a5f3fc 20%,#67e8f9 40%,#6ee7b7 55%,#a5f3fc 70%,#fff 100%)', backgroundSize: '300% 100%', animation: 'titleGradient 6s ease-in-out infinite' }}>
               Starrysea RWA
             </span>
             <br className="hidden sm:block" />
@@ -656,46 +669,9 @@ export default function HomePage() {
           </div>
 
           <div ref={statsRef} className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {platformMetricCards.map((item) => {
-              const Icon = item.icon;
-              const numVal = useCountUp(item.value, statsVisible);
-              return (
-                <div key={item.label} className="rounded-2xl border border-white/12 bg-white/10 p-5 shadow-[0_18px_50px_rgba(2,6,23,0.18)] backdrop-blur transition-all duration-500 hover:scale-[1.03] hover:shadow-[0_24px_60px_rgba(6,182,212,0.2)]" style={{ animation: `fadeInUp 0.5s ease-out ${item.value !== undefined ? '0.1s' : '0.3s'} both` }}>
-                  <div className="flex items-center justify-between">
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${item.bg}`}>
-                      <Icon className={`h-5 w-5 ${item.accent}`} />
-                    </div>
-                    <span className="text-[11px] text-white/50">
-                      <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse mr-1 align-middle" />
-                      实时概览
-                    </span>
-                  </div>
-                  <p className="mt-6 text-4xl font-semibold tracking-tight text-white">{numVal}</p>
-                  <p className="mt-2 text-sm text-white/74">{item.label}</p>
-                  <div className="mt-4 flex items-center justify-between text-[11px]">
-                    <span className="rounded-full border border-white/12 bg-white/10 px-2 py-1 font-medium text-white/88">
-                      {item.trend}
-                    </span>
-                    <span className="text-right text-white/55">{item.status}</span>
-                  </div>
-                  {/* Mini sparkline bars - dynamic bounce */}
-                  <div className="mt-3 flex items-end gap-[3px] h-8">
-                    {(item.bars || []).map((h, i) => (
-                      <div key={i} className="flex-1 rounded-sm"
-                        style={{
-                          height: h,
-                          transformOrigin: 'bottom',
-                          backgroundColor: `rgba(255,255,255,${0.12 + i * 0.04})`,
-                          animation: statsVisible
-                            ? `sparklineFill 0.6s ease-out ${i * 0.08}s both, barBounce ${1.8 + i * 0.3}s ease-in-out ${0.8 + i * 0.4}s infinite`
-                            : 'none',
-                        } as React.CSSProperties & { '--bar-base': string }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            {platformMetricCards.map((item) => (
+              <AnimatedStatCard key={item.label} item={item} visible={statsVisible} />
+            ))}
           </div>
         </div>
       </section>

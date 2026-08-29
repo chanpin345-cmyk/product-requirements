@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { I18nProvider } from "@/i18n";
 import { AuthProvider } from "@/contexts/auth-context";
@@ -20,10 +21,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
+      <Script
+        id="theme-console-shim"
+        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{
+          __html: `
               (function() {
                 if (typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'undefined') {
                   CSS.registerProperty = function() {};
@@ -63,9 +65,8 @@ export default function RootLayout({
                 });
               })();
             `,
-          }}
-        />
-      </head>
+        }}
+      />
       <body className="font-sans antialiased">
         <DemoModeProvider>
           <AuthProvider>

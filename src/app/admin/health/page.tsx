@@ -5,15 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DataPagination } from '@/components/common/data-pagination';
 import {
-  Activity,
-  Clock,
   CheckCircle2,
   AlertTriangle,
   XCircle,
   Server,
-  Database,
   Zap,
-  BarChart3,
 } from 'lucide-react';
 
 const healthMetrics = {

@@ -11,8 +11,6 @@ import {
   Coins,
   Shield,
   File,
-  Plus,
-  Check,
   CheckCircle,
   CheckCircle2,
   Upload,
@@ -23,7 +21,6 @@ import {
   Wallet,
   PieChart,
   Bitcoin,
-  Users,
   Globe,
   ShieldCheck,
   Calculator,
@@ -31,6 +28,7 @@ import {
   AlertTriangle,
   Eye,
   X,
+  Plus,
   Loader2,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,7 +41,6 @@ import { cn } from '@/lib/utils';
 import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import {
   getAllApprovedIntermediaries,
-  INTERMEDIARY_TYPE_CONFIG,
   type AssignableIntermediaryType,
 } from '@/lib/intermediary-utils';
 import { upsertIssuerTaskAssignmentByAssetAndIntermediary } from '@/lib/intermediary-task-assignments';
@@ -104,22 +101,8 @@ const CURRENCIES = [
   { value: 'USDT', label: 'USDT', desc: '美元稳定币' },
 ];
 
-const KYC_LEVEL_OPTIONS = [
-  { v: 'L1', label: 'L1 · 基础', desc: '邮箱+手机' },
-  { v: 'L2', label: 'L2 · 标准', desc: '+ 身份证件' },
-  { v: 'L3', label: 'L3 · 增强', desc: '+ 资产证明' },
-] as const;
-
 const INVESTOR_TYPE_OPTIONS = [
   { v: 'accredited', label: '合格投资者', desc: '仅面向合格投资者发售' },
-] as const;
-
-const RISK_TOLERANCE_OPTIONS = [
-  { v: '1', label: 'R1', desc: '保守' },
-  { v: '2', label: 'R2', desc: '稳健' },
-  { v: '3', label: 'R3', desc: '平衡' },
-  { v: '4', label: 'R4', desc: '成长' },
-  { v: '5', label: 'R5', desc: '激进' },
 ] as const;
 
 const NATIONALITY_OPTIONS = ['HK', 'SG', 'CH', 'AE', 'GB', 'JP', 'US', 'CN', 'KR', 'EU'];
@@ -289,10 +272,6 @@ function syncRolePrimaryServiceProviders(providers: ProductServiceProviderSelect
   };
 }
 
-function getRoleLabel(providerType: string) {
-  return INTERMEDIARY_TYPE_CONFIG[providerType as AssignableIntermediaryType]?.label || providerType;
-}
-
 function parseChainAllocationSummary(summary: string | undefined): ChainAllocation[] {
   if (!summary) return [];
   return summary
@@ -373,7 +352,7 @@ export default function EditAssetPage() {
 
   const currentAssetConfig = useMemo(
     () => (product?.type ? assetTypes.find((item) => item.value === product.type) ?? null : null),
-    [assetTypes, product?.type],
+    [assetTypes, product],
   );
   const configuredFieldMap = useMemo(() => {
     const overrideMap = currentAssetConfig?.stepFieldOverrides ?? {};
@@ -611,6 +590,8 @@ export default function EditAssetPage() {
           : prev,
       );
     }
+    // product 的 specificFields 非依赖语义：依赖数组故意只观察 chains/tokenSupply（源数据），避免 setProduct 自触发循环
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.chains, product?.tokenSupply]);
 
   const handleSubmit = () => {
@@ -698,15 +679,6 @@ export default function EditAssetPage() {
       setShowSubmitDialog(false);
       router.push(`/issuer/assets/${productId}/audit-progress`);
     }, 1500);
-  };
-
-  const toggleInvestorType = (value: string) => {
-    if (!product) return;
-    const current = product.investorTypes || [];
-    updateField(
-      'investorTypes',
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
-    );
   };
 
   const getRequiredReports = () => {

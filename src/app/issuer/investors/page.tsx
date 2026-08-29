@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -858,7 +859,7 @@ export default function IssuerInvestorsPage() {
               </p>
             </div>
             <Button asChild className="bg-amber-600 hover:bg-amber-700">
-<a href="/issuer/assets">查看资产审核进度</a>
+<Link href="/issuer/assets">查看资产审核进度</Link>
             </Button>
           </CardContent>
         </Card>

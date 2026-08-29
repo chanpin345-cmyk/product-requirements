@@ -63,8 +63,6 @@ const MOCK_WALLETS = {
   },
 };
 
-const TABS = ['overview', 'product', 'progress', 'documents', 'history'] as const;
-
 export default function SubscriptionDetailPage() {
   const params = useParams();
   const router = useRouter();

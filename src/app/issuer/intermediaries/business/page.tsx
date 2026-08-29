@@ -11,7 +11,6 @@ import {
   Building2,
   Scale,
   Calculator,
-  Shield,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +24,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useDemoMode } from '@/contexts/demo-mode-context';
 import { DataPagination } from '@/components/common/data-pagination';
 
 const MOCK_PROJECTS = [
@@ -43,7 +41,6 @@ const MOCK_DOCUMENTS = [
 ];
 
 export default function IntermediaryBusinessPage() {
-  const { currentRole } = useDemoMode();
   const [activeTab, setActiveTab] = useState('projects');
   const [projectsPage, setProjectsPage] = useState(1);
   const [documentsPage, setDocumentsPage] = useState(1);

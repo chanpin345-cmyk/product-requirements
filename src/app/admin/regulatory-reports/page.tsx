@@ -21,7 +21,6 @@ import {
   BarChart3,
   Building2,
   Users,
-  TrendingUp,
   Shield,
 } from 'lucide-react';
 

@@ -8,8 +8,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Wallet,
-  TrendingUp,
-  Info,
   Loader2,
   Copy,
   Coins,
@@ -18,8 +16,6 @@ import {
   Unplug,
   X,
   Link2,
-  Clock,
-  Circle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +25,6 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
-import { useI18n } from '@/i18n';
 
 // Wallet types
 interface HoldingWallet {
@@ -42,16 +37,6 @@ interface HoldingWallet {
   status: 'verified' | 'pending';
   isConnected?: boolean;
   connectedAt?: string;
-}
-
-interface PendingWallet {
-  id: string;
-  address: string;
-  chain: string;
-  chainName: string;
-  progress: number;
-  submittedAt: string;
-  estimatedTime: string;
 }
 
 // Wallet options for add new
@@ -141,9 +126,8 @@ const mockHolding: UserHolding = {
 export default function RedeemPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const assetId = resolvedParams.id;
-  const { t } = useI18n();
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [holding, setHolding] = useState<UserHolding | null>(null);
@@ -158,7 +142,7 @@ export default function RedeemPage({ params }: { params: Promise<{ id: string }>
   const [pendingWalletToConnect, setPendingWalletToConnect] = useState<HoldingWallet | null>(null);
   const [connectingWalletType, setConnectingWalletType] = useState<string | null>(null);
   const [connectedWallet, setConnectedWallet] = useState<HoldingWallet | null>(null);
-  const [walletError, setWalletError] = useState<string | null>(null);
+  const [, setWalletError] = useState<string | null>(null);
 
   // Wallet options for WalletConnect
   const walletOptions: WalletOption[] = [
@@ -482,7 +466,7 @@ export default function RedeemPage({ params }: { params: Promise<{ id: string }>
                   <Wallet className="h-5 w-5 text-violet-600" />
                   持有该代币的钱包
                 </CardTitle>
-                <CardDescription>点击钱包后的"连接钱包"按钮进行连接</CardDescription>
+                <CardDescription>点击钱包后的“连接钱包”按钮进行连接</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {holding.wallets.filter(w => w.status === 'verified').map((wallet) => (

@@ -349,9 +349,8 @@ export async function requestIntermediaryEmailCode(email: string): Promise<{ suc
   return { success: true, message: `邮箱验证码已发送至 ${normalized}。演示环境验证码：${newCode}`, code: newCode };
 }
 
-export async function enableIntermediaryTwoFactor(email: string): Promise<{ success: boolean; message: string; secret?: string }> {
+export async function enableIntermediaryTwoFactor(_email: string): Promise<{ success: boolean; message: string; secret?: string }> {
   try {
-    const normalized = normalizeEmail(email);
     const secret = generateBase32Secret();
     return { success: true, message: '2FA密钥已生成', secret };
   } catch {

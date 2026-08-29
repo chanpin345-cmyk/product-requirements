@@ -15,12 +15,8 @@ import {
   DollarSign,
   TrendingUp,
   TrendingDown,
-  Calendar,
   Download,
-  ArrowUpRight,
-  ArrowDownRight,
   Wallet,
-  FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 

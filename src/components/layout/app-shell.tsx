@@ -24,30 +24,13 @@ import {
   Briefcase,
   BarChart3,
   ChevronLeft,
-  ScrollText,
   Snowflake,
   Scale,
-  AlertTriangle,
-  FileCheck,
-  GitBranch,
-  Gauge,
   Landmark,
   Megaphone,
-  CalendarClock,
-  ListChecks,
-  FileOutput,
-  Activity,
-  ShieldAlert,
   FolderOpen,
-  DollarSign,
   Sparkles,
   MessageSquare,
-  Key,
-  PenTool,
-  BookOpen,
-  Coins,
-  Vote,
-  Globe,
   ClipboardList,
   CircleAlert,
   LayoutTemplate,
@@ -282,7 +265,7 @@ interface NavItemProps {
   phase2?: boolean;
 }
 
-function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending, phase1, phase2 }: NavItemProps) {
+function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending, phase2 }: NavItemProps) {
   return (
     <Link
       href={href}

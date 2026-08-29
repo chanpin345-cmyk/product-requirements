@@ -3,9 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { DataPagination } from '@/components/common/data-pagination';
-import { TrendingUp, Users, FileCheck, Wallet, ArrowRight, ArrowDown, Eye, UserCheck, ShieldCheck } from 'lucide-react';
+import { TrendingUp, Users, Wallet, ArrowDown, Eye, UserCheck, ShieldCheck } from 'lucide-react';
 
 const FUNNEL_DATA = [
   { stage: '浏览资产列表', count: 12500, rate: 100, color: 'bg-blue-500', icon: Eye },

@@ -168,7 +168,6 @@ function KYCContent() {
   const targetParam = searchParams.get('target');
   const isUpgradeFlow = searchParams.get('from') === 'upgrade';
   const redirect = searchParams.get('redirect') || '/investor/assets';
-  const isSubscriptionRedirect = redirect.includes('/investor/subscribe/');
   const investorType = (targetParam === 'accredited' || targetParam === 'institutional')
     ? targetParam
     : user?.investorType || 'retail';

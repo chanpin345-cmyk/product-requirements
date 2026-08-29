@@ -3,25 +3,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  AlertTriangle,
-  ArrowRight,
-  BarChart3,
   Building2,
   Calendar,
   CheckCircle2,
   Clock,
   Download,
   Eye,
-  FileCheck2,
   FileText,
-  Globe,
-  Hash,
-  History,
-  Layers,
-  RefreshCw,
   Search,
   Shield,
-  Users,
   Wallet,
   XCircle,
 } from 'lucide-react';
@@ -31,7 +21,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -48,9 +37,7 @@ import { ADMIN_ASSET_OVERVIEW, type AdminAssetOverview } from '@/lib/admin-asset
 import { getRolePrimaryProviderSummaries, getStoredProducts, updateProductStatus, type Product } from '@/lib/product-utils';
 import { updateIssuerTaskAssignmentsForAssetAndType } from '@/lib/intermediary-task-assignments';
 import { addReviewFeedback, type ReviewFeedbackAudience } from '@/lib/review-feedback';
-import { buildRwaAssetView, getRwaDocumentPreviewSummary, RWA_DOCUMENT_GROUP_META, type RwaDisclosureCoverageItem } from '@/lib/rwa-asset-view';
-import { getAssetNotificationSummary, getServiceProviderChangeLogs } from '@/lib/issuer-service-provider-ops';
-import { getTaskOperationBadgeClass, getTaskOperationLabel, getTaskOperationLogs } from '@/lib/task-operation-log';
+import { buildRwaAssetView, getRwaDocumentPreviewSummary, type RwaDisclosureCoverageItem } from '@/lib/rwa-asset-view';
 import { getRwaWorkflowState, getWorkflowBadgeLabel, upsertRwaWorkflowState, useRwaWorkflowStateSignal } from '@/lib/rwa-workflow-state';
 import { useAssetAttributeConfig } from '@/lib/asset-attribute-config';
 import { cn } from '@/lib/utils';
@@ -154,8 +141,6 @@ interface ReviewDocument {
     isLatest: boolean;
   }>;
 }
-
-type ReviewDocumentGroupKey = 'issuer' | 'law_firm' | 'accounting_firm' | 'licensed_entity' | 'security_audit_firm' | 'fund_secretary' | 'other';
 
 interface ProductUpdate {
   id: string;
@@ -280,12 +265,6 @@ const mintStatusConfig: Record<MintStatus, { label: string; color: string }> = {
   minted: { label: '已完成铸造', color: 'bg-emerald-100 text-emerald-700' },
 };
 
-const submitterStatusConfig: Record<SubmitterReviewStatus, { label: string; color: string }> = {
-  pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
-  approved: { label: '已通过', color: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: '已驳回', color: 'bg-red-100 text-red-700' },
-};
-
 const intermediaryTypeLabel: Record<IntermediaryAssignment['type'], string> = {
   law_firm: '律所',
   accounting_firm: '会计审计机构',
@@ -307,40 +286,6 @@ const ASSET_CENTER_TABS: Array<{ key: AssetCenterTab; label: string; description
   { key: 'initial-review', label: '上线审核', description: '处理券商提交的投资者门户上线申请。' },
   { key: 'registry', label: '资产台账', description: '查看所有已建产品的上线审核结果与后续台账信息。' },
 ];
-
-const productUpdateStatusConfig: Record<ProductUpdateStatus, { label: string; color: string }> = {
-  pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
-  approved: { label: '已通过', color: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: '已拒绝', color: 'bg-red-100 text-red-700' },
-};
-
-const productUpdateTypeColors: Record<ProductUpdateType, string> = {
-  info_update: 'bg-blue-100 text-blue-700',
-  audit_report: 'bg-emerald-100 text-emerald-700',
-  dividend_update: 'bg-amber-100 text-amber-700',
-  contract_update: 'bg-purple-100 text-purple-700',
-};
-
-const updatePriorityConfig = {
-  high: {
-    label: '高优先级',
-    badgeClassName: 'bg-red-100 text-red-700',
-    panelClassName: 'border-red-200 bg-red-50/70',
-    hintClassName: 'text-red-600',
-  },
-  medium: {
-    label: '中优先级',
-    badgeClassName: 'bg-amber-100 text-amber-700',
-    panelClassName: 'border-amber-200 bg-amber-50/80',
-    hintClassName: 'text-amber-700',
-  },
-  low: {
-    label: '低优先级',
-    badgeClassName: 'bg-emerald-100 text-emerald-700',
-    panelClassName: 'border-emerald-200 bg-emerald-50/80',
-    hintClassName: 'text-emerald-700',
-  },
-} as const;
 
 const MOCK_ASSETS: Asset[] = [
   {
@@ -1178,24 +1123,6 @@ const SHARED_ADMIN_ASSETS: Asset[] = ADMIN_ASSET_OVERVIEW.map((overview) => {
   };
 });
 
-function SectionTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string }) {
-  return (
-    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
-      <Icon className="h-4 w-4" />
-      {title}
-    </h3>
-  );
-}
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <span className="text-xs text-gray-500">{label}</span>
-      <div className="mt-1 text-sm font-medium text-gray-900">{value}</div>
-    </div>
-  );
-}
-
 function getReviewSummary(asset: Asset) {
   const files = asset.intermediaryAssignments.flatMap(item => item.files.filter(file => file.required));
   const uploadedFiles = files.filter(file => file.status === 'approved').length;
@@ -1253,47 +1180,6 @@ function getCompletenessIssues(asset: Asset) {
   });
 
   return issues;
-}
-
-function getAssignmentReviewStatus(assignment: IntermediaryAssignment): SubmitterReviewStatus {
-  const requiredFiles = assignment.files.filter(file => file.required);
-  if (requiredFiles.some(file => file.status === 'rejected' || file.status === 'missing')) return 'rejected';
-  if (requiredFiles.length > 0 && requiredFiles.every(file => file.status === 'approved')) return 'approved';
-  return 'pending';
-}
-
-function getParticipantProgress(asset: Asset) {
-  const submitters = [
-    asset.issuerSubmissionStatus,
-    ...asset.intermediaryAssignments.map(getAssignmentReviewStatus),
-  ];
-  const approved = submitters.filter(status => status === 'approved').length;
-  const rejected = submitters.filter(status => status === 'rejected').length;
-  return {
-    approved,
-    rejected,
-    pending: submitters.length - approved - rejected,
-    total: submitters.length,
-    percent: submitters.length > 0 ? Math.round((approved / submitters.length) * 100) : 0,
-  };
-}
-
-function getAssetCollaborationSummary(asset: Asset) {
-  const notificationSummary = getAssetNotificationSummary(asset.id);
-  const changeLogs = getServiceProviderChangeLogs(asset.id);
-  const taskOperations = getTaskOperationLogs({ assetId: asset.id });
-  const openProviderIssues = asset.intermediaryAssignments.reduce((count, assignment) => (
-    count + assignment.files.filter((file) => file.required && file.status !== 'approved').length
-  ), 0);
-  const openWalletIssues = asset.fundraisingWallets.filter((wallet) => wallet.status !== 'approved').length;
-
-  return {
-    notificationSummary,
-    changeLogs,
-    taskOperations,
-    openProviderIssues,
-    openWalletIssues,
-  };
 }
 
 function deriveIntermediaryAssignmentStatus(asset: Asset, assignment: IntermediaryAssignment): IntermediaryAssignment['status'] {
@@ -1449,16 +1335,6 @@ function isReviewDocumentAvailable(doc: ReviewDocument) {
   return doc.status !== 'missing' && doc.fileName !== '未上传';
 }
 
-function getReviewDocumentGroup(doc: ReviewDocument): ReviewDocumentGroupKey {
-  if (doc.owner === 'issuer') return 'issuer';
-  if (doc.owner === 'law_firm') return 'law_firm';
-  if (doc.owner === 'accounting_firm') return 'accounting_firm';
-  if (doc.owner === 'licensed_entity') return 'licensed_entity';
-  if (doc.owner === 'security_audit_firm') return 'security_audit_firm';
-  if (doc.owner === 'fund_secretary') return 'fund_secretary';
-  return 'other';
-}
-
 function getReviewDocumentPreviewSummary(doc: ReviewDocument) {
   const mappedType =
     doc.source === 'wallet_file'
@@ -1542,10 +1418,6 @@ function getAssignmentReviewDocuments(asset: Asset, assignment: IntermediaryAssi
     ...auditDocuments,
     ...walletDocuments,
   ]);
-}
-
-function isValidAddress(address: string) {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
 
 function matchesWorkflowFilter(asset: Asset, workflowFilter: WorkflowFilter) {
@@ -1647,82 +1519,6 @@ function getAdminWorkflowActionButtons(
   ];
 }
 
-function getWorkflowUrgency(asset: Asset) {
-  const review = getReviewSummary(asset);
-  const workflow = getRwaWorkflowState(asset.id);
-  const issues = getCompletenessIssues(asset);
-
-  if (asset.status === 'suspended' || workflow.investorListingStatus === 'rejected') {
-    return {
-      level: 'high' as const,
-      label: '需立即补正',
-      tone: 'bg-red-100 text-red-700',
-      reason: issues[0]?.title || '该资产已被驳回或存在高优先级补正项',
-    };
-  }
-
-  if (workflow.investorListingStatus === 'pending_admin_review') {
-    return {
-      level: 'high' as const,
-      label: '待上线审核',
-      tone: 'bg-emerald-100 text-emerald-700',
-      reason: '持牌券商已提交上线审核申请，需尽快给出上线结论',
-    };
-  }
-
-  if (workflow.sfcReviewStatus === 'pending_sfc_review') {
-    return {
-      level: 'medium' as const,
-      label: '证监会审核中',
-      tone: 'bg-orange-100 text-orange-700',
-      reason: '持牌券商已提交证监会审批，等待证监会审核结论。',
-    };
-  }
-
-  if (workflow.sfcReviewStatus === 'sfc_approved' && workflow.investorListingStatus === 'ready_to_apply') {
-    return {
-      level: 'medium' as const,
-      label: '待券商提交上线审核',
-      tone: 'bg-teal-100 text-teal-700',
-      reason: '证监会审批已通过，等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。',
-    };
-  }
-
-  if (workflow.issuerSubmissionStage === 'submitted_to_broker') {
-    return {
-      level: 'medium' as const,
-      label: '待持牌券商复核',
-      tone: 'bg-indigo-100 text-indigo-700',
-      reason: '发行方已指定持牌券商，当前等待持牌券商逐项审核项目资料、合作关系与参与方交付物。',
-    };
-  }
-
-  if (review.pendingWallets > 0 || review.incompleteWallets > 0) {
-    return {
-      level: 'medium' as const,
-      label: '钱包报备待跟进',
-      tone: 'bg-amber-100 text-amber-700',
-      reason: '募资钱包或运营钱包资料未齐备，会阻断上线审核闭环',
-    };
-  }
-
-  if (workflow.collaborationStatus === 'broker_review_pending') {
-    return {
-      level: 'low' as const,
-      label: '等待持牌券商复核',
-      tone: 'bg-cyan-100 text-cyan-700',
-      reason: '中介机构资料已回传，当前等待持牌券商逐项复核',
-    };
-  }
-
-  return {
-    level: 'low' as const,
-    label: '机构资料上传中',
-    tone: 'bg-slate-100 text-slate-700',
-    reason: '当前主要等待参与机构继续上传或补正材料',
-  };
-}
-
 export default function AdminAssetsPage() {
   const PAGE_SIZE = 10;
   const workflowSignal = useRwaWorkflowStateSignal();
@@ -1735,7 +1531,7 @@ export default function AdminAssetsPage() {
   const [productUpdates, setProductUpdates] = useState<ProductUpdate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [workflowFilter, setWorkflowFilter] = useState<WorkflowFilter>('all');
+  const [workflowFilter] = useState<WorkflowFilter>('all');
   const [initialReviewPage, setInitialReviewPage] = useState(1);
   const [registryPage, setRegistryPage] = useState(1);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
@@ -1827,41 +1623,6 @@ export default function AdminAssetsPage() {
       sfcReviewing,
       sfcApprovedPendingListing,
       pendingListing,
-    };
-  }, [assets]);
-
-  const initialReviewDashboard = useMemo(() => {
-    const inScopeAssets = assets.filter((asset) => isAssetInInitialReviewScope(asset));
-    const blockedAssets = inScopeAssets.filter((asset) => {
-      const workflow = getRwaWorkflowState(asset.id);
-      return asset.status === 'suspended' || workflow.investorListingStatus === 'rejected';
-    });
-    const brokerReviewAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).issuerSubmissionStage === 'submitted_to_broker');
-    const sfcReviewingAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).sfcReviewStatus === 'pending_sfc_review');
-    const sfcApprovedPendingListingAssets = inScopeAssets.filter((asset) => {
-      const state = getRwaWorkflowState(asset.id);
-      return state.sfcReviewStatus === 'sfc_approved' && state.investorListingStatus === 'ready_to_apply';
-    });
-    const pendingListingAssets = inScopeAssets.filter((asset) => getRwaWorkflowState(asset.id).investorListingStatus === 'pending_admin_review');
-    const topUrgentAssets = [...inScopeAssets]
-      .sort((left, right) => {
-        const leftUrgency = getWorkflowUrgency(left);
-        const rightUrgency = getWorkflowUrgency(right);
-        const urgencyScore = { high: 3, medium: 2, low: 1 };
-        const leftScore = urgencyScore[leftUrgency.level];
-        const rightScore = urgencyScore[rightUrgency.level];
-        if (leftScore !== rightScore) return rightScore - leftScore;
-        return getCompletenessIssues(right).length - getCompletenessIssues(left).length;
-      })
-      .slice(0, 4);
-
-    return {
-      blockedAssets,
-      brokerReviewAssets,
-      sfcReviewingAssets,
-      sfcApprovedPendingListingAssets,
-      pendingListingAssets,
-      topUrgentAssets,
     };
   }, [assets]);
 
@@ -2329,23 +2090,8 @@ export default function AdminAssetsPage() {
               </TableHeader>
               <TableBody>
                 {paginatedInitialReviewAssets.map(asset => {
-                  const status = statusConfig[asset.status];
-                  const StatusIcon = status.icon;
                   const review = getReviewSummary(asset);
                   const workflow = getRwaWorkflowState(asset.id);
-                  const workflowLabel = getWorkflowBadgeLabel(workflow);
-                  const workflowTone =
-                    workflow.investorListingStatus === 'pending_admin_review'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : workflow.investorListingStatus === 'ready_to_apply'
-                        ? 'bg-teal-100 text-teal-700'
-                        : workflow.sfcReviewStatus === 'pending_sfc_review'
-                          ? 'bg-orange-100 text-orange-700'
-                          : workflow.collaborationStatus === 'broker_review_pending'
-                            ? 'bg-cyan-100 text-cyan-700'
-                            : workflow.collaborationStatus === 'materials_in_progress'
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-slate-100 text-slate-700';
                   return (
                     <TableRow key={asset.id}>
                       <TableCell>
@@ -2604,15 +2350,9 @@ export default function AdminAssetsPage() {
 
 function AssetReviewDetail({
   asset,
-  updateHistory,
   onApproveAsset,
   onRejectAsset,
-  onUpdateWalletStatus,
-  onUpdateSubmitterStatus,
-  onRequestRejectSubmitter,
-  onUpdateDocumentStatus,
   onRequestRejectDocument,
-  onClose,
 }: {
   asset: Asset;
   updateHistory: ProductUpdate[];
@@ -2626,53 +2366,8 @@ function AssetReviewDetail({
   onClose: () => void;
 }) {
   const { config: assetAttributeConfig } = useAssetAttributeConfig();
-  const review = getReviewSummary(asset);
-  const participantProgress = getParticipantProgress(asset);
   const completenessIssues = getCompletenessIssues(asset);
-  const collaborationSummary = getAssetCollaborationSummary(asset);
   const [previewDocument, setPreviewDocument] = useState<ReviewDocument | null>(null);
-  const assetAllocation = asset.assetAllocation ?? [];
-  const disclosureCoverage = asset.disclosureCoverage ?? [];
-  const parsedTotalSupply = Number(String(asset.totalSupply).replace(/,/g, '')) || 0;
-  const fallbackSubscribedShares = Math.round((asset.aum / Math.max(asset.nav, 0.0001)) * 100) / 100;
-  const operationalMetrics = {
-    whitelistCount: asset.whitelistCount ?? Math.ceil(asset.investorCount * 1.18),
-    subscribedShares: asset.subscribedShares ?? fallbackSubscribedShares,
-    pendingSubscriptionShares: asset.pendingSubscriptionShares ?? Math.max(0, Math.round((parsedTotalSupply - fallbackSubscribedShares) * 100) / 100),
-  };
-  const currentAssetTypeConfig = useMemo(
-    () => assetAttributeConfig.assetTypes.find((item) => item.id === asset.sourceTypeId) ?? null,
-    [asset.sourceTypeId, assetAttributeConfig.assetTypes],
-  );
-  const fieldMap = useMemo(() => {
-    const overrideMap = currentAssetTypeConfig?.stepFieldOverrides ?? {};
-    const entries = assetAttributeConfig.steps.flatMap((step) =>
-      step.fields.map((field) => {
-        const override = overrideMap[String(step.id)]?.find((item) => item.fieldId === field.id);
-        return [
-          field.id,
-          {
-            ...field,
-            enabled: override?.enabled ?? field.enabled,
-            required: override?.required ?? field.required,
-            investorVisible: override?.investorVisible ?? field.investorVisible,
-          },
-        ] as const;
-      }),
-    );
-    return new Map(entries);
-  }, [assetAttributeConfig.steps, currentAssetTypeConfig]);
-  const isFieldVisible = (fieldId: string) => fieldMap.get(fieldId)?.investorVisible !== false;
-  const visibleSpecificFields = (currentAssetTypeConfig?.specificFields || [])
-    .filter((field) => field.enabled && asset.specificFields?.[field.name]);
-  const visibleAssetDetailFields = [
-    isFieldVisible('annualYield') ? { label: '年化收益率', value: <span className="text-emerald-600">{asset.annualYield}</span> } : null,
-    isFieldVisible('navDate') ? { label: 'NAV日期', value: asset.navDate } : null,
-    isFieldVisible('tokenTotalSupply') ? { label: '发行总量', value: `${asset.totalSupply} 份` } : null,
-    isFieldVisible('minSubscription') ? { label: '最低投资', value: asset.minInvestment } : null,
-    isFieldVisible('underlyingAssetJurisdiction') ? { label: '底层资产法律属地', value: asset.underlyingAssetJurisdiction || '-' } : null,
-  ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>;
-
   const handleDownloadDocument = (doc: ReviewDocument) => {
     if (!isReviewDocumentAvailable(doc)) return;
 
@@ -2698,8 +2393,6 @@ function AssetReviewDetail({
     URL.revokeObjectURL(url);
   };
   const workflowState = getRwaWorkflowState(asset.id);
-  const canApproveListing = workflowState.investorListingStatus === 'pending_admin_review';
-  const actionButtons = getAdminWorkflowActionButtons(asset, review, workflowState);
   const currentWorkflowBlocker =
     completenessIssues.length > 0
       ? completenessIssues[0]?.action || '仍有资料或钱包阻断项待补正。'
@@ -2728,75 +2421,6 @@ function AssetReviewDetail({
                 ? '发行方 / 相关中介机构'
                 : '发行方';
 
-  const currentAdminPrimaryAction =
-    canApproveListing
-      ? {
-          key: 'listing_review',
-          label: '当前主动作：审核投资者门户上线申请',
-          hint: '持牌券商已提交上线审核申请，当前应由管理后台给出上线审核结论。',
-        }
-      : workflowState.sfcReviewStatus === 'pending_sfc_review'
-        ? {
-            key: 'monitoring',
-            label: '当前主动作：等待证监会审核结论',
-            hint: '持牌券商已提交证监会审批，管理后台当前以查看状态和台账为主，待证监会结论后继续推进。',
-          }
-        : workflowState.sfcReviewStatus === 'sfc_approved' && workflowState.investorListingStatus === 'ready_to_apply'
-          ? {
-              key: 'monitoring',
-              label: '当前主动作：等待持牌券商提交上线审核',
-              hint: '证监会审批已通过，当前等待持牌券商发起上线投资者门户申请并同步提交项目基础信息资料。',
-            }
-        : workflowState.issuerSubmissionStage === 'submitted_to_broker'
-          ? {
-              key: 'monitoring',
-              label: '当前主动作：等待持牌券商复核完成',
-              hint: '发行方已指定持牌券商，管理后台当前以查看状态和台账为主，待券商完成资料审核并提交证监会后再处理。',
-            }
-          : {
-              key: 'monitoring',
-              label: '当前主动作：持续监管与台账查看',
-              hint: '该项目当前不处于可操作审核节点，可继续查看资料、历史台账与跨端状态。',
-            };
-
-  const handleApproveInvestorListing = () => {
-    upsertRwaWorkflowState(asset.id, {
-      investorListingStatus: 'approved',
-      latestStatusNote: '管理后台已通过上线审核，项目现已在投资者门户展示。',
-      lastUpdatedBy: '管理后台',
-    });
-    toast.success('已通过上线审核', {
-      description: `${asset.name} 现已在投资者门户展示。`,
-    });
-  };
-
-  const handleRejectInvestorListing = () => {
-    upsertRwaWorkflowState(asset.id, {
-      investorListingStatus: 'rejected',
-      latestStatusNote: '管理后台驳回了上线审核申请，待持牌券商补充说明后重新提交。',
-      lastUpdatedBy: '管理后台',
-    });
-    toast.success('已驳回上线申请', {
-      description: '持牌券商将在其中介后台看到补正要求并重新提交。',
-    });
-  };
-
-  const getActionButtonClassName = (button: AdminWorkflowActionButtonConfig) => {
-    if (!button.enabled) return 'border-slate-200 bg-slate-100 text-slate-400 hover:bg-slate-100';
-    if (button.tone === 'emerald') return 'bg-emerald-600 text-white hover:bg-emerald-700';
-    if (button.tone === 'purple') return 'bg-purple-600 text-white hover:bg-purple-700';
-    if (button.tone === 'blue') return 'bg-blue-600 text-white hover:bg-blue-700';
-    if (button.tone === 'red') return 'bg-red-600 text-white hover:bg-red-700';
-    return button.active ? 'border-slate-300 bg-slate-900 text-white hover:bg-slate-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
-  };
-
-  const handleWorkflowAction = (button: AdminWorkflowActionButtonConfig) => {
-    if (!button.enabled) return;
-    if (button.key === 'review') return;
-    if (button.key === 'listing_approve') return onApproveAsset(asset);
-    if (button.key === 'reject') return handleRejectInvestorListing();
-  };
-
   const [selectedReviewGroupKey, setSelectedReviewGroupKey] = useState<string | null>(null);
 
   const reviewStatusSummary = useMemo(() => {
@@ -2815,24 +2439,6 @@ function AssetReviewDetail({
       reviewReady: pending === 0 && rejected === 0 && allDocs.length > 0,
     };
   }, [asset]);
-
-  const approveAllPendingDocuments = () => {
-    const allDocs = [
-      ...getIssuerReviewDocuments(asset),
-      ...asset.intermediaryAssignments.flatMap((assignment) => getAssignmentReviewDocuments(asset, assignment)),
-    ];
-    const pendingDocs = allDocs.filter((doc) => doc.status === 'pending' || doc.status === 'uploaded');
-    if (pendingDocs.length === 0) {
-      toast.success('当前没有待审核资料');
-      return;
-    }
-    pendingDocs.forEach((doc) => {
-      onUpdateDocumentStatus(asset.id, doc, 'approved');
-    });
-    toast.success('已批量通过待审核资料', {
-      description: `本次共通过 ${pendingDocs.length} 项资料。`,
-    });
-  };
 
   const institutionReviewGroups = useMemo(() => {
     const groups: Array<{
@@ -3039,13 +2645,6 @@ function AssetReviewDetail({
       { type: 'fund_secretary', data: demoProviderMap.fund_secretary },
       { type: 'licensed_entity', data: contractTechDemo },
     ];
-    const typeToProviderName: Record<IntermediaryAssignment['type'], string> = {
-      law_firm: '金杜律师事务所（香港）',
-      accounting_firm: '德勤·关黄陈方会计师行',
-      security_audit_firm: 'CertiK 安全审计',
-      fund_secretary: '时富金融服务有限公司',
-      licensed_entity: '香港虚拟资产服务有限公司',
-    };
     for (const provider of allDemoProviders) {
       if (provider.type === 'licensed_entity') {
         if (!existingTypes.has('licensed_entity') && groups.findIndex((g) => g.tag.includes('合约技术')) === -1) {
@@ -3124,7 +2723,7 @@ function AssetReviewDetail({
           <div>
             <p className="text-sm font-semibold text-gray-900">上线审核操作台</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              管理后台原则上不参与 RWA 项目文件的审核，仅在券商完成全部资料交付后给出上线结论。点击"允许上线"即可让项目在投资者门户展示；如需拒绝上线，请在弹窗中填写拒绝原因并通知券商。
+              管理后台原则上不参与 RWA 项目文件的审核，仅在券商完成全部资料交付后给出上线结论。点击“允许上线”即可让项目在投资者门户展示；如需拒绝上线，请在弹窗中填写拒绝原因并通知券商。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -3414,7 +3013,6 @@ function AssetReviewDetail({
                   </div>
                   <div className="space-y-3">
                     {activeInstitutionReviewGroup.docs.map((doc) => {
-                      const latestHistory = doc.history?.[doc.history.length - 1];
                       return (
                         <div key={doc.key} className="rounded-lg border bg-white p-4">
                           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -3521,215 +3119,6 @@ function AssetReviewDetail({
         onDownload={() => previewDocument && handleDownloadDocument(previewDocument)}
       />
     </div>
-  );
-}
-
-function SubmitterReviewCard({
-  title,
-  subtitle,
-  status,
-  description,
-  rejectReason,
-  submittedItems,
-  documents,
-  extra,
-  onViewDocument,
-  onDownloadDocument,
-  onApproveDocument,
-  onRejectDocument,
-  onApprove,
-  onReject,
-}: {
-  title: string;
-  subtitle: string;
-  status: SubmitterReviewStatus;
-  description: string;
-  rejectReason?: string;
-  submittedItems: Array<{ label: string; value: React.ReactNode }>;
-  documents: ReviewDocument[];
-  extra?: React.ReactNode;
-  onViewDocument: (doc: ReviewDocument) => void;
-  onDownloadDocument: (doc: ReviewDocument) => void;
-  onApproveDocument: (doc: ReviewDocument) => void;
-  onRejectDocument: (doc: ReviewDocument) => void;
-  onApprove: () => void;
-  onReject: () => void;
-}) {
-  const groupedDocuments = documents.reduce<Record<ReviewDocumentGroupKey, ReviewDocument[]>>((groups, document) => {
-    const key = getReviewDocumentGroup(document);
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(document);
-    return groups;
-  }, {
-    issuer: [],
-    law_firm: [],
-    accounting_firm: [],
-    licensed_entity: [],
-    security_audit_firm: [],
-    fund_secretary: [],
-    other: [],
-  });
-  const visibleDocumentGroups = (Object.keys(groupedDocuments) as ReviewDocumentGroupKey[]).filter((key) => groupedDocuments[key].length > 0);
-  const submitterStageLabel =
-    status === 'approved'
-      ? '已完成'
-      : status === 'rejected'
-        ? '待补正'
-        : '当前步骤';
-
-  return (
-    <Card className={cn(
-      status === 'approved' && 'border-emerald-200 bg-emerald-50/30',
-      status === 'pending' && 'border-amber-200 bg-amber-50/20',
-      status === 'rejected' && 'border-red-200 bg-red-50/20'
-    )}>
-      <CardContent className="p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{title}</Badge>
-              <Badge className={submitterStatusConfig[status].color}>{submitterStatusConfig[status].label}</Badge>
-            </div>
-            <p className="mt-2 text-sm font-semibold text-gray-900">{subtitle}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-            {status === 'rejected' && rejectReason && (
-              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                <span className="font-semibold">驳回原因：</span>{rejectReason}
-              </div>
-            )}
-          </div>
-          <div className="flex shrink-0 flex-col items-stretch gap-2">
-            <Badge
-              className={cn(
-                'justify-center',
-                status === 'approved'
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : status === 'rejected'
-                    ? 'bg-red-100 text-red-700'
-                    : 'bg-amber-100 text-amber-700'
-              )}
-            >
-              {submitterStageLabel}
-            </Badge>
-            <Button
-              size="sm"
-              className="gap-1 bg-emerald-600 hover:bg-emerald-700"
-              onClick={onApprove}
-              disabled={status === 'approved'}
-            >
-              <CheckCircle2 className="h-3 w-3" />
-              通过该提交方
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              className="gap-1"
-              onClick={onReject}
-              disabled={status === 'rejected'}
-            >
-              <XCircle className="h-3 w-3" />
-              驳回该提交方
-            </Button>
-          </div>
-        </div>
-        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="rounded-lg border bg-white p-3">
-            <p className="mb-3 text-xs font-semibold text-gray-500">后台提交内容</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {submittedItems.map(item => (
-                <div key={`${title}-${item.label}`} className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{item.label}</p>
-                  <div className="mt-1 break-words text-sm font-medium text-gray-900">{item.value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="rounded-lg border bg-white p-3">
-            <p className="mb-3 text-xs font-semibold text-gray-500">上传文件与附件</p>
-            <div className="space-y-2">
-              {documents.length > 0 ? visibleDocumentGroups.map((groupKey) => {
-                const group = RWA_DOCUMENT_GROUP_META[groupKey];
-                const items = groupedDocuments[groupKey];
-                return (
-                  <div key={`${title}-${groupKey}`} className="rounded-lg border border-gray-200 bg-white">
-                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2">
-                      <p className="text-xs font-semibold text-gray-700">{group.title}</p>
-                      <Badge className={group.badgeClassName}>{items.length} 份</Badge>
-                    </div>
-                    <div className="divide-y divide-gray-100">
-                      {items.map((doc) => (
-                        <div
-                          key={`${title}-${doc.key}-${doc.fileName}`}
-                          className={cn(
-                            'flex items-center justify-between gap-3 p-3',
-                            doc.status === 'approved' && 'bg-emerald-50/50',
-                            doc.status === 'rejected' && 'bg-red-50/50',
-                          )}
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-gray-900">{doc.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{doc.fileName} · {doc.meta}</p>
-                            {doc.status === 'rejected' && doc.rejectReason && (
-                              <p className="mt-1 truncate text-xs text-red-600">驳回原因：{doc.rejectReason}</p>
-                            )}
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2">
-                            <Badge className={fileStatusConfig[doc.status].color}>{fileStatusConfig[doc.status].label}</Badge>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-8 w-8 p-0 text-blue-600"
-                              disabled={!isReviewDocumentAvailable(doc)}
-                              onClick={() => onViewDocument(doc)}
-                              title="查看文件"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-8 w-8 p-0 text-blue-600"
-                              disabled={!isReviewDocumentAvailable(doc)}
-                              onClick={() => onDownloadDocument(doc)}
-                              title="下载文件"
-                            >
-                              <Download className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-8 w-8 p-0 text-emerald-600"
-                              disabled={!isReviewDocumentAvailable(doc) || doc.status === 'approved'}
-                              onClick={() => onApproveDocument(doc)}
-                              title="通过文件"
-                            >
-                              <CheckCircle2 className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-8 w-8 p-0 text-red-600"
-                              disabled={!isReviewDocumentAvailable(doc) || doc.status === 'rejected'}
-                              onClick={() => onRejectDocument(doc)}
-                              title="驳回文件"
-                            >
-                              <XCircle className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              }) : (
-                <p className="rounded-lg bg-slate-50 p-3 text-xs text-muted-foreground">暂无上传文件</p>
-              )}
-            </div>
-          </div>
-        </div>
-        {extra}
-      </CardContent>
-    </Card>
   );
 }
 

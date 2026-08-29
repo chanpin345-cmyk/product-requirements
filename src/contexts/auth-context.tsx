@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import { findPlatformEmailOwner, validatePlatformPassword, type PlatformAccountSource } from '@/lib/platform-auth';
 
 // 投资者类型
@@ -820,7 +820,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return getStoredInvestorByEmail(currentUser.email) || null;
   };
 
-  const refreshCurrentUserFromStorage = (fallbackUser?: User | IssuerUser | null) => {
+  const refreshCurrentUserFromStorage = useCallback((fallbackUser?: User | IssuerUser | null) => {
     const nextUser = resolveLatestUserRecord(fallbackUser ?? user);
     if (nextUser) {
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
@@ -831,7 +831,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       setUser(null);
     }
-  };
+  }, [user]);
+  // storage/focus 监听器只挂一次，通过 ref 转发到最新版函数（effect 内赋值，不在渲染期触碰 ref）
+  const refreshCurrentUserFromStorageRef = useRef(refreshCurrentUserFromStorage);
+  useEffect(() => {
+    refreshCurrentUserFromStorageRef.current = refreshCurrentUserFromStorage;
+  }, [refreshCurrentUserFromStorage]);
 
   // 初始化时从 localStorage 恢复登录状态
   useEffect(() => {
@@ -852,7 +857,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncAuthFromStorage = () => {
-      refreshCurrentUserFromStorage();
+      refreshCurrentUserFromStorageRef.current();
     };
     window.addEventListener('storage', syncAuthFromStorage);
     window.addEventListener('focus', syncAuthFromStorage);
@@ -860,7 +865,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', syncAuthFromStorage);
       window.removeEventListener('focus', syncAuthFromStorage);
     };
-  }, [user]);
+  }, []);
 
   // 保存登录状态到 localStorage
   const saveAuth = (userData: User | IssuerUser | null) => {
@@ -1342,7 +1347,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const token = String(Math.floor(100000 + Math.random() * 900000));
-      const updated: any = {
+      const updated = {
         ...stored,
         resetToken: token,
         resetTokenExpiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRY_MS).toISOString(),
@@ -1376,7 +1381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : source === 'admin'
             ? getStoredAdmins()
             : [];
-    const matched = list.find((item: any) => item.resetToken === token) as any;
+    const matched = list.find((item: User) => item.resetToken === token);
     if (!matched) {
       return { valid: false, message: '验证码不存在或已失效，请重新发起找回密码。' };
     }
@@ -1409,7 +1414,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!stored) {
         return { success: false, message: '账户不存在，请重新申请密码重置。' };
       }
-      const updated: any = {
+      const updated = {
         ...stored,
         password: nextPassword,
         resetToken: undefined,

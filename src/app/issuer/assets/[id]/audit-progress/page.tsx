@@ -15,9 +15,7 @@ import {
   Building,
   User,
   History,
-  ChevronRight,
   Edit,
-  Zap,
   FileCheck,
   Shield,
   BookOpen,
@@ -1074,7 +1072,7 @@ export default function AuditProgressPage() {
         <CardContent className="p-4">
           <h4 className="font-medium text-gray-900 mb-2">统一发行流程说明</h4>
           <ul className="text-sm text-gray-600 space-y-1">
-            <li>1. <strong>发行方提交发行申请</strong>：发行方在发行方门户填写资产名称并选择持牌券商后提交，资产进入"待券商接管"状态。</li>
+            <li>1. <strong>发行方提交发行申请</strong>：发行方在发行方门户填写资产名称并选择持牌券商后提交，资产进入“待券商接管”状态。</li>
             <li>2. <strong>持牌券商接管</strong>：持牌券商在券商后台指派其他中介机构（律所、会所、技术审计、基金秘书等）、派发首发任务，并补全资产概况、底层资产、代币参数、合规信息等资料。</li>
             <li>3. <strong>中介机构协作交付</strong>：各中介机构在各自任务中心接收任务、上传文件与信息，持牌券商逐项审核全部参与方资料。</li>
             <li>4. <strong>提交证监会审核</strong>：资料审核全部通过后，持牌券商连接 Agent 权限钱包签名，将全部资料通过 API 提交证监会审批。</li>

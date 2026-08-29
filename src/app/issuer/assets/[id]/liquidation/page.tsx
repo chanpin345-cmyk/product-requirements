@@ -1,24 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Upload,
   FileText,
-  Download,
-  Plus,
   CheckCircle2,
-  Clock,
   AlertCircle,
   X,
   Loader2,
   File,
   Trash2,
-  Eye,
   Send,
-  History,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,18 +20,6 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-
-type LiquidationStatus = 'none' | 'pending' | 'approved' | 'rejected';
-
-interface LiquidationRequest {
-  id: string;
-  submittedAt: string;
-  reason: string;
-  status: LiquidationStatus;
-  reviewedAt?: string;
-  reviewedBy?: string;
-  feedback?: string;
-}
 
 const REQUIRED_DOCS = [
   { id: 'final_audit', label: '最终审计报告', desc: '产品终止前的最终财务审计报告' },

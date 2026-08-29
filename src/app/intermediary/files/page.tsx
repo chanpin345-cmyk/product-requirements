@@ -21,13 +21,10 @@ import {
 } from '@/components/ui/dialog';
 import { DocumentPreviewDialog } from '@/components/common/document-preview-dialog';
 import {
-  Upload,
   FileText,
   Edit3,
   Download,
   Trash2,
-  CheckCircle2,
-  Clock,
   Eye,
   AlertCircle,
   FolderSync,
@@ -52,7 +49,6 @@ import {
 import { DemoUploadCard, type DemoUploadPayload } from '@/components/common/demo-upload-card';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { toast } from 'sonner';
-import Link from 'next/link';
 
 interface Document {
   id: string;
@@ -198,7 +194,7 @@ function isProjectContextMatch(projectName: string, projectContext: string) {
 export default function IntermediaryFilesPage() {
   const { currentRole } = useDemoMode();
   const myType = getIntermediaryType(currentRole) || 'accounting_firm';
-  const { project: projectContext, setProject: setProjectContext, buildHref } = useIntermediaryProjectContext();
+  const { project: projectContext, setProject: setProjectContext } = useIntermediaryProjectContext();
   const [documents, setDocuments] = useState<Document[]>(ensureRoleDocuments(mockDocuments, myType, projectContext));
   const [reviewFeedbacks, setReviewFeedbacks] = useState<ReviewFeedback[]>([]);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
@@ -247,6 +243,8 @@ export default function IntermediaryFilesPage() {
 
     const merged = [...syntheticDocuments, ...base];
     return merged.filter((doc, index, self) => self.findIndex(item => item.id === doc.id || item.name === doc.name) === index);
+    // projectContext 有意保留：context 切换触发 documents 重置前强制重算本 memo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documents, myType, reviewFeedbacks, projectContext]);
 
   const projectOptions = useMemo(() => {
@@ -265,7 +263,7 @@ export default function IntermediaryFilesPage() {
       });
     }
     return options;
-  }, [roleDocuments]);
+  }, [roleDocuments, projectContext]);
 
   const taskOptionsByProject = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -409,31 +407,6 @@ export default function IntermediaryFilesPage() {
   const statusColor = (s: string) => {
     return getStatusClassName('file', s);
   };
-
-  const fileWorkflowPrimaryAction = reviewFeedbacks.length > 0
-    ? {
-        label: '当前主动作：补正被驳回文件并重新提交',
-        hint: '存在被驳回资料时，优先处理补正说明并重新提交，文件会重新回到发行方确认或平台审核流程。',
-      }
-    : roleDocuments.some((doc) => doc.status === 'draft')
-      ? {
-          label: '当前主动作：完善草稿并提交资料',
-          hint: '当前仍有草稿文件未提交，请优先补齐项目、任务归属与文件内容后提交审核。',
-        }
-      : roleDocuments.some((doc) => doc.status === 'under_review')
-        ? {
-            label: '当前主动作：跟进审核中的资料反馈',
-            hint: '已有资料进入审核阶段，请重点关注发行方或管理后台的审核反馈与后续补件动作。',
-          }
-        : roleDocuments.some((doc) => doc.status === 'submitted')
-          ? {
-              label: '当前主动作：查看已提交资料的流转状态',
-              hint: '当前提交资料已进入流转阶段，可结合项目上下文继续补充关联任务资料或等待审核结论。',
-            }
-          : {
-              label: '当前主动作：维护可复用的归档资料',
-              hint: '当前没有待补正或待提交资料，可优先整理已归档文件，为后续任务处理复用做准备。',
-            };
 
   return (
     <div className="space-y-6">

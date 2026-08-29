@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Shield,
@@ -184,18 +185,18 @@ export default function WhitelistManagementPage() {
     });
   };
 
-  // Filter wallets by selected asset
-  const assetWallets = wallets.filter(w => {
+  // Filter wallets by selected asset（useMemo 稳定派生数组，避免 React Compiler 视为可变依赖）
+  const assetWallets = useMemo(() => wallets.filter(w => {
     // Wallet belongs to this asset if any holding matches, or if no holdings yet (pending)
     const hasAssetHolding = w.holdings.some(h => h.assetId === selectedAsset);
     const isPendingForAsset = w.holdings.length === 0 && w.status === 'pending';
     return hasAssetHolding || isPendingForAsset;
-  });
+  }), [wallets, selectedAsset]);
 
-  const filteredWallets = assetWallets.filter(w =>
+  const filteredWallets = useMemo(() => assetWallets.filter(w =>
     w.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
     w.investorName.includes(searchQuery)
-  );
+  ), [assetWallets, searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -203,7 +204,7 @@ export default function WhitelistManagementPage() {
 
   const paginatedWallets = useMemo(
     () => filteredWallets.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [filteredWallets, currentPage],
+    [filteredWallets, currentPage, pageSize],
   );
 
   const activeCount = assetWallets.filter(w => w.status === 'active').length;
@@ -437,7 +438,7 @@ export default function WhitelistManagementPage() {
               </p>
             </div>
             <Button asChild className="bg-amber-600 hover:bg-amber-700">
-<a href="/issuer/assets">查看资产审核进度</a>
+<Link href="/issuer/assets">查看资产审核进度</Link>
             </Button>
           </CardContent>
         </Card>
@@ -1077,7 +1078,7 @@ export default function WhitelistManagementPage() {
           </div>
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
             <p className="font-medium">防错提示</p>
-            <p className="mt-1">若连接成投资者钱包、募资钱包、Owner 权限钱包等其他地址，系统将提示"Agent 钱包连接错误"并阻止后续冻结操作，需切换至正确钱包后重新连接。</p>
+            <p className="mt-1">若连接成投资者钱包、募资钱包、Owner 权限钱包等其他地址，系统将提示“Agent 钱包连接错误”并阻止后续冻结操作，需切换至正确钱包后重新连接。</p>
           </div>
         </DialogContent>
       </Dialog>
@@ -1160,7 +1161,7 @@ export default function WhitelistManagementPage() {
                 </div>
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                   <p className="font-medium">防错提示</p>
-                  <p className="mt-1">请确认连接的正是上方 Agent 权限钱包地址。若连接成投资者钱包、募资钱包、Owner 权限钱包等其他地址，系统将提示"Agent 钱包连接错误"并阻止后续冻结操作，需切换至正确钱包后重新连接。</p>
+                  <p className="mt-1">请确认连接的正是上方 Agent 权限钱包地址。若连接成投资者钱包、募资钱包、Owner 权限钱包等其他地址，系统将提示“Agent 钱包连接错误”并阻止后续冻结操作，需切换至正确钱包后重新连接。</p>
                 </div>
               </div>
             </div>

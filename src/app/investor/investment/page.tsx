@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp,
-  TrendingDown,
   DollarSign,
   Wallet,
   BarChart3,
@@ -18,14 +17,12 @@ import {
   FileText,
   Gift,
   CheckCircle2,
-  AlertCircle,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useI18n } from '@/i18n';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { cn } from '@/lib/utils';
 
@@ -121,7 +118,6 @@ const mockDividends: Dividend[] = [
 ];
 
 export default function InvestmentManagementPage() {
-  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);

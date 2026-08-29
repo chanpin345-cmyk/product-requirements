@@ -82,7 +82,6 @@ export function TwoFactorAuthSettings({ enabled, onEnabledChange, email, classNa
           const ai = i - (size - 9);
           const aj = j - (size - 9);
           const isBorder = ai === 0 || ai === 6 || aj === 0 || aj === 6;
-          const isCenter = ai === 2 || ai === 3 || ai === 4 || aj === 2 || aj === 3 || aj === 4;
           pattern[i][j] = isBorder || (ai >= 2 && ai <= 4 && aj >= 2 && aj <= 4);
         } else if (i === 6 || j === 6) {
           const pos = i === 6 ? j : i;
@@ -116,7 +115,7 @@ export function TwoFactorAuthSettings({ enabled, onEnabledChange, email, classNa
       setTwoFAError('');
     }
     setShowModal(true);
-  }, [enabled, email, demoModeEnabled]);
+  }, [enabled]);
 
   const handleEnable = useCallback(async () => {
     setTwoFAError('');

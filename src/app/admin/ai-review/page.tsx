@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataPagination } from '@/components/common/data-pagination';
-import { Bot, AlertTriangle, CheckCircle, XCircle, Brain, Scan, ShieldCheck, Eye, Loader2 } from 'lucide-react';
+import { Bot, AlertTriangle, CheckCircle, XCircle, Brain, Scan, Eye, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface AIReview {

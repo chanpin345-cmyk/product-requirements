@@ -1,6 +1,6 @@
 import {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-  HeadingLevel, AlignmentType, WidthType, BorderStyle, ShadingType
+  HeadingLevel, AlignmentType, WidthType, ShadingType
 } from 'docx';
 import * as fs from 'fs';
 

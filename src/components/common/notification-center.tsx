@@ -20,10 +20,6 @@ import {
   FileText,
   ShoppingBag,
   Briefcase,
-  Scale,
-  Calculator,
-  Shield,
-  ClipboardList,
   Landmark,
 } from 'lucide-react';
 import { useInvestorData } from '@/contexts/investor-data-context';
@@ -146,7 +142,7 @@ export function NotificationCenter() {
     if (registered && isCustomRegisteredIntermediary(registered.contactEmail)) {
       return registered.type as IntermediaryType;
     }
-    return getIntermediaryType(currentRole as any) || 'accounting_firm';
+    return getIntermediaryType(currentRole) || 'accounting_firm';
   }, [currentRole, isIntermediaryPortal]);
 
   const notifications = useMemo<Notification[]>(() => {
@@ -262,7 +258,7 @@ export function NotificationCenter() {
       }
 
       const brokerNotifications: Notification[] = [];
-      if (isLicensedIntermediary(currentRole as any) || intermediaryType === 'licensed_entity') {
+      if (isLicensedIntermediary(currentRole) || intermediaryType === 'licensed_entity') {
         const allAssignments = getStoredIssuerTaskAssignments();
         const pendingReview = allAssignments.filter(a => a.status === 'completed');
         const adminRejected = allAssignments.filter(a => a.status === 'blocked' && a.rejectReason?.includes('管理后台'));
@@ -297,7 +293,7 @@ export function NotificationCenter() {
       }
 
       const fundSecretaryNotifications: Notification[] = [];
-      if (isFundSecretary(currentRole as any) || intermediaryType === 'fund_secretary') {
+      if (isFundSecretary(currentRole) || intermediaryType === 'fund_secretary') {
         fundSecretaryNotifications.push({
           id: 'secretary-todo-nav',
           type: 'info',

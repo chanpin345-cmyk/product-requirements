@@ -25,7 +25,6 @@ import {
   EyeOff,
   Monitor,
   Camera,
-  Fingerprint,
   ShieldCheck,
   ShieldAlert,
   FileCheck2,

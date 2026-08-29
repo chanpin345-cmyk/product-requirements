@@ -10,7 +10,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  ExternalLink,
   Filter,
   Eye,
   FileText,

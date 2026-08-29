@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +14,7 @@ import {
   printSubscriptionAgreement,
   type SubscriptionAgreementRecord,
 } from '@/lib/subscription-agreements';
-import { Download, ExternalLink, FileText } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 
 const documentStatusClass: Record<string, string> = {
   已通过: 'bg-emerald-100 text-emerald-700',
@@ -91,63 +90,6 @@ function renderOnlinePreview(fileName: string, note?: string) {
         )}
       </div>
       {note && <p className="mt-3 text-xs leading-5 text-gray-500">{note}</p>}
-    </section>
-  );
-}
-
-function CrossPortalPrototypeLinks({ assetLabel }: { assetLabel?: string }) {
-  const links = [
-    { label: '发行方资料复核', href: '/issuer/assets/1' },
-    { label: '中介资料中心', href: '/intermediary/files?role=accounting-firm' },
-    { label: '管理后台资产中心', href: '/admin/assets?tab=initial-review' },
-    { label: '投资者披露页', href: '/investor/assets/1' },
-  ];
-
-  return (
-    <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold text-gray-900">跨门户核对入口</p>
-          <p className="mt-1 text-xs leading-5 text-gray-500">
-            当前资料关联 {assetLabel || '同一 RWA 资产'}，评审时可跳到不同门户核对状态、文件与披露口径。
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {links.map((link) => (
-          <Link key={link.href} href={link.href}>
-            <Button variant="outline" size="sm" className="gap-1 bg-white">
-              {link.label}
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ReviewChecklist({ ownerLabel }: { ownerLabel?: string }) {
-  const checks = [
-    '文件归属方、项目和任务绑定清晰',
-    '最新版本、历史版本、提交时间可追溯',
-    '审核结论、驳回原因和补正入口可回流到来源门户',
-    '投资者端只披露已通过版本，后台保留完整审核留痕',
-  ];
-
-  return (
-    <section className="rounded-lg border border-amber-200 bg-amber-50/70 p-4">
-      <p className="font-semibold text-amber-950">真实审核关注点</p>
-      <p className="mt-1 text-xs leading-5 text-amber-800">
-        当前资料由 {ownerLabel || '资料提供方'} 提交，审核时需确认文件版本、来源、状态和补正链路一致。
-      </p>
-      <div className="mt-3 grid gap-2 md:grid-cols-2">
-        {checks.map((item) => (
-          <div key={item} className="rounded-md bg-white px-3 py-2 text-xs text-amber-900">
-            {item}
-          </div>
-        ))}
-      </div>
     </section>
   );
 }

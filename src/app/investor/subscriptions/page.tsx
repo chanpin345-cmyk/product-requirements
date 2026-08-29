@@ -3,7 +3,6 @@
 // Subscription records page - no redemption data
 import {
   ArrowUpRight,
-  ArrowDownRight,
   Download,
   Search,
   Clock,

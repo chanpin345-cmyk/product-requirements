@@ -37,7 +37,6 @@ import {
   LineChart,
   Cog,
   FileCode,
-  Search,
   Package,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -57,20 +56,16 @@ import {
 } from '@/lib/task-operation-log';
 import { getCurrentIntermediaryRecord, isCustomRegisteredIntermediary } from '@/lib/intermediary-session';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
-import { INTERMEDIARY_TYPE_CONFIG, getAllApprovedIntermediaries, type AssignableIntermediaryType } from '@/lib/intermediary-utils';
+import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import {
   INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS,
   INTERMEDIARY_UPLOAD_MAX_SIZE_MB,
 } from '@/lib/intermediary-upload-rules';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { getStoredProducts, saveStoredProducts, type Product } from '@/lib/product-utils';
-import { assignTaskAndNotify } from '@/lib/issuer-service-provider-ops';
+import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
 import { startContractDeployment, completeMintDelivery, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
-import { buildRwaAssetView } from '@/lib/rwa-asset-view';
 import { toast } from 'sonner';
-
-type BrokerAssignableType = Exclude<AssignableIntermediaryType, 'licensed_entity'>;
 
 interface Task {
   id: string;
@@ -333,6 +328,51 @@ function withRoleParam(href: string, type: IntermediaryType) {
   return nextQuery ? `${path}?${nextQuery}` : path;
 }
 
+/** 铸币交付成功后同步合约工作台记录到 localStorage；放组件外避免渲染期调用 Date.now 等不纯函数 */
+function appendContractRecord(input: {
+  assetName: string; project: string; client: string; chain: string; contractAddress: string;
+  tokenSymbol: string; mintTxHash: string; mintedAmount: number; note: string;
+  techLead: string;
+}) {
+  const timestamp = Date.now();
+  const newRecord = {
+    id: `contract_${timestamp}`,
+    name: `仓单代币化合约 · ${input.assetName}`,
+    project: input.project,
+    client: input.client,
+    type: 'erc3643_token',
+    chain: input.chain,
+    address: input.contractAddress,
+    version: 'v1.0.0',
+    status: 'deployed',
+    tokenInfo: {
+      tokenName: `${input.assetName} RWA`,
+      tokenSymbol: input.tokenSymbol || 'WHR',
+      decimals: '18',
+      totalSupply: input.mintedAmount,
+    },
+    deployer: '0xA6B7...8C9E',
+    deployDate: new Date().toISOString().slice(0, 10),
+    techLead: input.techLead,
+    description: `仓单代币化铸币交付：${input.note || '合约部署与铸造完成，代币已交付发行方'}`,
+    upgradeHistory: [
+      {
+        version: 'v1.0.0',
+        date: new Date().toISOString().slice(0, 10),
+        summary: `初始部署：仓单代币化铸币（TxHash ${input.mintTxHash.slice(0, 18)}…）`,
+        txHash: input.mintTxHash,
+      },
+    ],
+  };
+  try {
+    const stored = localStorage.getItem('starrysea_contract_records');
+    const existing = stored ? JSON.parse(stored) : [];
+    localStorage.setItem('starrysea_contract_records', JSON.stringify([newRecord, ...existing]));
+  } catch {
+    // 本地记录失败不阻塞主流程
+  }
+}
+
 export default function IntermediaryWorkbenchPage() {
   const router = useRouter();
   const { currentRole } = useDemoMode();
@@ -465,105 +505,6 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
  setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
  setTaskAttachments(readTaskAttachments());
  }, [myType, assignmentRefreshKey]);
-
- const brokerManagedAssignments = useMemo(() => {
- void assignmentRefreshKey;
- return getStoredIssuerTaskAssignments().filter((assignment) => assignment.intermediaryType !== 'licensed_entity');
- }, [assignmentRefreshKey]);
- const brokerManagedProducts = useMemo(
- () => getStoredProducts().filter((product) => (product.serviceProviders || []).some((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)),
- [assignmentRefreshKey],
- );
- const brokerProviderDirectory = useMemo(() => getAllApprovedIntermediaries(), [assignmentRefreshKey]);
- const [brokerTaskProductId, setBrokerTaskProductId] = useState('');
- const [brokerTaskIntermediaryId, setBrokerTaskIntermediaryId] = useState('');
- const [brokerTaskType, setBrokerTaskType] = useState('补充运营交付材料');
- const [brokerTaskDescription, setBrokerTaskDescription] = useState('请根据持牌券商运营复核要求补充当前 RWA 项目的专业交付材料。');
- const [brokerTaskDueDate, setBrokerTaskDueDate] = useState(() => {
- const date = new Date();
- date.setDate(date.getDate() + 7);
- return date.toISOString().slice(0, 10);
- });
- const effectiveBrokerProductId = brokerTaskProductId || brokerManagedProducts[0]?.id || '';
- const selectedBrokerProduct = brokerManagedProducts.find((product) => product.id === effectiveBrokerProductId);
- const brokerAssignableProviders = useMemo(() => {
- const providerIds = new Set((selectedBrokerProduct?.serviceProviders || [])
- .filter((provider) => provider.type !== 'licensed_entity' && !provider.isRemoved)
- .map((provider) => provider.id));
- return brokerProviderDirectory.filter((provider) => providerIds.has(provider.id) && provider.type !== 'licensed_entity');
- }, [brokerProviderDirectory, selectedBrokerProduct]);
- const effectiveBrokerIntermediaryId = brokerTaskIntermediaryId || brokerAssignableProviders[0]?.id || '';
- const brokerProjectSummaries = useMemo(() => {
- const grouped = new Map<string, { assetId: string; assetName: string; total: number; completed: number; inProgress: number; blocked: number; assigned: number; intermediaries: Map<string, { name: string; type: BrokerAssignableType; total: number; completed: number; blocked: number; assigned: number; inProgress: number }> }>();
- brokerManagedAssignments.forEach((assignment) => {
- const project = grouped.get(assignment.assetId) || {
- assetId: assignment.assetId,
- assetName: assignment.assetName,
- total: 0,
- completed: 0,
- inProgress: 0,
- blocked: 0,
- assigned: 0,
- intermediaries: new Map(),
- };
- project.total += 1;
- if (assignment.status === 'completed') project.completed += 1;
- if (assignment.status === 'in_progress') project.inProgress += 1;
- if (assignment.status === 'blocked') project.blocked += 1;
- if (assignment.status === 'assigned') project.assigned += 1;
- const provider = project.intermediaries.get(assignment.intermediaryId) || {
- name: assignment.intermediaryName,
- type: assignment.intermediaryType as BrokerAssignableType,
- total: 0,
- completed: 0,
- blocked: 0,
- assigned: 0,
- inProgress: 0,
- };
- provider.total += 1;
- if (assignment.status === 'completed') provider.completed += 1;
- if (assignment.status === 'in_progress') provider.inProgress += 1;
- if (assignment.status === 'blocked') provider.blocked += 1;
- if (assignment.status === 'assigned') provider.assigned += 1;
- project.intermediaries.set(assignment.intermediaryId, provider);
- grouped.set(assignment.assetId, project);
- });
- return Array.from(grouped.values()).map((project) => ({
- ...project,
- completionRate: project.total ? Math.round((project.completed / project.total) * 100) : 0,
- intermediaries: Array.from(project.intermediaries.values()),
- }));
- }, [brokerManagedAssignments]);
-
- const publishBrokerOperationalTask = () => {
- const target = brokerProviderDirectory.find((provider) => provider.id === effectiveBrokerIntermediaryId);
- if (!selectedBrokerProduct || !target) {
- toast.error('请先选择项目和目标中介机构');
- return;
- }
- if (!brokerTaskType.trim() || !brokerTaskDescription.trim() || !brokerTaskDueDate.trim()) {
- toast.error('请填写完整任务信息');
- return;
- }
- const created = assignTaskAndNotify({
- productId: selectedBrokerProduct.id,
- intermediary: target,
- taskType: brokerTaskType.trim(),
- description: brokerTaskDescription.trim(),
- dueDate: brokerTaskDueDate,
- assignedBy: currentIntermediary.name,
- deliverables: ['任务交付材料', '专业机构确认说明'],
- });
- if (!created) {
- toast.error('该机构类型暂不支持任务指派');
- return;
- }
- setAssignmentRefreshKey((prev) => prev + 1);
- setBrokerTaskIntermediaryId('');
- toast.success('运营任务已发布', {
- description: `${target.name} 将在中介机构任务中心收到「${brokerTaskType.trim()}」。`,
- });
- };
 
 const getAssignmentByTaskId = (taskId: string) =>
 dynamicAssignments.find((assignment) => assignment.id === taskId);
@@ -815,43 +756,18 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       currentIntermediary?.contactPerson || '合约技术服务机构',
     );
     // 同步合约工作台记录（starrysea_contract_records，读取端在合约工作台页面）
-    try {
-      const timestamp = Date.now();
-      const stored = localStorage.getItem('starrysea_contract_records');
-      const existing = stored ? JSON.parse(stored) : [];
-      const newRecord = {
-        id: `contract_${timestamp}`,
-        name: `仓单代币化合约 · ${assignment?.assetName || task.project}`,
-        project: task.project,
-        client: task.client,
-        type: 'erc3643_token',
-        chain: warehouseMintForm.chain,
-        address: warehouseMintForm.contractAddress.trim(),
-        version: 'v1.0.0',
-        status: 'deployed',
-        tokenInfo: {
-          tokenName: `${assignment?.assetName || '仓单'} RWA`,
-          tokenSymbol: (warehouseMintForm.tokenSymbol.trim().toUpperCase() || 'WHR'),
-          decimals: '18',
-          totalSupply: warehouseMintForm.mintedAmount,
-        },
-        deployer: '0xA6B7...8C9E',
-        deployDate: new Date().toISOString().slice(0, 10),
-        techLead: currentIntermediary?.contactPerson || '孙工',
-        description: `仓单代币化铸币交付：${warehouseMintForm.note.trim() || note.trim() || '合约部署与铸造完成，代币已交付发行方'}`,
-        upgradeHistory: [
-          {
-            version: 'v1.0.0',
-            date: new Date().toISOString().slice(0, 10),
-            summary: `初始部署：仓单代币化铸币（TxHash ${warehouseMintForm.mintTxHash.trim().slice(0, 18)}…）`,
-            txHash: warehouseMintForm.mintTxHash.trim(),
-          },
-        ],
-      };
-      localStorage.setItem('starrysea_contract_records', JSON.stringify([newRecord, ...existing]));
-    } catch {
-      // 本地记录失败不阻塞主流程
-    }
+    appendContractRecord({
+      assetName: assignment?.assetName || task.project,
+      project: task.project,
+      client: task.client,
+      chain: warehouseMintForm.chain,
+      contractAddress: warehouseMintForm.contractAddress.trim(),
+      tokenSymbol: warehouseMintForm.tokenSymbol.trim().toUpperCase(),
+      mintTxHash: warehouseMintForm.mintTxHash.trim(),
+      mintedAmount: Number(warehouseMintForm.mintedAmount) || 1,
+      note: warehouseMintForm.note.trim() || note.trim(),
+      techLead: currentIntermediary?.contactPerson || '孙工',
+    });
     toast.success('仓单铸币任务已完成，代币已交付发行方', {
       description: '仓单状态已推进至「代币已交付发行方」，发行方门户与汇银供应链金融后台实时同步。',
     });

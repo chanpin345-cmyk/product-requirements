@@ -36,6 +36,10 @@ const eslintConfig = defineConfig([
     'dist/**',
     // Script files (CommonJS):
     'scripts/**/*.js',
+    // Git-ignored build artifacts & generated files (matches .gitignore):
+    '.next-rwa-admin/**',
+    'private/**',
+    'public/@vite/**',
   ]),
 ]);
 

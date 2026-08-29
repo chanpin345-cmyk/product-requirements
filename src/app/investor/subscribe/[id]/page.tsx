@@ -39,7 +39,6 @@ import { getProductsForInvestor } from '@/lib/product-utils';
 import { saveSubscriptionAgreementRecord } from '@/lib/subscription-agreements';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { CrossPortalAssetStatusBar } from '@/components/common/cross-portal-asset-status-bar';
 
 interface Asset {
   name: string;
@@ -138,7 +137,7 @@ export default function SubscribePage() {
   const [subscribeResult, setSubscribeResult] = useState<{ txHash: string; tokenShares: number } | null>(null);
   const [multiSigApproved, setMultiSigApproved] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [paymentChannel, setPaymentChannel] = useState<'extension' | 'mobile'>('extension');
+  const [paymentChannel] = useState<'extension' | 'mobile'>('extension');
   const [paymentStage, setPaymentStage] = useState<'ready' | 'wallet' | 'signing' | 'submitted'>('ready');
   const signatureCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isSigning, setIsSigning] = useState(false);
@@ -198,28 +197,6 @@ export default function SubscribePage() {
       : userKycStatus === 'kyb_pending' || userKycStatus === 'accredited_pending'
         ? '审核中'
       : '未认证';
-  const eligibilityChecks = [
-    {
-      label: '投资者身份',
-      passed: hasQualifiedAccess,
-      detail: hasQualifiedAccess ? currentIdentityLabel : '需升级为合格个人或机构投资者',
-    },
-    {
-      label: '最低认购金额',
-      passed: investAmount >= asset.minInvestment,
-      detail: `${selectedSupportedCurrency} ${asset.minInvestment.toLocaleString()} 起`,
-    },
-    {
-      label: '协议签署',
-      passed: hasAgreementSignature && agreementAccepted,
-      detail: hasAgreementSignature ? '已手写签署' : '待阅读并签署认购协议',
-    },
-    {
-      label: '钱包白名单',
-      passed: isWalletConnected,
-      detail: isWalletConnected ? '钱包已连接，待加入白名单' : '待连接钱包',
-    },
-  ];
 
   // Step 1: Read and sign subscription agreement
   // Step 2: Select chain & input amount (requires connected wallet)

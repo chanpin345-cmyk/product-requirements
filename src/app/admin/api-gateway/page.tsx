@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DataPagination } from '@/components/common/data-pagination';
-import { Key, Plus, Trash2, Copy, Loader2, AlertTriangle, CheckCircle, Clock, Zap, Users, BarChart3 } from 'lucide-react';
+import { Key, Plus, Trash2, Copy, AlertTriangle, CheckCircle, Clock, Zap, Users, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface APIKey {

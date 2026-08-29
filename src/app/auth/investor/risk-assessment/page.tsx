@@ -48,6 +48,8 @@ export default function RiskAssessmentPage() {
   const [signed, setSigned] = useState(true);
   const [signatureName, setSignatureName] = useState('陈雨晴');
   const [completed, setCompleted] = useState(false);
+  // 测评完成有效期（完成时刻 + 1 年）；完成前以当前时间占位，仅在 completed 结果页展示
+  const [expiryDate] = useState(() => new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString());
 
   const phases = ['测评说明', '风险承受能力', '投资经验', 'RWA知识', '测评结果', '风险确认书'];
   const progress = ((phase) / (phases.length - 1)) * 100;
@@ -70,14 +72,6 @@ export default function RiskAssessmentPage() {
     setter({ ...answers, [qid]: questions.find(q => q.id === qid)!.scores[scoreIdx] });
   };
 
-  const canProceed = () => {
-    if (phase === 1) return Object.keys(riskAnswers).length === RISK_QUESTIONS.length;
-    if (phase === 2) return Object.keys(expAnswers).length === EXPERIENCE_QUESTIONS.length;
-    if (phase === 3) return Object.keys(rwaAnswers).length === RWA_QUESTIONS.length;
-    if (phase === 5) return signed && signatureName.length >= 2;
-    return true;
-  };
-
   const handleComplete = () => {
     setCompleted(true);
   };
@@ -96,7 +90,7 @@ export default function RiskAssessmentPage() {
               <div className="flex justify-between"><span className="text-sm text-gray-500">风险承受能力</span><Badge className={riskResult.bg + ' ' + riskResult.color}>{riskResult.level}</Badge></div>
               <div className="flex justify-between"><span className="text-sm text-gray-500">投资经验等级</span><Badge className={expResult.bg + ' ' + expResult.color}>{expResult.level}</Badge></div>
               <div className="flex justify-between"><span className="text-sm text-gray-500">RWA知识评估</span><Badge className={rwaPass ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}>{rwaPass ? '通过' : '未通过'}</Badge></div>
-              <div className="flex justify-between"><span className="text-sm text-gray-500">有效期</span><span className="text-sm font-medium">1年（至{new Date(Date.now() + 365*24*60*60*1000).toLocaleDateString()}）</span></div>
+              <div className="flex justify-between"><span className="text-sm text-gray-500">有效期</span><span className="text-sm font-medium">1年（至{expiryDate}）</span></div>
             </div>
             <p className="text-sm text-amber-600 mb-4">注意：风险测评有效期为1年，到期后需重新评估</p>
             <Button className="w-full" onClick={() => window.location.href = '/investor/assets'}>进入投资广场</Button>

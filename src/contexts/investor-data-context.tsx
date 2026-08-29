@@ -95,7 +95,7 @@ export function InvestorDataProvider({ children }: { children: React.ReactNode }
     } finally {
       setIsLoading(false);
     }
-  }, [currentRole, demoModeEnabled, isAuthenticated, user?.id, user?.investorType, user?.kycStatus, user?.role]);
+  }, [currentRole, demoModeEnabled, isAuthenticated, user]);
 
   useEffect(() => {
     if (demoModeEnabled && currentRole?.startsWith('investor')) {

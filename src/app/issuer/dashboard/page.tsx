@@ -10,9 +10,6 @@ import {
   TrendingUp,
   Clock,
   Plus,
-  Building2,
-  Shield,
-  Scale,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

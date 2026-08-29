@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Clock, FileUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getStoredProducts, type Product } from '@/lib/product-utils';
+import { getStoredProducts } from '@/lib/product-utils';
 
 export type WalletStatus = 'approved' | 'pending' | 'draft' | 'rejected';
 export type LaunchStatus = 'document_preparing' | 'document_pending_review' | 'sfc_reviewing' | 'pending_launch_application' | 'launch_reviewing' | 'launched' | 'suspended' | 'delisted';
@@ -700,7 +700,6 @@ export function buildDynamicProjects(): RwaProject[] {
     // 跳过已存在于 INITIAL_PROJECTS 硬编码列表的 assetId（避免重复）
     if (INITIAL_PROJECTS.some((p) => p.assetId === product.id)) return;
 
-    const nav = product.initialNav || 1;
     const tokenSupply = product.tokenSupply || product.totalValue || 0;
     dynamic.push({
       id: `dyn_${product.id}`,
