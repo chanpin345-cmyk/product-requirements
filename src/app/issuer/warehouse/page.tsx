@@ -23,6 +23,7 @@ import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
   useWarehouseTokenizationSignal, ALTERNATIVE_LISTING_LABELS,
 } from '@/lib/warehouse-tokenization';
+import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 
@@ -45,7 +46,15 @@ export default function WarehouseTokenizationPage() {
 
   useEffect(() => setMounted(true), []);
 
-  const receipts = useMemo(() => (mounted ? getAllReceiptsWithState() : []), [mounted]);
+  const receipts = useMemo(() => {
+    if (!mounted) return [];
+    const all = getAllReceiptsWithState();
+    // 演示友好：可发起铸币申请（未申请 / 铸币失败可重提）的仓单排在最前，组内保持原有顺序
+    const canApplyMint = ({ state }: { state: WarehouseTokenizationState }) =>
+      state.pledgeStatus === 'available'
+      && ['not_applied', 'mint_failed'].includes(state.alternativeListingStatus);
+    return [...all].sort((a, b) => Number(canApplyMint(b)) - Number(canApplyMint(a)));
+  }, [mounted]);
   const selected = useMemo(
     () => receipts.find((r) => r.receipt.id === selectedReceiptId) || null,
     [receipts, selectedReceiptId],

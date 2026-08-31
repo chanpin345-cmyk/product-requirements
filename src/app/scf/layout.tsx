@@ -1,16 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse,
+  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * 汇银供应链金融后台布局（独立门户 /scf）
- * 演示直进（无登录门槛）；汇银品牌翡翠绿侧边栏，区别于平台 admin/intermediary。
+ * 登录入口 /auth/scf/login（演示身份登录）；未登录仍可演示直进（无强制门槛）。
+ * 汇银品牌翡翠绿侧边栏，区别于平台 admin/intermediary。
  */
 const NAV_SECTIONS = [
   {
@@ -38,8 +39,22 @@ const NAV_SECTIONS = [
 
 export default function ScfLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '';
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // 登录态（演示身份）：经 /auth/scf/login 登录后为 true；演示直进时保持 false
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    setLoggedIn(sessionStorage.getItem('scfHuiyinSession') === '1');
+  }, []);
+
+  /** 退出登录：清除演示会话，返回 SCF 登录页 */
+  const handleLogout = () => {
+    sessionStorage.removeItem('scfHuiyinSession');
+    setLoggedIn(false);
+    router.push('/auth/scf/login');
+  };
 
   const nav = (
     <div className="flex flex-col h-full">
@@ -91,22 +106,44 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* 底部标识 */}
-      <div className="border-t border-emerald-800/40 p-3 flex-shrink-0">
+      {/* 底部标识 + 退出登录 */}
+      <div className="border-t border-emerald-800/40 p-3 flex-shrink-0 space-y-2">
         {collapsed ? (
-          <div className="flex justify-center">
-            <Landmark className="h-5 w-5 text-emerald-400" />
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 px-1">
+          <div className="flex flex-col items-center gap-2">
             <div className="h-7 w-7 bg-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">
               <span className="text-xs font-bold text-emerald-300">汇</span>
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-emerald-50 truncate">汇银供应链金融部</div>
-              <div className="text-[10px] text-emerald-300/60">演示直进 · 池管理员</div>
-            </div>
+            {loggedIn && (
+              <button
+                onClick={handleLogout}
+                className="h-7 w-7 rounded-md hover:bg-emerald-500/10 flex items-center justify-center text-emerald-300/70 hover:text-emerald-100"
+                title="退出登录"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
           </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 px-1">
+              <div className="h-7 w-7 bg-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-xs font-bold text-emerald-300">汇</span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-emerald-50 truncate">汇银供应链金融部</div>
+                <div className="text-[10px] text-emerald-300/60">{loggedIn ? '池管理员 · 已登录' : '演示直进 · 池管理员'}</div>
+              </div>
+            </div>
+            {loggedIn && (
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                退出登录
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

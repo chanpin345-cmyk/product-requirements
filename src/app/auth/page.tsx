@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, Shield, Building2, BriefcaseBusiness } from 'lucide-react';
+import { Users, Shield, Building2, BriefcaseBusiness, Warehouse } from 'lucide-react';
 
 const portalItems = [
   { title: '投资者入口', href: '/auth/investor/login', desc: '登录、注册、找回密码、KYC/KYB 与升级认证', icon: Users },
-  { title: '发行方入口', href: '/auth/issuer/login', desc: '登录、注册、企业证照上传与发行方后台入口', icon: Shield },
+  { title: '发行方入口', href: '/auth/issuer/login', desc: '登录、注册、企业证照上传、汇银无锡仓联合登录', icon: Shield },
   { title: '中介机构入口', href: '/auth/intermediary/login', desc: '持牌券商、基金秘书、律所等中介机构登录', icon: BriefcaseBusiness },
   { title: '管理后台入口', href: '/auth/admin/login', desc: '平台管理员登录、审核与配置入口', icon: Building2 },
+  { title: '汇银供应链金融后台入口', href: '/auth/scf/login', desc: '汇银内部池管理员登录：质押池配置、质押审批与放款', icon: Warehouse, accent: 'emerald' as const },
 ];
 
 export default function AuthRootPage() {
@@ -21,12 +22,13 @@ export default function AuthRootPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {portalItems.map((item) => {
             const Icon = item.icon;
+            const isEmerald = 'accent' in item && item.accent === 'emerald';
             return (
               <Card key={item.href} className="border-0 shadow-lg">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100">
-                      <Icon className="h-5 w-5 text-blue-600" />
+                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${isEmerald ? 'bg-emerald-100' : 'bg-blue-100'}`}>
+                      <Icon className={`h-5 w-5 ${isEmerald ? 'text-emerald-600' : 'text-blue-600'}`} />
                     </div>
                     <div>
                       <CardTitle className="text-lg">{item.title}</CardTitle>
@@ -35,7 +37,7 @@ export default function AuthRootPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Button asChild className="w-full bg-blue-600 hover:bg-blue-700">
+                  <Button asChild className={`w-full ${isEmerald ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'}`}>
                     <Link href={item.href}>进入 {item.title}</Link>
                   </Button>
                 </CardContent>

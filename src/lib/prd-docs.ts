@@ -273,8 +273,10 @@ export const PRD_DOCS: PrdDocMeta[] = [
     summary: '仓单代币化业务全线：发行方门户汇银无锡仓联合登录、铸币申请、汇银质押池质押/解质押、代币销毁、合约技术机构铸币任务流与汇银供应链金融后台。',
     accent: 'emerald',
     prototypeLinks: [
+      { label: '账户入口（五门户）', href: '/auth', description: '投资者 / 发行方 / 中介 / 管理后台 / 汇银供应链金融后台五门户导航。' },
       { label: '发行方联合登录', href: '/auth/issuer/login', description: '登录页「汇银无锡仓 · 联合登录」入口。' },
       { label: '汇银无锡仓授权页', href: '/auth/huiyin/authorize', description: '模拟仓库系统授权（独立视觉）。' },
+      { label: 'SCF 登录页', href: '/auth/scf/login', description: '汇银供应链金融后台登录（账号密码预填一键登录）。' },
       { label: '仓单代币化工作台', href: '/issuer/warehouse', description: '仓单列表、发起铸币申请与进度跟踪。' },
       { label: '汇银质押池', href: '/issuer/warehouse/pledge-pool', description: '质押 / 解质押（赎回）入口。' },
       { label: '代币销毁', href: '/issuer/warehouse/burn', description: '独立销毁页面（所有未质押代币均可销毁）。' },
