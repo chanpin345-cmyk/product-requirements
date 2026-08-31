@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut,
+  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -53,6 +53,11 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
   const handleLogout = () => {
     sessionStorage.removeItem('scfHuiyinSession');
     setLoggedIn(false);
+    router.push('/auth/scf/login');
+  };
+
+  /** 前往登录：演示直进状态下从侧边栏进入 SCF 登录页 */
+  const handleGoLogin = () => {
     router.push('/auth/scf/login');
   };
 
@@ -106,22 +111,20 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* 底部标识 + 退出登录 */}
+      {/* 底部标识 + 登录态操作（已登录=退出登录；演示直进=前往登录） */}
       <div className="border-t border-emerald-800/40 p-3 flex-shrink-0 space-y-2">
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <div className="h-7 w-7 bg-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">
               <span className="text-xs font-bold text-emerald-300">汇</span>
             </div>
-            {loggedIn && (
-              <button
-                onClick={handleLogout}
-                className="h-7 w-7 rounded-md hover:bg-emerald-500/10 flex items-center justify-center text-emerald-300/70 hover:text-emerald-100"
-                title="退出登录"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            )}
+            <button
+              onClick={loggedIn ? handleLogout : handleGoLogin}
+              className="h-7 w-7 rounded-md hover:bg-emerald-500/10 flex items-center justify-center text-emerald-300/70 hover:text-emerald-100"
+              title={loggedIn ? '退出登录' : '前往登录'}
+            >
+              {loggedIn ? <LogOut className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+            </button>
           </div>
         ) : (
           <>
@@ -134,13 +137,21 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
                 <div className="text-[10px] text-emerald-300/60">{loggedIn ? '池管理员 · 已登录' : '演示直进 · 池管理员'}</div>
               </div>
             </div>
-            {loggedIn && (
+            {loggedIn ? (
               <button
                 onClick={handleLogout}
                 className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 退出登录
+              </button>
+            ) : (
+              <button
+                onClick={handleGoLogin}
+                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                前往登录
               </button>
             )}
           </>
