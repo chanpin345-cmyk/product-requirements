@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Warehouse, Wallet, Loader2, ChevronRight, Package, Timer, CircleDollarSign,
-  FileText, ArrowRight, RefreshCw, ExternalLink,
+  FileText, ArrowRight, RefreshCw, ExternalLink, Coins,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,9 +43,9 @@ export default function WarehouseTokenizationPage() {
   const [walletType, setWalletType] = useState('MetaMask');
   const [connectedWallet, setConnectedWallet] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  /** 在钱包中查看代币：三态弹窗（选钱包签名 → 资产视图） */
+  /** 在钱包中查看代币：三态弹窗（选钱包签名 → 确认添加代币 → 资产视图） */
   const [viewWalletReceiptId, setViewWalletReceiptId] = useState<string | null>(null);
-  const [viewWalletStep, setViewWalletStep] = useState<'select' | 'viewing'>('select');
+  const [viewWalletStep, setViewWalletStep] = useState<'select' | 'adding' | 'viewing'>('select');
   const [viewWalletType, setViewWalletType] = useState('MetaMask');
   const [viewWalletSubmitting, setViewWalletSubmitting] = useState(false);
 
@@ -72,14 +72,13 @@ export default function WarehouseTokenizationPage() {
     [receipts, viewWalletReceiptId],
   );
 
-  /** 在钱包中查看：选插件钱包 / WalletConnect → 签名验证持有身份 → 打开资产视图 */
+  /** 在钱包中查看：选插件钱包 / WalletConnect → 签名验证持有身份 → 确认添加代币 → 资产视图 */
   const handleViewInWalletSign = async () => {
     setViewWalletSubmitting(true);
     try {
       // 模拟钱包签名验证耗时
       await new Promise((resolve) => setTimeout(resolve, 900));
-      setViewWalletStep('viewing');
-      toast.success('签名验证通过', { description: '已确认当前钱包持有该仓单 RWA 代币，正在加载钱包资产视图' });
+      setViewWalletStep('adding');
     } finally {
       setViewWalletSubmitting(false);
     }
@@ -450,8 +449,52 @@ export default function WarehouseTokenizationPage() {
                 </Button>
               </DialogFooter>
             </>
+          ) : viewWalletStep === 'adding' ? (
+            /* 已签名：钱包原生「确认添加代币」确认页（仿 MetaMask watchAsset 弹窗） */
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  确认添加代币 <Coins className="h-5 w-5 text-emerald-600" />
+                </DialogTitle>
+                <DialogDescription>
+                  {viewWalletType} 请求将以下代币添加到你的钱包资产列表
+                </DialogDescription>
+              </DialogHeader>
+              {viewWalletTarget && (
+                <div className="space-y-3">
+                  {/* 代币符号行 */}
+                  <div className="flex items-center gap-3 py-2 border-b border-gray-100">
+                    <div className="h-9 w-9 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Coins className="h-4.5 w-4.5 text-gray-500" />
+                    </div>
+                    <span className="text-xl font-bold text-gray-900">{viewWalletTarget.state.mintDelivery?.tokenSymbol || 'WHR'}</span>
+                  </div>
+                  {/* 网络/合约地址/精度 */}
+                  <div className="divide-y divide-gray-100">
+                    <div className="flex items-center justify-between py-2.5">
+                      <span className="text-sm text-gray-700">网络</span>
+                      <span className="text-sm text-gray-500">{viewWalletTarget.state.mintDelivery?.chain || 'StarrySea'}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 gap-3">
+                      <span className="text-sm text-gray-700 shrink-0">合约地址</span>
+                      <span className="text-xs text-gray-500 font-mono break-all text-right">{viewWalletTarget.state.mintDelivery?.contractAddress || '—'}</span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <span className="text-sm text-gray-700">精度</span>
+                      <span className="text-sm text-gray-500">18</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <DialogFooter className="sm:justify-between">
+                <Button variant="outline" onClick={() => setViewWalletStep('select')}>拒绝</Button>
+                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { setViewWalletStep('viewing'); toast.success('代币已添加', { description: `${viewWalletTarget?.state.mintDelivery?.tokenSymbol || '代币'} 已添加到 ${viewWalletType} 资产列表` }); }}>
+                  确认
+                </Button>
+              </DialogFooter>
+            </>
           ) : (
-            /* 已签名：钱包资产视图 */
+            /* 已签名确认添加：钱包资产视图 */
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
