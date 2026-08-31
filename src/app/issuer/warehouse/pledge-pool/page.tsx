@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, CircleDollarSign, Percent, CalendarClock,
-  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle,
+  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -275,6 +275,9 @@ export default function PledgePoolPage() {
   const [submitting, setSubmitting] = useState(false);
   /** 「我的质押」卡片内展开的仓单历史 key 集合（card_<receiptId>） */
   const [expandedCardHistory, setExpandedCardHistory] = useState<Set<string>>(new Set());
+  /** 「我的质押」列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
+  const [pledgeSearchQuery, setPledgeSearchQuery] = useState('');
+  const [pledgeStatusFilter, setPledgeStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
   const config = useMemo(() => (mounted ? getPledgePoolConfig() : null), [mounted]);
@@ -285,6 +288,24 @@ export default function PledgePoolPage() {
   }, [mounted, warehouseSignal]);
   /** 已代币化（已交付）的全部仓单 */
   const tokenized = receipts.filter(({ state }) => state.alternativeListingStatus === 'delivered_to_issuer');
+  // 「我的质押」检索过滤（搜索 + 状态组合）
+  const filteredTokenized = useMemo(() => {
+    const q = pledgeSearchQuery.trim().toLowerCase();
+    return tokenized.filter(({ receipt, state }) => {
+      const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
+      if (!matchQ) return false;
+      const ps = state.pledgeStatus;
+      switch (pledgeStatusFilter) {
+        case 'all': return true;
+        case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+        case 'available': return ps === 'available';
+        case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
+        case 'burned': return ps === 'burned';
+        case 'held': return state.ownership === 'held_by_huiyin';
+        default: return true;
+      }
+    });
+  }, [tokenized, pledgeSearchQuery, pledgeStatusFilter]);
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
   /** 可发起解质押：在押（审批中/计息中）且无「已到账待核付」的在途解押（链上转账直驱，无申请单阶段） */
@@ -780,7 +801,37 @@ export default function PledgePoolPage() {
       {/* 代币列表（当前状态总览） */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">我的质押（{tokenized.length}）</CardTitle>
+          <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
+          <div className="flex flex-col sm:flex-row gap-2 mt-2">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                value={pledgeSearchQuery}
+                onChange={(e) => setPledgeSearchQuery(e.target.value)}
+                placeholder="搜索：仓单号 / 仓单名称"
+                className="pl-9 h-9 text-sm"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { key: 'all', label: '全部' },
+                { key: 'pledging', label: '质押中' },
+                { key: 'available', label: '可质押' },
+                { key: 'redeemed', label: '已解押' },
+                { key: 'burned', label: '已销毁' },
+                { key: 'held', label: '货权归汇银' },
+              ].map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPledgeStatusFilter(key)}
+                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${pledgeStatusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {!mounted ? (
@@ -792,8 +843,10 @@ export default function PledgePoolPage() {
                 <Link href="/issuer/warehouse">前往仓单代币化工作台发起铸币</Link>
               </Button>
             </div>
+          ) : filteredTokenized.length === 0 ? (
+            <p className="text-center text-sm text-gray-400 py-12">没有符合筛选条件的仓单，请调整搜索关键词或状态</p>
           ) : (
-            tokenized.map(({ receipt, state }) => {
+            filteredTokenized.map(({ receipt, state }) => {
               const pledge = state.pledge;
               const pendingRedemption = state.redemptionHistory.find((r) => r.approvalStatus === 'repaid') || null;
               const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;

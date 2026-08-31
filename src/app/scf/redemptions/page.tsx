@@ -30,6 +30,8 @@ export default function ScfRedemptionsPage() {
   const [submitting, setSubmitting] = useState(false);
   /** 按仓单筛选（仓单号 / 仓单名称模糊匹配，空 = 全部） */
   const [receiptFilter, setReceiptFilter] = useState('');
+  /** 状态筛选（链上核付链路组合态） */
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
 
@@ -47,11 +49,21 @@ export default function ScfRedemptionsPage() {
   const selected = useMemo(() => records.find((r) => r.redemption.id === selectedRedemptionId) || null, [records, selectedRedemptionId]);
 
   const filteredRecords = useMemo(() => {
-    if (!receiptFilter.trim()) return records;
     const q = receiptFilter.trim().toLowerCase();
-    return records.filter(({ receipt }) =>
-      receipt.receiptNo.toLowerCase().includes(q) || receipt.name.toLowerCase().includes(q));
-  }, [records, receiptFilter]);
+    return records.filter(({ redemption }) => {
+      const matchQ = !q || redemption.receiptNo.toLowerCase().includes(q) || redemption.receiptName.toLowerCase().includes(q);
+      if (!matchQ) return false;
+      if (statusFilter === 'all') return true;
+      const a = redemption.approvalStatus;
+      switch (statusFilter) {
+        case 'repaid': return a === 'repaid';
+        case 'settled': return a === 'settled';
+        case 'failed': return a === 'settled' && (redemption.instructionWarehouse === 'failed' || redemption.instructionPlatform === 'failed');
+        case 'cancelled': return a === 'cancelled';
+        default: return true;
+      }
+    });
+  }, [records, receiptFilter, statusFilter]);
 
   const handleSettle = async () => {
     if (!selected) return;
@@ -94,21 +106,41 @@ export default function ScfRedemptionsPage() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <CardTitle className="text-base">解质押（赎回）记录（{filteredRecords.length}{receiptFilter.trim() ? ` / 共 ${records.length}` : ''}）</CardTitle>
-            <div className="relative w-full sm:w-72">
-              <Input
-                value={receiptFilter}
-                onChange={(e) => setReceiptFilter(e.target.value)}
-                placeholder="按仓单筛选：仓单号 / 仓单名称"
-                className="h-9 text-sm pr-8"
-              />
-              {receiptFilter && (
-                <button
-                  type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
-                  onClick={() => setReceiptFilter('')}
-                >✕</button>
-              )}
+            <CardTitle className="text-base">解质押（赎回）记录（{filteredRecords.length}{(receiptFilter.trim() || statusFilter !== 'all') ? ` / 共 ${records.length}` : ''}）</CardTitle>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Input
+                  value={receiptFilter}
+                  onChange={(e) => setReceiptFilter(e.target.value)}
+                  placeholder="按仓单筛选：仓单号 / 仓单名称"
+                  className="h-9 text-sm pr-8"
+                />
+                {receiptFilter && (
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                    onClick={() => setReceiptFilter('')}
+                  >✕</button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { key: 'all', label: '全部' },
+                  { key: 'repaid', label: '待合约核付' },
+                  { key: 'settled', label: '已解质押' },
+                  { key: 'failed', label: '指令失败' },
+                  { key: 'cancelled', label: '异常冻结' },
+                ].map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setStatusFilter(key)}
+                    className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${statusFilter === key ? 'bg-emerald-700 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </CardHeader>

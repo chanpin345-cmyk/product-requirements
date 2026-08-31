@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Warehouse, Wallet, Loader2, ChevronRight, Package, Timer, CircleDollarSign,
-  FileText, ArrowRight, RefreshCw, ExternalLink, Coins,
+  FileText, ArrowRight, RefreshCw, ExternalLink, Coins, Search,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -48,6 +49,9 @@ export default function WarehouseTokenizationPage() {
   const [viewWalletStep, setViewWalletStep] = useState<'select' | 'adding' | 'viewing'>('select');
   const [viewWalletType, setViewWalletType] = useState('MetaMask');
   const [viewWalletSubmitting, setViewWalletSubmitting] = useState(false);
+  /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
 
@@ -60,6 +64,28 @@ export default function WarehouseTokenizationPage() {
       && ['not_applied', 'mint_failed'].includes(state.alternativeListingStatus);
     return [...all].sort((a, b) => Number(canApplyMint(b)) - Number(canApplyMint(a)));
   }, [mounted]);
+
+  // 检索过滤（搜索 + 状态组合；筛选激活时仅过滤，不打乱既有排序）
+  const filteredReceipts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return receipts.filter(({ receipt, state }) => {
+      const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
+      if (!matchQ) return false;
+      if (statusFilter === 'all') return true;
+      const alt = state.alternativeListingStatus;
+      const ps = state.pledgeStatus;
+      switch (statusFilter) {
+        case 'mintable': return ['not_applied', 'mint_failed'].includes(alt) && ps === 'available';
+        case 'issuing': return ['pending_deployment', 'deploying', 'minted'].includes(alt);
+        case 'delivered': return alt === 'delivered_to_issuer' && ps === 'available';
+        case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+        case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
+        case 'burned': return ps === 'burned';
+        case 'held': return state.ownership === 'held_by_huiyin';
+        default: return true;
+      }
+    });
+  }, [receipts, searchQuery, statusFilter]);
   const selected = useMemo(
     () => receipts.find((r) => r.receipt.id === selectedReceiptId) || null,
     [receipts, selectedReceiptId],
@@ -182,16 +208,50 @@ export default function WarehouseTokenizationPage() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <FileText className="h-4 w-4 text-gray-500" />
-            我的仓单（{receipts.length}）
+            我的仓单（{filteredReceipts.length}{(searchQuery.trim() || statusFilter !== 'all') ? ` / 共 ${receipts.length}` : ''}）
           </CardTitle>
+          <div className="flex flex-col sm:flex-row gap-2 mt-2">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索：仓单号 / 仓单名称"
+                className="pl-9 h-9 text-sm"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { key: 'all', label: '全部' },
+                { key: 'mintable', label: '可发起铸币' },
+                { key: 'issuing', label: '铸币中' },
+                { key: 'delivered', label: '已交付·未质押' },
+                { key: 'pledging', label: '质押中' },
+                { key: 'redeemed', label: '已解押' },
+                { key: 'burned', label: '已销毁' },
+                { key: 'held', label: '货权归汇银' },
+              ].map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setStatusFilter(key)}
+                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${statusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : receipts.length === 0 ? (
             <p className="text-center text-sm text-gray-400 py-12">暂无仓单数据</p>
+          ) : filteredReceipts.length === 0 ? (
+            <p className="text-center text-sm text-gray-400 py-12">没有符合筛选条件的仓单，请调整搜索关键词或状态</p>
           ) : (
-            receipts.map(({ receipt, state }) => {
+            filteredReceipts.map(({ receipt, state }) => {
               const badge = getWarehouseBadgeLabel(state);
               const canApply = state.alternativeListingStatus === 'not_applied' && state.pledgeStatus === 'available';
               // 发行进度展示（3 步，不含"待部署"）：已提交申请即显示「已申请」，部署中/已铸币高亮第二步
