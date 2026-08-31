@@ -524,6 +524,38 @@ export default function PledgePoolPage() {
         <div><div className="text-[11px] text-gray-400">核定金额（人工定价）</div><div className="font-medium text-gray-800">{formatReceiptValue(p.approvedAmount)}</div></div>
         <div><div className="text-[11px] text-gray-400">已释放 HKDAP</div><div className="font-medium text-emerald-700">{formatReceiptValue(p.releasedHkdap)}</div></div>
       </div>
+      {/* 质押状态链：该笔记录在 审核→锁仓→入池→放款 各环节的状态（由记录字段推导） */}
+      {(() => {
+        const review = p.approvalStatus === 'pending' ? { text: '审核中（人工定价）', cls: 'text-amber-700' }
+          : p.approvalStatus === 'approved' ? { text: '审核通过 ✓', cls: 'text-emerald-700' }
+          : p.approvalStatus === 'rejected' ? { text: `已驳回${p.rejectReason ? ' · 可修改重提' : ''}`, cls: 'text-red-600' }
+          : { text: '已撤销', cls: 'text-gray-400' };
+        const lock = p.approvalStatus === 'cancelled' || p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
+          : { text: '仓库锁仓成功 ✓', cls: 'text-emerald-700' };
+        const pool = p.tokenTransferredAt ? { text: `代币已入池 ✓${p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
+          : p.approvalStatus === 'approved' ? { text: '代币待入池（待签名转账）', cls: 'text-amber-700' }
+          : p.approvalStatus === 'pending' ? { text: '待审核通过后入池', cls: 'text-gray-400' }
+          : { text: '—', cls: 'text-gray-300' };
+        const release = p.releasedAt ? { text: `已放款 ✓${p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
+          : p.tokenTransferredAt ? { text: '待放款（汇银核验后放款）', cls: 'text-amber-700' }
+          : { text: '—', cls: 'text-gray-300' };
+        const chainSteps = [
+          { name: '① 仓库锁仓', ...lock },
+          { name: '② 质押审核', ...review },
+          { name: '③ 代币入池', ...pool },
+          { name: '④ HKDAP 放款', ...release },
+        ];
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
+            {chainSteps.map((s) => (
+              <div key={s.name} className="text-[11px] leading-relaxed">
+                <div className="text-gray-400">{s.name}</div>
+                <div className={`font-medium ${s.cls}`}>{s.text}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <div className="flex flex-wrap gap-1.5">
         {p.lockedItems.map((li) => (
           <span key={li.itemName} className="text-[11px] bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 text-gray-700">
@@ -594,6 +626,38 @@ export default function PledgePoolPage() {
           </span>
         ))}
       </div>
+      {/* 解押状态链：本息转账 → 合约核付 → 代币返还 → 仓库解锁（无人工审核，全部链上/合约自动驱动；双指令失败可重试） */}
+      {(() => {
+        const stepCls = { done: 'text-emerald-700', doing: 'text-amber-700', failed: 'text-red-600', na: 'text-gray-300' } as const;
+        const repay = { text: `本息已到账 ✓${r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
+        const settle = r.approvalStatus === 'cancelled' ? { text: '异常冻结 · 需风控核实', cls: stepCls.failed }
+          : r.approvalStatus === 'settled' ? { text: `合约核付通过 ✓${r.settledAt ? ` · ${new Date(r.settledAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done }
+          : { text: '合约核对中（自动核付）', cls: stepCls.doing };
+        const tokenBack = r.approvalStatus !== 'settled' ? { text: '待合约核付后返还', cls: stepCls.na }
+          : r.instructionPlatform === 'done' ? { text: '代币已返还 ✓', cls: stepCls.done }
+          : r.instructionPlatform === 'failed' ? { text: '返还指令失败 · 可重试', cls: stepCls.failed }
+          : { text: '返还执行中…', cls: stepCls.doing };
+        const unlock = r.approvalStatus !== 'settled' ? { text: '待合约核付后解锁', cls: stepCls.na }
+          : r.instructionWarehouse === 'done' ? { text: '仓库已解锁 ✓', cls: stepCls.done }
+          : r.instructionWarehouse === 'failed' ? { text: '解锁指令失败 · 可重试', cls: stepCls.failed }
+          : { text: '解锁执行中…', cls: stepCls.doing };
+        const chainSteps = [
+          { name: '① 本息 HKDAP 转账', ...repay },
+          { name: '② 合约核付', ...settle },
+          { name: '③ 代币返还', ...tokenBack },
+          { name: '④ 仓库解锁', ...unlock },
+        ];
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
+            {chainSteps.map((s) => (
+              <div key={s.name} className="text-[11px] leading-relaxed">
+                <div className="text-gray-400">{s.name}</div>
+                <div className={`font-medium ${s.cls}`}>{s.text}</div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       {/* 链上记录：用户 → 质押池（HKDAP 本息）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
       {(r.repayTxHash || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
@@ -808,13 +872,14 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 审批被驳回 · 修改重新提交 / 撤销 */}
+                  {/* 审批被驳回 · 货权已解锁 · 修改重新提交 / 撤销 */}
                   {pledge?.approvalStatus === 'rejected' && (
                     <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
                       <div className="text-red-700 flex items-center gap-2">
                         <XCircle className="h-4 w-4 shrink-0" />
                         <b>审批被驳回</b>：{pledge.rejectReason || '未填写理由'}{pledge.rejectedAt ? `（${new Date(pledge.rejectedAt).toLocaleString('zh-CN')}）` : ''}
                       </div>
+                      <div className="mt-1 text-xs text-gray-500">仓库锁仓已解除（审核未通过即解锁货权），修改品类/数量后重新提交将重新锁仓并进入审核。</div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交

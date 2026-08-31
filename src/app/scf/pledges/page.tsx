@@ -467,7 +467,7 @@ export default function ScfPledgesPage() {
               驳回质押申请
             </DialogTitle>
             <DialogDescription>
-              驳回后该仓单仍质押锁定（锁仓保留），发行方可在「汇银质押池」首页修改品类/数量后重新提交申请
+              驳回后仓库锁仓立即解除（货权解锁回「可质押」），发行方可在「汇银质押池」修改品类/数量后重新提交（提交时重新锁仓）
             </DialogDescription>
           </DialogHeader>
           {selected && (

@@ -322,6 +322,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     transferSignerWallet: opts.released > 0 ? 'MetaMask · 0x9Wx4...F3b2' : undefined,
     hkdapReleaseTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}a7f0e2b9c3d4a5f6e7b8c9d1a2f` : undefined,
     releaseSignerWallet: opts.released > 0 ? 'MetaMask · 0xHY-sc-7fE2' : undefined,
+    releasedAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
   });
 
   /** 演示新质押流程中间态记录：已审批·待代币入池（whr_008） */
@@ -730,7 +731,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     {
       receiptId: 'whr_016',
       alternativeListingStatus: 'delivered_to_issuer',
-      pledgeStatus: 'pledged',
+      // 驳回即解锁（V2.1）：审核未通过 → 仓库解锁回「可质押」，卡片显示驳回横幅（修改重提/撤销）
+      pledgeStatus: 'available',
       ownership: 'issuer',
       issuerWalletAddress: '0x9Wx4...F3b2',
       mintDelivery: {
@@ -1155,8 +1157,9 @@ export function rejectPledge(receiptId: string, reason: string, operator = '汇�
     rejectedAt: nowIso(),
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
+  // 驳回即解锁货权（V2.1 业务规则：审核未通过 → 仓库直接解锁，回「可质押」；发行方可修改品类/数量后重新提交，提交时重新锁仓）
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'pledged',
+    pledgeStatus: 'available',
     pledge,
     pledgeHistory: history,
     lastUpdatedBy: operator,
