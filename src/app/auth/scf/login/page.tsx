@@ -107,7 +107,10 @@ export default function ScfLoginPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="scf-password">密码</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="scf-password">密码</Label>
+                    <Link href="/auth/scf/forgot-password" className="text-xs text-emerald-700 hover:underline">忘记密码？</Link>
+                  </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
