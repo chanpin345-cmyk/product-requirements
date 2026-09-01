@@ -88,11 +88,13 @@ export default function ScfForgotPasswordPage() {
               </form>
             )}
 
-            <div className="mt-5 text-center text-sm">
+            <div className="mt-5 flex items-center justify-center gap-2 text-center text-sm">
               <Link href="/auth/scf/login" className="inline-flex items-center gap-1 text-emerald-700 hover:underline">
                 <ArrowLeft className="h-4 w-4" />
                 返回登录
               </Link>
+              <span className="text-gray-300">|</span>
+              <Link href="/auth/scf/change-password" className="text-emerald-700 hover:underline">修改密码</Link>
             </div>
           </div>
         </div>
