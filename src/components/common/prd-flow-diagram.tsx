@@ -395,7 +395,7 @@ function StateMachineDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; acc
         <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 终态</span>
         <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> 失败态</span>
         <span className="inline-flex items-center gap-1"><GitBranch className="h-3 w-3" /> 节点下方为该状态的分支流转</span>
-        <span className="inline-flex items-center gap-1"><Repeat className="h-3 w-3" /> emerald=回流 / red=失败 / amber=处置 / slate=撤销</span>
+        <span className="inline-flex items-center gap-1"><Repeat className="h-3 w-3" /> emerald=回流 / red=失败 / amber=处置</span>
       </div>
     </div>
   );

@@ -84,8 +84,8 @@ export interface PledgeRecord {
   referenceAmount?: number;
   /** 已释放 HKDAP */
   releasedHkdap: number;
-  /** 质押审批状态（仅质押需审批）：pending=待审批；approved=通过；rejected=驳回（可修改重新提交）；cancelled=发行方撤销 */
-  approvalStatus: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  /** 质押审批状态（仅质押需审批）：pending=待审批；approved=通过；rejected=驳回（可修改重新提交） */
+  approvalStatus: 'pending' | 'approved' | 'rejected';
   /** 锁仓明细快照（品类+数量+价值占比——锁仓仅发生在质押期间） */
   lockedItems: ItemSelection[];
   /** 质押期限（天） */
@@ -95,8 +95,6 @@ export interface PledgeRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
-  /** 撤销时间（发行方在待审批阶段撤销） */
-  cancelledAt?: string;
   /** 合同编号（汇银审批时录入） */
   contractNo?: string;
   /** 合同文件（汇银审批时上传，模拟；dataUrl 用于预览） */
@@ -731,7 +729,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     {
       receiptId: 'whr_016',
       alternativeListingStatus: 'delivered_to_issuer',
-      // 驳回即解锁（V2.1）：审核未通过 → 仓库解锁回「可质押」，卡片显示驳回横幅（修改重提/撤销）
+      // 驳回即解锁（V2.1）：审核未通过 → 仓库解锁回「可质押」，卡片显示驳回横幅（修改重提）
       pledgeStatus: 'available',
       ownership: 'issuer',
       issuerWalletAddress: '0x9Wx4...F3b2',
@@ -1102,7 +1100,6 @@ export function submitPledge(
     approvedAt: undefined,
     rejectReason: undefined,
     rejectedAt: undefined,
-    cancelledAt: undefined,
     contractNo: undefined,
     contractFile: undefined,
   };
@@ -1161,26 +1158,6 @@ export function rejectPledge(receiptId: string, reason: string, operator = '汇�
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus: 'available',
     pledge,
-    pledgeHistory: history,
-    lastUpdatedBy: operator,
-  });
-  syncReceiptStatus(receiptId);
-  return next;
-}
-
-/** 发行方在待审批阶段撤销质押申请 → 货权解锁回「可质押」，历史保留已撤销记录 */
-export function cancelPledge(receiptId: string, operator = '无锡仓商户') {
-  const state = getWarehouseTokenizationState(receiptId);
-  if (!state?.pledge || state.pledge.approvalStatus !== 'pending') return null;
-  const cancelled: PledgeRecord = {
-    ...state.pledge,
-    approvalStatus: 'cancelled',
-    cancelledAt: nowIso(),
-  };
-  const history = state.pledgeHistory.map((p) => (p.id === cancelled.id ? cancelled : p));
-  const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'available',
-    pledge: undefined,
     pledgeHistory: history,
     lastUpdatedBy: operator,
   });

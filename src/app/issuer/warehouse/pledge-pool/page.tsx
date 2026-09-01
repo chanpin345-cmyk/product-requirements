@@ -21,7 +21,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  getAllReceiptsWithState, submitPledge, redeemPledge, settleRedemption, recordTokenTransferred, cancelPledge, PLEDGE_STATUS_LABELS,
+  getAllReceiptsWithState, submitPledge, redeemPledge, settleRedemption, recordTokenTransferred, PLEDGE_STATUS_LABELS,
   useWarehouseTokenizationSignal, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
 } from '@/lib/warehouse-tokenization';
 import {
@@ -72,6 +72,8 @@ function ItemSelectionTable({
   availableColumnLabel = '可质押数量',
   /** 余量列下方小字提示（默认不显示；解押场景可传自定义提示） */
   availableHint = '',
+  /** 场景模式：pledge=可质押（余量=仓单量−在押量）；redeem=可解质押（总量/余量均以在押量为准） */
+  mode = 'pledge',
 }: {
   receipt: WarehouseReceipt;
   drafts: SelectionDraft[];
@@ -83,6 +85,7 @@ function ItemSelectionTable({
   totalColumnLabel?: string;
   availableColumnLabel?: string;
   availableHint?: string;
+  mode?: 'pledge' | 'redeem';
 }) {
   const selections = buildSelections(receipt, drafts);
   const totalShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
@@ -115,14 +118,18 @@ function ItemSelectionTable({
           <tbody>
             {receipt.items.map((item) => {
               const draft = drafts.find((d) => d.itemName === item.itemName)!;
-              const qty = draft.checked ? Math.min(Number(draft.quantity) || 0, item.quantity) : 0;
               const lockedQty = lockedQuantities?.[item.itemName] || 0;
+              /** 解押模式：总量/可解押量都以「在押量」为准；质押模式：总量=仓单量，可质押=仓单量−在押量 */
+              const quantityCap = mode === 'redeem' ? lockedQty : item.quantity;
+              const totalQty = mode === 'redeem' ? lockedQty : item.quantity;
+              const availableQty = mode === 'redeem' ? lockedQty : Math.max(0, item.quantity - lockedQty);
+              const qty = draft.checked ? Math.min(Number(draft.quantity) || 0, quantityCap) : 0;
               return (
                 <tr key={item.itemName} className={`border-b border-gray-50 last:border-0 ${draft.checked ? 'bg-emerald-50/40' : ''}`}>
                   <td className="px-3 py-2.5">
                     <Checkbox
                       checked={draft.checked}
-                      onCheckedChange={(v) => update(item.itemName, { checked: v === true, quantity: v ? String(item.quantity) : draft.quantity })}
+                      onCheckedChange={(v) => update(item.itemName, { checked: v === true, quantity: v ? String(quantityCap) : draft.quantity })}
                     />
                   </td>
                   <td className="px-3 py-2.5">
@@ -131,20 +138,20 @@ function ItemSelectionTable({
                   </td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs">{item.expiryDate}</td>
                   <td className="px-3 py-2.5 text-right text-gray-500">
-                    {item.quantity} {item.unit}
-                    {lockedQty > 0 && (
+                    {totalQty} {item.unit}
+                    {mode !== 'redeem' && lockedQty > 0 && (
                       <div className="text-[10px] text-amber-600">{lockedLabel || '在押'} {lockedQty}{item.unit}</div>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-right text-gray-500">
-                    {Math.max(0, item.quantity - lockedQty)} {item.unit}
+                    {availableQty} {item.unit}
                     {lockedQty > 0 && availableHint && <div className="text-[10px] text-blue-600">{availableHint}</div>}
                   </td>
                   <td className="px-3 py-2.5">
                     <Input
                       type="number"
                       min={0}
-                      max={item.quantity}
+                      max={quantityCap}
                       value={draft.checked ? draft.quantity : ''}
                       disabled={!draft.checked}
                       onChange={(e) => update(item.itemName, { quantity: e.target.value })}
@@ -454,18 +461,7 @@ export default function PledgePoolPage() {
     }
   };
 
-  /* ============ 撤销 / 驳回重提 ============ */
-  const handleCancelPledge = async (receiptId: string) => {
-    setSubmitting(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      cancelPledge(receiptId, '无锡仓商户');
-      toast.success('已撤销质押申请', { description: '货权已解锁，该仓单可再次发起质押' });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+  /* ============ 驳回重提 ============ */
   /** 被驳回后「修改并重新提交」：直接用驳回记录的锁仓明细预填，进第 2 步 */
   const reopenRejectedPledge = (receiptId: string) => {
     const target = tokenized.find((r) => r.receipt.id === receiptId);
@@ -563,14 +559,12 @@ export default function PledgePoolPage() {
           : p.tokenTransferredAt ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
           : p.approvalStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
           : p.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700 hover:bg-red-100'
-          : p.approvalStatus === 'cancelled' ? 'bg-gray-200 text-gray-500 hover:bg-gray-200'
           : 'bg-amber-100 text-amber-800 hover:bg-amber-100'
         }>
           {p.releasedAt ? '已放款（计息中）'
            : p.tokenTransferredAt ? '代币已入池 · 待放款'
            : p.approvalStatus === 'approved' ? '已审批 · 待代币入池'
            : p.approvalStatus === 'rejected' ? '审批被驳回'
-           : p.approvalStatus === 'cancelled' ? '已撤销'
            : '质押池审核中（人工定价）'}
         </Badge>
         <span className="text-xs text-gray-400 ml-auto">{new Date(p.startedAt).toLocaleString('zh-CN')}</span>
@@ -585,9 +579,8 @@ export default function PledgePoolPage() {
       {(() => {
         const review = p.approvalStatus === 'pending' ? { text: '审核中（人工定价）', cls: 'text-amber-700' }
           : p.approvalStatus === 'approved' ? { text: '审核通过 ✓', cls: 'text-emerald-700' }
-          : p.approvalStatus === 'rejected' ? { text: `已驳回${p.rejectReason ? ' · 可修改重提' : ''}`, cls: 'text-red-600' }
-          : { text: '已撤销', cls: 'text-gray-400' };
-        const lock = p.approvalStatus === 'cancelled' || p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
+          : { text: `已驳回${p.rejectReason ? ' · 可修改重提' : ''}`, cls: 'text-red-600' };
+        const lock = p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
           : { text: '仓库锁仓成功 ✓', cls: 'text-emerald-700' };
         const pool = p.tokenTransferredAt ? { text: `代币已入池 ✓${p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
           : p.approvalStatus === 'approved' ? { text: '代币待入池（待签名转账）', cls: 'text-amber-700' }
@@ -949,20 +942,15 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 质押审批中 · 可撤销 */}
+                  {/* 质押审批中（提交即锁仓，不可撤销） */}
                   {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3">
-                      <div className="text-sm text-amber-700 flex items-center gap-2">
-                        <Lock className="h-4 w-4 shrink-0" />
-                        <span>质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类</span>
-                      </div>
-                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-700 shrink-0" onClick={() => handleCancelPledge(receipt.id)} disabled={submitting}>
-                        <XCircle className="h-3.5 w-3.5 mr-1" /> 撤销申请
-                      </Button>
+                    <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                      <Lock className="h-4 w-4 shrink-0" />
+                      <span>质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类，不可撤销</span>
                     </div>
                   )}
 
-                  {/* 审批被驳回 · 货权已解锁 · 修改重新提交 / 撤销 */}
+                  {/* 审批被驳回 · 货权已解锁 · 修改重新提交 */}
                   {pledge?.approvalStatus === 'rejected' && (
                     <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
                       <div className="text-red-700 flex items-center gap-2">
@@ -973,9 +961,6 @@ export default function PledgePoolPage() {
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
-                        </Button>
-                        <Button size="sm" variant="outline" className="border-gray-300 text-gray-600" onClick={() => handleCancelPledge(receipt.id)} disabled={submitting}>
-                          撤销申请
                         </Button>
                       </div>
                     </div>
@@ -1235,6 +1220,7 @@ export default function PledgePoolPage() {
                   totalColumnLabel="在押总量"
                   availableColumnLabel="可解质押数量"
                   availableHint=""
+                  mode="redeem"
                   extraCalc={[
                     { label: '借款本金', value: formatReceiptValue(redeemPrincipal) },
                     { label: `利息（计息 ${redeemInterestDays} 天）`, value: formatReceiptValue(redeemInterest) },

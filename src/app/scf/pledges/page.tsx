@@ -84,7 +84,6 @@ export default function ScfPledgesPage() {
         case 'transferred': return !!pledge.tokenTransferredAt && !pledge.releasedAt && a === 'approved';
         case 'released': return !!pledge.releasedAt;
         case 'rejected': return a === 'rejected';
-        case 'cancelled': return a === 'cancelled';
         default: return true;
       }
     });
@@ -205,7 +204,6 @@ export default function ScfPledgesPage() {
                   { key: 'transferred', label: '待放款' },
                   { key: 'released', label: '已放款' },
                   { key: 'rejected', label: '已驳回' },
-                  { key: 'cancelled', label: '已撤销' },
                 ].map(({ key, label }) => (
                   <button
                     key={key}
@@ -234,7 +232,6 @@ export default function ScfPledgesPage() {
               const badge =
                 isPending ? { text: '待审批（人工定价）', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
-                pledge.approvalStatus === 'cancelled' ? { text: '发行方已撤销', cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200' } :
                 currentStatus === 'approved' ? { text: '已审批 · 待代币入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 currentStatus === 'transferred' ? { text: '代币已入池 · 待放款', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
                 currentStatus === 'accruing' ? { text: '已放款', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :

@@ -22,7 +22,7 @@ export interface PrdStateBranch {
   label: string;
   /** 分支去向状态 */
   target: string;
-  /** 分支视觉色（emerald=正常回流 / red=失败 / amber=处置 / slate=撤销） */
+  /** 分支视觉色（emerald=正常回流 / red=失败 / amber=处置） */
   tone?: 'emerald' | 'red' | 'amber' | 'slate';
 }
 
@@ -360,11 +360,10 @@ export const PRD_DOCS: PrdDocMeta[] = [
       {
         title: '质押链状态机（融资 → 还清/处置）',
         variant: 'state-machine',
-        description: 'pledgeStatus 主链：可质押 → 质押中（审批）→ 已审批·待入池 → 已入池·待放款 → 已放款·计息 → 已解押；驳回/撤销/到期处置/再质押为分支。',
+        description: 'pledgeStatus 主链：可质押 → 质押中（审批）→ 已审批·待入池 → 已入池·待放款 → 已放款·计息 → 已解押；驳回/到期处置/再质押为分支。',
         branches: {
           '质押中 · 审批中（pledged）': [
             { label: '审批驳回（V2.2 驳回即解锁）', target: '可质押（available）', tone: 'red' },
-            { label: '发行方撤销（解锁货权）', target: '可质押（available）', tone: 'slate' },
           ],
           '已放款 · 计息中（accruing）': [
             { label: '180 天届满未赎回（宽限期 7 天）', target: '货权归汇银（held_by_huiyin）', tone: 'amber' },
@@ -374,7 +373,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
           ],
         },
         nodes: [
-          { title: '可质押（available）', detail: '已交付且未质押；驳回/撤销后也回到此态（V2.2 驳回即解锁货权）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '可质押（available）', detail: '已交付且未质押；驳回后也回到此态（V2.2 驳回即解锁货权）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '质押中 · 审批中（pledged）', detail: '提交申请即仓库锁仓（品类价值占比映射代币数量）；SCF 人工定价审核。', prototypeHref: '/scf/pledges' },
           { title: '已审批 · 待代币入池（approved）', detail: '核定金额 + 合同归档；等待发行方钱包签名转币入池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '已入池 · 待放款（transferred）', detail: '代币入池托管；风控核验凭证后钱包签名放款 HKDAP。', prototypeHref: '/scf/pledges' },
