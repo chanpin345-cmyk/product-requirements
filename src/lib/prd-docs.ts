@@ -11,11 +11,28 @@ export interface PrdFlowNode {
   detail?: string;
   owner?: string;
   prototypeHref?: string;
+  /** 泳道图：节点所属角色泳道 */
+  lane?: string;
+  /** 状态机图：分支/终态标记 */
+  kind?: 'state' | 'terminal' | 'failed';
+}
+
+export interface PrdStateBranch {
+  /** 分支触发条件（如「审批驳回」「到期未赎回」） */
+  label: string;
+  /** 分支去向状态 */
+  target: string;
+  /** 分支视觉色（emerald=正常回流 / red=失败 / amber=处置 / slate=撤销） */
+  tone?: 'emerald' | 'red' | 'amber' | 'slate';
 }
 
 export interface PrdFlowDiagram {
   title: string;
   description?: string;
+  /** 图型：linear=线性节点卡（默认）；swimlane=角色泳道图；state-machine=状态机分支图 */
+  variant?: 'linear' | 'swimlane' | 'state-machine';
+  /** 状态机图：从主链节点引出的分支 */
+  branches?: Record<string, PrdStateBranch[]>;
   nodes: PrdFlowNode[];
 }
 
@@ -292,60 +309,78 @@ export const PRD_DOCS: PrdDocMeta[] = [
     ],
     diagrams: [
       {
-        title: '旅程 A · 铸币融资全流程',
-        description: '联合登录 → 铸币申请 → 合约技术机构交付 → 质押审批/入池/放款 → 解质押自动核付 → 处置，全链路（跳过券商复核与证监会审核）。',
+        title: '旅程 A · 铸币融资全流程（角色泳道图）',
+        variant: 'swimlane',
+        description: '联合登录 → 铸币申请 → 合约技术机构交付 → 质押审批/入池/放款 → 解质押自动核付 → 处置；泳道展示发行方 / 汇银 SCF / 合约技术机构 / 质押池合约的职责边界（跳过券商复核与证监会审核）。',
         nodes: [
-          { title: '汇银无锡仓联合登录', owner: '发行方', detail: '发行方登录页跳转仓库系统授权，授权成功后以「无锡仓商户」身份登录发行方门户，直达仓单代币化工作台。', prototypeHref: '/auth/huiyin/authorize' },
-          { title: '发起铸币申请', owner: '发行方', detail: '选仓单 + 钱包地址（整仓代币化 · 1 仓单 = 1 代币 · 铸币不锁仓），自动派发铸币任务给合约技术机构。', prototypeHref: '/issuer/warehouse' },
-          { title: '合约技术机构铸币交付', owner: '合约技术机构', detail: '任务中心收到「仓单代币化铸币」任务，填写合约地址/链/代币符号/TxHash 完成交付，仓单状态推进至「代币已交付发行方」。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
-          { title: '发起质押（申请即锁仓）', owner: '发行方', detail: '按品类/数量发起质押（提交即仓库锁仓），状态「质押中·审批中」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '质押审批（人工定价）', owner: '汇银 SCF', detail: '人工核定金额 + 合同编号 + 合同文件上传；驳回则仓库解锁（V2.2 驳回即解锁）。通过后状态「已审批·待代币入池」。', prototypeHref: '/scf/pledges' },
-          { title: '钱包签名转币入池', owner: '发行方', detail: '插件钱包 / WalletConnect 签名将 RWA 代币转入质押池托管地址，状态「代币已入池·待放款」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: 'HKDAP 放款', owner: '汇银 SCF', detail: '风控岗核验入池凭证后钱包签名放款核定金额 HKDAP 至用户质押登记钱包，状态「已放款·计息中」。', prototypeHref: '/scf/pledges' },
-          { title: '发起解质押（自动算本息）', owner: '发行方', detail: '选品类系统按日计提自动算本息，连接与质押一致的钱包签名将本息 HKDAP 转账至质押池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '合约核付（自动解押）', owner: '质押池合约', detail: '合约核对到账金额与来源地址一致后自动解质押：返还 RWA 代币到钱包 + 通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
-          { title: '代币处置', owner: '发行方', detail: '解押后的代币可再次质押或销毁（独立销毁页，无需审批）；180 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
+          { title: '汇银无锡仓联合登录', lane: '发行方（无锡仓商户）', detail: '发行方登录页跳转仓库系统授权，授权成功后以「无锡仓商户」身份登录发行方门户，直达仓单代币化工作台。', prototypeHref: '/auth/huiyin/authorize' },
+          { title: '发起铸币申请', lane: '发行方（无锡仓商户）', detail: '选仓单 + 钱包地址（整仓代币化 · 1 仓单 = 1 代币 · 铸币不锁仓），自动派发铸币任务。', prototypeHref: '/issuer/warehouse' },
+          { title: '铸币交付（合约/链/符号/TxHash）', lane: '合约技术服务机构（Starry）', detail: '任务中心收到「仓单代币化铸币」任务，填写交付信息完成铸币，状态推进至「代币已交付发行方」。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
+          { title: '发起质押（申请即锁仓）', lane: '发行方（无锡仓商户）', detail: '按品类/数量发起质押，仓库同步锁仓对应品类，状态「质押中·审批中」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '质押审批（人工定价）', lane: '汇银 SCF', detail: '人工核定金额 + 合同编号 + 合同文件上传；驳回则仓库解锁（V2.2 驳回即解锁）。通过后状态「已审批·待代币入池」。', prototypeHref: '/scf/pledges' },
+          { title: '钱包签名转币入池', lane: '发行方（无锡仓商户）', detail: '插件钱包 / WalletConnect 签名将 RWA 代币转入质押池托管地址，状态「代币已入池·待放款」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '核验入池凭证 · HKDAP 放款', lane: '汇银 SCF', detail: '风控岗核验签名钱包/TxHash/入池时间后，钱包签名放款核定金额 HKDAP 至用户质押登记钱包。', prototypeHref: '/scf/pledges' },
+          { title: '发起解质押（自动算本息）', lane: '发行方（无锡仓商户）', detail: '选品类系统按日计提自动算本息，连接与质押一致的钱包签名将本息 HKDAP 转账至质押池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '合约核付（自动解押）', lane: '质押池合约', detail: '核对到账金额与来源地址一致后自动解质押：返还 RWA 代币到钱包 + 通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
+          { title: '代币处置（再质押 / 销毁）', lane: '发行方（无锡仓商户）', detail: '解押后的代币可再次质押或销毁（独立销毁页，无需审批）；180 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
         ],
       },
       {
-        title: '旅程 B · 汇银运营方（SCF）管理流程',
-        description: 'SCF 登录 → 总览监控 → 审批放款 → 参数调整 → 到期处置，汇银风控运营主链路。',
+        title: '旅程 B · 汇银运营方（SCF）管理流程（角色泳道图）',
+        variant: 'swimlane',
+        description: 'SCF 登录 → 总览监控 → 审批放款 → 参数调整 → 到期处置 → 销毁审计；泳道展示汇银 SCF 各岗位（池管理员/风控岗）与发行方的交互。',
         nodes: [
-          { title: 'SCF 登录', owner: '汇银 SCF', detail: '账户入口第五卡片 → SCF 登录页（账号密码预填）→ 总览；支持演示直进兼容。', prototypeHref: '/auth/scf/login' },
-          { title: '业务总览监控', owner: '汇银 SCF', detail: '指标卡（在押仓单/质押核定总额/HKDAP 已放款/期限）+ 待审批提醒 + 四大信息块入口 + 最新动态。', prototypeHref: '/scf/dashboard' },
-          { title: '质押审批', owner: '汇银 SCF', detail: '质押信息页「审批」：人工核定金额 + 合同编号 + 合同文件（可预览）；驳回附理由即解锁货权。', prototypeHref: '/scf/pledges' },
-          { title: '核验入池凭证并放款', owner: '汇银 SCF', detail: '「放款」弹窗核验签名钱包/TxHash/入池时间 → 钱包签名转账 HKDAP 至用户质押登记钱包。', prototypeHref: '/scf/pledges' },
-          { title: '解押核付记录查看', owner: '汇银 SCF', detail: '解质押信息页查看链上核付记录（本息 TxHash + 代币返还 TxHash + 地址校验 + 双指令状态，失败可重试）。', prototypeHref: '/scf/redemptions' },
-          { title: '质押池参数调整（留痕）', owner: '汇银 SCF', detail: '质押率/利率/期限/审批时限/放款上限/宽限期调整，填写原因全量留痕，实时广播发行方门户。', prototypeHref: '/scf/pledge-pool' },
-          { title: '到期处置', owner: '汇银 SCF', detail: '期限届满未赎回（宽限期 7 天）→ 货权/代币归汇银 → 解押释放货权 → 仓库放货；逾期待处置页可自行销毁。', prototypeHref: '/scf/receipts' },
-          { title: '销毁信息审计', owner: '汇银 SCF', detail: '全部销毁记录（发行方主动销毁 / 汇银到期处置销毁双视角 Tabs），TxHash 全量留痕。', prototypeHref: '/scf/burns' },
+          { title: 'SCF 登录', lane: '汇银 SCF（池管理员）', detail: '账户入口第五卡片 → SCF 登录页（内部邮箱 + 密码）→ 总览；支持演示直进兼容。', prototypeHref: '/auth/scf/login' },
+          { title: '业务总览监控', lane: '汇银 SCF（池管理员）', detail: '指标卡（在押仓单/质押核定总额/HKDAP 已放款/期限）+ 待审批提醒 + 四大信息块入口 + 最新动态。', prototypeHref: '/scf/dashboard' },
+          { title: '质押审批', lane: '汇银 SCF（风控岗）', detail: '质押信息页「审批」：人工核定金额 + 合同编号 + 合同文件（可预览）；驳回附理由即解锁货权。', prototypeHref: '/scf/pledges' },
+          { title: '核验入池凭证并放款', lane: '汇银 SCF（风控岗）', detail: '「放款」弹窗核验签名钱包/TxHash/入池时间 → 钱包签名转账 HKDAP 至用户质押登记钱包。', prototypeHref: '/scf/pledges' },
+          { title: '解押核付记录查看', lane: '汇银 SCF（风控岗）', detail: '解质押信息页查看链上核付记录（本息 TxHash + 代币返还 TxHash + 地址校验 + 双指令状态，失败可重试）。', prototypeHref: '/scf/redemptions' },
+          { title: '质押池参数调整（留痕）', lane: '汇银 SCF（池管理员）', detail: '质押率/利率/期限/审批时限/放款上限/宽限期调整，填写原因全量留痕，实时广播发行方门户。', prototypeHref: '/scf/pledge-pool' },
+          { title: '到期处置（货权归汇银）', lane: '汇银 SCF（池管理员）', detail: '期限届满未赎回（宽限期 7 天）→ 货权/代币归汇银 → 解押释放货权 → 仓库放货；逾期待处置页可自行销毁。', prototypeHref: '/scf/receipts' },
+          { title: '销毁信息审计', lane: '汇银 SCF（池管理员）', detail: '全部销毁记录（发行方主动销毁 / 汇银到期处置销毁双视角 Tabs），TxHash 全量留痕。', prototypeHref: '/scf/burns' },
         ],
       },
       {
         title: '发行链状态机（仓单 → 代币）',
-        description: 'alternativeListingStatus 五态流转：未申请 → 已申请（待部署）→ 部署中 → 已铸币 → 代币已交付发行方；工作台进度条 3 步展示（已申请 → 部署中 → 已交付）。',
+        variant: 'state-machine',
+        description: 'alternativeListingStatus 主链：未申请 → 已申请（待部署）→ 部署中 → 已铸币 → 代币已交付发行方；铸币失败为分支（可回流重提）。工作台进度条 3 步展示（已申请 → 部署中 → 已交付）。',
+        branches: {
+          '已申请 · 待部署（pending_deployment）': [{ label: '铸币失败 · 任务关闭', target: '铸币失败（mint_failed）', tone: 'red' }],
+          '铸币失败（mint_failed）': [{ label: '重新提交铸币申请（回流）', target: '已申请 · 待部署（pending_deployment）', tone: 'emerald' }],
+        },
         nodes: [
-          { title: '未申请（not_applied）', owner: '发行方', detail: '仓单由汇银线下打包核定后进入工作台，可发起铸币申请（可发起铸币的仓单置顶展示）。', prototypeHref: '/issuer/warehouse' },
-          { title: '已申请 · 待部署（pending_deployment）', owner: '系统', detail: '提交铸币申请后进入；进度条第一步显示「已申请」。', prototypeHref: '/issuer/warehouse' },
-          { title: '部署中（deploying）', owner: '合约技术机构', detail: 'Starry 接单部署合约，锁仓不发生（铸币环节不锁仓）。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
-          { title: '已铸币（minted）', owner: '合约技术机构', detail: '链上铸造完成、待交付；工作台进度条高亮第二步。', prototypeHref: '/issuer/warehouse' },
-          { title: '代币已交付发行方（delivered_to_issuer）', owner: '系统', detail: '交付表单（合约地址/链/符号/TxHash）落库 → 可质押融资 / 在钱包中查看；进度条三步全亮。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '铸币失败（mint_failed）', owner: '合约技术机构', detail: '任务关闭、仓单随时可用；支持「重新提交铸币申请」回流待部署（任务关闭，仓单随时可用）。', prototypeHref: '/issuer/warehouse' },
+          { title: '未申请（not_applied）', detail: '仓单由汇银线下打包核定后进入工作台，可发起铸币申请（可发起铸币的仓单置顶展示）。', prototypeHref: '/issuer/warehouse' },
+          { title: '已申请 · 待部署（pending_deployment）', detail: '提交铸币申请后进入；进度条第一步显示「已申请」。', prototypeHref: '/issuer/warehouse' },
+          { title: '部署中（deploying）', detail: 'Starry 接单部署合约，锁仓不发生（铸币环节不锁仓）。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
+          { title: '已铸币（minted）', detail: '链上铸造完成、待交付；工作台进度条高亮第二步。', prototypeHref: '/issuer/warehouse' },
+          { title: '代币已交付发行方（delivered_to_issuer）', kind: 'terminal', detail: '交付表单（合约地址/链/符号/TxHash）落库 → 可质押融资 / 在钱包中查看；进度条三步全亮。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '铸币失败（mint_failed）', kind: 'failed', detail: '任务关闭、仓单随时可用；支持「重新提交铸币申请」回流已申请。', prototypeHref: '/issuer/warehouse' },
         ],
       },
       {
         title: '质押链状态机（融资 → 还清/处置）',
-        description: 'pledgeStatus 主链 + 分支：可质押 → 质押中（审批）→ 已审批·待入池 → 已入池·待放款 → 已放款·计息 → 已解押 / 再质押 / 已销毁 / 货权归汇银。',
+        variant: 'state-machine',
+        description: 'pledgeStatus 主链：可质押 → 质押中（审批）→ 已审批·待入池 → 已入池·待放款 → 已放款·计息 → 已解押；驳回/撤销/到期处置/再质押为分支。',
+        branches: {
+          '质押中 · 审批中（pledged）': [
+            { label: '审批驳回（V2.2 驳回即解锁）', target: '可质押（available）', tone: 'red' },
+            { label: '发行方撤销（解锁货权）', target: '可质押（available）', tone: 'slate' },
+          ],
+          '已放款 · 计息中（accruing）': [
+            { label: '180 天届满未赎回（宽限期 7 天）', target: '货权归汇银（held_by_huiyin）', tone: 'amber' },
+          ],
+          '已解押（redeemed / partially_redeemed）': [
+            { label: '再次发起质押（re_pledged）', target: '质押中 · 审批中（pledged）', tone: 'emerald' },
+          ],
+        },
         nodes: [
-          { title: '可质押（available）', owner: '发行方', detail: '已交付且未质押；驳回/撤销后也回到此态（V2.2 驳回即解锁货权）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '质押中 · 审批中（pledged）', owner: '汇银 SCF', detail: '提交申请即仓库锁仓（品类价值占比映射代币数量）；SCF 人工定价审核。', prototypeHref: '/scf/pledges' },
-          { title: '已审批 · 待代币入池（approved）', owner: '发行方', detail: '核定金额 + 合同归档；等待发行方钱包签名转币入池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '已入池 · 待放款（transferred）', owner: '汇银 SCF', detail: '代币入池托管；风控核验凭证后钱包签名放款 HKDAP。', prototypeHref: '/scf/pledges' },
-          { title: '已放款 · 计息中（accruing）', owner: '系统', detail: 'HKDAP 到账开始按日计提利息；可随时发起解质押。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '已解押（redeemed / partially_redeemed）', owner: '质押池合约', detail: '本息核付通过自动解押：代币返还 + 仓库解锁；部分解押按占比推进。', prototypeHref: '/scf/redemptions' },
-          { title: '再质押（re_pledged）', owner: '发行方', detail: '解押后的代币可再次发起质押（多次借还历史全程留痕）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '已销毁（burned）', owner: '发行方/汇银', detail: '未质押代币可随时销毁（无需审批）；或货权归汇银后由汇银自行销毁。', prototypeHref: '/issuer/warehouse/burn' },
-          { title: '货权归汇银（held_by_huiyin）', owner: '汇银 SCF', detail: '180 天届满未赎回（宽限期 7 天）→ 货权/代币归汇银 → 解押释放货权 → 仓库放货。', prototypeHref: '/scf/receipts' },
+          { title: '可质押（available）', detail: '已交付且未质押；驳回/撤销后也回到此态（V2.2 驳回即解锁货权）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '质押中 · 审批中（pledged）', detail: '提交申请即仓库锁仓（品类价值占比映射代币数量）；SCF 人工定价审核。', prototypeHref: '/scf/pledges' },
+          { title: '已审批 · 待代币入池（approved）', detail: '核定金额 + 合同归档；等待发行方钱包签名转币入池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '已入池 · 待放款（transferred）', detail: '代币入池托管；风控核验凭证后钱包签名放款 HKDAP。', prototypeHref: '/scf/pledges' },
+          { title: '已放款 · 计息中（accruing）', detail: 'HKDAP 到账开始按日计提利息；可随时发起解质押。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '已解押（redeemed / partially_redeemed）', detail: '本息核付通过自动解押：代币返还 + 仓库解锁；部分解押按占比推进。', prototypeHref: '/scf/redemptions' },
+          { title: '货权归汇银（held_by_huiyin）', kind: 'terminal', detail: '180 天届满未赎回处置终态：解押释放货权 → 仓库放货；汇银可自行销毁（burned）。', prototypeHref: '/scf/receipts' },
         ],
       },
     ],

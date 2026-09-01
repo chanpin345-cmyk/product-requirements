@@ -19,13 +19,17 @@ import {
   FileText,
   CheckCircle2,
   Cog,
+  RotateCcw,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDemoMode, DEMO_ROLE_CONFIGS, type DemoRole } from '@/contexts/demo-mode-context';
+import { resetWarehouseDemoData } from '@/lib/warehouse-demo-reset';
+import { toast } from 'sonner';
 
 export function DemoModeSwitcher() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const {
     currentRole,
     roleConfig,
@@ -200,19 +204,52 @@ export function DemoModeSwitcher() {
           </div>
 
           {/* 底部操作 */}
-          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <button
-              onClick={clearRole}
-              className="text-xs text-slate-500 hover:text-slate-700 transition-colors"
-            >
-              清除角色
-            </button>
-            <button
-              onClick={toggleDemoMode}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
-            >
-              关闭演示模式
-            </button>
+          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 space-y-2">
+            {resetConfirmOpen ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+                <p className="text-xs text-amber-800 leading-relaxed">将清除仓单代币化全部演示数据（状态机/质押池配置/铸币任务/合约记录），恢复到初始种子态。确定吗？</p>
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => setResetConfirmOpen(false)}
+                    className="px-2.5 py-1 rounded-md text-xs text-slate-500 hover:bg-slate-200/60 transition-colors"
+                  >
+                    取消
+                  </button>
+                  <button
+                    onClick={() => {
+                      const result = resetWarehouseDemoData();
+                      setResetConfirmOpen(false);
+                      toast.success('演示数据已重置', { description: `已清除 ${result.clearedCount} 项数据，各页面将恢复为初始种子态` });
+                    }}
+                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors"
+                  >
+                    确认重置
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setResetConfirmOpen(true)}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                重置仓单代币化演示数据
+              </button>
+            )}
+            <div className="flex items-center justify-between">
+              <button
+                onClick={clearRole}
+                className="text-xs text-slate-500 hover:text-slate-700 transition-colors"
+              >
+                清除角色
+              </button>
+              <button
+                onClick={toggleDemoMode}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
+              >
+                关闭演示模式
+              </button>
+            </div>
           </div>
         </div>
       )}

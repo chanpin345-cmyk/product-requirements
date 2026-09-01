@@ -45,7 +45,7 @@ interface Notification {
   priority?: 'high' | 'medium' | 'low';
 }
 
-type PortalType = 'investor' | 'issuer' | 'intermediary' | 'admin';
+type PortalType = 'investor' | 'issuer' | 'intermediary' | 'admin' | 'scf';
 
 const MOCK_NOTIFICATIONS: Notification[] = [
   { id: '1', type: 'warning', title: '审核待处理', description: '3个新的合格投资者审核申请等待处理', timestamp: '2分钟前', read: false, actionUrl: '/admin/kyc', source: 'todo', priority: 'high' },
@@ -432,6 +432,75 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
         .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
     }
 
+    if (portal === 'scf') {
+      // 汇银 SCF 后台消息（与 SCF 弹出面板保持一致）：审批/放款/核付/到期/异常
+      const scfNotifications: Notification[] = [
+        {
+          id: 'scf-todo-1',
+          type: 'warning',
+          title: '质押审批提醒',
+          description: '「母婴用品仓单」（WHR015）质押申请待审批，核定金额参考 ¥26,600，请及时人工定价。',
+          timestamp: '5分钟前',
+          read: false,
+          actionUrl: '/scf/pledges',
+          actionLabel: '去审批',
+          source: 'warehouse',
+          priority: 'high',
+        },
+        {
+          id: 'scf-todo-2',
+          type: 'warning',
+          title: '代币入池 · 待放款提醒',
+          description: '「酒水饮料仓单」（WHR002）RWA 代币已签名转入质押池，请核验入池凭证后放款 HKDAP。',
+          timestamp: '30分钟前',
+          read: false,
+          actionUrl: '/scf/pledges',
+          actionLabel: '去放款',
+          source: 'warehouse',
+          priority: 'high',
+        },
+        {
+          id: 'scf-todo-3',
+          type: 'info',
+          title: '解质押 · 待合约核付',
+          description: '「日用百货仓单」（WHR007）本息 ¥14,003.36 HKDAP 已到账，质押池合约核对通过后将自动解押。',
+          timestamp: '1小时前',
+          read: false,
+          actionUrl: '/scf/redemptions',
+          actionLabel: '查看核付',
+          source: 'warehouse',
+          priority: 'medium',
+        },
+        {
+          id: 'scf-todo-4',
+          type: 'error',
+          title: '质押期限即将届满',
+          description: '「健身器材仓单」等 3 笔在押质押将于 7 天后到期（宽限期 7 天），请关注到期处置或与商户磋商展期。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/scf/pledges',
+          actionLabel: '查看到期',
+          source: 'warehouse',
+          priority: 'high',
+        },
+        {
+          id: 'scf-todo-5',
+          type: 'error',
+          title: '解押双指令执行失败',
+          description: '「食品类仓单」仓库解锁指令执行失败，已冻结待风控核实，请重试或介入处理。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/scf/redemptions',
+          actionLabel: '去处理',
+          source: 'warehouse',
+          priority: 'high',
+        },
+      ];
+      return scfNotifications
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
     return MOCK_NOTIFICATIONS
       .filter(n => !hiddenIds.has(n.id))
       .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
@@ -495,6 +564,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
       case 'issuer': return '发行方消息中心';
       case 'intermediary': return '中介机构消息中心';
       case 'admin': return '通知中心';
+      case 'scf': return '汇银 SCF 消息中心';
       default: return '消息中心';
     }
   };

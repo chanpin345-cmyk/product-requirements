@@ -130,6 +130,7 @@ export function NotificationCenter() {
   const isIntermediaryPortal = pathname.startsWith('/intermediary');
   const isAdminPortal = pathname.startsWith('/admin');
   const isIssuerPortal = pathname.startsWith('/issuer');
+  const isScfPortal = pathname.startsWith('/scf');
   const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
   const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -396,6 +397,70 @@ export function NotificationCenter() {
         .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
     }
 
+    if (isScfPortal) {
+      // 汇银 SCF 后台消息：质押审批提醒 / 到期处置提醒 / 解押异常提醒（与发行方消息中心对齐）
+      const scfNotifications: Notification[] = [
+        {
+          id: 'scf-todo-1',
+          type: 'warning',
+          title: '质押审批提醒',
+          description: '「母婴用品仓单」（WHR015）质押申请待审批，核定金额参考 ¥26,600，请及时人工定价。',
+          timestamp: '5分钟前',
+          read: false,
+          actionUrl: '/scf/pledges',
+          actionLabel: '去审批',
+          source: 'warehouse',
+        },
+        {
+          id: 'scf-todo-2',
+          type: 'warning',
+          title: '代币入池 · 待放款提醒',
+          description: '「酒水饮料仓单」（WHR002）RWA 代币已签名转入质押池，请核验入池凭证后放款 HKDAP。',
+          timestamp: '30分钟前',
+          read: false,
+          actionUrl: '/scf/pledges',
+          actionLabel: '去放款',
+          source: 'warehouse',
+        },
+        {
+          id: 'scf-todo-3',
+          type: 'info',
+          title: '解质押 · 待合约核付',
+          description: '「日用百货仓单」（WHR007）本息 ¥14,003.36 HKDAP 已到账，质押池合约核对通过后将自动解押。',
+          timestamp: '1小时前',
+          read: false,
+          actionUrl: '/scf/redemptions',
+          actionLabel: '查看核付',
+          source: 'warehouse',
+        },
+        {
+          id: 'scf-todo-4',
+          type: 'error',
+          title: '质押期限即将届满',
+          description: '「健身器材仓单」等 3 笔在押质押将于 7 天后到期（宽限期 7 天），请关注到期处置或与商户磋商展期。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/scf/pledges',
+          actionLabel: '查看到期',
+          source: 'warehouse',
+        },
+        {
+          id: 'scf-todo-5',
+          type: 'error',
+          title: '解押双指令执行失败',
+          description: '「食品类仓单」仓库解锁指令执行失败，已冻结待风控核实，请重试或介入处理。',
+          timestamp: '昨天',
+          read: true,
+          actionUrl: '/scf/redemptions',
+          actionLabel: '去处理',
+          source: 'warehouse',
+        },
+      ];
+      return scfNotifications
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
     return MOCK_NOTIFICATIONS
       .filter(n => !hiddenIds.has(n.id))
       .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
@@ -405,6 +470,7 @@ export function NotificationCenter() {
     isIntermediaryPortal,
     isAdminPortal,
     isIssuerPortal,
+    isScfPortal,
     intermediaryType,
     currentRole,
     pendingDividends.length,
@@ -460,7 +526,7 @@ export function NotificationCenter() {
       <PopoverContent className="w-96 p-0" align="end">
         <div className="flex items-center justify-between p-3 border-b">
           <h3 className="font-semibold text-sm">
-            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : '通知中心'}
+            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : isScfPortal ? '汇银 SCF 消息' : '通知中心'}
           </h3>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (
@@ -553,6 +619,7 @@ export function NotificationCenter() {
               else if (isIssuerPortal) router.push('/issuer/notifications');
               else if (isIntermediaryPortal) router.push('/intermediary/notifications');
               else if (isAdminPortal) router.push('/admin/notifications');
+              else if (isScfPortal) router.push('/scf/notifications');
               setIsOpen(false);
             }}
           >

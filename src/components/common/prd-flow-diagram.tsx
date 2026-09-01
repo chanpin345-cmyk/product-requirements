@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowRight, ExternalLink, GitBranch, Repeat } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -202,7 +202,7 @@ export function PrdFlowDiagrams({
           <CardHeader className="gap-3 border-b border-slate-200/70 pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className={tone.badge}>
-                流程图
+                {diagram.variant === 'swimlane' ? '泳道图' : diagram.variant === 'state-machine' ? '状态机图' : '流程图'}
               </Badge>
               <CardTitle className="text-xl text-slate-900">{diagram.title}</CardTitle>
             </div>
@@ -213,11 +213,190 @@ export function PrdFlowDiagrams({
             ) : null}
           </CardHeader>
           <CardContent className="pt-6">
-            <MobileDiagram diagram={diagram} accent={accent} />
-            <DesktopDiagram diagram={diagram} accent={accent} />
+            {diagram.variant === 'swimlane' ? (
+              <SwimlaneDiagram diagram={diagram} accent={accent} />
+            ) : diagram.variant === 'state-machine' ? (
+              <StateMachineDiagram diagram={diagram} accent={accent} />
+            ) : (
+              <>
+                <MobileDiagram diagram={diagram} accent={accent} />
+                <DesktopDiagram diagram={diagram} accent={accent} />
+              </>
+            )}
           </CardContent>
         </Card>
       ))}
+    </div>
+  );
+}
+
+/* ============ 泳道图（按角色分列，节点竖向流转） ============ */
+
+function SwimlaneDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
+  const tone = toneStyles[accent];
+  const lanes = Array.from(new Set(diagram.nodes.map((n) => n.lane).filter(Boolean))) as string[];
+
+  return (
+    <div>
+      {/* 桌面端：横向泳道（每角色一列，节点按时间顺序自上而下） */}
+      <div className="hidden md:block overflow-x-auto">
+        <div className="flex gap-3 min-w-max">
+          {lanes.map((lane) => {
+            const laneNodes = diagram.nodes.filter((n) => n.lane === lane);
+            return (
+              <div key={lane} className="flex-1 min-w-56">
+                <div className={cn('rounded-t-xl border border-b-0 px-3 py-2 text-xs font-semibold text-center', tone.badge)}>
+                  {lane}
+                </div>
+                <div className={cn('rounded-b-xl border border-dashed p-2.5 space-y-2.5', tone.chip)}>
+                  {laneNodes.map((node, i) => (
+                    <div key={node.title}>
+                      <SwimlaneNodeCard node={node} accent={accent} />
+                      {i < laneNodes.length - 1 && (
+                        <div className="flex justify-center py-1">
+                          <ArrowDown className={cn('h-4 w-4', tone.arrow)} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {/* 移动端：单列顺序（节点带角色标签） */}
+      <div className="md:hidden space-y-3">
+        {diagram.nodes.map((node, i) => (
+          <Fragment key={`${diagram.title}-m-${node.title}-${i}`}>
+            <SwimlaneNodeCard node={node} accent={accent} showLane />
+            {i < diagram.nodes.length - 1 && (
+              <div className="flex justify-center">
+                <ArrowDown className={cn('h-5 w-5', tone.arrow)} />
+              </div>
+            )}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SwimlaneNodeCard({
+  node,
+  accent,
+  showLane,
+}: {
+  node: PrdFlowDiagram['nodes'][number];
+  accent: PrdDocMeta['accent'];
+  showLane?: boolean;
+}) {
+  const tone = toneStyles[accent];
+  return (
+    <div className={cn('rounded-xl border bg-white p-3 shadow-sm', tone.chip)}>
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-sm font-semibold text-slate-900 leading-snug">{node.title}</h4>
+        {showLane && node.lane ? (
+          <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-500">{node.lane}</span>
+        ) : null}
+      </div>
+      {node.detail ? <p className="mt-1.5 text-xs leading-5 text-slate-600">{node.detail}</p> : null}
+      {node.prototypeHref ? (
+        <Link href={node.prototypeHref} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline">
+          查看原型 <ExternalLink className="h-3 w-3" />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+/* ============ 状态机图（主链横向 + 分支标签） ============ */
+
+function StateMachineDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
+  const tone = toneStyles[accent];
+  const branchToneBorder: Record<string, string> = {
+    emerald: 'border-emerald-300 bg-emerald-50 text-emerald-700',
+    red: 'border-red-300 bg-red-50 text-red-600',
+    amber: 'border-amber-300 bg-amber-50 text-amber-700',
+    slate: 'border-slate-300 bg-slate-100 text-slate-600',
+  };
+
+  return (
+    <div>
+      {/* 主链节点横排（每行 4 个自动换行），节点下方挂分支 */}
+      <div className="space-y-3">
+        {chunkNodes(diagram.nodes, 4).map((row, rowIndex) => (
+          <Fragment key={`${diagram.title}-sm-row-${rowIndex}`}>
+            <div className="flex items-stretch gap-3">
+              {row.map((node, nodeIndex) => {
+                const globalIndex = rowIndex * 4 + nodeIndex;
+                const isTerminal = node.kind === 'terminal';
+                const isFailed = node.kind === 'failed';
+                const branches = diagram.branches?.[node.title] || [];
+                return (
+                  <Fragment key={`${diagram.title}-sm-${node.title}`}>
+                    <div className="min-w-0 flex-1">
+                      <div className={cn(
+                        'rounded-xl border p-3.5 shadow-sm h-full',
+                        isTerminal ? 'border-emerald-300 bg-emerald-50' : isFailed ? 'border-red-300 bg-red-50' : tone.card,
+                      )}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn('inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold', isFailed ? 'bg-red-600 text-white' : isTerminal ? 'bg-emerald-600 text-white' : tone.step)}>
+                            {String(globalIndex + 1).padStart(2, '0')}
+                          </span>
+                          {isTerminal && <span className="text-[10px] font-medium text-emerald-700 border border-emerald-300 rounded-full px-1.5 py-0.5">终态</span>}
+                          {isFailed && <span className="text-[10px] font-medium text-red-600 border border-red-300 rounded-full px-1.5 py-0.5">失败态</span>}
+                        </div>
+                        <h4 className="mt-2.5 text-sm font-semibold text-slate-900 leading-snug">{node.title}</h4>
+                        {node.detail ? <p className="mt-1.5 text-xs leading-5 text-slate-600">{node.detail}</p> : null}
+                        {node.prototypeHref ? (
+                          <Link href={node.prototypeHref} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline">
+                            查看原型 <ExternalLink className="h-3 w-3" />
+                          </Link>
+                        ) : null}
+                        {/* 该状态的出分支 */}
+                        {branches.length > 0 && (
+                          <div className="mt-3 space-y-1.5 border-t border-dashed border-slate-200 pt-2.5">
+                            {branches.map((b) => (
+                              <div key={b.label} className={cn('rounded-lg border px-2 py-1.5 text-[11px] leading-4', branchToneBorder[b.tone || 'slate'])}>
+                                <div className="flex items-center gap-1 font-medium">
+                                  <GitBranch className="h-3 w-3 shrink-0" />
+                                  {b.label}
+                                </div>
+                                <div className="mt-0.5 flex items-center gap-1 text-[11px] opacity-90">
+                                  <ArrowRight className="h-3 w-3 shrink-0" />
+                                  {b.target}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {nodeIndex < row.length - 1 ? (
+                      <div className="flex items-center justify-center px-1">
+                        <ArrowRight className={cn('h-5 w-5', tone.arrow)} />
+                      </div>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </div>
+            {rowIndex < chunkNodes(diagram.nodes, 4).length - 1 ? (
+              <div className="flex justify-center py-1">
+                <ArrowDown className={cn('h-5 w-5', tone.arrow)} />
+              </div>
+            ) : null}
+          </Fragment>
+        ))}
+      </div>
+      {/* 图例 */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500 border-t border-slate-200/70 pt-3">
+        <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 终态</span>
+        <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> 失败态</span>
+        <span className="inline-flex items-center gap-1"><GitBranch className="h-3 w-3" /> 节点下方为该状态的分支流转</span>
+        <span className="inline-flex items-center gap-1"><Repeat className="h-3 w-3" /> emerald=回流 / red=失败 / amber=处置 / slate=撤销</span>
+      </div>
     </div>
   );
 }

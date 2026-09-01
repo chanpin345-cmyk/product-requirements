@@ -288,24 +288,38 @@ export default function PledgePoolPage() {
   }, [mounted, warehouseSignal]);
   /** 已代币化（已交付）的全部仓单 */
   const tokenized = receipts.filter(({ state }) => state.alternativeListingStatus === 'delivered_to_issuer');
+  // 「我的质押」状态判定（列表过滤与 chip 计数共用）
+  const matchPledgeStatusFilter = (state: typeof tokenized[number]['state'], filter: string) => {
+    const ps = state.pledgeStatus;
+    switch (filter) {
+      case 'all': return true;
+      case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+      case 'available': return ps === 'available';
+      case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
+      case 'burned': return ps === 'burned';
+      case 'held': return state.ownership === 'held_by_huiyin';
+      default: return true;
+    }
+  };
   // 「我的质押」检索过滤（搜索 + 状态组合）
   const filteredTokenized = useMemo(() => {
     const q = pledgeSearchQuery.trim().toLowerCase();
     return tokenized.filter(({ receipt, state }) => {
       const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
       if (!matchQ) return false;
-      const ps = state.pledgeStatus;
-      switch (pledgeStatusFilter) {
-        case 'all': return true;
-        case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
-        case 'available': return ps === 'available';
-        case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
-        case 'burned': return ps === 'burned';
-        case 'held': return state.ownership === 'held_by_huiyin';
-        default: return true;
-      }
+      return matchPledgeStatusFilter(state, pledgeStatusFilter);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenized, pledgeSearchQuery, pledgeStatusFilter]);
+  // 各状态筛选计数（chip 徽标）
+  const pledgeStatusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    ['all', 'pledging', 'available', 'redeemed', 'burned', 'held'].forEach((key) => {
+      counts[key] = tokenized.filter(({ state }) => matchPledgeStatusFilter(state, key)).length;
+    });
+    return counts;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokenized]);
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
   /** 可发起解质押：在押（审批中/计息中）且无「已到账待核付」的在途解押（链上转账直驱，无申请单阶段） */
@@ -825,9 +839,10 @@ export default function PledgePoolPage() {
                   key={key}
                   type="button"
                   onClick={() => setPledgeStatusFilter(key)}
-                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${pledgeStatusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${pledgeStatusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                 >
                   {label}
+                  <span className={`text-[10px] ${pledgeStatusFilter === key ? 'text-emerald-100' : 'text-gray-400'}`}>{pledgeStatusCounts[key] ?? 0}</span>
                 </button>
               ))}
             </div>

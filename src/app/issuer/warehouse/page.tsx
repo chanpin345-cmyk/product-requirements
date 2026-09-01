@@ -65,26 +65,39 @@ export default function WarehouseTokenizationPage() {
   }, [mounted]);
 
   // 检索过滤（搜索 + 状态组合；筛选激活时仅过滤，不打乱既有排序）
+  const matchStatusFilter = (state: WarehouseTokenizationState, filter: string) => {
+    const alt = state.alternativeListingStatus;
+    const ps = state.pledgeStatus;
+    switch (filter) {
+      case 'all': return true;
+      case 'mintable': return ['not_applied', 'mint_failed'].includes(alt) && ps === 'available';
+      case 'issuing': return ['pending_deployment', 'deploying', 'minted'].includes(alt);
+      case 'delivered': return alt === 'delivered_to_issuer' && ps === 'available';
+      case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+      case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
+      case 'burned': return ps === 'burned';
+      case 'held': return state.ownership === 'held_by_huiyin';
+      default: return true;
+    }
+  };
+
   const filteredReceipts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return receipts.filter(({ receipt, state }) => {
       const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
       if (!matchQ) return false;
-      if (statusFilter === 'all') return true;
-      const alt = state.alternativeListingStatus;
-      const ps = state.pledgeStatus;
-      switch (statusFilter) {
-        case 'mintable': return ['not_applied', 'mint_failed'].includes(alt) && ps === 'available';
-        case 'issuing': return ['pending_deployment', 'deploying', 'minted'].includes(alt);
-        case 'delivered': return alt === 'delivered_to_issuer' && ps === 'available';
-        case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
-        case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
-        case 'burned': return ps === 'burned';
-        case 'held': return state.ownership === 'held_by_huiyin';
-        default: return true;
-      }
+      return matchStatusFilter(state, statusFilter);
     });
   }, [receipts, searchQuery, statusFilter]);
+
+  // 各状态筛选的仓单计数（chip 徽标，不点开即可见分布）
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    ['all', 'mintable', 'issuing', 'delivered', 'pledging', 'redeemed', 'burned', 'held'].forEach((key) => {
+      counts[key] = receipts.filter(({ state }) => matchStatusFilter(state, key)).length;
+    });
+    return counts;
+  }, [receipts]);
   const selected = useMemo(
     () => receipts.find((r) => r.receipt.id === selectedReceiptId) || null,
     [receipts, selectedReceiptId],
@@ -216,9 +229,10 @@ export default function WarehouseTokenizationPage() {
                   key={key}
                   type="button"
                   onClick={() => setStatusFilter(key)}
-                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${statusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${statusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                 >
                   {label}
+                  <span className={`text-[10px] ${statusFilter === key ? 'text-emerald-100' : 'text-gray-400'}`}>{statusCounts[key] ?? 0}</span>
                 </button>
               ))}
             </div>
