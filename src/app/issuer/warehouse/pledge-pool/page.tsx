@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -406,19 +405,6 @@ export default function PledgePoolPage() {
     }
   };
 
-  /** 汇总历史：全部仓单的质押记录 + 解质押记录（时间倒序）；带上发行方登记钱包地址供链上记录展示 */
-  const allHistory = useMemo(() => {
-    const pledges = receipts.flatMap(({ receipt, state }) =>
-      state.pledgeHistory.map((p) => ({ kind: 'pledge' as const, receiptName: receipt.name, receiptNo: receipt.receiptNo, at: p.startedAt, record: p, walletAddress: state.issuerWalletAddress })),
-    );
-    const redemptions = receipts.flatMap(({ receipt, state }) =>
-      state.redemptionHistory.map((r) => ({ kind: 'redemption' as const, receiptName: receipt.name, receiptNo: receipt.receiptNo, at: r.redeemedAt, record: r, walletAddress: state.issuerWalletAddress })),
-    );
-    return [...pledges, ...redemptions].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  }, [receipts]);
-  const pledgeHistoryCount = allHistory.filter((h) => h.kind === 'pledge').length;
-  const redemptionHistoryCount = allHistory.filter((h) => h.kind === 'redemption').length;
-
   const initDrafts = (receipt: WarehouseReceipt) =>
     receipt.items.map((i) => ({ itemName: i.itemName, checked: true, quantity: String(i.quantity) }));
 
@@ -739,20 +725,6 @@ export default function PledgePoolPage() {
     </div>
   );
 
-  const renderHistory = (filter: 'all' | 'pledge' | 'redemption') => {
-    const list = allHistory.filter((h) => filter === 'all' || h.kind === filter);
-    if (list.length === 0) {
-      return <p className="text-center text-sm text-gray-400 py-8">暂无记录</p>;
-    }
-    return (
-      <div className="space-y-3">
-        {list.map((h) => h.kind === 'pledge'
-          ? renderPledgeEntry(h.receiptName, h.receiptNo, h.record as PledgeRecord, h.walletAddress)
-          : renderRedemptionEntry(h.receiptName, h.receiptNo, h.record as RedemptionRecord, h.walletAddress))}
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-6">
       {/* 页头 + 总操作按钮 */}
@@ -1045,28 +1017,6 @@ export default function PledgePoolPage() {
               );
             })
           )}
-        </CardContent>
-      </Card>
-
-      {/* 质押 / 解质押历史记录 */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <History className="h-4 w-4 text-gray-500" />
-            质押 / 解质押历史记录
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="all">
-            <TabsList>
-              <TabsTrigger value="all">全部（{allHistory.length}）</TabsTrigger>
-              <TabsTrigger value="pledge">质押记录（{pledgeHistoryCount}）</TabsTrigger>
-              <TabsTrigger value="redemption">解质押记录（{redemptionHistoryCount}）</TabsTrigger>
-            </TabsList>
-            <TabsContent value="all" className="mt-4">{renderHistory('all')}</TabsContent>
-            <TabsContent value="pledge" className="mt-4">{renderHistory('pledge')}</TabsContent>
-            <TabsContent value="redemption" className="mt-4">{renderHistory('redemption')}</TabsContent>
-          </Tabs>
         </CardContent>
       </Card>
 
