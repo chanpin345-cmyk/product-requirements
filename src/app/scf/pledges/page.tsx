@@ -93,7 +93,7 @@ export default function ScfPledgesPage() {
     if (!selectedReceiptId || !selected) return;
     const amount = Number(amountInput);
     if (!amount || amount <= 0) {
-      toast.error('请输入人工核定金额（元）');
+      toast.error('请输入人工核定金额（HKDAP）');
       return;
     }
     if (!contractNo.trim()) {
@@ -146,7 +146,7 @@ export default function ScfPledgesPage() {
       const walletAddress = releaseSignerWallet === 'MetaMask' ? '0xHY-sc-7fE2' : '0xHY-wc-2mR8';
       releasePledgeHkdap(selectedReceiptId, { signerWallet: `${releaseSignerWallet} · ${walletAddress}`, txHash });
       toast.success('HKDAP 放款成功 · 质押完成', {
-        description: `${formatReceiptValue(selected.pledge.approvedAmount)} HKDAP 已签名转账至用户钱包（${selected.issuerWalletAddress || '—'}）· TxHash ${txHash.slice(0, 14)}… · 计息开始`,
+        description: `${formatReceiptValue(selected.pledge.approvedAmount)}  已签名转账至用户钱包（${selected.issuerWalletAddress || '—'}）· TxHash ${txHash.slice(0, 14)}… · 计息开始`,
       });
       setReleaseDialogOpen(false);
     } finally {
@@ -408,7 +408,7 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
               </div>
               <div className="space-y-1.5">
-                <Label>人工核定金额（元）</Label>
+                <Label>人工核定金额（HKDAP）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
                 <p className="text-xs text-gray-400">防虚报价格——审批依据线下磋商核定结果，放款时按此金额直接释放</p>
               </div>
@@ -485,7 +485,7 @@ export default function ScfPledgesPage() {
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              签名确认 · 放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''} HKDAP
+              签名确认 · 放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
             </Button>
           </DialogFooter>
         </DialogContent>

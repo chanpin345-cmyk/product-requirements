@@ -59,7 +59,7 @@ export interface ItemSelection {
   expiryDate: string;
   quantity: number;
   unit: string;
-  /** 报关单价（元） */
+  /** 报关单价（HKDAP 计价） */
   unitPrice: number;
   /** 该品类单件价值占比（%·铸币时核定不变） */
   unitValueShare: number;

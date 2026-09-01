@@ -16,6 +16,7 @@ import {
   getPledgePoolConfig, updatePledgePoolConfig, getPledgePoolChangeLogs,
   resetPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
 } from '@/lib/pledge-pool-config';
+import { formatReceiptValue } from '@/lib/warehouse-receipts';
 
 /**
  * 质押池配置（汇银供应链金融后台）
@@ -121,7 +122,7 @@ export default function ScfPledgePoolConfigPage() {
                     </Button>
                   </div>
                   <div className="text-2xl font-bold text-gray-900 mt-2">
-                    {field.key === 'hkdapCap' ? `¥${config[field.key].toLocaleString('zh-CN')}` : config[field.key]}
+                    {field.key === 'hkdapCap' ? formatReceiptValue(config[field.key]) : config[field.key]}
                     <span className="text-sm font-normal text-gray-400 ml-1">{field.unit}</span>
                   </div>
                   <p className="text-[11px] text-gray-400 mt-1.5 leading-relaxed">{field.hint}</p>

@@ -556,12 +556,12 @@ export default function PledgePoolPage() {
       if (resubmitRedemptionId) {
         resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate });
         toast.success('解质押申请已重新提交，等待汇银核算审核', {
-          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} HKDAP · 期望还款日期 ${redeemRepayDate}（最终金额以汇银核定为准）`,
+          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate}（最终金额以汇银核定为准）`,
         });
       } else {
         redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate });
         toast.success('解质押申请已提交，等待汇银管理员核算审核', {
-          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} HKDAP · 期望还款日期 ${redeemRepayDate} · 审核通过后请在仓单卡片确认应还金额并还款`,
+          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 审核通过后请在仓单卡片确认应还金额并还款`,
         });
       }
       setRedeemDialogOpen(false);
@@ -585,7 +585,7 @@ export default function PledgePoolPage() {
         txHash,
       });
       toast.success('还款转账成功 · 等待汇银确认回款', {
-        description: `本息 ${formatReceiptValue(repayDue.total)} HKDAP 已转入质押池（TxHash ${txHash.slice(0, 14)}…）· 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
+        description: `本息 ${formatReceiptValue(repayDue.total)} 已转入质押池（TxHash ${txHash.slice(0, 14)}…）· 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
       });
       setRepayDialogReceiptId(null);
       setRepayDialogRedemptionId(null);
@@ -676,7 +676,7 @@ export default function PledgePoolPage() {
           )}
           {p.hkdapReleaseTxHash && p.releasedHkdap > 0 && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② HKDAP 放款</b>：汇银质押池（{p.releaseSignerWallet || '汇银放款钱包'}）→ 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)} HKDAP</b>
+              <b className="text-gray-800">② HKDAP 放款</b>：汇银质押池（{p.releaseSignerWallet || '汇银放款钱包'}）→ 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
               {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleString('zh-CN')}` : ''}
               <span className="font-mono text-gray-400"> · TxHash {p.hkdapReleaseTxHash.slice(0, 18)}…</span>
             </div>
@@ -782,7 +782,7 @@ export default function PledgePoolPage() {
           {r.repayTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
               <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：你的钱包 {r.repayFromWallet || walletAddress || '钱包'}
-              → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(due.total)} HKDAP</b>
+              → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
               <span className="font-mono text-gray-400"> · TxHash {r.repayTxHash.slice(0, 18)}…</span>
             </div>
@@ -829,7 +829,7 @@ export default function PledgePoolPage() {
             { icon: Percent, label: '池级质押率', value: `${config.pledgeRate}%`, hint: '实际质押率由资方线下磋商人工核定' },
             { icon: CircleDollarSign, label: '年化利率', value: `${config.annualRate}%`, hint: '按日计提' },
             { icon: CalendarClock, label: '质押期限', value: `${config.termDays} 天`, hint: `宽限期 ${config.graceDays} 天` },
-            { icon: Wallet, label: 'HKDAP 放款上限', value: `¥${config.hkdapCap.toLocaleString('zh-CN')}`, hint: '单仓单' },
+            { icon: Wallet, label: 'HKDAP 放款上限', value: formatReceiptValue(config.hkdapCap), hint: '单仓单' },
           ].map((item) => (
             <Card key={item.label}>
               <CardContent className="p-4">
@@ -1058,7 +1058,7 @@ export default function PledgePoolPage() {
                       return (
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
                           <div className="text-blue-800">
-                            <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)} HKDAP</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
+                            <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
                             <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后连接钱包（须与质押申请钱包一致）按核定金额还款；逾期未还款申请将作废并按协议处置</span>
                           </div>
                           <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepaySignerWallet('MetaMask'); }}>
@@ -1071,7 +1071,7 @@ export default function PledgePoolPage() {
                       return (
                         <div className="flex items-center gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
                           <Landmark className="h-4 w-4 shrink-0" />
-                          <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} HKDAP 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
+                          <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
                         </div>
                       );
                     }
@@ -1313,7 +1313,7 @@ export default function PledgePoolPage() {
                 <div className="space-y-1.5">
                   <Label>预估本息合计（HKDAP · 系统预估）</Label>
                   <div className="rounded-md border border-gray-200 bg-blue-50 px-3 py-2 text-lg font-bold text-blue-700 h-10 flex items-center">
-                    {formatReceiptValue(redeemTotal)} HKDAP
+                    {formatReceiptValue(redeemTotal)}
                   </div>
                 </div>
               </div>
@@ -1354,7 +1354,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between"><span className="text-gray-500">期望还款日期（申请）</span><span className="font-medium">{repayTarget.redemption.requestedRepayDate || '—'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定本金</span><span className="font-medium">{formatReceiptValue(repayDue.principal)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定利息</span><span className="font-medium">{formatReceiptValue(repayDue.interest)}</span></div>
-                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} HKDAP</span></div>
+                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（质押池）</span><span className="font-medium font-mono text-xs break-all text-right">0xHuiyin-PledgePool-0x7b6A…5fE2</span></div>
@@ -1408,7 +1408,7 @@ export default function PledgePoolPage() {
             <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              确认核定结果 · 还款 {repayDue ? formatReceiptValue(repayDue.total) : ''} HKDAP
+              确认核定结果 · 还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
             </Button>
           </DialogFooter>
         </DialogContent>

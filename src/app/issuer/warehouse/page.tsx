@@ -353,8 +353,8 @@ export default function WarehouseTokenizationPage() {
                             <td className="px-4 py-2.5 text-gray-500">{item.spec}</td>
                             <td className="px-4 py-2.5 text-gray-500">{item.expiryDate}</td>
                             <td className="px-4 py-2.5 text-right text-gray-700">{item.quantity} {item.unit}</td>
-                            <td className="px-4 py-2.5 text-right text-gray-500">¥{item.unitPrice}</td>
-                            <td className="px-4 py-2.5 text-right font-medium text-gray-800">¥{item.subtotal.toLocaleString('zh-CN')}</td>
+                            <td className="px-4 py-2.5 text-right text-gray-500">{formatReceiptValue(item.unitPrice)}</td>
+                            <td className="px-4 py-2.5 text-right font-medium text-gray-800">{formatReceiptValue(item.subtotal)}</td>
                           </tr>
                         ))}
                       </tbody>

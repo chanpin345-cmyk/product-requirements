@@ -17,7 +17,7 @@ export interface WarehouseReceiptItem {
   quantity: number;
   /** 单位 */
   unit: string;
-  /** 报关单价（元） */
+  /** 报关单价（HKDAP 计价） */
   unitPrice: number;
   /** 报关价总估值（数量 × 报关单价） */
   subtotal: number;
@@ -560,8 +560,9 @@ export function getReceiptById(id: string): WarehouseReceipt | undefined {
   return WAREHOUSE_RECEIPTS.find((r) => r.id === id || r.receiptNo === id);
 }
 
+/** 仓单系统统一计价单位：港元稳定币 HKDAP（全程无人民币口径） */
 export function formatReceiptValue(value: number): string {
-  return `¥${value.toLocaleString('zh-CN')}`;
+  return `HKDAP ${value.toLocaleString('zh-CN')}`;
 }
 
 /* ============ 价值占比 ↔ 代币数量映射（铸币时核定，生命周期内不变） ============ */

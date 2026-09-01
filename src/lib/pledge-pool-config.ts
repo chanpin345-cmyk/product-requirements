@@ -17,7 +17,7 @@ export interface PledgePoolConfig {
   termDays: number;
   /** 审批时限（T+N 天） */
   approvalSlaDays: number;
-  /** HKDAP 单仓单放款上限（元） */
+  /** HKDAP 单仓单放款上限（HKDAP 计价） */
   hkdapCap: number;
   /** 宽限期（天） */
   graceDays: number;
