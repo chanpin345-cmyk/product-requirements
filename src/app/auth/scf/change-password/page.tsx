@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { PLATFORM_PASSWORD_RULE_HINT, validatePlatformPassword } from '@/lib/platform-auth';
 
 /** SCF 演示账户默认凭证（与登录页共享；修改密码写入 localStorage 覆盖） */
-export const SCF_DEFAULT_ACCOUNT = { username: 'huiyin-scf', password: 'Huiyin@2026' };
+export const SCF_DEFAULT_ACCOUNT = { username: 'scf@huiyin-warehouse.com', password: 'Huiyin@2026' };
 const SCF_ACCOUNT_KEY = 'scfHuiyinAccount';
 
 export function getScfAccount(): { username: string; password: string } {
@@ -25,7 +25,7 @@ export function getScfAccount(): { username: string; password: string } {
 
 /**
  * 汇银供应链金融后台 · 修改密码（轻量演示版）
- * 演示账户凭证存 localStorage（默认 huiyin-scf / Huiyin@2026，可被本页修改覆盖）；
+ * 演示账户凭证存 localStorage（默认 scf@huiyin-warehouse.com / Huiyin@2026，可被本页修改覆盖）；
  * 登录页校验实际凭证——修改后旧密码登录失败、新密码成功，演示闭环完整。
  */
 export default function ScfChangePasswordPage() {
@@ -48,7 +48,7 @@ export default function ScfChangePasswordPage() {
       await new Promise((resolve) => setTimeout(resolve, 800));
       const stored = getScfAccount();
       if (account.trim() !== stored.username) {
-        setError('账号不存在（演示账户：huiyin-scf）');
+        setError('账号不存在（演示账户：scf@huiyin-warehouse.com）');
         return;
       }
       if (formData.oldPassword !== stored.password) {
@@ -110,7 +110,7 @@ export default function ScfChangePasswordPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="scf-cp-account">账号</Label>
+                  <Label htmlFor="scf-cp-account">内部邮箱</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
@@ -118,7 +118,7 @@ export default function ScfChangePasswordPage() {
                       value={account}
                       onChange={(e) => setAccount(e.target.value)}
                       className="pl-10 h-11"
-                      placeholder="huiyin-scf"
+                      placeholder="scf@huiyin-warehouse.com"
                     />
                   </div>
                 </div>

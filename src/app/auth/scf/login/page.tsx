@@ -14,7 +14,7 @@ import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
  * 汇银供应链金融后台 · 登录页（模拟汇银内部系统独立视觉——翡翠绿主题，区别于平台 indigo/blue）
  * 登录成功 → 以「汇银供应链金融部 · 池管理员」身份进入 /scf/dashboard
  * 保持演示直进兼容：SCF 后台页面本身无登录门槛，本页仅做演示身份登录（标记 scfHuiyinSession），不强制路由守卫。
- * 账号密码校验演示账户凭证（localStorage 存储，修改密码页可覆盖；默认 huiyin-scf / Huiyin@2026 预填）。
+ * 账号密码校验演示账户凭证（localStorage 存储，修改密码页可覆盖；默认 scf@huiyin-warehouse.com / Huiyin@2026 预填，账号为邮箱格式）。
  */
 export default function ScfLoginPage() {
   const router = useRouter();
@@ -46,9 +46,13 @@ export default function ScfLoginPage() {
     try {
       // 模拟汇银内部系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.username.trim())) {
+        setError('请输入有效的邮箱地址（内部邮箱格式）');
+        return;
+      }
       const stored = getScfAccount();
       if (account.username.trim() !== stored.username || account.password !== stored.password) {
-        setError('账号或密码不正确（演示账户：huiyin-scf，初始密码 Huiyin@2026）');
+        setError('邮箱或密码不正确（演示账户：scf@huiyin-warehouse.com，初始密码 Huiyin@2026）');
         return;
       }
       sessionStorage.setItem('scfHuiyinSession', '1');
@@ -100,14 +104,14 @@ export default function ScfLoginPage() {
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="scf-username">账号</Label>
+                  <Label htmlFor="scf-username">内部邮箱</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
                       id="scf-username"
                       value={account.username}
                       onChange={(e) => { setAccount({ ...account, username: e.target.value }); if (error) setError(null); }}
-                      placeholder="汇银内部账号"
+                      placeholder="scf@huiyin-warehouse.com"
                       className="pl-10 h-11"
                     />
                   </div>
@@ -162,7 +166,7 @@ export default function ScfLoginPage() {
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-gray-400 text-center">演示环境：账号密码已预填，点击登录即可</p>
+                <p className="text-xs text-gray-400 text-center">演示环境：内部邮箱与密码已预填，点击登录即可</p>
               </>
             )}
           </div>
