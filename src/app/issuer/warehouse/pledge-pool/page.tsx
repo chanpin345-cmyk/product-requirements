@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, CircleDollarSign, Percent, CalendarClock,
-  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search,
+  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  getAllReceiptsWithState, submitPledge, redeemPledge, settleRedemption, recordTokenTransferred, PLEDGE_STATUS_LABELS,
-  useWarehouseTokenizationSignal, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
+  getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS,
+  useWarehouseTokenizationSignal, getRedemptionDueAmounts, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
 } from '@/lib/warehouse-tokenization';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
@@ -252,7 +252,7 @@ function ReceiptPicker({
 /**
  * 汇银质押池（发行方门户 · 质押 / 解质押入口）
  * 页面顶部总操作按钮：发起质押（选已代币化仓单 → 选品类/数量/效期 → 提交质押池后台审核）；
- * 发起解质押（选在押仓单 → 选品类自动算本息 → 连接钱包签名转账 HKDAP 本息到质押池 → 合约核对到账自动解押+解锁）。
+ * 发起解质押（选在押仓单 → 选品类+期望还款日期 → 提交申请 → 汇银管理员核算审核 → 查看审核结果确认还款 → 汇银确认回款后解押解锁）。
  * 下方支持查看自己的全部质押 / 解质押历史记录。
  */
 export default function PledgePoolPage() {
@@ -266,13 +266,24 @@ export default function PledgePoolPage() {
   const [selectedPledgeReceiptId, setSelectedPledgeReceiptId] = useState<string | null>(null);
   const [pledgeDrafts, setPledgeDrafts] = useState<SelectionDraft[]>([]);
 
-  // 解质押流程（三步：选在押仓单 → 选品类+自动算本息 → 连接钱包签名转账 HKDAP 本息到质押池）
+  // 解质押流程（两步弹窗：选在押仓单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
+  // 审核结果与还款确认在该仓单卡片内进行）
   const [redeemDialogOpen, setRedeemDialogOpen] = useState(false);
-  const [redeemStep, setRedeemStep] = useState<1 | 2 | 3>(1);
+  const [redeemStep, setRedeemStep] = useState<1 | 2>(1);
   const [selectedRedeemReceiptId, setSelectedRedeemReceiptId] = useState<string | null>(null);
   const [redeemDrafts, setRedeemDrafts] = useState<SelectionDraft[]>([]);
-  /** 签名转账的目标钱包（演示中模拟连接） */
-  const [redeemSignerWallet, setRedeemSignerWallet] = useState('MetaMask');
+  /** 期望还款日期（解质押申请字段，默认 +7 天） */
+  const [redeemRepayDate, setRedeemRepayDate] = useState(() => {
+    const d = new Date(Date.now() + 7 * 86400000);
+    return d.toISOString().slice(0, 10);
+  });
+  /** 被驳回申请「修改并重新提交」的记录 id（复用解质押弹窗第 2 步，提交走 resubmitRedemption） */
+  const [resubmitRedemptionId, setResubmitRedemptionId] = useState<string | null>(null);
+  /** 审核结果弹窗（展示汇银核定本息与最晚还款日期 → 用户确认后进入还款） */
+  const [repayDialogReceiptId, setRepayDialogReceiptId] = useState<string | null>(null);
+  const [repayDialogRedemptionId, setRepayDialogRedemptionId] = useState<string | null>(null);
+  /** 签名还款的目标钱包（演示中模拟连接） */
+  const [repaySignerWallet, setRepaySignerWallet] = useState('MetaMask');
 
   // 钱包签名转代币入池（汇银审批通过后：已审批 · 待代币入池 → 签名转入质押池）
   const [transferDialogReceiptId, setTransferDialogReceiptId] = useState<string | null>(null);
@@ -350,10 +361,10 @@ export default function PledgePoolPage() {
 
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
-  /** 可发起解质押：在押（审批中/计息中）且无「已到账待核付」的在途解押（链上转账直驱，无申请单阶段） */
+  /** 可发起解质押：在押（审批中/计息中）且无进行中的解押申请（待审核/待还款/待确认回款均在途） */
   const redeemable = tokenized.filter(({ state }) =>
     ['pledged', 'accruing'].includes(state.pledgeStatus)
-    && !state.redemptionHistory.some((r) => r.approvalStatus === 'repaid'),
+    && !state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus)),
   );
 
   const selectedPledge = useMemo(() => {
@@ -362,11 +373,21 @@ export default function PledgePoolPage() {
     // 被驳回的仓单可从卡片「修改并重新提交」进入第 2 步重提
     return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && r.state.pledge?.approvalStatus === 'rejected') || null;
   }, [pledgeable, tokenized, selectedPledgeReceiptId]);
-  /** 第 1/2 步从可解押列表取；第 3 步（转账中）合约正在处理、仓单已不在 redeemable，改从全量代币化仓单中取 */
+  /** 解质押弹窗取仓单：正常从可解押列表取；被驳回重提时从全量代币化仓单中取 */
   const selectedRedeem = useMemo(() =>
     redeemable.find((r) => r.receipt.id === selectedRedeemReceiptId)
-    || (redeemStep === 3 ? tokenized.find((r) => r.receipt.id === selectedRedeemReceiptId) || null : null),
-  [redeemable, tokenized, selectedRedeemReceiptId, redeemStep]);
+    || (resubmitRedemptionId ? tokenized.find((r) => r.receipt.id === selectedRedeemReceiptId) || null : null),
+  [redeemable, tokenized, selectedRedeemReceiptId, resubmitRedemptionId]);
+
+  /** 还款弹窗目标：审核通过的解押记录 */
+  const repayTarget = useMemo(() => {
+    if (!repayDialogReceiptId || !repayDialogRedemptionId) return null;
+    const entry = tokenized.find((r) => r.receipt.id === repayDialogReceiptId);
+    const redemption = entry?.state.redemptionHistory.find((r) => r.id === repayDialogRedemptionId);
+    if (!entry || !redemption || redemption.approvalStatus !== 'approved') return null;
+    return { receipt: entry.receipt, state: entry.state, redemption };
+  }, [tokenized, repayDialogReceiptId, repayDialogRedemptionId]);
+  const repayDue = repayTarget ? getRedemptionDueAmounts(repayTarget.redemption) : null;
 
   /** 解质押自动计算：应还本金 + 按日计提利息 = 应还合计（还款金额无需手工录入） */
   const redeemSelections = selectedRedeem ? buildSelections(selectedRedeem.receipt, redeemDrafts) : [];
@@ -377,6 +398,8 @@ export default function PledgePoolPage() {
     : 0;
   // 挂载时刻快照（Date.now 为不纯函数，渲染期不可直接调用；用 state 惰性初始化保证每次渲染取值一致）
   const [nowTs] = useState(() => Date.now());
+  /** 明天（期望还款日期最小可选值，同样取挂载快照避免渲染期调用 Date.now） */
+  const tomorrow = new Date(nowTs + 86400000).toISOString().slice(0, 10);
   const redeemInterestDays = pledgeForRedeem?.approvedAt
     ? Math.max(0, Math.floor((nowTs - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
     : 0;
@@ -464,11 +487,12 @@ export default function PledgePoolPage() {
     setPledgeDialogOpen(true);
   };
 
-  /* ============ 解质押流程 ============ */
+  /* ============ 解质押流程（申请 → 汇银核算审核 → 确认还款 → 汇银确认回款） ============ */
   const openRedeemDialog = (preselectReceiptId?: string) => {
     setRedeemStep(1);
     setSelectedRedeemReceiptId(preselectReceiptId || null);
     setRedeemDrafts([]);
+    setResubmitRedemptionId(null);
     setRedeemDialogOpen(true);
   };
 
@@ -489,6 +513,23 @@ export default function PledgePoolPage() {
     setRedeemStep(2);
   };
 
+  /** 被驳回申请「修改并重新提交」：用原申请的品类明细预填第 2 步，提交走 resubmitRedemption */
+  const reopenRejectedRedemption = (receiptId: string, redemptionId: string) => {
+    const target = tokenized.find((r) => r.receipt.id === receiptId);
+    const rec = target?.state.redemptionHistory.find((r) => r.id === redemptionId);
+    if (!target || !rec) return;
+    setSelectedRedeemReceiptId(receiptId);
+    setRedeemDrafts(target.receipt.items.map((i) => {
+      const ui = rec.unlockedItems.find((l) => l.itemName === i.itemName);
+      return { itemName: i.itemName, checked: !!ui, quantity: ui ? String(ui.quantity) : String(i.quantity) };
+    }));
+    if (rec.requestedRepayDate) setRedeemRepayDate(rec.requestedRepayDate);
+    setResubmitRedemptionId(redemptionId);
+    setRedeemStep(2);
+    setRedeemDialogOpen(true);
+  };
+
+  /** 第 2 步：提交解质押申请（本息由汇银管理员核算审核后确定，此处预估仅供参考） */
   const handleRedeem = async () => {
     if (!selectedRedeemReceiptId || !selectedRedeem) return;
     const selections = buildSelections(selectedRedeem.receipt, redeemDrafts);
@@ -496,38 +537,58 @@ export default function PledgePoolPage() {
       toast.error('请至少勾选一个货物品类并输入数量');
       return;
     }
-    if (redeemTotal <= 0) {
-      toast.error('解押金额过小，请确认勾选品类与数量');
+    if (!redeemRepayDate) {
+      toast.error('请选择期望还款日期');
       return;
     }
-    // 第 2 步确认仅本地暂存所选品类与应还本息（不落库）→ 直接进入第 3 步钱包签名转账
-    setRedeemStep(3);
+    if (redeemTotal <= 0) {
+      toast.error('解押数量过小，请确认勾选品类与数量');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      const payload = {
+        principal: redeemPrincipal,
+        interest: redeemInterest,
+        total: redeemTotal,
+      };
+      if (resubmitRedemptionId) {
+        resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        toast.success('解质押申请已重新提交，等待汇银核算审核', {
+          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} HKDAP · 期望还款日期 ${redeemRepayDate}（最终金额以汇银核定为准）`,
+        });
+      } else {
+        redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        toast.success('解质押申请已提交，等待汇银管理员核算审核', {
+          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} HKDAP · 期望还款日期 ${redeemRepayDate} · 审核通过后请在仓单卡片确认应还金额并还款`,
+        });
+      }
+      setRedeemDialogOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  /** 第 3 步：钱包签名 · 将本息 HKDAP 转账至质押池（须与质押申请钱包一致）→ 此刻落记录 → 合约核对后自动解押 */
-  const handleRedeemTransfer = async () => {
-    if (!selectedRedeemReceiptId || !selectedRedeem || !pledgeForRedeem) return;
-    const selections = buildSelections(selectedRedeem.receipt, redeemDrafts);
-    if (selections.length === 0) return;
+  /** 审核通过后：用户查看核定结果 → 钱包签名按核定本息转账至质押池 → 待汇银人工确认回款 */
+  const handleRepayTransfer = async () => {
+    if (!repayTarget || !repayDue) return;
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const timestamp = Date.now();
       const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...repay`;
-      const walletAddress = redeemSignerWallet === 'MetaMask' ? '0x9Wx4...F3b2' : '0x7Kq3...N8w6';
-      const created = redeemPledge(selectedRedeemReceiptId, selections, {
-        principal: redeemPrincipal,
-        interest: redeemInterest,
-        total: redeemTotal,
-      }, { signerWallet: `${redeemSignerWallet} · ${walletAddress}`, walletAddress, txHash });
-      if (!created) return;
-      // 链上合约核对到账（演示：异步延迟后自动核付）→ 解质押 + 返还代币 + 仓库解锁
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-      settleRedemption(selectedRedeemReceiptId, created.redemptionHistory.at(-1)!.id);
-      toast.success('链上核付完成 · 解质押成功', {
-        description: `本息 ${formatReceiptValue(redeemTotal)} HKDAP 已转入质押池（TxHash ${txHash.slice(0, 14)}…）· 合约核对通过后已返还 ${formatTokenAmount(selections.reduce((s, x) => s + x.valueShare, 0) / 100)} 个代币到钱包并解锁仓库（${selections.length} 个品类）`,
+      const walletAddress = repaySignerWallet === 'MetaMask' ? '0x9Wx4...F3b2' : '0x7Kq3...N8w6';
+      confirmRedemptionRepayment(repayTarget.receipt.id, repayTarget.redemption.id, {
+        signerWallet: `${repaySignerWallet} · ${walletAddress}`,
+        walletAddress,
+        txHash,
       });
-      setRedeemDialogOpen(false);
+      toast.success('还款转账成功 · 等待汇银确认回款', {
+        description: `本息 ${formatReceiptValue(repayDue.total)} HKDAP 已转入质押池（TxHash ${txHash.slice(0, 14)}…）· 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
+      });
+      setRepayDialogReceiptId(null);
+      setRepayDialogRedemptionId(null);
     } finally {
       setSubmitting(false);
     }
@@ -625,21 +686,21 @@ export default function PledgePoolPage() {
     </div>
   );
 
-  const renderRedemptionEntry = (receiptName: string, receiptNo: string, r: RedemptionRecord, walletAddress?: string) => (
+  const renderRedemptionEntry = (receiptName: string, receiptNo: string, r: RedemptionRecord, walletAddress?: string) => {
+    const due = getRedemptionDueAmounts(r);
+    const statusBadge = r.approvalStatus === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待汇银核算审核' }
+      : r.approvalStatus === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待还款' }
+      : r.approvalStatus === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '审核被驳回 · 可修改重提' }
+      : r.approvalStatus === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '已还款 · 待汇银确认回款' }
+      : r.approvalStatus === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
+      : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '已解质押 · 货权已释放' };
+    return (
     <div key={r.id} className="border border-gray-200 rounded-xl p-4 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Unlock className="h-4 w-4 text-blue-600" />
         <span className="font-semibold text-gray-900 text-sm">{receiptName}</span>
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
-        <Badge className={
-          r.approvalStatus === 'repaid' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
-          : r.approvalStatus === 'cancelled' ? 'bg-gray-200 text-gray-500 hover:bg-gray-200'
-          : 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-        }>
-          {r.approvalStatus === 'repaid' ? 'HKDAP 已到账 · 合约核对中'
-           : r.approvalStatus === 'cancelled' ? '异常冻结 · 需风控核实'
-           : '已解质押 · 货权已释放'}
-        </Badge>
+        <Badge className={statusBadge.cls}>{statusBadge.text}</Badge>
         <span className="text-xs text-gray-400 ml-auto">
           {r.settledAt ? `解质押完成 ${new Date(r.settledAt).toLocaleString('zh-CN')}` : `申请 ${new Date(r.redeemedAt).toLocaleString('zh-CN')}`}
         </span>
@@ -647,14 +708,22 @@ export default function PledgePoolPage() {
       <div className="grid gap-2 sm:grid-cols-4 text-sm">
         <div><div className="text-[11px] text-gray-400">解押代币数量</div><div className="font-medium text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</div></div>
         <div><div className="text-[11px] text-gray-400">价值占比</div><div className="font-medium text-gray-800">{r.redeemedValueShare.toFixed(4)}%</div></div>
-        <div><div className="text-[11px] text-gray-400">应还本息</div><div className="font-medium text-blue-700">
-          {formatReceiptValue(r.repaidAmount)}
-          <span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(r.principalAmount)} + 利息 {formatReceiptValue(r.interestAmount)}）</span>
+        <div><div className="text-[11px] text-gray-400">{due.isApproved ? '核定应还本息（汇银核算）' : '预估本息（待汇银核算）'}</div><div className="font-medium text-blue-700">
+          {formatReceiptValue(due.total)}
+          <span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）</span>
         </div></div>
         <div><div className="text-[11px] text-gray-400">双指令</div><div className="font-medium text-emerald-700">
           {r.instructionWarehouse === 'done' && r.instructionPlatform === 'done' ? '仓库解锁 ✓ 返还代币 ✓' : '仓库解锁 … 返还代币 …'}
         </div></div>
       </div>
+      {/* 申请信息：期望还款日期 + 汇银核定最晚还款日期 */}
+      {(r.requestedRepayDate || r.latestRepayDate || r.rejectReason) && (
+        <div className="text-xs text-gray-500 space-y-0.5">
+          {r.requestedRepayDate && <div>期望还款日期：{r.requestedRepayDate}</div>}
+          {r.latestRepayDate && r.approvalStatus !== 'rejected' && <div className="text-gray-600">汇银核定最晚还款日期：<b className="text-gray-800">{r.latestRepayDate}</b>{r.reviewNote ? ` · ${r.reviewNote}` : ''}</div>}
+          {r.approvalStatus === 'rejected' && r.rejectReason && <div className="text-red-600">驳回理由：{r.rejectReason}{r.rejectedAt ? `（${new Date(r.rejectedAt).toLocaleString('zh-CN')}）` : ''}</div>}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {r.unlockedItems.map((ui) => (
           <span key={ui.itemName} className="text-[11px] bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5 text-gray-700">
@@ -662,29 +731,39 @@ export default function PledgePoolPage() {
           </span>
         ))}
       </div>
-      {/* 解押状态链：本息转账 → 合约核付 → 代币返还 → 仓库解锁（无人工审核，全部链上/合约自动驱动；双指令失败可重试） */}
+      {/* 解押状态链：申请 → 汇银核算审核 → 还款 → 汇银确认回款 → 代币返还 → 仓库解锁（人工审核流） */}
       {(() => {
         const stepCls = { done: 'text-emerald-700', doing: 'text-amber-700', failed: 'text-red-600', na: 'text-gray-300' } as const;
-        const repay = { text: `本息已到账 ✓${r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
-        const settle = r.approvalStatus === 'cancelled' ? { text: '异常冻结 · 需风控核实', cls: stepCls.failed }
-          : r.approvalStatus === 'settled' ? { text: `合约核付通过 ✓${r.settledAt ? ` · ${new Date(r.settledAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done }
-          : { text: '合约核对中（自动核付）', cls: stepCls.doing };
-        const tokenBack = r.approvalStatus !== 'settled' ? { text: '待合约核付后返还', cls: stepCls.na }
+        const apply = { text: `申请已提交 ✓${r.redeemedAt ? ` · ${new Date(r.redeemedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
+        const review = r.approvalStatus === 'pending_review' ? { text: '汇银核算审核中', cls: stepCls.doing }
+          : r.approvalStatus === 'approved' ? { text: `审核通过 ✓${r.reviewedAt ? ` · ${new Date(r.reviewedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done }
+          : r.approvalStatus === 'rejected' ? { text: '审核被驳回 · 可修改重提', cls: stepCls.failed }
+          : { text: `审核通过 ✓${r.reviewedAt ? ` · ${new Date(r.reviewedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
+        const repay = r.approvalStatus === 'pending_review' || r.approvalStatus === 'rejected' ? { text: r.approvalStatus === 'rejected' ? '驳回后需重新申请' : '待审核通过后还款', cls: stepCls.na }
+          : r.approvalStatus === 'approved' ? { text: `待还款（最晚 ${r.latestRepayDate || '—'}）`, cls: stepCls.doing }
+          : { text: `已还款 ✓${r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
+        const settle = r.approvalStatus === 'pending_review' || r.approvalStatus === 'approved' || r.approvalStatus === 'rejected' ? { text: '待还款后汇银确认', cls: stepCls.na }
+          : r.approvalStatus === 'cancelled' ? { text: '异常冻结 · 需风控核实', cls: stepCls.failed }
+          : r.approvalStatus === 'repaid' ? { text: '汇银人工核对回款中', cls: stepCls.doing }
+          : { text: `回款确认 ✓${r.settledAt ? ` · ${new Date(r.settledAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
+        const tokenBack = r.approvalStatus !== 'settled' ? { text: '待确认回款后释放', cls: stepCls.na }
           : r.instructionPlatform === 'done' ? { text: '代币已返还 ✓', cls: stepCls.done }
           : r.instructionPlatform === 'failed' ? { text: '返还指令失败 · 可重试', cls: stepCls.failed }
           : { text: '返还执行中…', cls: stepCls.doing };
-        const unlock = r.approvalStatus !== 'settled' ? { text: '待合约核付后解锁', cls: stepCls.na }
+        const unlock = r.approvalStatus !== 'settled' ? { text: '待确认回款后解锁', cls: stepCls.na }
           : r.instructionWarehouse === 'done' ? { text: '仓库已解锁 ✓', cls: stepCls.done }
           : r.instructionWarehouse === 'failed' ? { text: '解锁指令失败 · 可重试', cls: stepCls.failed }
           : { text: '解锁执行中…', cls: stepCls.doing };
         const chainSteps = [
-          { name: '① 本息 HKDAP 转账', ...repay },
-          { name: '② 合约核付', ...settle },
-          { name: '③ 代币返还', ...tokenBack },
-          { name: '④ 仓库解锁', ...unlock },
+          { name: '① 提交解押申请', ...apply },
+          { name: '② 汇银核算审核', ...review },
+          { name: '③ 还款本息', ...repay },
+          { name: '④ 回款确认', ...settle },
+          { name: '⑤ 代币释放', ...tokenBack },
+          { name: '⑥ 仓库解锁', ...unlock },
         ];
         return (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
             {chainSteps.map((s) => (
               <div key={s.name} className="text-[11px] leading-relaxed">
                 <div className="text-gray-400">{s.name}</div>
@@ -694,7 +773,7 @@ export default function PledgePoolPage() {
           </div>
         );
       })()}
-      {/* 链上记录：用户 → 质押池（HKDAP 本息）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
+      {/* 链上记录：用户 → 质押池（HKDAP 本息还款）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
       {(r.repayTxHash || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
@@ -702,28 +781,29 @@ export default function PledgePoolPage() {
           </div>
           {r.repayTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">① 本息 HKDAP 转入质押池</b>：你的钱包 {r.repayFromWallet || walletAddress || '钱包'}
-              → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(r.repaidAmount)} HKDAP</b>
+              <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：你的钱包 {r.repayFromWallet || walletAddress || '钱包'}
+              → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(due.total)} HKDAP</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
               <span className="font-mono text-gray-400"> · TxHash {r.repayTxHash.slice(0, 18)}…</span>
             </div>
           )}
           {r.returnTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② RWA 代币解押返还</b>：质押池合约 → 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b>
+              <b className="text-gray-800">② RWA 代币解押返还</b>：质押池 → 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b>
               {r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}
               <span className="font-mono text-gray-400"> · TxHash {r.returnTxHash.slice(0, 18)}…</span>
             </div>
           )}
           {r.walletMatched !== undefined && (
             <div className={`text-[11px] ${r.walletMatched ? 'text-emerald-700' : 'text-red-600'}`}>
-              {r.walletMatched ? '✓ 转账来源地址与质押登记地址一致，合约核验通过' : '⚠ 转账钱包地址与申请质押时不一致，请汇银风控介入核实'}
+              {r.walletMatched ? '✓ 还款来源地址与质押登记地址一致，汇银核对通过' : '⚠ 还款钱包地址与申请质押时不一致，请汇银风控介入核实'}
             </div>
           )}
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -792,7 +872,7 @@ export default function PledgePoolPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900">发起解质押</div>
-            <div className="text-xs text-gray-500 mt-0.5">选品类自动算本息 → 连接钱包签名转账 HKDAP 到质押池 → 合约核对到账自动解押解锁</div>
+            <div className="text-xs text-gray-500 mt-0.5">选品类与期望还款日期提交申请 → 汇银核算审核本息 → 按核定金额还款 → 汇银确认回款后解押解锁</div>
           </div>
           <Badge className="shrink-0 bg-blue-100 text-blue-800">可解押 {redeemable.length} 张</Badge>
           <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
@@ -850,7 +930,6 @@ export default function PledgePoolPage() {
           ) : (
             filteredTokenized.map(({ receipt, state }) => {
               const pledge = state.pledge;
-              const pendingRedemption = state.redemptionHistory.find((r) => r.approvalStatus === 'repaid') || null;
               const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
               const redeemedTokens = state.redemptionHistory
                 .filter((r) => r.approvalStatus === 'settled')
@@ -960,15 +1039,60 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 解押本息已到账 · 合约核对中（链上在途，不可重复发起） */}
-                  {state.pledgeStatus === 'accruing' && pendingRedemption && (
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
-                      <div className="flex items-center gap-2">
-                        <Unlock className="h-4 w-4 shrink-0" />
-                        <span>本息 {formatReceiptValue(pendingRedemption.repaidAmount)} HKDAP 已转入质押池 · 合约核对中（核对通过后自动解质押：返还代币到钱包 + 解锁仓库）</span>
-                      </div>
-                    </div>
-                  )}
+                  {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 驳回重提 */}
+                  {(() => {
+                    const pendingReview = state.redemptionHistory.find((r) => r.approvalStatus === 'pending_review') || null;
+                    const approvedPending = state.redemptionHistory.find((r) => r.approvalStatus === 'approved') || null;
+                    const repaidPending = state.redemptionHistory.find((r) => r.approvalStatus === 'repaid') || null;
+                    const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
+                    if (pendingReview) {
+                      return (
+                        <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                          <Loader2 className="h-4 w-4 shrink-0" />
+                          <span>解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'} · 应还本息由汇银管理员核算后通知，审核通过后请在此确认还款</span>
+                        </div>
+                      );
+                    }
+                    if (approvedPending) {
+                      const due = getRedemptionDueAmounts(approvedPending);
+                      return (
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
+                          <div className="text-blue-800">
+                            <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)} HKDAP</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
+                            <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后连接钱包（须与质押申请钱包一致）按核定金额还款；逾期未还款申请将作废并按协议处置</span>
+                          </div>
+                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepaySignerWallet('MetaMask'); }}>
+                            <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
+                          </Button>
+                        </div>
+                      );
+                    }
+                    if (repaidPending) {
+                      return (
+                        <div className="flex items-center gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
+                          <Landmark className="h-4 w-4 shrink-0" />
+                          <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} HKDAP 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
+                        </div>
+                      );
+                    }
+                    if (rejected) {
+                      return (
+                        <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
+                          <div className="text-red-700 flex items-center gap-2">
+                            <XCircle className="h-4 w-4 shrink-0" />
+                            <b>解押申请被驳回</b>：{rejected.rejectReason || '未填写理由'}{rejected.rejectedAt ? `（${new Date(rejected.rejectedAt).toLocaleString('zh-CN')}）` : ''}
+                          </div>
+                          <div className="mt-1 text-xs text-gray-500">可修改品类/数量与期望还款日期后重新提交，将重新进入汇银核算审核。</div>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedRedemption(receipt.id, rejected.id)}>
+                              <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
 
                   {/* 在押锁仓品类明细 */}
                   {pledge && pledge.lockedItems.length > 0 && (
@@ -1125,20 +1249,18 @@ export default function PledgePoolPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 解质押 Dialog（三步：① 选择在押仓单 → ② 选择品类+自动算本息 → ③ 连接钱包签名转账 HKDAP） */}
+      {/* 解质押 Dialog（两步：① 选择在押仓单 → ② 选择品类 + 期望还款日期 → 提交申请待汇银核算审核） */}
       <Dialog open={redeemDialogOpen} onOpenChange={setRedeemDialogOpen}>
         <DialogContent className="sm:max-w-4xl max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Unlock className="h-4 w-4 text-blue-600" />
-              发起解质押{redeemStep === 1 ? ' · 选择仓单' : redeemStep === 2 ? ' · 选择品类与数量' : ' · 钱包签名转账 HKDAP'}
+              发起解质押{resubmitRedemptionId ? ' · 修改并重新提交申请' : redeemStep === 1 ? ' · 选择仓单' : ' · 选择品类与还款日期'}
             </DialogTitle>
             <DialogDescription>
               {redeemStep === 1
                 ? '第 1 步：选择当前在押（审批中/计息中）的仓单'
-                : redeemStep === 2
-                  ? '第 2 步：勾选要解押的品类并输入数量 → 系统自动计算应还本金 + 利息（HKDAP）'
-                  : '第 3 步：连接钱包（须与申请质押时的钱包地址一致）→ 签名将本息 HKDAP 转账至质押池 → 合约核对到账后自动解质押'}
+                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期 → 提交申请（应还本息合计由汇银管理员核算审核后确定）'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1148,7 +1270,7 @@ export default function PledgePoolPage() {
                 entries={redeemable}
                 selectedId={selectedRedeemReceiptId}
                 onSelect={setSelectedRedeemReceiptId}
-                emptyText="暂无在押仓单可解质押（在押状态：质押审批中 / 计息中）"
+                emptyText="暂无在押仓单可解质押（在押状态：质押审批中 / 计息中，且无进行中的解押申请）"
                 extraInfo={({ state }) => `${PLEDGE_STATUS_LABELS[state.pledgeStatus]} · 在押 ${formatTokenAmount(state.pledge?.tokenAmount || 0)} 个代币`}
               />
               <div className="flex items-center justify-between pt-2">
@@ -1158,58 +1280,114 @@ export default function PledgePoolPage() {
                 </Button>
               </div>
             </div>
-          ) : redeemStep === 2 ? (
-            selectedRedeem && (
-              <div className="space-y-4">
-                <ItemSelectionTable
-                  receipt={selectedRedeem.receipt}
-                  drafts={redeemDrafts}
-                  onChange={setRedeemDrafts}
-                  lockedQuantities={Object.fromEntries((selectedRedeem.state.pledge?.lockedItems || []).map((li) => [li.itemName, li.quantity]))}
-                  lockedLabel="在押"
-                  totalColumnLabel="在押总量"
-                  availableColumnLabel="可解质押数量"
-                  availableHint=""
-                  mode="redeem"
-                  extraCalc={[
-                    { label: '借款本金', value: formatReceiptValue(redeemPrincipal) },
-                    { label: `利息（计息 ${redeemInterestDays} 天）`, value: formatReceiptValue(redeemInterest) },
-                    { label: '应还合计', value: formatReceiptValue(redeemTotal), accent: true },
-                  ]}
-                />
-                <div className="space-y-1.5">
-                  <Label>应还本息（HKDAP · 系统自动计算）</Label>
-                  <div className="rounded-md border border-gray-200 bg-blue-50 px-3 py-2.5 text-lg font-bold text-blue-700">
-                    {formatReceiptValue(redeemTotal)} HKDAP
-                  </div>
-                  <p className="text-xs text-gray-400">应还金额 = 本金（按解押占比折算已放款）+ 利息（年化 {config?.annualRate ?? 8.5}% · 按日计提 {redeemInterestDays} 天）；无需手工录入。下一步将以该金额发起链上转账。</p>
-                </div>
-                <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
-                  下一步：连接钱包并将应还本息 HKDAP 签名转账至质押池——转账钱包地址必须与申请质押时的钱包地址一致；质押池合约核对到账无误后，自动将对应仓单 RWA 代币解押返还到你的钱包，并通知仓库系统解锁所选品类及数量。
-                </div>
-                <div className="flex items-center justify-between">
-                  <Button variant="ghost" onClick={() => setRedeemStep(1)}>← 重新选择仓单</Button>
-                  <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRedeem} disabled={submitting}>
-                    {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ArrowRight className="h-4 w-4 mr-1" />}
-                    下一步：连接钱包签名转账
-                  </Button>
-                </div>
-              </div>
-            )
           ) : selectedRedeem && (
             <div className="space-y-4">
+              <ItemSelectionTable
+                receipt={selectedRedeem.receipt}
+                drafts={redeemDrafts}
+                onChange={setRedeemDrafts}
+                lockedQuantities={Object.fromEntries((selectedRedeem.state.pledge?.lockedItems || []).map((li) => [li.itemName, li.quantity]))}
+                lockedLabel="在押"
+                totalColumnLabel="在押总量"
+                availableColumnLabel="可解质押数量"
+                availableHint=""
+                mode="redeem"
+                extraCalc={[
+                  { label: '预估借款本金', value: formatReceiptValue(redeemPrincipal) },
+                  { label: `预估利息（计息 ${redeemInterestDays} 天）`, value: formatReceiptValue(redeemInterest) },
+                  { label: '预估本息合计', value: formatReceiptValue(redeemTotal), accent: true },
+                ]}
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="redeem-repay-date">期望还款日期 <span className="text-red-500">*</span></Label>
+                  <Input
+                    id="redeem-repay-date"
+                    type="date"
+                    value={redeemRepayDate}
+                    min={tomorrow}
+                    onChange={(e) => setRedeemRepayDate(e.target.value)}
+                    className="h-10"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>预估本息合计（HKDAP · 系统预估）</Label>
+                  <div className="rounded-md border border-gray-200 bg-blue-50 px-3 py-2 text-lg font-bold text-blue-700 h-10 flex items-center">
+                    {formatReceiptValue(redeemTotal)} HKDAP
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
+                <p><b>流程说明</b>：提交申请后由<b>汇银管理员核算审核</b>——核定具体应还本息合计金额与最晚还款日期（预估金额仅供参考，以核定为准）。</p>
+                <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
+              </div>
+              <div className="flex items-center justify-between">
+                <Button variant="ghost" onClick={() => setRedeemStep(1)}>← 重新选择仓单</Button>
+                <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRedeem} disabled={submitting}>
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ArrowRight className="h-4 w-4 mr-1" />}
+                  {resubmitRedemptionId ? '重新提交解质押申请' : '提交解质押申请'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 审核结果 · 确认还款 Dialog（汇银核定本息 + 最晚还款日期 → 钱包签名按核定金额转账至质押池） */}
+      <Dialog open={repayTarget !== null} onOpenChange={(open) => { if (!open) { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); } }}>
+        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-blue-600" />
+              汇银核算审核结果 · 确认还款
+            </DialogTitle>
+            <DialogDescription>
+              汇银管理员已核算审核通过：请核对核定应还本息与最晚还款日期，确认后连接钱包（须与申请质押时的钱包地址一致）按核定金额将本息 HKDAP 转账至质押池
+            </DialogDescription>
+          </DialogHeader>
+          {repayTarget && repayDue && (
+            <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selectedRedeem.receipt.name} · <span className="font-mono text-xs">{selectedRedeem.receipt.receiptNo}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(redeemSelections.reduce((s, x) => s + x.valueShare, 0) / 100)} 个（占比 {redeemSelections.reduce((s, x) => s + x.valueShare, 0).toFixed(4)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">本金</span><span className="font-medium">{formatReceiptValue(redeemPrincipal)}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">利息（计息 {redeemInterestDays} 天）</span><span className="font-medium">{formatReceiptValue(redeemInterest)}</span></div>
-                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">转账金额</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(redeemTotal)} HKDAP</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{repayTarget.receipt.name} · <span className="font-mono text-xs">{repayTarget.receipt.receiptNo}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(repayTarget.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(repayTarget.redemption.redeemedTokenAmount)} 个（占比 {repayTarget.redemption.redeemedValueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">期望还款日期（申请）</span><span className="font-medium">{repayTarget.redemption.requestedRepayDate || '—'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">核定本金</span><span className="font-medium">{formatReceiptValue(repayDue.principal)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">核定利息</span><span className="font-medium">{formatReceiptValue(repayDue.interest)}</span></div>
+                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} HKDAP</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
+                {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（质押池）</span><span className="font-medium font-mono text-xs break-all text-right">0xHuiyin-PledgePool-0x7b6A…5fE2</span></div>
+              </div>
+              <div className="rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                      <th className="py-2 pr-3 font-medium">项目目录</th>
+                      <th className="py-2 pr-3 font-medium">规格</th>
+                      <th className="py-2 pr-3 font-medium">效期</th>
+                      <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
+                      <th className="py-2 font-medium text-right">报关价总估值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {repayTarget.redemption.unlockedItems.map((item, i) => (
+                      <tr key={i} className="border-b border-gray-50 last:border-0">
+                        <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
+                        <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
+                        <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                        <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                        <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
               <div className="space-y-1.5">
                 <Label>签名钱包</Label>
-                <Select value={redeemSignerWallet} onValueChange={setRedeemSignerWallet}>
-                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="连接钱包" /></SelectTrigger>
+                <Select value={repaySignerWallet} onValueChange={setRepaySignerWallet}>
+                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
                     <SelectItem value="WalletConnect">WalletConnect</SelectItem>
@@ -1220,21 +1398,19 @@ export default function PledgePoolPage() {
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex items-start gap-2">
                 <Wallet className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
-                  <b>请务必使用申请质押时的那个钱包地址</b>（{selectedRedeem.state.issuerWalletAddress || '质押申请钱包'}）发起本次转账——质押池合约将校验转账来源地址与质押登记地址的一致性，地址不一致将无法自动解质押。
+                  <b>请务必使用申请质押时的那个钱包地址</b>（{repayTarget.state.issuerWalletAddress || '质押申请钱包'}）还款——汇银确认回款时将人工核对还款来源地址与质押登记地址的一致性。
                 </span>
               </div>
-              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
-                签名后：① 本息 HKDAP 转入质押池（链上记录 TxHash）→ ② 质押池合约核对到账金额与来源地址无误 → ③ 自动解质押：仓单 RWA 代币转账回你的钱包 + 通知仓库系统解除所选品类锁仓，全程无需汇银人工审核。
-              </div>
-              <div className="flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setRedeemStep(2)}>← 返回修改品类</Button>
-                <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRedeemTransfer} disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-                  签名确认 · 转账 {formatReceiptValue(redeemTotal)} HKDAP
-                </Button>
-              </div>
+              <p className="text-xs text-gray-400">确认还款后：① 本息 HKDAP 转入质押池（链上记录 TxHash）→ ② 汇银收到还款后人工审核确认回款 → ③ 确认无误后释放被质押的 RWA 代币到你的钱包，并同步通知仓库解锁对应品类</p>
             </div>
           )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
+              确认核定结果 · 还款 {repayDue ? formatReceiptValue(repayDue.total) : ''} HKDAP
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

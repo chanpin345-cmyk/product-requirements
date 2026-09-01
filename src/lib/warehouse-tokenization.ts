@@ -122,37 +122,73 @@ export interface RedemptionRecord {
   redeemedTokenAmount: number;
   /** 解押价值占比合计（%） */
   redeemedValueShare: number;
-  /** 应还本金（按解押占比折算已放款 HKDAP） */
+  /** 申请时系统预估本金（按解押占比折算已放款 HKDAP · 仅供参考，以汇银核定为准） */
   principalAmount: number;
-  /** 应还利息（年化利率按日计提） */
+  /** 申请时系统预估利息（年化利率按日计提 · 仅供参考） */
   interestAmount: number;
-  /** 应还本息合计 = 用户签名转账 HKDAP 到质押池的金额 */
+  /** 申请时系统预估本息合计（仅供参考，以汇银核定为准） */
   repaidAmount: number;
+  /** 用户申请时期望的还款日期（ISO date · YYYY-MM-DD） */
+  requestedRepayDate?: string;
   /**
-   * 链上流转状态：repaid=用户已签名将本息 HKDAP 转入质押池（记录落库即此状态，待合约核对）；
-   * settled=质押池合约核对到账无误，已解质押并将仓单 RWA 代币转账回用户钱包 + 通知仓库系统解除锁仓（终态）；
-   * cancelled=合约核验地址不一致等异常时的冻结态（演示用，正常流程不出现）
+   * 人工审核流状态：
+   * pending_review=用户已提交解质押申请，待汇银管理员核算审核；
+   * approved=汇银核算审核通过（核定本息合计 + 最晚还款日期），待用户确认还款；
+   * rejected=汇银驳回（附理由，可修改重新提交）；
+   * repaid=用户已确认还款（本息 HKDAP 已签名转入质押池），待汇银人工确认回款；
+   * settled=汇银确认回款无误，已释放被质押 RWA 代币并同步通知仓库解锁（终态）；
+   * cancelled=异常冻结（风控核实中，正常流程不出现）
    */
-  approvalStatus: 'repaid' | 'settled' | 'cancelled';
-  /** 用户签名转账本息 HKDAP 到质押池的时间 */
+  approvalStatus: 'pending_review' | 'approved' | 'rejected' | 'repaid' | 'settled' | 'cancelled';
+  /** 汇银核算审核时间 */
+  reviewedAt?: string;
+  /** 汇银审核操作岗 */
+  reviewedBy?: string;
+  /** 汇银核定本金（人工核算，可能与预估不同） */
+  approvedPrincipal?: number;
+  /** 汇银核定利息 */
+  approvedInterest?: number;
+  /** 汇银核定本息合计（用户按此金额还款） */
+  approvedTotalAmount?: number;
+  /** 汇银核定最晚还款日期（逾期未还款申请作废/按协议处置） */
+  latestRepayDate?: string;
+  /** 汇银审核备注（通过时选填，说明核定口径） */
+  reviewNote?: string;
+  /** 驳回理由 / 驳回时间（汇银驳回） */
+  rejectReason?: string;
+  rejectedAt?: string;
+  /** 用户确认还款（签名转账本息 HKDAP 到质押池）的时间 */
   repaidAt?: string;
   /** 用户 → 质押池 HKDAP 转账 txHash（链上还款记录） */
   repayTxHash?: string;
-  /** 发起转账的钱包（签名钱包名 · 地址尾号，用于与质押申请钱包比对） */
+  /** 发起转账的钱包（签名钱包名 · 地址尾号，供汇银确认回款时核对） */
   repayFromWallet?: string;
-  /** 质押池合约核对通过并解质押的时间 */
+  /** 钱包地址一致性校验结果（转账地址须与质押申请时的钱包地址一致，汇银确认回款时人工核对） */
+  walletMatched?: boolean;
+  /** 汇银确认回款、释放代币并通知仓库解锁的时间 */
   settledAt?: string;
   /** 质押池 → 用户钱包 RWA 代币转账 txHash（链上解押返还记录） */
   returnTxHash?: string;
-  /** 钱包地址一致性校验结果（转账地址必须与申请质押时的钱包地址一致，合约自动核验） */
-  walletMatched?: boolean;
-  /** 双指令执行状态（合约解质押后自动执行）：① 仓库解锁（通知仓库系统解锁商品） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
+  /** 双指令执行状态（汇银确认回款后执行）：① 仓库解锁（通知仓库系统解锁商品） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
   instructionWarehouse: 'pending' | 'done' | 'failed';
   instructionPlatform: 'pending' | 'done' | 'failed';
   /** 解锁明细（品类+数量+价值占比） */
   unlockedItems: ItemSelection[];
   /** 提交解质押申请的时间 */
   redeemedAt: string;
+}
+
+/** 解押记录的应还金额口径：有汇银核定用核定值，否则用申请预估（审核前展示预估） */
+export function getRedemptionDueAmounts(r: RedemptionRecord): { principal: number; interest: number; total: number; isApproved: boolean } {
+  if (r.approvedTotalAmount !== undefined && r.approvedTotalAmount !== null) {
+    return {
+      principal: r.approvedPrincipal ?? 0,
+      interest: r.approvedInterest ?? 0,
+      total: r.approvedTotalAmount,
+      isApproved: true,
+    };
+  }
+  return { principal: r.principalAmount, interest: r.interestAmount, total: r.repaidAmount, isApproved: false };
 }
 
 export interface BurnRecord {
@@ -219,12 +255,13 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
   if (!stored) return buildDemoSeedStates();
   try {
     const parsed = JSON.parse(stored) as WarehouseTokenizationState[];
-    // 数据版本迁移：旧版（还款凭证人工审核流）数据结构与新版（链上转账自动核付）不兼容，直接重置为演示种子
+    // 数据版本迁移：旧版数据结构与新版（V4.0 汇银人工核算审核流）不兼容，直接重置为演示种子。
+    // 判据：处于「审核后」阶段的记录（approved/rejected/repaid/settled/cancelled）必然带 reviewedAt；
+    // 缺 reviewedAt 即旧版（V1.2 凭证审核流 approvedAt/repaymentProof 或 V1.3 自动核付流）数据。
+    // pending_review 为新版特有状态，天然不触发。
     const isLegacy = parsed.some((s) =>
       s.redemptionHistory?.some((r) =>
-        (r as { approvedAt?: unknown }).approvedAt !== undefined
-        || (r as { repaymentProof?: unknown }).repaymentProof !== undefined
-        || r.approvalStatus === ('approved' as never) || r.approvalStatus === ('rejected' as never),
+        ['approved', 'rejected', 'repaid', 'settled', 'cancelled'].includes(r.approvalStatus) && !r.reviewedAt,
       ),
     );
     if (isLegacy) {
@@ -374,6 +411,13 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           interestAmount: 9.78,
           repaidAmount: 10509.78,
           approvalStatus: 'cancelled',
+          reviewedAt: daysAgo(8),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 10500,
+          approvedInterest: 9.78,
+          approvedTotalAmount: 10509.78,
+          latestRepayDate: daysAgo(7).slice(0, 10),
+          rejectReason: undefined,
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: seed1RedeemItems,
@@ -389,7 +433,14 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           principalAmount: 10500,
           interestAmount: 12.23,
           repaidAmount: 10512.23,
+          requestedRepayDate: daysAgo(5).slice(0, 10),
           approvalStatus: 'settled',
+          reviewedAt: daysAgo(7),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 10500,
+          approvedInterest: 12.23,
+          approvedTotalAmount: 10512.23,
+          latestRepayDate: daysAgo(4).slice(0, 10),
           repaidAt: daysAgo(6),
           repayTxHash: '0xa4c7e1f9b2d6a8c3e5f0b7d4a9c2e6f1b8d3a7c5',
           repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
@@ -399,7 +450,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: seed1RedeemItems,
-          redeemedAt: daysAgo(6),
+          redeemedAt: daysAgo(8),
         },
       ],
       burnHistory: [],
@@ -439,6 +490,12 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           interestAmount: 47.15,
           repaidAmount: 14047.15,
           approvalStatus: 'cancelled',
+          reviewedAt: daysAgo(5),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 14000,
+          approvedInterest: 47.15,
+          approvedTotalAmount: 14047.15,
+          latestRepayDate: daysAgo(4).slice(0, 10),
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: [seed2PledgeItems[0]],
@@ -454,8 +511,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           principalAmount: 14000,
           interestAmount: 3.36,
           repaidAmount: 14003.36,
-          // 演示「HKDAP 已到账 · 待合约核付」中间态（SCF 页「合约核付」按钮入口）
+          requestedRepayDate: daysAgo(1).slice(0, 10),
+          // 演示「用户已还款 · 待汇银人工确认回款」中间态（SCF 解质押信息页「确认回款」按钮入口）
           approvalStatus: 'repaid',
+          reviewedAt: daysAgo(2),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 14000,
+          approvedInterest: 3.36,
+          approvedTotalAmount: 14003.36,
+          latestRepayDate: daysAgo(0).slice(0, 10),
+          reviewNote: '按申请日计息 3 天核定',
           repaidAt: daysAgo(1),
           repayTxHash: '0xb7e4d1a8c2f6e9b3a5d0c8f2e6a9d4b7c1f5e8a2',
           repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
@@ -463,7 +528,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
           unlockedItems: [seed2PledgeItems[0]],
-          redeemedAt: daysAgo(1),
+          redeemedAt: daysAgo(3),
         },
       ],
       burnHistory: [],
@@ -627,7 +692,14 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           principalAmount: 28000,
           interestAmount: 51.78,
           repaidAmount: 28051.78,
+          requestedRepayDate: daysAgo(2).slice(0, 10),
           approvalStatus: 'settled',
+          reviewedAt: daysAgo(4),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 28000,
+          approvedInterest: 51.78,
+          approvedTotalAmount: 28051.78,
+          latestRepayDate: daysAgo(1).slice(0, 10),
           repaidAt: daysAgo(3),
           repayTxHash: '0xf7a1c4e8b3d6a9c2e5f0b8d4a7c1e6f3b9d2a5c8',
           repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
@@ -637,7 +709,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: itemsOf(receipt13),
-          redeemedAt: daysAgo(3),
+          redeemedAt: daysAgo(5),
         },
       ],
       burnHistory: [],
@@ -709,7 +781,14 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           principalAmount: 35000,
           interestAmount: 2.33,
           repaidAmount: 35002.33,
+          requestedRepayDate: daysAgo(12).slice(0, 10),
           approvalStatus: 'settled',
+          reviewedAt: daysAgo(14),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 35000,
+          approvedInterest: 2.33,
+          approvedTotalAmount: 35002.33,
+          latestRepayDate: daysAgo(11).slice(0, 10),
           repaidAt: daysAgo(13),
           repayTxHash: '0xc9e2b5f8a4d7c1e3b6f0a9d4c7e2b5f8a1d6c3e9',
           repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
@@ -719,7 +798,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionWarehouse: 'done',
           instructionPlatform: 'done',
           unlockedItems: itemsOf(receipt15),
-          redeemedAt: daysAgo(13),
+          redeemedAt: daysAgo(15),
         },
       ],
       burnHistory: [],
@@ -1257,22 +1336,20 @@ export function releasePledgeHkdap(
 }
 
 /**
- * 发行方钱包签名转账 = 解质押发起（无申请单/无人工审核，链上直驱）：
- * 用户在第 2 步选好品类后连接钱包（须与质押申请钱包一致），签名将本息 HKDAP 一次性转至质押池，
- * 此刻直接落一条「已到账」解质押记录（含品类明细快照 + 转账 TxHash）→ 合约核对到账后 settleRedemption 自动解质押。
+ * 发行方提交解质押申请（人工审核流第一步，落申请单）：
+ * 用户选在押仓单 → 勾选品类/数量 + 填写期望还款日期 → 提交后状态「待汇银核算审核」，
+ * 具体应还本息合计金额由汇银管理员核算审核后确定（申请时系统预估仅供参考）。
  */
 export function redeemPledge(
   receiptId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { signerWallet: string; walletAddress: string; txHash: string },
+  opts: { requestedRepayDate: string },
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
-  // 钱包地址一致性：必须与铸币交付 / 质押申请时的发行方钱包地址完全一致（合约地址白名单核验）
-  const walletMatched = Boolean(state.issuerWalletAddress) && opts.walletAddress === state.issuerWalletAddress;
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const now = nowIso();
   const record: RedemptionRecord = {
@@ -1285,11 +1362,9 @@ export function redeemPledge(
     principalAmount: amounts.principal,
     interestAmount: amounts.interest,
     repaidAmount: amounts.total,
-    approvalStatus: 'repaid',
-    repaidAt: now,
-    repayTxHash: opts.txHash,
-    repayFromWallet: opts.signerWallet,
-    walletMatched,
+    requestedRepayDate: opts.requestedRepayDate,
+    // 提交申请即「待汇银核算审核」——本息合计与最晚还款日期由汇银管理员核算后确定
+    approvalStatus: 'pending_review',
     instructionWarehouse: 'pending',
     instructionPlatform: 'pending',
     unlockedItems: selections,
@@ -1303,12 +1378,144 @@ export function redeemPledge(
   return next;
 }
 
+/** 被驳回的解质押申请：发行方修改品类/数量与期望还款日期后重新提交（复用原记录 id，重置审核链） */
+export function resubmitRedemption(
+  receiptId: string,
+  redemptionId: string,
+  selections: ItemSelection[],
+  amounts: { principal: number; interest: number; total: number },
+  opts: { requestedRepayDate: string },
+  operator = '无锡仓商户',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'rejected');
+  if (!target) return null;
+  const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
+  const record: RedemptionRecord = {
+    ...target,
+    redeemedTokenAmount: valueShare / 100,
+    redeemedValueShare: valueShare,
+    principalAmount: amounts.principal,
+    interestAmount: amounts.interest,
+    repaidAmount: amounts.total,
+    requestedRepayDate: opts.requestedRepayDate,
+    approvalStatus: 'pending_review',
+    // 重新提交：清除上一轮审核与还款残留
+    reviewedAt: undefined,
+    reviewedBy: undefined,
+    approvedPrincipal: undefined,
+    approvedInterest: undefined,
+    approvedTotalAmount: undefined,
+    latestRepayDate: undefined,
+    reviewNote: undefined,
+    rejectReason: undefined,
+    rejectedAt: undefined,
+    repaidAt: undefined,
+    repayTxHash: undefined,
+    repayFromWallet: undefined,
+    walletMatched: undefined,
+    settledAt: undefined,
+    returnTxHash: undefined,
+    instructionWarehouse: 'pending',
+    instructionPlatform: 'pending',
+    unlockedItems: selections,
+    redeemedAt: nowIso(),
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
 /**
- * 质押池合约核对：收到用户的本息 HKDAP 转账 → 核对金额与来源钱包地址无误后【自动】解质押——
- * ① 质押池合约将对应仓单 RWA 代币转账回用户钱包地址；② 同步通知仓库系统解除锁仓。
- * 全程无需汇银人工审核（演示中由 SCF「解质押信息」页触发链上合约回调）。
+ * 汇银管理员核算审核（人工审核流第二步）：
+ * 核定应还本金/利息/本息合计金额 + 最晚还款日期（均可人工调整，不自动采信系统预估）→ 通过；
+ * 或填写理由驳回（发行方可修改后重新提交）。
  */
-export function settleRedemption(receiptId: string, redemptionId: string, operator = '质押池合约（自动核付）') {
+export function reviewRedemption(
+  receiptId: string,
+  redemptionId: string,
+  decision: { approved: boolean; principal?: number; interest?: number; total: number; latestRepayDate: string; note?: string; rejectReason?: string },
+  operator = '汇银质押池风控岗',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'pending_review');
+  if (!target) return null;
+  const record: RedemptionRecord = decision.approved
+    ? {
+        ...target,
+        approvalStatus: 'approved',
+        reviewedAt: nowIso(),
+        reviewedBy: operator,
+        approvedPrincipal: decision.principal ?? target.principalAmount,
+        approvedInterest: decision.interest ?? target.interestAmount,
+        approvedTotalAmount: decision.total,
+        latestRepayDate: decision.latestRepayDate,
+        reviewNote: decision.note,
+      }
+    : {
+        ...target,
+        approvalStatus: 'rejected',
+        reviewedAt: nowIso(),
+        reviewedBy: operator,
+        rejectReason: decision.rejectReason || '核算不通过',
+        rejectedAt: nowIso(),
+      };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * 用户确认还款（人工审核流第三步 · 需审核通过后进行）：
+ * 用户连接钱包（须与质押申请钱包一致）签名将汇银核定的本息 HKDAP 一次性转至质押池
+ * → 落还款记录（TxHash）→ 状态「已还款 · 待汇银确认回款」。
+ */
+export function confirmRedemptionRepayment(
+  receiptId: string,
+  redemptionId: string,
+  opts: { signerWallet: string; walletAddress: string; txHash: string },
+  operator = '无锡仓商户',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
+  if (!target) return null;
+  // 钱包地址一致性：必须与铸币交付 / 质押申请时的发行方钱包地址完全一致（供汇银确认回款时核对）
+  const walletMatched = Boolean(state.issuerWalletAddress) && opts.walletAddress === state.issuerWalletAddress;
+  const record: RedemptionRecord = {
+    ...target,
+    approvalStatus: 'repaid',
+    repaidAt: nowIso(),
+    repayTxHash: opts.txHash,
+    repayFromWallet: opts.signerWallet,
+    walletMatched,
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * 汇银人工确认回款（人工审核流第四步 · 终审）：
+ * 风控岗核对到账本息金额（与核定一致）、来源钱包地址（与质押登记地址一致）、还款 TxHash 无误后确认 →
+ * ① 质押池释放对应被质押的仓单 RWA 代币转账回用户钱包（生成 TxHash）；
+ * ② 同步通知仓库系统解除所选品类锁仓（双指令，失败可重试）→ 状态「已解质押」。
+ */
+export function settleRedemption(receiptId: string, redemptionId: string, operator = '汇银质押池风控岗') {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'repaid');

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  getAllReceiptsWithState, useWarehouseTokenizationSignal,
+  getAllReceiptsWithState, useWarehouseTokenizationSignal, getRedemptionDueAmounts,
 } from '@/lib/warehouse-tokenization';
 import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
@@ -42,7 +42,7 @@ export default function ScfDashboardPage() {
 
   const blocks = [
     { href: '/scf/pledges', icon: Lock, label: '质押信息', desc: '质押记录 · 锁仓明细（项目目录/效期/数量）', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
-    { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '赎回记录 · 解锁明细 · 双指令状态', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
+    { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '解押申请核算审核 · 回款人工确认 · 解锁明细', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
     { href: '/scf/receipts', icon: Package, label: '逾期待处置', desc: '归属汇银可处置仓单 · 到期未赎回', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
     { href: '/scf/burns', icon: Flame, label: '销毁信息', desc: '发行方销毁 + 汇银到期处置销毁', count: stats.burnCount, color: 'bg-red-50 border-red-200 text-red-700' },
   ];
@@ -52,8 +52,10 @@ export default function ScfDashboardPage() {
     receipts.forEach(({ receipt, state }) => {
       state.pledgeHistory.forEach((p) =>
         events.push({ time: p.startedAt, text: `${receipt.name} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
-      state.redemptionHistory.forEach((r) =>
-        events.push({ time: r.redeemedAt, text: `${receipt.name} 解质押赎回（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，还款 ${formatReceiptValue(r.repaidAmount)}）`, tone: 'blue' }));
+      state.redemptionHistory.forEach((r) => {
+        const due = getRedemptionDueAmounts(r);
+        events.push({ time: r.redeemedAt, text: `${receipt.name} 解质押申请（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，期望还款 ${r.requestedRepayDate || '—'}${r.approvalStatus !== 'pending_review' ? `，核定 ${formatReceiptValue(due.total)}` : '，待汇银核算审核'}）`, tone: 'blue' });
+      });
       state.burnHistory.forEach((b) =>
         events.push({ time: b.burnedAt, text: `${receipt.name} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个代币）`, tone: 'red' }));
     });

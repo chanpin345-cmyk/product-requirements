@@ -3,9 +3,13 @@
   "configurations": [
     {
       "name": "dev",
-      "autoPort": true,
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
+      "port": 5001
+    },
+    {
+      "name": "dev-attach",
+      "url": "http://localhost:5001",
       "port": 5001
     }
   ]

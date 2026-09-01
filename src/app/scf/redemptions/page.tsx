@@ -1,37 +1,67 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ChevronDown, ChevronRight, FileText, Loader2, Unlock, Warehouse as WarehouseIcon, ArrowLeftRight, Wallet, Landmark, RefreshCcw, ShieldCheck } from 'lucide-react';
+import {
+  ChevronDown, ChevronRight, FileText, Loader2, Unlock, Warehouse as WarehouseIcon, ArrowLeftRight, Wallet,
+  Landmark, RefreshCcw, ShieldCheck, CheckCircle2, XCircle, CalendarClock, Search,
+} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  getAllReceiptsWithState, settleRedemption, simulateInstructionFailure, retryInstruction, useWarehouseTokenizationSignal,
+  getAllReceiptsWithState, reviewRedemption, settleRedemption, simulateInstructionFailure, retryInstruction,
+  useWarehouseTokenizationSignal, getRedemptionDueAmounts,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
+/** SCF 待审核解押申请行（审批弹窗数据） */
+interface ReviewTarget {
+  receiptId: string;
+  receiptNo: string;
+  receiptName: string;
+  ownerCompany: string;
+  redemptionId: string;
+  stateIssuerWallet?: string;
+}
+
 /**
  * 解质押信息（汇银供应链金融后台）
- * 新流程：链上转账自动核付——用户连接钱包（须与质押申请钱包一致）签名将本息 HKDAP 转入质押池
- * → 质押池合约核对到账金额与来源地址 → 自动解质押（RWA 代币返还用户钱包 + 通知仓库系统解锁）。
- * 汇银后台仅查看链上核付记录与双指令执行状态（失败可重试演示），不再人工审核还款。
+ * 人工审核流：① 用户提交解押申请（品类/数量 + 期望还款日期）→ ② 汇银管理员核算审核（核定本息合计 + 最晚还款日期，可驳回）
+ * → ③ 用户确认还款 → ④ 汇银人工确认回款（核对到账金额与来源钱包地址）→ 释放被质押 RWA 代币 + 同步通知仓库解锁。
  */
 export default function ScfRedemptionsPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
-  const [selectedRedemptionId, setSelectedRedemptionId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** 按仓单筛选（仓单号 / 仓单名称模糊匹配，空 = 全部） */
   const [receiptFilter, setReceiptFilter] = useState('');
-  /** 状态筛选（链上核付链路组合态） */
+  /** 状态筛选 */
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // 核算审核弹窗
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [reviewPrincipal, setReviewPrincipal] = useState('');
+  const [reviewInterest, setReviewInterest] = useState('');
+  const [reviewTotal, setReviewTotal] = useState('');
+  // 挂载时刻快照（Date.now 为不纯函数，渲染期不可直接调用；默认最晚还款日期 = 今天 + 10 天）
+  const [defaultReviewDate] = useState(() => new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
+  const [reviewLatestDate, setReviewLatestDate] = useState(defaultReviewDate);
+  const [reviewNote, setReviewNote] = useState('');
+  // 驳回弹窗
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
+  // 确认回款弹窗
+  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
+  const [settleKey, setSettleKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -46,7 +76,11 @@ export default function ScfRedemptionsPage() {
       .sort((a, b) => new Date(b.redemption.redeemedAt).getTime() - new Date(a.redemption.redeemedAt).getTime());
   }, [mounted, warehouseSignal]);
 
-  const selected = useMemo(() => records.find((r) => r.redemption.id === selectedRedemptionId) || null, [records, selectedRedemptionId]);
+  const findRecord = useCallback((key: { receiptId: string; redemptionId: string } | null) =>
+    key ? records.find((r) => r.receipt.id === key.receiptId && r.redemption.id === key.redemptionId) || null : null,
+  [records]);
+
+  const settleSelected = useMemo(() => findRecord(settleKey), [findRecord, settleKey]);
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
@@ -56,6 +90,9 @@ export default function ScfRedemptionsPage() {
       if (statusFilter === 'all') return true;
       const a = redemption.approvalStatus;
       switch (statusFilter) {
+        case 'pending_review': return a === 'pending_review';
+        case 'approved': return a === 'approved';
+        case 'rejected': return a === 'rejected';
         case 'repaid': return a === 'repaid';
         case 'settled': return a === 'settled';
         case 'failed': return a === 'settled' && (redemption.instructionWarehouse === 'failed' || redemption.instructionPlatform === 'failed');
@@ -65,16 +102,111 @@ export default function ScfRedemptionsPage() {
     });
   }, [records, receiptFilter, statusFilter]);
 
+  /** 待审核申请数（页头提示） */
+  const pendingReviewCount = useMemo(
+    () => records.filter(({ redemption }) => redemption.approvalStatus === 'pending_review').length,
+    [records],
+  );
+  /** 待确认回款数 */
+  const pendingSettleCount = useMemo(
+    () => records.filter(({ redemption }) => redemption.approvalStatus === 'repaid').length,
+    [records],
+  );
+
+  /* ============ 核算审核 ============ */
+  const openReviewDialog = (t: ReviewTarget) => {
+    const entry = records.find((r) => r.receipt.id === t.receiptId && r.redemption.id === t.redemptionId);
+    if (!entry) return;
+    const est = getRedemptionDueAmounts(entry.redemption);
+    setReviewTarget(t);
+    setReviewDialogOpen(true);
+    // 预填系统预估（仅供人工核算参考，可调整——最终金额以人工核定为准）
+    setReviewPrincipal(String(est.principal));
+    setReviewInterest(String(est.interest));
+    setReviewTotal(String(est.total));
+    setReviewLatestDate(defaultReviewDate);
+    setReviewNote('');
+  };
+
+  const totalNum = Number(reviewTotal) || 0;
+  const principalNum = Number(reviewPrincipal) || 0;
+  const interestNum = Number(reviewInterest) || 0;
+  const totalMismatch = totalNum > 0 && Math.abs(principalNum + interestNum - totalNum) > 0.01;
+
+  const handleApprove = async () => {
+    if (!reviewTarget) return;
+    if (totalNum <= 0) {
+      toast.error('请填写核定的应还本息合计金额');
+      return;
+    }
+    if (totalMismatch) {
+      toast.error('本金 + 利息与合计金额不一致，请核对');
+      return;
+    }
+    if (!reviewLatestDate) {
+      toast.error('请选择最晚还款日期');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      reviewRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, {
+        approved: true,
+        principal: principalNum,
+        interest: interestNum,
+        total: totalNum,
+        latestRepayDate: reviewLatestDate,
+        note: reviewNote.trim() || undefined,
+      });
+      toast.success('核算审核通过 · 已通知用户确认还款', {
+        description: `${reviewTarget.receiptName} 核定本息 ${formatReceiptValue(totalNum)} HKDAP · 最晚还款日期 ${reviewLatestDate} · 用户按核定金额还款后请人工确认回款`,
+      });
+      setReviewDialogOpen(false);
+      setReviewTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!reviewTarget) return;
+    if (!rejectReason.trim()) {
+      toast.error('请填写驳回理由');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      reviewRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, {
+        approved: false,
+        total: 0,
+        latestRepayDate: '',
+        rejectReason: rejectReason.trim(),
+      });
+      toast.warning('已驳回解押申请', {
+        description: `${reviewTarget.receiptName} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
+      });
+      setRejectDialogOpen(false);
+      setRejectReason('');
+      setReviewTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ============ 确认回款 ============ */
   const handleSettle = async () => {
-    if (!selected) return;
+    if (!settleSelected) return;
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      settleRedemption(selected.receipt.id, selected.redemption.id);
-      toast.success('质押池合约核付完成 · 已自动解质押', {
-        description: `本息 ${formatReceiptValue(selected.redemption.repaidAmount)} HKDAP 核对无误 · 已返还 ${formatTokenAmount(selected.redemption.redeemedTokenAmount)} 个代币到用户钱包并同步解锁仓库（${selected.redemption.unlockedItems.length} 个品类）`,
+      settleRedemption(settleSelected.receipt.id, settleSelected.redemption.id);
+      const due = getRedemptionDueAmounts(settleSelected.redemption);
+      toast.success('回款确认完成 · 已解质押', {
+        description: `回款本息 ${formatReceiptValue(due.total)} HKDAP 核对无误 · 已释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包，并同步通知仓库解锁（${settleSelected.redemption.unlockedItems.length} 个品类）`,
       });
       setSettleDialogOpen(false);
+      setSettleKey(null);
     } finally {
       setSubmitting(false);
     }
@@ -91,6 +223,14 @@ export default function ScfRedemptionsPage() {
     toast.success(`${which === 'warehouse' ? '仓库解锁' : '代币返还'}指令重试成功`);
   };
 
+  const statusBadge = (a: string) =>
+    a === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待核算审核' }
+    : a === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待用户还款' }
+    : a === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '已驳回' }
+    : a === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '用户已还款 · 待确认回款' }
+    : a === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
+    : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '回款确认完成 · 已解质押' };
+
   return (
     <div className="space-y-6">
       <div>
@@ -99,9 +239,19 @@ export default function ScfRedemptionsPage() {
           解质押信息
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          链上核付记录查看 · 合约核对到账自动解质押
+          人工审核流：解押申请核算审核（核定本息 + 最晚还款日期）→ 用户还款 → 人工确认回款后释放代币并通知仓库解锁
         </p>
       </div>
+
+      {/* 待办提示条 */}
+      {(pendingReviewCount > 0 || pendingSettleCount > 0) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          {pendingReviewCount > 0 && <span><b>{pendingReviewCount}</b> 笔解押申请待核算审核（需人工核定本息合计与最晚还款日期）</span>}
+          {pendingReviewCount > 0 && pendingSettleCount > 0 && <span className="text-amber-400">·</span>}
+          {pendingSettleCount > 0 && <span><b>{pendingSettleCount}</b> 笔还款待人工确认回款（确认后释放代币并通知仓库解锁）</span>}
+        </div>
+      )}
 
       <Card>
         <CardHeader className="pb-3">
@@ -109,11 +259,12 @@ export default function ScfRedemptionsPage() {
             <CardTitle className="text-base">解质押（赎回）记录（{filteredRecords.length}{(receiptFilter.trim() || statusFilter !== 'all') ? ` / 共 ${records.length}` : ''}）</CardTitle>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   value={receiptFilter}
                   onChange={(e) => setReceiptFilter(e.target.value)}
                   placeholder="按仓单筛选：仓单号 / 仓单名称"
-                  className="h-9 text-sm pr-8"
+                  className="h-9 text-sm pl-9"
                 />
                 {receiptFilter && (
                   <button
@@ -126,8 +277,11 @@ export default function ScfRedemptionsPage() {
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { key: 'all', label: '全部' },
-                  { key: 'repaid', label: '待合约核付' },
+                  { key: 'pending_review', label: '待核算审核' },
+                  { key: 'approved', label: '待用户还款' },
+                  { key: 'repaid', label: '待确认回款' },
                   { key: 'settled', label: '已解质押' },
+                  { key: 'rejected', label: '已驳回' },
                   { key: 'failed', label: '指令失败' },
                   { key: 'cancelled', label: '异常冻结' },
                 ].map(({ key, label }) => (
@@ -148,11 +302,13 @@ export default function ScfRedemptionsPage() {
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : filteredRecords.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的解质押记录' : '暂无解质押记录——发行方在「汇银质押池」钱包签名转账本息后将在此显示'}</p>
+            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的解质押记录' : '暂无解质押记录——发行方在「汇银质押池」提交解押申请后将在此显示'}</p>
           ) : (
             filteredRecords.map(({ receipt, state, redemption }) => {
               const key = redemption.id;
               const isOpen = expanded === key;
+              const due = getRedemptionDueAmounts(redemption);
+              const badge = statusBadge(redemption.approvalStatus);
               return (
                 <div key={key} className="border border-gray-200 rounded-xl overflow-hidden">
                   <div
@@ -168,22 +324,14 @@ export default function ScfRedemptionsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900">{receipt.name}</span>
                           <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
-                          <Badge className={
-                            redemption.approvalStatus === 'repaid' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
-                            : redemption.approvalStatus === 'cancelled' ? 'bg-gray-200 text-gray-500 hover:bg-gray-200'
-                            : 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-                          }>
-                            {redemption.approvalStatus === 'repaid' ? 'HKDAP 已到账 · 待合约核付'
-                              : redemption.approvalStatus === 'cancelled' ? '异常冻结 · 需风控核实'
-                              : '合约核付完成 · 已解质押（货权已释放）'}
-                          </Badge>
-                          {redemption.walletMatched === false && (
-                            <Badge className="bg-red-100 text-red-700 hover:bg-red-100">地址不一致 · 需风控核实</Badge>
-                          )}
+                          <Badge className={badge.cls}>{badge.text}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
                           申请 {new Date(redemption.redeemedAt).toLocaleString('zh-CN')}
-                          {redemption.settledAt && <> · 解质押完成 {new Date(redemption.settledAt).toLocaleString('zh-CN')}</>} · 归属商家 {receipt.ownerCompany}
+                          {redemption.requestedRepayDate && <> · 期望还款 {redemption.requestedRepayDate}</>}
+                          {redemption.latestRepayDate && redemption.approvalStatus !== 'rejected' && <> · 最晚还款 {redemption.latestRepayDate}</>}
+                          {redemption.settledAt && <> · 解质押完成 {new Date(redemption.settledAt).toLocaleString('zh-CN')}</>}
+                          <> · 归属商家 {receipt.ownerCompany}</>
                         </div>
                       </div>
                     </div>
@@ -193,20 +341,39 @@ export default function ScfRedemptionsPage() {
                         <div className="font-bold text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">本息 HKDAP</div>
-                        <div className="font-bold text-blue-700">{formatReceiptValue(redemption.repaidAmount)}</div>
+                        <div className="text-[11px] text-gray-400">{due.isApproved ? '核定本息' : '预估本息'}</div>
+                        <div className="font-bold text-blue-700">{formatReceiptValue(due.total)}</div>
                       </div>
+                      {redemption.approvalStatus === 'pending_review' && (
+                        <Button
+                          size="sm"
+                          className="bg-amber-600 hover:bg-amber-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openReviewDialog({
+                              receiptId: receipt.id,
+                              receiptNo: receipt.receiptNo,
+                              receiptName: receipt.name,
+                              ownerCompany: receipt.ownerCompany,
+                              redemptionId: redemption.id,
+                              stateIssuerWallet: state.issuerWalletAddress,
+                            });
+                          }}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 核算审核
+                        </Button>
+                      )}
                       {redemption.approvalStatus === 'repaid' && (
                         <Button
                           size="sm"
                           className="bg-indigo-600 hover:bg-indigo-700"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedRedemptionId(redemption.id);
+                            setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
                         >
-                          <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 合约核付
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 确认回款
                         </Button>
                       )}
                     </div>
@@ -214,38 +381,58 @@ export default function ScfRedemptionsPage() {
 
                   {isOpen && (
                     <div className="border-t border-gray-100">
-                      {/* 链上核付记录 */}
-                      <div className="px-4 py-3 space-y-1.5 bg-indigo-50/40">
-                        <div className="text-xs font-medium text-indigo-700 flex items-center gap-1">
-                          <Landmark className="h-3.5 w-3.5" /> 链上核付记录
+                      {/* 审核与还款信息 */}
+                      <div className="px-4 py-3 space-y-1.5 bg-amber-50/40">
+                        <div className="text-xs font-medium text-amber-700 flex items-center gap-1">
+                          <CalendarClock className="h-3.5 w-3.5" /> 申请 · 审核 · 还款信息
                         </div>
-                        {redemption.repayTxHash ? (
+                        <div className="text-xs text-gray-600">
+                          <b className="text-gray-800">① 解押申请</b>：{formatTokenAmount(redemption.redeemedTokenAmount)} 个代币（占比 {redemption.redeemedValueShare.toFixed(4)}%）
+                          · 期望还款日期 <b className="text-gray-800">{redemption.requestedRepayDate || '—'}</b>
+                          · 系统预估本息 {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
+                          {redemption.redeemedAt ? ` · ${new Date(redemption.redeemedAt).toLocaleString('zh-CN')}` : ''}
+                        </div>
+                        {redemption.approvalStatus !== 'pending_review' && redemption.reviewedAt && (
                           <div className="text-xs text-gray-600">
-                            <b className="text-gray-800">① 用户 → 质押池</b>：本息 <b className="text-gray-800">{formatReceiptValue(redemption.repaidAmount)} HKDAP</b>
-                            （本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
+                            <b className="text-gray-800">② 汇银核算审核</b>：{redemption.approvalStatus === 'rejected'
+                              ? <span className="text-red-600">已驳回{redemption.rejectReason ? ` · ${redemption.rejectReason}` : ''}</span>
+                              : <span>核定本息 <b className="text-gray-800">{formatReceiptValue(getRedemptionDueAmounts(redemption).total)} HKDAP</b>（本金 {formatReceiptValue(getRedemptionDueAmounts(redemption).principal)} + 利息 {formatReceiptValue(getRedemptionDueAmounts(redemption).interest)}）· 最晚还款日期 <b className="text-gray-800">{redemption.latestRepayDate || '—'}</b>{redemption.reviewNote ? ` · ${redemption.reviewNote}` : ''}</span>}
+                            {redemption.reviewedBy ? ` · ${redemption.reviewedBy}` : ''}
+                            {redemption.reviewedAt ? ` · ${new Date(redemption.reviewedAt).toLocaleString('zh-CN')}` : ''}
+                          </div>
+                        )}
+                        {redemption.repayTxHash && (
+                          <div className="text-xs text-gray-600">
+                            <b className="text-gray-800">③ 用户还款</b>：本息 <b className="text-gray-800">{formatReceiptValue(due.total)} HKDAP</b> 转入质押池
                             {redemption.repayFromWallet ? ` · ${redemption.repayFromWallet}` : ''}
                             {redemption.repaidAt ? ` · ${new Date(redemption.repaidAt).toLocaleString('zh-CN')}` : ''}
                             <span className="font-mono text-gray-400"> · TxHash {redemption.repayTxHash.slice(0, 18)}…</span>
                           </div>
-                        ) : (
-                          <div className="text-xs text-amber-700">该记录为异常冻结样例（如地址核验未通过被合约拦截），正常流程中签名转账即落「已到账」记录，无申请单阶段</div>
-                        )}
-                        {redemption.returnTxHash && (
-                          <div className="text-xs text-gray-600">
-                            <b className="text-gray-800">② 质押池 → 用户钱包</b>：RWA 代币返还 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
-                            {redemption.settledAt ? ` · ${new Date(redemption.settledAt).toLocaleString('zh-CN')}` : ''}
-                            <span className="font-mono text-gray-400"> · TxHash {redemption.returnTxHash.slice(0, 18)}…</span>
-                          </div>
-                        )}
-                        {redemption.walletMatched !== undefined && (
-                          <div className="text-xs text-gray-600">
-                            <b className="text-gray-800">③ 钱包地址校验</b>：{redemption.walletMatched
-                              ? <span className="text-emerald-700">转账地址与质押登记地址一致 ✓（{state.issuerWalletAddress || '—'}）</span>
-                              : <span className="text-red-600">转账地址与质押登记地址不一致，自动核付已被拦截，需风控人工核实</span>}
-                          </div>
                         )}
                       </div>
-                      {/* 双指令状态（合约核付后自动执行） */}
+                      {/* 链上回款与代币释放记录 */}
+                      {(redemption.returnTxHash || redemption.walletMatched !== undefined) && (
+                        <div className="px-4 py-3 space-y-1.5 bg-indigo-50/40 border-t border-gray-100">
+                          <div className="text-xs font-medium text-indigo-700 flex items-center gap-1">
+                            <Landmark className="h-3.5 w-3.5" /> 链上回款 · 代币释放记录
+                          </div>
+                          {redemption.walletMatched !== undefined && (
+                            <div className="text-xs text-gray-600">
+                              <b className="text-gray-800">钱包地址核验</b>：{redemption.walletMatched
+                                ? <span className="text-emerald-700">还款来源地址与质押登记地址一致 ✓（{state.issuerWalletAddress || '—'}）</span>
+                                : <span className="text-red-600">还款来源地址与质押登记地址不一致，需风控人工核实后再确认回款</span>}
+                            </div>
+                          )}
+                          {redemption.returnTxHash && (
+                            <div className="text-xs text-gray-600">
+                              <b className="text-gray-800">代币释放</b>：质押池 → 用户钱包 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
+                              {redemption.settledAt ? ` · ${new Date(redemption.settledAt).toLocaleString('zh-CN')}` : ''}
+                              <span className="font-mono text-gray-400"> · TxHash {redemption.returnTxHash.slice(0, 18)}…</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {/* 双指令状态（确认回款后执行） */}
                       <div className="px-4 py-3 flex flex-wrap items-center gap-2 border-t border-gray-100">
                         <span className="text-xs font-medium text-gray-500 flex items-center gap-1">
                           <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -266,7 +453,7 @@ export default function ScfRedemptionsPage() {
                         )}
                         <Badge variant="outline" className={`text-[11px] ${redemption.instructionPlatform === 'done' ? 'text-emerald-700 border-emerald-200' : redemption.instructionPlatform === 'failed' ? 'text-red-600 border-red-200' : 'text-amber-700 border-amber-200'}`}>
                           <Wallet className="h-3 w-3 mr-1" />
-                          指令② 质押池合约返还代币到钱包
+                          指令② 释放被质押代币到用户钱包
                           {redemption.instructionPlatform === 'done' ? ' ✓' : redemption.instructionPlatform === 'failed' ? ' · 失败' : ' · 待执行'}
                         </Badge>
                         {redemption.approvalStatus === 'settled' && redemption.instructionPlatform === 'failed' && (
@@ -277,7 +464,7 @@ export default function ScfRedemptionsPage() {
                         {redemption.approvalStatus === 'settled' && redemption.instructionPlatform === 'done' && (
                           <button type="button" className="text-[10px] text-gray-400 hover:text-gray-600 underline" onClick={() => handleSimulateFail(receipt.id, redemption.id, 'platform')}>模拟失败（演示重试）</button>
                         )}
-                        <span className="basis-full text-[10px] text-gray-400">一致性说明：真实环境为跨系统异步执行（仓库系统按回执解锁商品；链上合约按签名返还代币）。指令失败可重试直至成功，以两步均确认为完成条件。</span>
+                        <span className="basis-full text-[10px] text-gray-400">一致性说明：真实环境为跨系统异步执行（仓库系统按回执解锁商品；链上按签名释放代币）。指令失败可重试直至成功，以两步均确认为完成条件。</span>
                       </div>
                       {/* 解锁明细 */}
                       <div className="px-4 pb-4">
@@ -322,40 +509,165 @@ export default function ScfRedemptionsPage() {
         </CardContent>
       </Card>
 
-      {/* 合约核付 Dialog：HKDAP 已到账 → 模拟链上合约回调（核对金额+地址 → 自动解质押：返还代币 + 仓库解锁） */}
-      <Dialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-w-xl">
+      {/* 核算审核 Dialog：人工核定本息合计 + 最晚还款日期（通过）或驳回 */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-indigo-600" />
-              质押池合约核付 · 确认解质押
+              <ShieldCheck className="h-5 w-5 text-amber-600" />
+              解押申请核算审核
             </DialogTitle>
             <DialogDescription>
-              合约已收到用户的本息 HKDAP 转账 → 核对到账金额与来源钱包地址（须与质押登记地址一致）无误后自动执行：返还 RWA 代币到用户钱包 + 同步通知仓库系统解锁对应品类
+              人工核算该笔解押申请的应还本息合计金额与最晚还款日期（系统预估仅供参考，以核定为准）；核定通过后用户将按核定金额确认还款
             </DialogDescription>
           </DialogHeader>
-          {selected && (
+          {reviewTarget && (() => {
+            const entry = records.find((r) => r.receipt.id === reviewTarget.receiptId && r.redemption.id === reviewTarget.redemptionId);
+            if (!entry) return null;
+            const { redemption } = entry;
+            return (
+              <div className="space-y-4">
+                <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                  <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{reviewTarget.receiptName}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {reviewTarget.ownerCompany}</span></span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">申请解押</span><span className="font-medium">{formatTokenAmount(redemption.redeemedTokenAmount)} 个（占比 {redemption.redeemedValueShare.toFixed(4)}%）</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">期望还款日期</span><span className="font-medium">{redemption.requestedRepayDate || '—'}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">系统预估本息（参考）</span><span className="font-medium">{formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
+                </div>
+                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（品类 × 数量）</div>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+                        <th className="py-2 pr-3 font-medium">项目目录</th>
+                        <th className="py-2 pr-3 font-medium">规格</th>
+                        <th className="py-2 pr-3 font-medium">效期</th>
+                        <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
+                        <th className="py-2 pr-3 font-medium text-right">报关单价</th>
+                        <th className="py-2 font-medium text-right">报关价总估值</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {redemption.unlockedItems.map((item, i) => (
+                        <tr key={i} className="border-b border-gray-50 last:border-0">
+                          <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
+                          <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
+                          <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                          <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                          <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
+                          <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label>核定本金（HKDAP）</Label>
+                    <Input type="number" min={0} value={reviewPrincipal} onChange={(e) => setReviewPrincipal(e.target.value)} className="h-10" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>核定利息（HKDAP）</Label>
+                    <Input type="number" min={0} value={reviewInterest} onChange={(e) => setReviewInterest(e.target.value)} className="h-10" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>核定本息合计 <span className="text-red-500">*</span></Label>
+                    <Input type="number" min={0} value={reviewTotal} onChange={(e) => setReviewTotal(e.target.value)} className="h-10" />
+                  </div>
+                </div>
+                {totalMismatch && (
+                  <p className="text-xs text-red-600">⚠ 本金 {formatReceiptValue(principalNum)} + 利息 {formatReceiptValue(interestNum)} ≠ 合计 {formatReceiptValue(totalNum)}，请核对</p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>最晚还款日期 <span className="text-red-500">*</span></Label>
+                    <Input type="date" value={reviewLatestDate} onChange={(e) => setReviewLatestDate(e.target.value)} className="h-10" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>审核备注（选填）</Label>
+                    <Input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} placeholder="如：按实际计息天数核算" className="h-10" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
+                    <XCircle className="h-4 w-4 mr-1" /> 驳回申请
+                  </Button>
+                  <span className="text-xs text-gray-400 self-center">驳回后发行方可修改品类/数量与期望还款日期后重新提交</span>
+                </div>
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewDialogOpen(false)}>取消</Button>
+            <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleApprove} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+              审核通过 · 按核定金额通知还款
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 驳回理由 Dialog */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-red-600" />
+              驳回解押申请
+            </DialogTitle>
+            <DialogDescription>请填写驳回理由，发行方将看到理由并可修改后重新提交</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>驳回理由 <span className="text-red-500">*</span></Label>
+              <Textarea value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} placeholder="如：还款金额核算有误 / 解押数量超出在押余量 / 需补充担保品" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>取消</Button>
+            <Button className="bg-red-600 hover:bg-red-700" onClick={handleReject} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <XCircle className="h-4 w-4 mr-1" />}
+              确认驳回
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 确认回款 Dialog：核对到账本息 + 还款 TxHash + 来源钱包地址 → 释放代币 + 仓库解锁 */}
+      <Dialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen}>
+        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-indigo-600" />
+              人工确认回款 · 释放代币并解锁仓库
+            </DialogTitle>
+            <DialogDescription>
+              核对到账本息金额（与核定一致）、还款 TxHash 与来源钱包地址（须与质押登记地址一致）无误后确认——释放被质押的仓单 RWA 代币转账回用户钱包，并同步通知仓库系统解锁对应品类
+            </DialogDescription>
+          </DialogHeader>
+          {settleSelected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(selected.redemption.redeemedTokenAmount)} 个（占比 {selected.redemption.redeemedValueShare.toFixed(4)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">本金</span><span className="font-medium">{formatReceiptValue(selected.redemption.principalAmount)}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">利息</span><span className="font-medium">{formatReceiptValue(selected.redemption.interestAmount)}</span></div>
-                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(selected.redemption.repaidAmount)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">转账 TxHash</span><span className="font-medium font-mono text-xs break-all text-right">{selected.redemption.repayTxHash || '—'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{settleSelected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {settleSelected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(settleSelected.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">核定应还本息</span><span className="font-medium">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)}（本金 {formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).principal)} + 利息 {formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).interest)}）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-medium">{settleSelected.redemption.latestRepayDate || '—'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">用户还款时间</span><span className="font-medium">{settleSelected.redemption.repaidAt ? new Date(settleSelected.redemption.repaidAt).toLocaleString('zh-CN') : '—'}</span></div>
+                <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} HKDAP</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款 TxHash</span><span className="font-medium font-mono text-xs break-all text-right">{settleSelected.redemption.repayTxHash || '—'}</span></div>
                 <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">转账钱包</span>
+                  <span className="text-gray-500 shrink-0">还款来源钱包</span>
                   <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
-                    {selected.redemption.repayFromWallet || '—'}
-                    {selected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">与质押地址一致 ✓</Badge>}
-                    {selected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]">不一致</Badge>}
+                    {settleSelected.redemption.repayFromWallet || '—'}
+                    {settleSelected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">与质押地址一致 ✓</Badge>}
+                    {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]">不一致 · 需核实</Badge>}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包</span><span className="font-medium font-mono text-xs break-all text-right">{selected.state.issuerWalletAddress || '—'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包</span><span className="font-medium font-mono text-xs break-all text-right">{settleSelected.state.issuerWalletAddress || '—'}</span></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与发行方申请时一致）</div>
+                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
@@ -368,7 +680,7 @@ export default function ScfRedemptionsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {selected.redemption.unlockedItems.map((item, i) => (
+                    {settleSelected.redemption.unlockedItems.map((item, i) => (
                       <tr key={i} className="border-b border-gray-50 last:border-0">
                         <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
                         <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
@@ -381,14 +693,14 @@ export default function ScfRedemptionsPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-gray-400">核付后：指令① 同步通知仓库系统解锁对应商品品类及数量；指令② 质押池合约返还 RWA 代币到用户钱包 → 完成解质押</p>
+              <p className="text-xs text-gray-400">确认后：指令① 同步通知仓库系统解锁对应商品品类及数量；指令② 质押池释放被质押的 RWA 代币转账回用户钱包 → 完成解质押</p>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSettleDialogOpen(false)}>取消</Button>
+            <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
             <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
-              确认到账无误 · 执行合约核付
+              确认回款无误 · 释放代币并解锁仓库
             </Button>
           </DialogFooter>
         </DialogContent>
