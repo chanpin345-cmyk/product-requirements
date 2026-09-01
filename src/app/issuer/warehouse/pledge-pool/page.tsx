@@ -70,8 +70,8 @@ function ItemSelectionTable({
   /** 总量/余量列头文案（质押场景默认「仓单总量/可质押数量」，解押场景传「在押总量/可解质押数量」） */
   totalColumnLabel = '仓单总量',
   availableColumnLabel = '可质押数量',
-  /** 余量列下方小字提示（质押场景显示「可再质押」，解押场景传空字符串隐藏） */
-  availableHint = '可再质押',
+  /** 余量列下方小字提示（默认不显示；解押场景可传自定义提示） */
+  availableHint = '',
 }: {
   receipt: WarehouseReceipt;
   drafts: SelectionDraft[];
@@ -320,6 +320,28 @@ export default function PledgePoolPage() {
     return counts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenized]);
+  /** 质押弹窗第 2 步的在押占用：仅在货权真实锁定时返回——
+   *  锁仓生效中（审批/入池/计息）= 原始锁仓全量；部分解押 = 原锁仓 − 已核付解押数量；其余态（可质押/已解押/已销毁等）无在押 */
+  const computeLockedQuantities = (state: typeof tokenized[number]['state']): Record<string, number> | undefined => {
+    if (!state.pledge?.lockedItems?.length) return undefined;
+    if (['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus)) {
+      return Object.fromEntries(state.pledge.lockedItems.map((li) => [li.itemName, li.quantity]));
+    }
+    if (state.pledgeStatus === 'partially_redeemed') {
+      const settledUnlocked: Record<string, number> = {};
+      state.redemptionHistory
+        .filter((r) => r.approvalStatus === 'settled')
+        .forEach((r) => r.unlockedItems.forEach((ui) => {
+          settledUnlocked[ui.itemName] = (settledUnlocked[ui.itemName] || 0) + ui.quantity;
+        }));
+      const remaining = state.pledge.lockedItems
+        .map((li) => ({ itemName: li.itemName, quantity: Math.max(0, li.quantity - (settledUnlocked[li.itemName] || 0)) }))
+        .filter((li) => li.quantity > 0);
+      return remaining.length ? Object.fromEntries(remaining.map((li) => [li.itemName, li.quantity])) : undefined;
+    }
+    return undefined;
+  };
+
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
   /** 可发起解质押：在押（审批中/计息中）且无「已到账待核付」的在途解押（链上转账直驱，无申请单阶段） */
@@ -1150,7 +1172,7 @@ export default function PledgePoolPage() {
                 <span className="font-bold text-emerald-700">{formatReceiptValue(selectedPledge.receipt.totalValue)}</span>
               </div>
               <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
-                lockedQuantities={selectedPledge.state.pledge?.lockedItems ? Object.fromEntries(selectedPledge.state.pledge.lockedItems.map((li) => [li.itemName, li.quantity])) : undefined}
+                lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
