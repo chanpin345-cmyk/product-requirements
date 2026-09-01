@@ -278,6 +278,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
       { label: '汇银无锡仓授权页', href: '/auth/huiyin/authorize', description: '模拟仓库系统授权（独立视觉）。' },
       { label: 'SCF 登录页', href: '/auth/scf/login', description: '汇银供应链金融后台登录（账号密码预填一键登录）。' },
       { label: 'SCF 忘记密码', href: '/auth/scf/forgot-password', description: '内部邮箱重置密码（轻量演示版）。' },
+      { label: 'SCF 修改密码', href: '/auth/scf/change-password', description: '账号 + 当前/新密码修改（成功后重新登录）。' },
       { label: '仓单代币化工作台', href: '/issuer/warehouse', description: '仓单列表、发起铸币申请与进度跟踪。' },
       { label: '汇银质押池', href: '/issuer/warehouse/pledge-pool', description: '质押 / 解质押（赎回）入口。' },
       { label: '代币销毁', href: '/issuer/warehouse/burn', description: '独立销毁页面（所有未质押代币均可销毁）。' },

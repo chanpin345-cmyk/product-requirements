@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Flame, Loader2, ShieldCheck, History, FileWarning, Coins } from 'lucide-react';
+import { Flame, Loader2, Coins } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,24 +103,8 @@ export default function TokenBurnPage() {
           代币销毁
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          独立销毁入口 · 输入未被质押的代币数量，钱包签名提交即完成销毁 · 无需录入品类/效期/数量换算 · 不触发仓库动作
+          输入未被质押的代币数量，钱包签名提交即完成销毁
         </p>
-      </div>
-
-      {/* 规则提示 */}
-      <div className="bg-red-50 border border-red-200 rounded-xl p-4 grid gap-2 sm:grid-cols-3 text-sm">
-        <div className="flex items-start gap-2">
-          <ShieldCheck className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-          <span className="text-gray-700">销毁无需审批（销毁与质押池融资无关），钱包签名即生效</span>
-        </div>
-        <div className="flex items-start gap-2">
-          <FileWarning className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-          <span className="text-gray-700">代币<b>永久消失</b>，退出流通、不可再质押；质押中的代币须先解质押</span>
-        </div>
-        <div className="flex items-start gap-2">
-          <History className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
-          <span className="text-gray-700">销毁记录全量留痕，管理后台只读审计；实物出库请走解质押路径</span>
-        </div>
       </div>
 
       {/* 可销毁代币 */}

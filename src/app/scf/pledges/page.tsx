@@ -173,7 +173,7 @@ export default function ScfPledgesPage() {
           质押信息
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          归属汇银的质押记录 · 每条可展开仓单锁仓明细（项目目录 / 效期 / 数量）· 质押审批（人工定价）与 HKDAP 放款
+          归属汇银的质押记录 · 质押审批与 HKDAP 放款
         </p>
       </div>
 

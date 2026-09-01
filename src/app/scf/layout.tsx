@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn,
+  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -138,13 +138,22 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             {loggedIn ? (
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                退出登录
-              </button>
+              <div className="space-y-0.5">
+                <Link
+                  href="/auth/scf/change-password"
+                  className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  修改密码
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  退出登录
+                </button>
+              </div>
             ) : (
               <button
                 onClick={handleGoLogin}

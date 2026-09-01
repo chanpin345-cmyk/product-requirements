@@ -734,7 +734,7 @@ export default function PledgePoolPage() {
             汇银质押池
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            质押 / 解质押（赎回）入口 · 选择已代币化仓单 → 选择项目目录 / 效期 / 数量（系统按价值占比自动计算代币数量）· 销毁请前往
+            质押 / 解质押（赎回）入口 · 销毁请前往
             <Link href="/issuer/warehouse/burn" className="text-emerald-700 font-medium underline underline-offset-2 mx-1">代币销毁</Link>
             页面
           </p>

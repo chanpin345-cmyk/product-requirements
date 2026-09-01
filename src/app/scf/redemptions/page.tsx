@@ -99,7 +99,7 @@ export default function ScfRedemptionsPage() {
           解质押信息
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          链上核付记录 · 用户钱包签名转入本息 HKDAP → 质押池合约核对到账自动解质押（代币返还 + 仓库解锁）· 无需人工审核
+          链上核付记录查看 · 合约核对到账自动解质押
         </p>
       </div>
 

@@ -64,7 +64,7 @@ export default function ScfDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">业务总览</h1>
-        <p className="text-sm text-gray-500 mt-1">汇银质押池 · 仓单代币化业务全景（数据与发行方门户 / 合约技术机构后台实时联动）</p>
+        <p className="text-sm text-gray-500 mt-1">汇银质押池 · 仓单代币化业务全景</p>
       </div>
 
       {/* 指标卡 */}

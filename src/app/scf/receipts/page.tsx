@@ -101,7 +101,7 @@ export default function ScfReceiptsPage() {
           逾期待处置
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          归属汇银的可处置仓单（质押锁仓中的需汇银「解质押 · 解锁仓库」后方可提货/销毁） · 明细（项目目录 / 效期 / 数量） · 到期未赎回处置入口
+          归属汇银的可处置仓单 · 到期未赎回处置
         </p>
       </div>
 

@@ -68,7 +68,7 @@ export default function ScfBurnsPage() {
           销毁信息
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          全部销毁记录（发行方主动销毁 + 汇银到期处置自行销毁）· 无需审批 · 链上留痕可审计 · 不触发仓库动作
+          全部销毁记录 · 链上留痕可审计
         </p>
       </div>
 

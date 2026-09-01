@@ -7,19 +7,20 @@ import { Warehouse, Eye, EyeOff, LogIn, AlertCircle, Lock, Loader2, User, Buildi
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
+import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
 
 /**
  * 汇银供应链金融后台 · 登录页（模拟汇银内部系统独立视觉——翡翠绿主题，区别于平台 indigo/blue）
  * 登录成功 → 以「汇银供应链金融部 · 池管理员」身份进入 /scf/dashboard
  * 保持演示直进兼容：SCF 后台页面本身无登录门槛，本页仅做演示身份登录（标记 scfHuiyinSession），不强制路由守卫。
+ * 账号密码校验演示账户凭证（localStorage 存储，修改密码页可覆盖；默认 huiyin-scf / Huiyin@2026 预填）。
  */
 export default function ScfLoginPage() {
   const router = useRouter();
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [mounted, setMounted] = useState(false);
-  const [account, setAccount] = useState({ username: 'huiyin-scf', password: 'Huiyin@2026' });
+  const [account, setAccount] = useState(SCF_DEFAULT_ACCOUNT);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,14 +35,20 @@ export default function ScfLoginPage() {
     }
   }, [mounted, router]);
 
+  // 预填演示账户的当前凭证（修改密码后预填新密码，避免演示时误用旧密码）
+  useEffect(() => {
+    if (mounted) setAccount(getScfAccount());
+  }, [mounted]);
+
   const handleLogin = async () => {
     setLoading(true);
     setError(null);
     try {
       // 模拟汇银内部系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
-      if (!account.username.trim() || !account.password) {
-        setError('请输入账号与密码');
+      const stored = getScfAccount();
+      if (account.username.trim() !== stored.username || account.password !== stored.password) {
+        setError('账号或密码不正确（演示账户：huiyin-scf，初始密码 Huiyin@2026）');
         return;
       }
       sessionStorage.setItem('scfHuiyinSession', '1');
@@ -162,6 +169,12 @@ export default function ScfLoginPage() {
         </div>
 
         <div className="mt-6 text-center space-y-1">
+          <Link
+            href="/auth/scf/change-password"
+            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
+          >
+            修改密码
+          </Link>
           <Link
             href="/auth/issuer/login"
             className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"

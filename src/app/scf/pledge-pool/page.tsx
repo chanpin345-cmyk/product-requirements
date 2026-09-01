@@ -94,7 +94,7 @@ export default function ScfPledgePoolConfigPage() {
             质押池配置
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            查看 / 配置 / 调整质押池所有相关参数 · 调整实时同步发行方门户 · 变更全量留痕
+            质押池参数查看 / 配置 / 调整（变更留痕）
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={handleReset}>

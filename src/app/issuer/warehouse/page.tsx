@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Warehouse, Wallet, Loader2, ChevronRight, Package, Timer, CircleDollarSign,
+  Warehouse, Wallet, Loader2, ChevronRight, Package,
   FileText, ArrowRight, RefreshCw, ExternalLink, Coins, Search,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -174,7 +173,7 @@ export default function WarehouseTokenizationPage() {
             仓单代币化工作台
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            汇银无锡仓联合登录 · 整仓代币化（1 仓单 = 1 代币）· 铸币环节不锁仓 · 跳过券商复核与证监会审核
+            汇银无锡仓联合登录 · 整仓代币化（1 仓单 = 1 代币）
           </p>
         </div>
         {isHuiyinMerchant && (
@@ -183,24 +182,6 @@ export default function WarehouseTokenizationPage() {
             汇银无锡仓 · 联合登录商户
           </Badge>
         )}
-      </div>
-
-      {/* 业务规则提示条 */}
-      <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-4">
-        <div className="grid gap-2 sm:grid-cols-3 text-sm">
-          <div className="flex items-start gap-2">
-            <Package className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <span className="text-gray-700">仓单由<b>汇银线下打包核定</b>（允许质押的货品及数量），线上免证明材料上传</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <Timer className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <span className="text-gray-700">提交申请 → 合约技术机构部署铸币 → 代币交付，目标 <b>T+1~T+3 天</b></span>
-          </div>
-          <div className="flex items-start gap-2">
-            <CircleDollarSign className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <span className="text-gray-700">代币交付后可在 <Link href="/issuer/warehouse/pledge-pool" className="text-emerald-700 font-medium underline underline-offset-2">汇银质押池</Link> 质押融资获取 HKDAP</span>
-          </div>
-        </div>
       </div>
 
       {/* 仓单列表 */}
