@@ -116,7 +116,11 @@ export default function ScfLoginPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="scf-password">密码</Label>
-                    <Link href="/auth/scf/forgot-password" className="text-xs text-emerald-700 hover:underline">忘记密码？</Link>
+                    <div className="flex items-center gap-2 text-xs">
+                      <Link href="/auth/scf/forgot-password" className="text-emerald-700 hover:underline">忘记密码？</Link>
+                      <span className="text-gray-300">|</span>
+                      <Link href="/auth/scf/change-password" className="text-emerald-700 hover:underline">修改密码</Link>
+                    </div>
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -169,12 +173,6 @@ export default function ScfLoginPage() {
         </div>
 
         <div className="mt-6 text-center space-y-1">
-          <Link
-            href="/auth/scf/change-password"
-            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
-          >
-            修改密码
-          </Link>
           <Link
             href="/auth/issuer/login"
             className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
