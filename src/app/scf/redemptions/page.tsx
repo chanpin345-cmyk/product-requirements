@@ -20,6 +20,7 @@ import {
   useWarehouseTokenizationSignal, getRedemptionDueAmounts,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
 
 /** SCF 待审核解押申请行（审批弹窗数据） */
 interface ReviewTarget {
@@ -406,7 +407,7 @@ export default function ScfRedemptionsPage() {
                             <b className="text-gray-800">③ 用户还款</b>：本息 <b className="text-gray-800">{formatReceiptValue(due.total)}</b> 转入质押池
                             {redemption.repayFromWallet ? ` · ${redemption.repayFromWallet}` : ''}
                             {redemption.repaidAt ? ` · ${new Date(redemption.repaidAt).toLocaleString('zh-CN')}` : ''}
-                            <span className="font-mono text-gray-400"> · TxHash {redemption.repayTxHash.slice(0, 18)}…</span>
+                            <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.repayTxHash} display={`${redemption.repayTxHash.slice(0, 18)}…`} label="还款 TxHash" className="text-gray-400 text-[11px]" />
                           </div>
                         )}
                       </div>
@@ -419,7 +420,7 @@ export default function ScfRedemptionsPage() {
                           {redemption.walletMatched !== undefined && (
                             <div className="text-xs text-gray-600">
                               <b className="text-gray-800">钱包地址核验</b>：{redemption.walletMatched
-                                ? <span className="text-emerald-700">还款来源地址与质押登记地址一致 ✓（{state.issuerWalletAddress || '—'}）</span>
+                                ? <span className="text-emerald-700">还款来源地址与质押登记地址一致 ✓（{state.issuerWalletAddress && <CopyableValue value={state.issuerWalletAddress} label="质押登记地址" className="text-[11px]" />}）</span>
                                 : <span className="text-red-600">还款来源地址与质押登记地址不一致，需风控人工核实后再确认回款</span>}
                             </div>
                           )}
@@ -427,7 +428,7 @@ export default function ScfRedemptionsPage() {
                             <div className="text-xs text-gray-600">
                               <b className="text-gray-800">代币释放</b>：质押池 → 用户钱包 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
                               {redemption.settledAt ? ` · ${new Date(redemption.settledAt).toLocaleString('zh-CN')}` : ''}
-                              <span className="font-mono text-gray-400"> · TxHash {redemption.returnTxHash.slice(0, 18)}…</span>
+                              <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.returnTxHash} display={`${redemption.returnTxHash.slice(0, 18)}…`} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
                             </div>
                           )}
                         </div>
@@ -655,16 +656,16 @@ export default function ScfRedemptionsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-medium">{settleSelected.redemption.latestRepayDate || '—'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">用户还款时间</span><span className="font-medium">{settleSelected.redemption.repaidAt ? new Date(settleSelected.redemption.repaidAt).toLocaleString('zh-CN') : '—'}</span></div>
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} </span></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款 TxHash</span><span className="font-medium font-mono text-xs break-all text-right">{settleSelected.redemption.repayTxHash || '—'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款 TxHash</span><CopyableValue value={settleSelected.redemption.repayTxHash || ''} label="还款 TxHash" className="justify-end text-right text-xs" /></div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">还款来源钱包</span>
-                  <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
-                    {settleSelected.redemption.repayFromWallet || '—'}
+                  <span className="font-medium text-xs break-all text-right flex items-center gap-2 justify-end">
+                    <CopyableValue value={settleSelected.redemption.repayFromWallet || ''} label="还款来源钱包" className="text-xs" />
                     {settleSelected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">与质押地址一致 ✓</Badge>}
                     {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]">不一致 · 需核实</Badge>}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包</span><span className="font-medium font-mono text-xs break-all text-right">{settleSelected.state.issuerWalletAddress || '—'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>

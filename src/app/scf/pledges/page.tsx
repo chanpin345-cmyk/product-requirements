@@ -12,6 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
@@ -371,7 +372,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · ${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
-                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ` · 接收钱包 ${pledge.stablecoinWalletAddress}` : ''}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
                           <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 HKDAP 后计息开始）</span>
@@ -403,8 +404,28 @@ export default function ScfPledgesPage() {
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.pledge.startedAt).toLocaleString('zh-CN')}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押期限</span><span className="font-medium">{selected.pledge.termDays} 天</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
+              </div>
+              {/* 用户质押申请时提交的信息（人工定价核对依据） */}
+              <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm space-y-2">
+                <div className="text-xs font-medium text-amber-700 flex items-center gap-1">
+                  <FileText className="h-3.5 w-3.5" /> 用户申请时提交的信息
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">稳定币收款地址（HKDAP 接收钱包）</span>
+                  <CopyableValue
+                    value={selected.pledge.stablecoinWalletAddress || ''}
+                    display={selected.pledge.stablecoinWalletAddress || '—'}
+                    label="稳定币收款地址"
+                    className="justify-end text-right"
+                  />
+                </div>
+                <div className="text-[11px] text-gray-500">
+                  放款时经第三方托管钱包系统将核定金额 HKDAP 转账至上述地址，请人工核对地址准确性
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>人工核定金额（HKDAP）</Label>
@@ -470,7 +491,14 @@ export default function ScfPledgesPage() {
                   </span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（用户登记的稳定币接收钱包）</span><span className="font-medium font-mono text-xs break-all text-right">{selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || '—'}</span></div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">收款地址（用户登记的稳定币接收钱包）</span>
+                  <CopyableValue
+                    value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
+                    label="收款地址"
+                    className="justify-end text-right text-xs"
+                  />
+                </div>
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
                 放款转账在<b>第三方托管钱包系统</b>中线下操作（本系统外）：操作员将核定金额 HKDAP 转账至上述接收钱包地址后，将转账流水号回填至下方并标记已放款——发行方门户将同步显示「已放款（计息中）」。

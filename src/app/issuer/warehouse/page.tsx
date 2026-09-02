@@ -27,6 +27,7 @@ import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/li
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 
 /**
@@ -354,7 +355,7 @@ export default function WarehouseTokenizationPage() {
                             <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                             {state.issuerWalletAddress && (
                               <span className="text-gray-500 inline-flex items-center gap-1">
-                                铸币钱包 <b className="text-gray-800 font-mono">{state.issuerWalletAddress}</b>
+                                铸币钱包 <CopyableValue value={state.issuerWalletAddress} label="铸币钱包地址" className="text-xs" />
                               </span>
                             )}
                           </div>
@@ -590,7 +591,11 @@ export default function WarehouseTokenizationPage() {
                     </div>
                     <div className="flex items-center justify-between py-2.5 gap-3">
                       <span className="text-sm text-gray-700 shrink-0">合约地址</span>
-                      <span className="text-xs text-gray-500 font-mono break-all text-right">{viewWalletTarget.state.mintDelivery?.contractAddress || '—'}</span>
+                      <CopyableValue
+                        value={viewWalletTarget.state.mintDelivery?.contractAddress || ''}
+                        label="合约地址"
+                        className="text-xs text-gray-500 justify-end"
+                      />
                     </div>
                     <div className="flex items-center justify-between py-2.5">
                       <span className="text-sm text-gray-700">精度</span>
