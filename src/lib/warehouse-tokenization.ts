@@ -132,6 +132,8 @@ export interface RedemptionRecord {
   repaidAmount: number;
   /** 用户申请时期望的还款日期（ISO date · YYYY-MM-DD） */
   requestedRepayDate?: string;
+  /** 用户申请时录入的还款钱包地址（本息 HKDAP 由第三方托管钱包系统从该地址转账至质押池） */
+  repayWalletAddress?: string;
   /**
    * 人工审核流状态：
    * pending_review=用户已提交解质押申请，待汇银管理员核算审核；
@@ -159,13 +161,13 @@ export interface RedemptionRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
-  /** 用户确认还款（签名转账本息 HKDAP 到质押池）的时间 */
+  /** 用户标记已还款的时间（转账由第三方托管钱包系统线下完成） */
   repaidAt?: string;
-  /** 用户 → 质押池 HKDAP 转账 txHash（链上还款记录） */
-  repayTxHash?: string;
-  /** 发起转账的钱包（签名钱包名 · 地址尾号，供汇银确认回款时核对） */
+  /** 第三方托管钱包系统还款转账流水号（线下操作完成后回填，标记已还款时录入） */
+  repayCustodyRefNo?: string;
+  /** 还款发起钱包（用户申请时登记的还款钱包地址 · 汇银确认回款时人工核对） */
   repayFromWallet?: string;
-  /** 钱包地址一致性校验结果（转账地址须与质押申请时的钱包地址一致，汇银确认回款时人工核对） */
+  /** 钱包地址一致性校验结果（还款钱包地址须与质押申请时的钱包地址一致，汇银确认回款时人工核对） */
   walletMatched?: boolean;
   /** 汇银确认回款、释放代币并通知仓库解锁的时间 */
   settledAt?: string;
@@ -414,6 +416,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           interestAmount: 9.78,
           repaidAmount: 10509.78,
           approvalStatus: 'cancelled',
+          repayWalletAddress: '0x9Wx4...F3b2',
           reviewedAt: daysAgo(8),
           reviewedBy: '汇银质押池风控岗',
           approvedPrincipal: 10500,
@@ -445,8 +448,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 10512.23,
           latestRepayDate: daysAgo(4).slice(0, 10),
           repaidAt: daysAgo(6),
-          repayTxHash: '0xa4c7e1f9b2d6a8c3e5f0b7d4a9c2e6f1b8d3a7c5',
-          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          repayCustodyRefNo: 'CUST-R10512-HYSC',
+          repayFromWallet: '0x9Wx4...F3b2',
+          repayWalletAddress: '0x9Wx4...F3b2',
           settledAt: daysAgo(5),
           returnTxHash: '0x6b2e8d4a1c9f3b7e5a0d8c2f6b4e9a1d7c3f5b8e',
           walletMatched: true,
@@ -493,6 +497,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           interestAmount: 47.15,
           repaidAmount: 14047.15,
           approvalStatus: 'cancelled',
+          repayWalletAddress: '0x9Wx4...F3b2',
           reviewedAt: daysAgo(5),
           reviewedBy: '汇银质押池风控岗',
           approvedPrincipal: 14000,
@@ -525,8 +530,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(0).slice(0, 10),
           reviewNote: '按申请日计息 3 天核定',
           repaidAt: daysAgo(1),
-          repayTxHash: '0xb7e4d1a8c2f6e9b3a5d0c8f2e6a9d4b7c1f5e8a2',
-          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          repayCustodyRefNo: 'CUST-R14003-HYSC',
+          repayFromWallet: '0x9Wx4...F3b2',
+          repayWalletAddress: '0x9Wx4...F3b2',
           walletMatched: true,
           instructionWarehouse: 'pending',
           instructionPlatform: 'pending',
@@ -704,8 +710,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 28051.78,
           latestRepayDate: daysAgo(1).slice(0, 10),
           repaidAt: daysAgo(3),
-          repayTxHash: '0xf7a1c4e8b3d6a9c2e5f0b8d4a7c1e6f3b9d2a5c8',
-          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          repayCustodyRefNo: 'CUST-R28051-HYSC',
+          repayFromWallet: '0x9Wx4...F3b2',
+          repayWalletAddress: '0x9Wx4...F3b2',
           settledAt: daysAgo(2),
           returnTxHash: '0x3e8b1d6a4f9c2e7b5a0d3f8c1e6b4a9d2f7c5e3b',
           walletMatched: true,
@@ -793,8 +800,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 35002.33,
           latestRepayDate: daysAgo(11).slice(0, 10),
           repaidAt: daysAgo(13),
-          repayTxHash: '0xc9e2b5f8a4d7c1e3b6f0a9d4c7e2b5f8a1d6c3e9',
-          repayFromWallet: 'MetaMask · 0x9Wx4...F3b2',
+          repayCustodyRefNo: 'CUST-R35002-HYSC',
+          repayFromWallet: '0x9Wx4...F3b2',
+          repayWalletAddress: '0x9Wx4...F3b2',
           settledAt: daysAgo(12),
           returnTxHash: '0x5a8c2e6f9b3d1a7c4e0f8b2d5a9c6e1f3b7d4a8c',
           walletMatched: true,
@@ -1353,7 +1361,7 @@ export function redeemPledge(
   receiptId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string },
+  opts: { requestedRepayDate: string; repayWalletAddress: string },
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
@@ -1372,6 +1380,8 @@ export function redeemPledge(
     interestAmount: amounts.interest,
     repaidAmount: amounts.total,
     requestedRepayDate: opts.requestedRepayDate,
+    // 还款钱包地址：汇银核算审核展示、第三方托管钱包系统从该地址转账还款
+    repayWalletAddress: opts.repayWalletAddress.trim(),
     // 提交申请即「待汇银核算审核」——本息合计与最晚还款日期由汇银管理员核算后确定
     approvalStatus: 'pending_review',
     instructionWarehouse: 'pending',
@@ -1393,7 +1403,7 @@ export function resubmitRedemption(
   redemptionId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string },
+  opts: { requestedRepayDate: string; repayWalletAddress: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -1409,6 +1419,7 @@ export function resubmitRedemption(
     interestAmount: amounts.interest,
     repaidAmount: amounts.total,
     requestedRepayDate: opts.requestedRepayDate,
+    repayWalletAddress: opts.repayWalletAddress.trim(),
     approvalStatus: 'pending_review',
     // 重新提交：清除上一轮审核与还款残留
     reviewedAt: undefined,
@@ -1421,7 +1432,7 @@ export function resubmitRedemption(
     rejectReason: undefined,
     rejectedAt: undefined,
     repaidAt: undefined,
-    repayTxHash: undefined,
+    repayCustodyRefNo: undefined,
     repayFromWallet: undefined,
     walletMatched: undefined,
     settledAt: undefined,
@@ -1492,21 +1503,22 @@ export function reviewRedemption(
 export function confirmRedemptionRepayment(
   receiptId: string,
   redemptionId: string,
-  opts: { signerWallet: string; walletAddress: string; txHash: string },
+  opts: { custodyRefNo: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
   if (!target) return null;
-  // 钱包地址一致性：必须与铸币交付 / 质押申请时的发行方钱包地址完全一致（供汇银确认回款时核对）
-  const walletMatched = Boolean(state.issuerWalletAddress) && opts.walletAddress === state.issuerWalletAddress;
+  // 还款由第三方托管钱包系统从用户申请时登记的还款钱包地址线下转账至质押池——本系统只标记已还款；
+  // 地址一致性预校验（供汇银确认回款时人工核对）
+  const walletMatched = Boolean(state.issuerWalletAddress) && target.repayWalletAddress === state.issuerWalletAddress;
   const record: RedemptionRecord = {
     ...target,
     approvalStatus: 'repaid',
     repaidAt: nowIso(),
-    repayTxHash: opts.txHash,
-    repayFromWallet: opts.signerWallet,
+    repayCustodyRefNo: opts.custodyRefNo.trim(),
+    repayFromWallet: target.repayWalletAddress,
     walletMatched,
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));

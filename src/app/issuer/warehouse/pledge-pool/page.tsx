@@ -286,13 +286,15 @@ export default function PledgePoolPage() {
     const d = new Date(Date.now() + 7 * 86400000);
     return d.toISOString().slice(0, 10);
   });
+  /** 还款钱包地址（本息 HKDAP 由第三方托管钱包系统从该地址线下转账至质押池） */
+  const [repayWallet, setRepayWallet] = useState('');
   /** 被驳回申请「修改并重新提交」的记录 id（复用解质押弹窗第 2 步，提交走 resubmitRedemption） */
   const [resubmitRedemptionId, setResubmitRedemptionId] = useState<string | null>(null);
   /** 审核结果弹窗（展示汇银核定本息与最晚还款日期 → 用户确认后进入还款） */
   const [repayDialogReceiptId, setRepayDialogReceiptId] = useState<string | null>(null);
   const [repayDialogRedemptionId, setRepayDialogRedemptionId] = useState<string | null>(null);
-  /** 签名还款的目标钱包（演示中模拟连接） */
-  const [repaySignerWallet, setRepaySignerWallet] = useState('MetaMask');
+  /** 第三方托管钱包系统还款转账流水号（线下操作完成后回填，标记已还款必填） */
+  const [repayCustodyRefNo, setRepayCustodyRefNo] = useState('');
 
   // 钱包签名转代币入池（汇银审批通过后：已审批 · 待代币入池 → 签名转入质押池）
   const [transferDialogReceiptId, setTransferDialogReceiptId] = useState<string | null>(null);
@@ -547,6 +549,8 @@ export default function PledgePoolPage() {
       checked: Boolean(lockedMap[i.itemName]),
       quantity: String(lockedMap[i.itemName] || i.quantity),
     })));
+    // 还款钱包地址默认预填质押申请登记的稳定币接收钱包（通常一致，可修改）
+    setRepayWallet(target.state.pledge?.stablecoinWalletAddress || target.state.issuerWalletAddress || '');
     setRedeemStep(2);
   };
 
@@ -561,6 +565,7 @@ export default function PledgePoolPage() {
       return { itemName: i.itemName, checked: !!ui, quantity: ui ? String(ui.quantity) : String(i.quantity) };
     }));
     if (rec.requestedRepayDate) setRedeemRepayDate(rec.requestedRepayDate);
+    setRepayWallet(rec.repayWalletAddress || target.state.pledge?.stablecoinWalletAddress || target.state.issuerWalletAddress || '');
     setResubmitRedemptionId(redemptionId);
     setRedeemStep(2);
     setRedeemDialogOpen(true);
@@ -578,6 +583,10 @@ export default function PledgePoolPage() {
       toast.error('请选择期望还款日期');
       return;
     }
+    if (!repayWallet.trim()) {
+      toast.error('请录入还款钱包地址');
+      return;
+    }
     if (redeemTotal <= 0) {
       toast.error('解押数量过小，请确认勾选品类与数量');
       return;
@@ -591,14 +600,14 @@ export default function PledgePoolPage() {
         total: redeemTotal,
       };
       if (resubmitRedemptionId) {
-        resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate, repayWalletAddress: repayWallet.trim() });
         toast.success('解质押申请已重新提交，等待汇银核算审核', {
-          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate}（最终金额以汇银核定为准）`,
+          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()}（最终金额以汇银核定为准）`,
         });
       } else {
-        redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate, repayWalletAddress: repayWallet.trim() });
         toast.success('解质押申请已提交，等待汇银管理员核算审核', {
-          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 审核通过后请在仓单卡片确认应还金额并还款`,
+          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()} · 审核通过后请线下转账还款并标记已还款`,
         });
       }
       setRedeemDialogOpen(false);
@@ -607,22 +616,19 @@ export default function PledgePoolPage() {
     }
   };
 
-  /** 审核通过后：用户查看核定结果 → 钱包签名按核定本息转账至质押池 → 待汇银人工确认回款 */
+  /** 审核通过后：用户经第三方托管钱包系统线下转账还款 → 回填托管流水号标记已还款 → 待汇银人工确认回款 */
   const handleRepayTransfer = async () => {
     if (!repayTarget || !repayDue) return;
+    if (!repayCustodyRefNo.trim()) {
+      toast.error('请录入第三方托管钱包系统还款转账流水号');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      const timestamp = Date.now();
-      const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...repay`;
-      const walletAddress = repaySignerWallet === 'MetaMask' ? '0x9Wx4...F3b2' : '0x7Kq3...N8w6';
-      confirmRedemptionRepayment(repayTarget.receipt.id, repayTarget.redemption.id, {
-        signerWallet: `${repaySignerWallet} · ${walletAddress}`,
-        walletAddress,
-        txHash,
-      });
-      toast.success('还款转账成功 · 等待汇银确认回款', {
-        description: `本息 ${formatReceiptValue(repayDue.total)} 已转入质押池（TxHash ${txHash.slice(0, 14)}…）· 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
+      confirmRedemptionRepayment(repayTarget.receipt.id, repayTarget.redemption.id, { custodyRefNo: repayCustodyRefNo.trim() });
+      toast.success('已标记还款完成 · 等待汇银确认回款', {
+        description: `本息 ${formatReceiptValue(repayDue.total)} 已由第三方托管钱包系统从还款钱包（${repayTarget.redemption.repayWalletAddress || '—'}）转账至质押池 · 托管流水号 ${repayCustodyRefNo.trim()} · 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
       });
       setRepayDialogReceiptId(null);
       setRepayDialogRedemptionId(null);
@@ -812,19 +818,20 @@ export default function PledgePoolPage() {
           </div>
         );
       })()}
-      {/* 链上记录：用户 → 质押池（HKDAP 本息还款）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
-      {(r.repayTxHash || r.returnTxHash) && (
+      {/* 链上记录 · 还款凭证：第三方托管钱包系统还款（线下）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
+      {(r.repayCustodyRefNo || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
-            <Landmark className="h-3 w-3" /> 链上记录
+            <Landmark className="h-3 w-3" /> 还款凭证 · 链上记录
           </div>
-          {r.repayTxHash && (
-            <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：你的钱包 {r.repayFromWallet || walletAddress || '钱包'}
+          {r.repayCustodyRefNo && (
+            <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
+              <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：第三方托管钱包系统（线下操作）· 还款钱包
+              <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
               → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
-              <span className="text-gray-400"> · TxHash </span>
-              <CopyableValue value={r.repayTxHash} display={`${r.repayTxHash.slice(0, 18)}…`} label="还款 TxHash" className="text-gray-400 text-[11px]" />
+              <span className="text-gray-400"> · 托管流水号 </span>
+              <CopyableValue value={r.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" />
             </div>
           )}
           {r.returnTxHash && (
@@ -1138,7 +1145,7 @@ export default function PledgePoolPage() {
                               toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' });
                               return;
                             }
-                            setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepaySignerWallet('MetaMask');
+                            setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepayCustodyRefNo('');
                           }}>
                             <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
                           </Button>
@@ -1355,7 +1362,7 @@ export default function PledgePoolPage() {
             <DialogDescription>
               {redeemStep === 1
                 ? '第 1 步：选择当前在押（审批中/计息中）的仓单'
-                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期 → 提交申请（应还本息合计由汇银管理员核算审核后确定）'}
+                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息合计由汇银管理员核算审核后确定）'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1412,6 +1419,22 @@ export default function PledgePoolPage() {
                   </div>
                 </div>
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="redeem-repay-wallet">
+                  还款钱包地址 <span className="text-red-500">*</span>
+                  <span className="text-xs text-gray-400 font-normal ml-2">（本息 HKDAP 转出地址）</span>
+                </Label>
+                <Input
+                  id="redeem-repay-wallet"
+                  value={repayWallet}
+                  onChange={(e) => setRepayWallet(e.target.value)}
+                  placeholder="如 0x9Wx4...F3b2"
+                  className="h-10 font-mono"
+                />
+                <p className="text-xs text-gray-400">
+                  审核通过后，将由第三方托管钱包系统从该地址将核定本息 HKDAP 转账至质押池；默认预填质押申请登记的接收钱包，可修改。汇银确认回款时会核对还款来源与该地址的一致性。
+                </p>
+              </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
                 <p><b>流程说明</b>：提交申请后由<b>汇银管理员核算审核</b>——核定具体应还本息合计金额与最晚还款日期（预估金额仅供参考，以核定为准）。</p>
                 <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
@@ -1437,7 +1460,7 @@ export default function PledgePoolPage() {
               汇银核算审核结果 · 确认还款
             </DialogTitle>
             <DialogDescription>
-              汇银管理员已核算审核通过：请核对核定应还本息与最晚还款日期，确认后连接钱包（须与申请质押时的钱包地址一致）按核定金额将本息 HKDAP 转账至质押池
+              汇银管理员已核算审核通过：请核对核定应还本息与最晚还款日期，经第三方托管钱包系统从登记的还款钱包地址按核定金额将本息 HKDAP 转账至质押池后，回填托管流水号标记已还款
             </DialogDescription>
           </DialogHeader>
           {repayTarget && repayDue && (
@@ -1487,31 +1510,38 @@ export default function PledgePoolPage() {
                   </tbody>
                 </table>
               </div>
+              {/* 还款钱包地址（申请时登记，第三方托管钱包系统从该地址转出） */}
+              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-2">
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-gray-500 shrink-0">还款钱包地址（申请时登记）</span>
+                  <CopyableValue
+                    value={repayTarget.redemption.repayWalletAddress || ''}
+                    label="还款钱包地址"
+                    className="justify-end text-right text-xs"
+                  />
+                </div>
+                <div className="text-[11px] text-gray-500">
+                  还款转账由<b>第三方托管钱包系统</b>在本系统外线下完成——从上述地址将核定本息 HKDAP 转账至质押池收款地址；汇银确认回款时会人工核对还款来源与该地址的一致性。
+                </div>
+              </div>
               <div className="space-y-1.5">
-                <Label>签名钱包</Label>
-                <Select value={repaySignerWallet} onValueChange={setRepaySignerWallet}>
-                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>第三方托管钱包系统还款转账流水号 <span className="text-red-500">*</span></Label>
+                <Input
+                  value={repayCustodyRefNo}
+                  onChange={(e) => setRepayCustodyRefNo(e.target.value)}
+                  placeholder="如 CUST-R14003-HYSC"
+                  className="h-11 font-mono"
+                />
+                <p className="text-xs text-gray-400">线下转账完成后生成的托管流水号（标记已还款必填）；标记后汇银将人工核对到账并确认回款</p>
               </div>
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex items-start gap-2">
-                <Wallet className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>
-                  <b>请务必使用申请质押时的那个钱包地址</b>（{repayTarget.state.issuerWalletAddress || '质押申请钱包'}）还款——汇银确认回款时将人工核对还款来源地址与质押登记地址的一致性。
-                </span>
-              </div>
-              <p className="text-xs text-gray-400">确认还款后：① 本息 HKDAP 转入质押池（链上记录 TxHash）→ ② 汇银收到还款后人工审核确认回款 → ③ 确认无误后释放被质押的 RWA 代币到你的钱包，并同步通知仓库解锁对应品类</p>
+              <p className="text-xs text-gray-400">标记已还款后：① 汇银风控岗人工核对到账本息与还款来源地址 → ② 确认回款无误后释放被质押的 RWA 代币到你的钱包，并同步通知仓库解锁对应品类</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              确认核定结果 · 还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
+              核对无误 · 标记已还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
             </Button>
           </DialogFooter>
         </DialogContent>
