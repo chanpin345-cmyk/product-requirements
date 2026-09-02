@@ -380,6 +380,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     approvalStatus: 'approved',
     lockedItems: itemsOf(receipt8),
     termDays: 180,
+    // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
+    stablecoinWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
     startedAt: daysAgo(3),
     approvedAt: daysAgo(1),
     contractNo: 'HY-PL-2026-0088',

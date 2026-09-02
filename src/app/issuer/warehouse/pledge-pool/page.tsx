@@ -1094,7 +1094,10 @@ export default function PledgePoolPage() {
                       <div className="text-sm text-gray-600">
                         汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
                         {pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
-                        <span className="block text-xs text-gray-400 mt-0.5">请用插件钱包 / WalletConnect 签名，将对应 RWA 代币转入汇银质押池</span>
+                        <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
+                          稳定币收款地址（放款接收）：<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币收款地址" className="text-[11px]" />
+                        </span>
+                        <span className="block text-xs text-gray-400 mt-0.5">请用插件钱包 / WalletConnect 签名，将对应 RWA 代币转入汇银质押池；汇银核验凭证后将经第三方托管钱包系统按核定金额放款至上述地址</span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         if (!hasWarehouseIssuerProfile()) {
