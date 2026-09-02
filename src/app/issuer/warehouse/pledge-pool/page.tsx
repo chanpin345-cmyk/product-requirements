@@ -1137,7 +1137,10 @@ export default function PledgePoolPage() {
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
                           <div className="text-blue-800">
                             <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
-                            <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后连接钱包（须与质押申请钱包一致）按核定金额还款；逾期未还款申请将作废并按协议处置</span>
+                            <span className="flex flex-wrap items-center gap-x-1 text-blue-800 mt-0.5 text-xs">
+                              还款钱包地址（申请时登记）：<CopyableValue value={approvedPending.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />
+                            </span>
+                            <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后，经第三方托管钱包系统从上述还款钱包地址按核定金额转账还款；逾期未还款申请将作废并按协议处置</span>
                           </div>
                           <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                             if (!hasWarehouseIssuerProfile()) {
