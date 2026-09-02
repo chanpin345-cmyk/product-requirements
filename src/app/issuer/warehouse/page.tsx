@@ -154,10 +154,10 @@ export default function WarehouseTokenizationPage() {
   /** 模拟钱包连接：插件钱包 / WalletConnect → 授权读取地址 */
   const handleConnectWallet = () => {
     const demoAddr = walletType === 'WalletConnect'
-      ? '0x6F2e...a8D1（WalletConnect）'
+      ? '0x6F2eB3a9C41dE87f50A28c6a8D1D4b9E7f3C5a2d（WalletConnect）'
       : walletType === 'OKX Wallet'
-        ? '0x8A4c...B3e7（OKX Wallet）'
-        : '0x9Wx4...F3b2（MetaMask）';
+        ? '0x8A4cD7e2F59bA03c61B94d8B3e7E6a2C8f1D7e5b（OKX Wallet）'
+        : '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（MetaMask）';
     setConnectedWallet(demoAddr);
     toast.success('钱包已连接', { description: `${walletType} 已授权读取该地址，用于接收铸币后的 RWA 代币` });
   };

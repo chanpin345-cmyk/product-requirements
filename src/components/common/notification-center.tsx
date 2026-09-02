@@ -342,7 +342,7 @@ export function NotificationCenter() {
           id: 'issuer-warehouse-1',
           type: 'success',
           title: '仓单系统：HKDAP 放款到账',
-          description: '「健身器材仓单」（WHR107）质押代币已入池，汇银核验凭证后经第三方托管钱包系统放款 HKDAP 121,380 至你登记的接收钱包（0x9Wx4...F3b2），计息开始。',
+          description: '「健身器材仓单」（WHR107）质押代币已入池，汇银核验凭证后经第三方托管钱包系统放款 HKDAP 121,380 至你登记的接收钱包（0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4），计息开始。',
           timestamp: '10分钟前',
           read: false,
           actionUrl: '/issuer/warehouse/pledge-pool',

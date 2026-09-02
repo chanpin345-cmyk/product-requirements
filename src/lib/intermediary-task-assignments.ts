@@ -157,7 +157,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     taskType: '仓单代币化铸币',
     sourceNode: '仓单代币化 · 铸币申请',
     assignmentMode: 'broker_operation',
-    description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4...F3b2（演示种子任务——配套发行方门户「待部署」状态仓单）',
+    description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（演示种子任务——配套发行方门户「待部署」状态仓单）',
     dueDate: '2026-08-28',
     assignedBy: '无锡仓商户（汇银联合登录）',
     sourceRecord: 'TASK-WHR-MINT-SEED',

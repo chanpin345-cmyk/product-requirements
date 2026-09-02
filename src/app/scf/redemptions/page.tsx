@@ -428,7 +428,7 @@ export default function ScfRedemptionsPage() {
                             <div className="text-xs text-gray-600">
                               <b className="text-gray-800">代币释放</b>：质押池 → 用户钱包 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
                               {redemption.settledAt ? ` · ${new Date(redemption.settledAt).toLocaleString('zh-CN')}` : ''}
-                              <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.returnTxHash} display={`${redemption.returnTxHash.slice(0, 18)}…`} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
+                              <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
                             </div>
                           )}
                         </div>

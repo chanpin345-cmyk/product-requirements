@@ -432,7 +432,7 @@ export default function PledgePoolPage() {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const timestamp = Date.now();
       const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...transfer`;
-      const walletAddress = signerWallet === 'MetaMask' ? '0x9Wx4...F3b2' : '0x7Kq3...N8w6';
+      const walletAddress = signerWallet === 'MetaMask' ? '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4' : '0x7Kq3C9f1B4aD82E6d05A37b8N8w6C2e91F4a7D0b8';
       recordTokenTransferred(transferDialogReceiptId, { signerWallet: `${signerWallet} · ${walletAddress}`, txHash }, '无锡仓商户');
       toast.success('签名确认成功 · 代币已入池，等待汇银放款', {
         description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已转入汇银质押池 · ${signerWallet}（${walletAddress}）· TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 HKDAP`,
@@ -712,10 +712,10 @@ export default function PledgePoolPage() {
           {p.transferTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
               <b className="text-gray-800">① 代币入池</b>：你的钱包 {p.transferSignerWallet || walletAddress || '钱包'}
-              → 汇银质押池托管地址（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatTokenAmount(p.tokenAmount)} 个 RWA 代币</b>
+              → 汇银质押池托管地址（0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9）· <b className="text-gray-800">{formatTokenAmount(p.tokenAmount)} 个 RWA 代币</b>
               {p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleString('zh-CN')}` : ''}
               <span className="text-gray-400"> · TxHash </span>
-              <CopyableValue value={p.transferTxHash} display={`${p.transferTxHash.slice(0, 18)}…`} label="入池 TxHash" className="text-gray-400 text-[11px]" />
+              <CopyableValue value={p.transferTxHash} label="入池 TxHash" className="text-gray-400 text-[11px]" />
             </div>
           )}
           {p.custodyReleaseRefNo && p.releasedHkdap > 0 && (
@@ -828,7 +828,7 @@ export default function PledgePoolPage() {
             <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
               <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：第三方托管钱包系统（线下操作）· 还款钱包
               <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
-              → 汇银质押池（0xHuiyin-PledgePool-0x7b6A…5fE2）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
+              → 汇银质押池（0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
               <span className="text-gray-400"> · 托管流水号 </span>
               <CopyableValue value={r.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" />
@@ -839,7 +839,7 @@ export default function PledgePoolPage() {
               <b className="text-gray-800">② RWA 代币解押返还</b>：质押池 → 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b>
               {r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}
               <span className="text-gray-400"> · TxHash </span>
-              <CopyableValue value={r.returnTxHash} display={`${r.returnTxHash.slice(0, 18)}…`} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
+              <CopyableValue value={r.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
             </div>
           )}
           {r.walletMatched !== undefined && (
@@ -1249,7 +1249,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
                 {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value="0xHuiyin-PledgePool-0x7b6A5fE20000000000000000000000000000" display="0xHuiyin-PledgePool-0x7b6A…5fE2" label="质押池托管地址" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value="0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9" label="质押池托管地址" className="justify-end text-right text-xs" /></div>
               </div>
               <div className="space-y-1.5">
                 <Label>签名钱包</Label>
@@ -1328,7 +1328,7 @@ export default function PledgePoolPage() {
                   id="stablecoin-wallet"
                   value={stablecoinWallet}
                   onChange={(e) => setStablecoinWallet(e.target.value)}
-                  placeholder="如 0x9Wx4...F3b2"
+                  placeholder="如 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4"
                   className="h-10 font-mono"
                 />
                 <p className="text-xs text-gray-400">
@@ -1428,7 +1428,7 @@ export default function PledgePoolPage() {
                   id="redeem-repay-wallet"
                   value={repayWallet}
                   onChange={(e) => setRepayWallet(e.target.value)}
-                  placeholder="如 0x9Wx4...F3b2"
+                  placeholder="如 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4"
                   className="h-10 font-mono"
                 />
                 <p className="text-xs text-gray-400">
@@ -1483,7 +1483,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（质押池）</span><CopyableValue value="0xHuiyin-PledgePool-0x7b6A5fE20000000000000000000000000000" display="0xHuiyin-PledgePool-0x7b6A…5fE2" label="质押池收款地址" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（质押池）</span><CopyableValue value="0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9" label="质押池收款地址" className="justify-end text-right text-xs" /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
