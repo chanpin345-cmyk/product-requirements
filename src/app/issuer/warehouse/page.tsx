@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Warehouse, Wallet, Loader2, ChevronRight, Package,
-  FileText, ArrowRight, RefreshCw, ExternalLink, Coins, Search,
+  FileText, ArrowRight, RefreshCw, ExternalLink, Coins, Search, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,8 @@ import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
   useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
+import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
@@ -36,9 +38,13 @@ export default function WarehouseTokenizationPage() {
   const router = useRouter();
   const { user } = useAuth();
   useWarehouseTokenizationSignal();
+  const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
+  /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileComplete, setProfileComplete] = useState(true);
     /** 钱包连接（插件钱包 / WalletConnect）：发起铸币时连接钱包并授权接收代币地址 */
   const [walletType, setWalletType] = useState('MetaMask');
   const [connectedWallet, setConnectedWallet] = useState('');
@@ -53,6 +59,10 @@ export default function WarehouseTokenizationPage() {
   const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
+  // 企业信息完善状态：挂载后读取 localStorage（避免 SSR 水合不一致）；变更信号触发重读
+  useEffect(() => {
+    setProfileComplete(hasWarehouseIssuerProfile());
+  }, [profileSignal, mounted]);
 
   const receipts = useMemo(() => {
     if (!mounted) return [];
@@ -123,6 +133,15 @@ export default function WarehouseTokenizationPage() {
   };
 
   const handleOpenDialog = (receiptId: string) => {
+    // 拦截：联合登录后未完善企业信息（名称/编码/证照）不可发起铸币申请
+    if (!hasWarehouseIssuerProfile()) {
+      setSelectedReceiptId(receiptId);
+      setProfileDialogOpen(true);
+      toast.warning('请先完善企业信息', {
+        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起铸币申请',
+      });
+      return;
+    }
     const target = receipts.find((r) => r.receipt.id === receiptId);
     setSelectedReceiptId(receiptId);
     // 铸币失败后重新提交时预填上次连接的钱包地址
@@ -196,6 +215,45 @@ export default function WarehouseTokenizationPage() {
           </Badge>
         )}
       </div>
+
+      {/* 企业信息（联合登录后需完善：企业名称 / 企业编码 / 企业证照；未完善不可发起铸币/质押） */}
+      {mounted && !profileComplete && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="text-xs text-gray-600 mt-0.5">
+                联合登录后需先完善企业名称、企业编码（统一社会信用代码）并上传企业证照——未完善前不能发起铸币申请 / 质押 / 解质押 / 销毁
+              </div>
+            </div>
+          </div>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          </Button>
+        </div>
+      )}
+      {mounted && profileComplete && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+          <div className="flex items-center gap-3 text-sm">
+            <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Building2 className="h-4 w-4" />
+            </div>
+            <div>
+              <span className="font-medium text-gray-900">企业信息已完善</span>
+              <span className="text-xs text-gray-500 ml-2">发起铸币 / 质押 / 解质押 / 销毁时将按已归档企业信息记录</span>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>
+            查看企业信息
+          </Button>
+        </div>
+      )}
+
+      {/* 企业信息完善弹窗（共用组件） */}
+      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
 
       {/* 仓单列表 */}
       <Card>

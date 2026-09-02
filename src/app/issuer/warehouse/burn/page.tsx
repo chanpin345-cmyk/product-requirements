@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Flame, Loader2, Coins } from 'lucide-react';
+import { Flame, Loader2, Coins, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,8 @@ import {
   getAllReceiptsWithState, burnTokens, useWarehouseTokenizationSignal, PLEDGE_STATUS_LABELS,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /**
  * 代币销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
@@ -24,13 +26,21 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  */
 export default function TokenBurnPage() {
   useWarehouseTokenizationSignal();
+  const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
+  /** 企业信息完善状态（联合登录后未完善不可销毁） */
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileComplete, setProfileComplete] = useState(true);
   const [burnDialogOpen, setBurnDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [burnAmount, setBurnAmount] = useState('1');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => setMounted(true), []);
+  // 企业信息完善状态（同工作台/质押池口径）
+  useEffect(() => {
+    setProfileComplete(hasWarehouseIssuerProfile());
+  }, [profileSignal, mounted]);
 
   const receipts = useMemo(() => (mounted ? getAllReceiptsWithState() : []), [mounted]);
   const burnable = receipts.filter(({ state }) =>
@@ -63,6 +73,14 @@ export default function TokenBurnPage() {
   };
 
   const openBurnDialog = (receiptId: string) => {
+    // 拦截：未完善企业信息（名称/编码/证照）不可销毁代币
+    if (!hasWarehouseIssuerProfile()) {
+      setProfileDialogOpen(true);
+      toast.warning('请先完善企业信息', {
+        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可销毁代币',
+      });
+      return;
+    }
     setSelectedReceiptId(receiptId);
     setBurnAmount(String(getBurnableMax(receiptId)));
     setBurnDialogOpen(true);
@@ -106,6 +124,29 @@ export default function TokenBurnPage() {
           输入未被质押的代币数量，钱包签名提交即完成销毁
         </p>
       </div>
+
+      {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截销毁） */}
+      {mounted && !profileComplete && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="text-xs text-gray-600 mt-0.5">
+                需先完善企业名称、企业编码（统一社会信用代码）并上传企业证照——未完善前不能销毁代币
+              </div>
+            </div>
+          </div>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          </Button>
+        </div>
+      )}
+
+      {/* 企业信息完善弹窗（共用组件） */}
+      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
 
       {/* 可销毁代币 */}
       <Card>

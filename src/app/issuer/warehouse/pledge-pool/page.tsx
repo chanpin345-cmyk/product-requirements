@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, CircleDollarSign, Percent, CalendarClock,
-  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck,
+  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,8 @@ import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
+import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /** 品类选择行状态（质押/解押共用） */
 interface SelectionDraft {
@@ -258,7 +260,11 @@ function ReceiptPicker({
 export default function PledgePoolPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
+  const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
+  /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileComplete, setProfileComplete] = useState(true);
 
   // 质押流程（两步：选仓单 → 选品类）
   const [pledgeDialogOpen, setPledgeDialogOpen] = useState(false);
@@ -297,6 +303,10 @@ export default function PledgePoolPage() {
   const [pledgeStatusFilter, setPledgeStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
+  // 企业信息完善状态（同工作台口径：未完善拦截质押/解质押等融资操作）
+  useEffect(() => {
+    setProfileComplete(hasWarehouseIssuerProfile());
+  }, [profileSignal, mounted]);
   const config = useMemo(() => (mounted ? getPledgePoolConfig() : null), [mounted]);
 
   const receipts = useMemo(() => {
@@ -433,6 +443,14 @@ export default function PledgePoolPage() {
 
   /* ============ 质押流程 ============ */
   const openPledgeDialog = (preselectReceiptId?: string) => {
+    // 拦截：未完善企业信息（名称/编码/证照）不可发起质押
+    if (!hasWarehouseIssuerProfile()) {
+      setProfileDialogOpen(true);
+      toast.warning('请先完善企业信息', {
+        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起质押',
+      });
+      return;
+    }
     setPledgeStep(1);
     setSelectedPledgeReceiptId(preselectReceiptId || null);
     setPledgeDrafts([]);
@@ -489,6 +507,14 @@ export default function PledgePoolPage() {
 
   /* ============ 解质押流程（申请 → 汇银核算审核 → 确认还款 → 汇银确认回款） ============ */
   const openRedeemDialog = (preselectReceiptId?: string) => {
+    // 拦截：未完善企业信息（名称/编码/证照）不可发起解质押
+    if (!hasWarehouseIssuerProfile()) {
+      setProfileDialogOpen(true);
+      toast.warning('请先完善企业信息', {
+        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起解质押',
+      });
+      return;
+    }
     setRedeemStep(1);
     setSelectedRedeemReceiptId(preselectReceiptId || null);
     setRedeemDrafts([]);
@@ -822,6 +848,29 @@ export default function PledgePoolPage() {
         </div>
       </div>
 
+      {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截质押/解质押/入池/还款） */}
+      {mounted && !profileComplete && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="text-xs text-gray-600 mt-0.5">
+                需先完善企业名称、企业编码（统一社会信用代码）并上传企业证照——未完善前不能发起质押 / 解质押 / 转币入池 / 确认还款
+              </div>
+            </div>
+          </div>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          </Button>
+        </div>
+      )}
+
+      {/* 企业信息完善弹窗（共用组件） */}
+      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+
       {/* 池级参数卡（SCF 后台可调，此处只读展示） */}
       {config && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1025,7 +1074,14 @@ export default function PledgePoolPage() {
                         {pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
                         <span className="block text-xs text-gray-400 mt-0.5">请用插件钱包 / WalletConnect 签名，将对应 RWA 代币转入汇银质押池</span>
                       </div>
-                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setTransferDialogReceiptId(receipt.id); setSignerWallet('MetaMask'); }}>
+                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
+                        if (!hasWarehouseIssuerProfile()) {
+                          setProfileDialogOpen(true);
+                          toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可签名转币入池' });
+                          return;
+                        }
+                        setTransferDialogReceiptId(receipt.id); setSignerWallet('MetaMask');
+                      }}>
                         <Wallet className="h-3.5 w-3.5 mr-1" /> 钱包签名 · 确认转入质押池
                       </Button>
                     </div>
@@ -1061,7 +1117,14 @@ export default function PledgePoolPage() {
                             <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
                             <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后连接钱包（须与质押申请钱包一致）按核定金额还款；逾期未还款申请将作废并按协议处置</span>
                           </div>
-                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepaySignerWallet('MetaMask'); }}>
+                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
+                            if (!hasWarehouseIssuerProfile()) {
+                              setProfileDialogOpen(true);
+                              toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' });
+                              return;
+                            }
+                            setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepaySignerWallet('MetaMask');
+                          }}>
                             <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
                           </Button>
                         </div>
