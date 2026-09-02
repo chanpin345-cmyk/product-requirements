@@ -266,11 +266,13 @@ export default function PledgePoolPage() {
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
 
-  // 质押流程（两步：选仓单 → 选品类）
+  // 质押流程（两步：选仓单 → 选品类 + 录入稳定币接收钱包地址）
   const [pledgeDialogOpen, setPledgeDialogOpen] = useState(false);
   const [pledgeStep, setPledgeStep] = useState<1 | 2>(1);
   const [selectedPledgeReceiptId, setSelectedPledgeReceiptId] = useState<string | null>(null);
   const [pledgeDrafts, setPledgeDrafts] = useState<SelectionDraft[]>([]);
+  /** 稳定币（HKDAP）接收钱包地址：放款时由第三方托管钱包系统转账至该地址 */
+  const [stablecoinWallet, setStablecoinWallet] = useState('');
 
   // 解质押流程（两步弹窗：选在押仓单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -454,6 +456,7 @@ export default function PledgePoolPage() {
     setPledgeStep(1);
     setSelectedPledgeReceiptId(preselectReceiptId || null);
     setPledgeDrafts([]);
+    setStablecoinWallet('');
     setPledgeDialogOpen(true);
   };
 
@@ -464,6 +467,8 @@ export default function PledgePoolPage() {
       return;
     }
     setPledgeDrafts(initDrafts(target.receipt));
+    // 默认预填铸币交付钱包地址（通常与稳定币接收地址一致，可修改）
+    setStablecoinWallet(target.state.issuerWalletAddress || '');
     setPledgeStep(2);
   };
 
@@ -474,13 +479,17 @@ export default function PledgePoolPage() {
       toast.error('请至少勾选一个货物品类并输入数量');
       return;
     }
+    if (!stablecoinWallet.trim()) {
+      toast.error('请录入稳定币（HKDAP）接收钱包地址');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      submitPledge(selectedPledgeReceiptId, selections);
+      submitPledge(selectedPledgeReceiptId, selections, { stablecoinWalletAddress: stablecoinWallet.trim() });
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
       toast.success('质押申请已提交，等待汇银质押池后台审核（人工定价）', {
-        description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 可在 SCF 质押信息页审批放款`,
+        description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 放款将经第三方托管钱包系统转至登记的接收钱包`,
       });
       setPledgeDialogOpen(false);
     } finally {
@@ -501,6 +510,7 @@ export default function PledgePoolPage() {
         return { itemName: i.itemName, checked: !!li, quantity: li ? String(li.quantity) : String(i.quantity) };
       }),
     );
+    setStablecoinWallet(rec.stablecoinWalletAddress || target.state.issuerWalletAddress || '');
     setPledgeStep(2);
     setPledgeDialogOpen(true);
   };
@@ -660,7 +670,7 @@ export default function PledgePoolPage() {
           : p.approvalStatus === 'pending' ? { text: '待审核通过后入池', cls: 'text-gray-400' }
           : { text: '—', cls: 'text-gray-300' };
         const release = p.releasedAt ? { text: `已放款 ✓${p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
-          : p.tokenTransferredAt ? { text: '待放款（汇银核验后放款）', cls: 'text-amber-700' }
+          : p.tokenTransferredAt ? { text: '待放款（汇银核验后托管转账）', cls: 'text-amber-700' }
           : { text: '—', cls: 'text-gray-300' };
         const chainSteps = [
           { name: '① 仓库锁仓', ...lock },
@@ -687,10 +697,10 @@ export default function PledgePoolPage() {
         ))}
       </div>
       {/* 链上记录：用户钱包 → 质押池（RWA 代币入池）+ 质押池 → 用户钱包（HKDAP 放款） */}
-      {(p.transferTxHash || p.hkdapReleaseTxHash) && (
+      {(p.transferTxHash || p.custodyReleaseRefNo) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
-            <Landmark className="h-3 w-3" /> 链上记录
+            <Landmark className="h-3 w-3" /> 链上记录 · 放款凭证
           </div>
           {p.transferTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
@@ -700,11 +710,11 @@ export default function PledgePoolPage() {
               <span className="font-mono text-gray-400"> · TxHash {p.transferTxHash.slice(0, 18)}…</span>
             </div>
           )}
-          {p.hkdapReleaseTxHash && p.releasedHkdap > 0 && (
+          {p.custodyReleaseRefNo && p.releasedHkdap > 0 && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② HKDAP 放款</b>：汇银质押池（{p.releaseSignerWallet || '汇银放款钱包'}）→ 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
+              <b className="text-gray-800">② HKDAP 放款</b>：第三方托管钱包系统（汇银线下操作）→ 你的稳定币接收钱包（{p.stablecoinWalletAddress || walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
               {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleString('zh-CN')}` : ''}
-              <span className="font-mono text-gray-400"> · TxHash {p.hkdapReleaseTxHash.slice(0, 18)}…</span>
+              <span className="font-mono text-gray-400"> · 托管流水号 {p.custodyReleaseRefNo}</span>
             </div>
           )}
         </div>
@@ -1087,11 +1097,11 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 代币已入池 · 待汇银放款（汇银后台钱包签名放款后计息开始） */}
+                  {/* 代币已入池 · 待汇银放款（核验凭证后经第三方托管钱包系统线下转账，后台标记已放款） */}
                   {state.pledgeStatus === 'transferred' && pledge && (
                     <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700 flex items-center gap-2">
                       <Landmark className="h-4 w-4 shrink-0" />
-                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证后放款 HKDAP（放款后计息开始）</span>
+                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经第三方托管钱包系统放款 HKDAP 至你登记的接收钱包（{pledge.stablecoinWalletAddress || '—'}），放款后计息开始</span>
                     </div>
                   )}
 
@@ -1264,7 +1274,7 @@ export default function PledgePoolPage() {
             <DialogDescription>
               {pledgeStep === 1
                 ? '第 1 步：选择已代币化（已交付）的仓单'
-                : '第 2 步：勾选货物品类并输入数量 → 系统按价值占比自动计算对应代币数量 → 提交质押池后台审核（人工定价）'}
+                : '第 2 步：勾选货物品类并输入数量、录入稳定币接收钱包地址 → 系统按价值占比自动计算对应代币数量 → 提交质押池后台审核（人工定价）'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1296,6 +1306,23 @@ export default function PledgePoolPage() {
               <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
+              {/* 稳定币接收钱包地址：汇银放款时经第三方托管钱包系统转账至该地址 */}
+              <div className="space-y-1.5">
+                <Label htmlFor="stablecoin-wallet">
+                  稳定币接收钱包地址 <span className="text-red-500">*</span>
+                  <span className="text-xs text-gray-400 font-normal ml-2">（HKDAP 放款接收地址）</span>
+                </Label>
+                <Input
+                  id="stablecoin-wallet"
+                  value={stablecoinWallet}
+                  onChange={(e) => setStablecoinWallet(e.target.value)}
+                  placeholder="如 0x9Wx4...F3b2"
+                  className="h-10 font-mono"
+                />
+                <p className="text-xs text-gray-400">
+                  汇银放款时经第三方托管钱包系统将核定金额 HKDAP 转账至该地址，请务必核对准确；默认预填铸币交付钱包地址，可修改。
+                </p>
+              </div>
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
                 {config ? `池级默认质押率 ${config.pledgeRate}%（实际由资方线下磋商人工核定）。` : ''}

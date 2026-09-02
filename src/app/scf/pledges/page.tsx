@@ -11,9 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
@@ -35,9 +32,10 @@ export default function ScfPledgesPage() {
   const [contractFile, setContractFile] = useState<PreviewableFile | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // HKDAP 放款（代币已入池·待放款 → 钱包签名转账放款）
+  // HKDAP 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
-  const [releaseSignerWallet, setReleaseSignerWallet] = useState('MetaMask');
+  /** 第三方托管钱包系统放款转账流水号（线下操作完成后回填） */
+  const [custodyRefNo, setCustodyRefNo] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<PreviewableFile | null>(null);
   const [previewRows, setPreviewRows] = useState<[string, string][]>([]);
@@ -135,18 +133,19 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** HKDAP 放款：核验用户代币已入池 → 汇银钱包签名将核定金额 HKDAP 转账至用户质押登记钱包 → 计息开始 */
+  /** HKDAP 放款标记：核验用户代币入池凭证无误 → 放款转账由第三方托管钱包系统线下完成 → 后台录入托管流水号标记已放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
+    if (!custodyRefNo.trim()) {
+      toast.error('请录入第三方托管钱包系统放款转账流水号');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      const timestamp = Date.now();
-      const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...release`;
-      const walletAddress = releaseSignerWallet === 'MetaMask' ? '0xHY-sc-7fE2' : '0xHY-wc-2mR8';
-      releasePledgeHkdap(selectedReceiptId, { signerWallet: `${releaseSignerWallet} · ${walletAddress}`, txHash });
-      toast.success('HKDAP 放款成功 · 质押完成', {
-        description: `${formatReceiptValue(selected.pledge.approvedAmount)}  已签名转账至用户钱包（${selected.issuerWalletAddress || '—'}）· TxHash ${txHash.slice(0, 14)}… · 计息开始`,
+      releasePledgeHkdap(selectedReceiptId, { custodyRefNo: custodyRefNo.trim() });
+      toast.success('已标记放款完成 · 质押流程完成', {
+        description: `${formatReceiptValue(selected.pledge.approvedAmount)}  已由第三方托管钱包系统转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 托管流水号 ${custodyRefNo.trim()} · 计息开始`,
       });
       setReleaseDialogOpen(false);
     } finally {
@@ -306,7 +305,7 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setReleaseSignerWallet('MetaMask');
+                            setCustodyRefNo('');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -372,7 +371,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · ${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
-                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.releaseSignerWallet ? ` · 放款钱包 ${pledge.releaseSignerWallet}` : ''}{pledge.hkdapReleaseTxHash ? ` · ${pledge.hkdapReleaseTxHash.slice(0, 14)}…` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ` · 接收钱包 ${pledge.stablecoinWalletAddress}` : ''}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
                           <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 HKDAP 后计息开始）</span>
@@ -446,16 +445,16 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* HKDAP 放款 Dialog：核验代币入池 → 汇银钱包签名转账核定金额至用户质押登记钱包 */}
+      {/* HKDAP 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              HKDAP 放款 · 钱包签名转账
+              HKDAP 放款 · 核验凭证并标记已放款
             </DialogTitle>
             <DialogDescription>
-              用户已质押 RWA 代币进入质押池（入池凭证已核验）→ 风控岗用插件钱包 / WalletConnect 签名，将审批核定金额的 HKDAP 转账至用户的质押登记钱包地址，放款后计息开始
+              核验用户 RWA 代币入池凭证（签名钱包 / TxHash / 入池时间）无误后，放款转账由第三方托管钱包系统在线下完成——将核定金额 HKDAP 转账至用户登记的稳定币接收钱包地址；本系统仅录入托管转账流水号并标记「已放款」，放款后计息开始
             </DialogDescription>
           </DialogHeader>
           {selected && (
@@ -463,29 +462,36 @@ export default function ScfPledgesPage() {
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name} · <span className="font-mono text-xs">{selected.receipt.receiptNo}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">入池凭证</span><span className="font-medium font-mono text-xs break-all text-right">{selected.pledge.transferTxHash?.slice(0, 20) || '—'}{selected.pledge.tokenTransferredAt ? `（${new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}）` : ''}</span></div>
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-gray-500 shrink-0">入池凭证</span>
+                  <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
+                    {selected.pledge.transferTxHash?.slice(0, 20) || '—'}{selected.pledge.tokenTransferredAt ? `（${new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}）` : ''}
+                    {selected.pledge.transferTxHash && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">核验通过 ✓</Badge>}
+                  </span>
+                </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（用户质押登记钱包）</span><span className="font-medium font-mono text-xs break-all text-right">{selected?.issuerWalletAddress || '—'}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（用户登记的稳定币接收钱包）</span><span className="font-medium font-mono text-xs break-all text-right">{selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || '—'}</span></div>
+              </div>
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
+                放款转账在<b>第三方托管钱包系统</b>中线下操作（本系统外）：操作员将核定金额 HKDAP 转账至上述接收钱包地址后，将转账流水号回填至下方并标记已放款——发行方门户将同步显示「已放款（计息中）」。
               </div>
               <div className="space-y-1.5">
-                <Label>放款签名钱包</Label>
-                <Select value={releaseSignerWallet} onValueChange={setReleaseSignerWallet}>
-                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>托管转账流水号 <span className="text-red-500">*</span></Label>
+                <Input
+                  value={custodyRefNo}
+                  onChange={(e) => setCustodyRefNo(e.target.value)}
+                  placeholder="如 CUST-0128456-HYSC"
+                  className="h-11 font-mono"
+                />
+                <p className="text-xs text-gray-400">第三方托管钱包系统放款转账完成后生成的流水号（线下操作凭证，标记已放款必填）</p>
               </div>
-              <p className="text-xs text-gray-400">签名后模拟链上转账（HKDAP 进入用户钱包地址）；放款完成即计息开始，发行方门户同步显示已放款状态</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              签名确认 · 放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+              核验无误 · 标记已放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
             </Button>
           </DialogFooter>
         </DialogContent>

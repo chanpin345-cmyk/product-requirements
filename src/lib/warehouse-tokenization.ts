@@ -90,6 +90,8 @@ export interface PledgeRecord {
   lockedItems: ItemSelection[];
   /** 质押期限（天） */
   termDays: number;
+  /** 发行方提交质押申请时录入的稳定币（HKDAP）接收钱包地址——汇银放款时经第三方托管钱包系统转账至该地址 */
+  stablecoinWalletAddress?: string;
   startedAt: string;
   approvedAt?: string;
   /** 驳回理由 / 驳回时间（汇银驳回） */
@@ -105,12 +107,12 @@ export interface PledgeRecord {
   transferTxHash?: string;
   /** 签名钱包（插件钱包/WalletConnect 选择） */
   transferSignerWallet?: string;
-  /** 放款完成时间（汇银后台钱包签名放款） */
+  /** 放款完成时间（汇银后台标记，转账由第三方托管钱包系统线下完成） */
   releasedAt?: string;
-  /** 质押池放款 HKDAP 到用户钱包的 txHash（链上放款记录） */
-  hkdapReleaseTxHash?: string;
-  /** 汇银放款签名钱包（插件钱包/WalletConnect · 地址尾号） */
-  releaseSignerWallet?: string;
+  /** 第三方托管钱包系统放款转账流水号（线下操作完成后回填，标记已放款时录入） */
+  custodyReleaseRefNo?: string;
+  /** 放款操作岗（SCF 后台标记已放款的操作人） */
+  releasedBy?: string;
 }
 
 export interface RedemptionRecord {
@@ -342,6 +344,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     tokenAmount: 1,
     valueShare: 100,
     pledgeRate: 70,
+    // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
+    stablecoinWalletAddress: '0x9Wx4...F3b2',
     approvedAmount: opts.approved ? opts.approvedAmount : 0,
     referenceAmount: opts.approvedAmount,
     releasedHkdap: opts.released,
@@ -350,13 +354,12 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     termDays: 180,
     startedAt: daysAgo(opts.startedDaysAgo),
     approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
-    // 已放款的记录补链上放款凭证（质押池合约 → 用户钱包 HKDAP 转账）
-    // 已放款的记录补链上凭证：用户钱包签名转代币入池 + 汇银后台钱包签名放款 HKDAP（均含钱包地址）
+    // 已放款的记录补凭证：用户钱包签名转代币入池（链上）+ 汇银经第三方托管钱包系统放款（线下，回填托管流水号）
     tokenTransferredAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
     transferTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}c3d4a5f6e7b8c9d1a2f4e6b8` : undefined,
     transferSignerWallet: opts.released > 0 ? 'MetaMask · 0x9Wx4...F3b2' : undefined,
-    hkdapReleaseTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}a7f0e2b9c3d4a5f6e7b8c9d1a2f` : undefined,
-    releaseSignerWallet: opts.released > 0 ? 'MetaMask · 0xHY-sc-7fE2' : undefined,
+    custodyReleaseRefNo: opts.released > 0 ? `CUST-${(opts.approvedAmount || 0).toString().padStart(6, '0')}-HYSC` : undefined,
+    releasedBy: opts.released > 0 ? '汇银质押池风控岗' : undefined,
     releasedAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
   });
 
@@ -996,7 +999,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         tokenTransferredAt: daysAgo(mintDaysAgo - 4),
         transferTxHash: `0x${seq}b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b`,
         transferSignerWallet: 'MetaMask · 0x9Wx4...F3b2',
-        releaseSignerWallet: 'MetaMask · 0xHY-sc-7fE2',
       };
       return {
         receiptId: id,
@@ -1148,6 +1150,7 @@ export function completeMintDelivery(
 export function submitPledge(
   receiptId: string,
   selections: ItemSelection[],
+  opts: { stablecoinWalletAddress: string },
   operator = '无锡仓商户',
 ) {
   const config = getPledgePoolConfig();
@@ -1174,6 +1177,8 @@ export function submitPledge(
     approvalStatus: 'pending',
     lockedItems: selections,
     termDays: config.termDays,
+    // 稳定币（HKDAP）接收钱包地址：汇银审批放款时经第三方托管钱包系统转账至该地址
+    stablecoinWalletAddress: opts.stablecoinWalletAddress.trim(),
     startedAt: existing?.startedAt || now,
     // 重新提交：清除驳回与上一轮审批残留
     approvedAt: undefined,
@@ -1306,23 +1311,27 @@ export function recordTokenTransferred(
 }
 
 /**
- * 汇银后台放款：确认用户已质押代币进入质押池后，风控岗用插件钱包 / WalletConnect 签名，
- * 将审批核定金额的港元稳定币 HKDAP 转账至用户的质押登记钱包地址 → 计息开始，完成质押流程。
+ * 汇银后台标记已放款：核验用户已质押代币入池凭证后，放款转账由第三方托管钱包系统线下完成
+ * （核定金额 HKDAP 转账至用户登记的稳定币接收钱包地址），回填托管流水号 → 计息开始，完成质押流程。
+ */
+/**
+ * 汇银后台标记已放款（放款转账由第三方托管钱包系统在线下完成，本系统只做凭证核验与状态标记）：
+ * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，经第三方托管钱包系统将核定金额 HKDAP
+ * 转账至发行方质押申请时登记的稳定币接收钱包地址 → 在后台录入托管转账流水号并标记「已放款」→ 计息开始。
  */
 export function releasePledgeHkdap(
   receiptId: string,
-  opts: { signerWallet: string; txHash: string },
+  opts: { custodyRefNo: string },
   operator = '汇银质押池风控岗',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
-  const timestamp = Date.now();
   const pledge: PledgeRecord = {
     ...state.pledge,
     releasedHkdap: state.pledge.approvedAmount,
     releasedAt: nowIso(),
-    hkdapReleaseTxHash: opts.txHash || `0x${timestamp.toString(16).padStart(8, '0')}...release`,
-    releaseSignerWallet: opts.signerWallet,
+    custodyReleaseRefNo: opts.custodyRefNo.trim(),
+    releasedBy: operator,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
