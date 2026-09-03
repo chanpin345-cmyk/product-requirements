@@ -439,8 +439,10 @@ export default function WarehouseTokenizationPage() {
                           <span>合约：{state.mintDelivery.contractAddress.slice(0, 18)}…</span>
                           <span>链：{state.mintDelivery.chain}</span>
                           <span>TxHash：{state.mintDelivery.mintTxHash.slice(0, 16)}…</span>
-                          {state.issuerWalletAddress && <span>铸币钱包：{state.issuerWalletAddress}</span>}
-                          <span className="inline-flex items-center gap-0.5">详情见质押池 <ExternalLink className="h-3 w-3" /></span>
+                          {/* 仅质押过（有质押/解押记录）的仓单才提示去质押池查看详情 */}
+                          {(state.pledgeHistory.length > 0 || state.redemptionHistory.length > 0) && (
+                            <span className="inline-flex items-center gap-0.5">详情见质押池 <ExternalLink className="h-3 w-3" /></span>
+                          )}
                         </div>
                       )}
                     </div>
