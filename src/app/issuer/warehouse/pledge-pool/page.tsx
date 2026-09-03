@@ -42,7 +42,7 @@ interface SelectionDraft {
 function buildSelections(receipt: WarehouseReceipt, drafts: SelectionDraft[]): ItemSelection[] {
   return drafts
     .filter((d) => d.checked)
-    .map((d) => {
+    .map((d): ItemSelection | null => {
       const item = receipt.items.find((i) => i.itemName === d.itemName);
       if (!item) return null;
       const qty = Math.min(Number(d.quantity) || 0, item.quantity);
@@ -50,6 +50,7 @@ function buildSelections(receipt: WarehouseReceipt, drafts: SelectionDraft[]): I
       return {
         itemName: item.itemName,
         spec: item.spec,
+        batchNo: item.batchNo,
         expiryDate: item.expiryDate,
         quantity: qty,
         unit: item.unit,
@@ -109,6 +110,7 @@ function ItemSelectionTable({
             <tr className="bg-gray-50 border-b border-gray-200 text-left text-xs text-gray-500">
               <th className="px-3 py-2 font-medium w-10">选</th>
               <th className="px-3 py-2 font-medium">项目目录</th>
+              <th className="px-3 py-2 font-medium">批次</th>
               <th className="px-3 py-2 font-medium">效期</th>
               <th className="px-3 py-2 font-medium text-right">{totalColumnLabel}</th>
               <th className="px-3 py-2 font-medium text-right">{availableColumnLabel}</th>
@@ -138,6 +140,7 @@ function ItemSelectionTable({
                     <div className="text-gray-800">{item.itemName}</div>
                     <div className="text-[11px] text-gray-400">{item.spec} · 占比 {item.valueShare}%</div>
                   </td>
+                  <td className="px-3 py-2.5 text-gray-500 text-xs font-mono">{item.batchNo || '—'}</td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs">{item.expiryDate}</td>
                   <td className="px-3 py-2.5 text-right text-gray-500">
                     {totalQty} {item.unit}
@@ -699,7 +702,7 @@ export default function PledgePoolPage() {
       <div className="flex flex-wrap gap-1.5">
         {p.lockedItems.map((li) => (
           <span key={li.itemName} className="text-[11px] bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 text-gray-700">
-            {li.itemName} × {li.quantity}{li.unit}（{li.valueShare.toFixed(4)}%）
+            {li.itemName}（{li.batchNo || '无批次'}） × {li.quantity}{li.unit}（{li.valueShare.toFixed(4)}%）
           </span>
         ))}
       </div>
@@ -772,7 +775,7 @@ export default function PledgePoolPage() {
       <div className="flex flex-wrap gap-1.5">
         {r.unlockedItems.map((ui) => (
           <span key={ui.itemName} className="text-[11px] bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5 text-gray-700">
-            {ui.itemName} × {ui.quantity}{ui.unit}（{ui.valueShare.toFixed(4)}%）
+            {ui.itemName}（{ui.batchNo || '无批次'}） × {ui.quantity}{ui.unit}（{ui.valueShare.toFixed(4)}%）
           </span>
         ))}
       </div>

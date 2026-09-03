@@ -56,6 +56,8 @@ export interface MintTaskDelivery {
 export interface ItemSelection {
   itemName: string;
   spec: string;
+  /** 生产批次号（随品类快照透传，锁仓/解锁按批次核对） */
+  batchNo?: string;
   expiryDate: string;
   quantity: number;
   unit: string;
@@ -236,7 +238,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 5;
+const DEMO_DATA_VERSION = 6;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -334,6 +336,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     receipt.items.map((i) => ({
       itemName: i.itemName,
       spec: i.spec,
+      batchNo: i.batchNo,
       expiryDate: i.expiryDate,
       quantity: i.quantity,
       unit: i.unit,

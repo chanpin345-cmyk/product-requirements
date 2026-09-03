@@ -330,6 +330,7 @@ export default function ScfPledgesPage() {
                               <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
                                 <th className="py-2 pr-4 font-medium">项目目录</th>
                                 <th className="py-2 pr-4 font-medium">规格</th>
+                                <th className="py-2 pr-4 font-medium">批次</th>
                                 <th className="py-2 pr-4 font-medium">效期</th>
                                 <th className="py-2 pr-4 font-medium text-right">锁定数量</th>
                                 <th className="py-2 pr-4 font-medium text-right">报关单价</th>
@@ -341,6 +342,7 @@ export default function ScfPledgesPage() {
                                 <tr key={i} className="border-b border-gray-50 last:border-0">
                                   <td className="py-2.5 pr-4 text-gray-800">{item.itemName}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.spec}</td>
+                                  <td className="py-2.5 pr-4 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.expiryDate}</td>
                                   <td className="py-2.5 pr-4 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                                   <td className="py-2.5 pr-4 text-right text-gray-500 text-xs">{formatReceiptValue(item.unitPrice ?? 0)}</td>
@@ -408,6 +410,29 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">质押期限</span><span className="font-medium">{selected.pledge.termDays} 天</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
+              </div>
+              {/* 锁仓明细（含生产批次——仓库 WMS 按批次锁仓/解锁的核对依据） */}
+              <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-gray-50 border-b border-gray-100 text-left text-gray-400">
+                      <th className="px-3 py-2 font-medium">项目目录</th>
+                      <th className="px-3 py-2 font-medium">批次</th>
+                      <th className="px-3 py-2 font-medium">效期</th>
+                      <th className="px-3 py-2 font-medium text-right">锁定数量</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selected.pledge.lockedItems.map((item, i) => (
+                      <tr key={i} className="border-b border-gray-50 last:border-0">
+                        <td className="px-3 py-2 text-gray-800">{item.itemName}<span className="text-gray-400 ml-1">{item.spec}</span></td>
+                        <td className="px-3 py-2 text-gray-500 font-mono">{item.batchNo || '—'}</td>
+                        <td className="px-3 py-2 text-gray-500">{item.expiryDate}</td>
+                        <td className="px-3 py-2 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
               {/* 用户质押申请时提交的信息（人工定价核对依据） */}
               <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm space-y-2">

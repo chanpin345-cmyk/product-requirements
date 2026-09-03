@@ -11,6 +11,8 @@ export interface WarehouseReceiptItem {
   itemName: string;
   /** 规格型号 */
   spec: string;
+  /** 生产批次号（仓库 WMS 出库/锁仓按批次管理） */
+  batchNo?: string;
   /** 效期（到期日） */
   expiryDate: string;
   /** 数量 */
@@ -83,8 +85,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '定制纽扣', spec: '树脂 18mm', expiryDate: '2030-06-30', quantity: 2000, unit: '粒', unitPrice: 1.5, subtotal: 3000, valueShare: 50 },
-      { itemName: '拉链', spec: '尼龙 60cm', expiryDate: '2030-06-30', quantity: 1000, unit: '条', unitPrice: 3, subtotal: 3000, valueShare: 50 },
+      { itemName: '定制纽扣', spec: '树脂 18mm', batchNo: 'B2026-34-1', expiryDate: '2030-06-30', quantity: 2000, unit: '粒', unitPrice: 1.5, subtotal: 3000, valueShare: 50 },
+      { itemName: '拉链', spec: '尼龙 60cm', batchNo: 'B2026-34-2', expiryDate: '2030-06-30', quantity: 1000, unit: '条', unitPrice: 3, subtotal: 3000, valueShare: 50 },
     ],
     totalValue: 6000,
     packagedAt: '2026-08-22',
@@ -97,8 +99,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '男式羽绒服', spec: '黑色 L 码', expiryDate: '2028-06-30', quantity: 60, unit: '件', unitPrice: 500, subtotal: 30000, valueShare: 83.33 },
-      { itemName: '运动鞋', spec: '白色 42 码', expiryDate: '2028-03-31', quantity: 20, unit: '双', unitPrice: 300, subtotal: 6000, valueShare: 16.67 },
+      { itemName: '男式羽绒服', spec: '黑色 L 码', batchNo: 'B2026-34-3', expiryDate: '2028-06-30', quantity: 60, unit: '件', unitPrice: 500, subtotal: 30000, valueShare: 83.33 },
+      { itemName: '运动鞋', spec: '白色 42 码', batchNo: 'B2026-34-4', expiryDate: '2028-03-31', quantity: 20, unit: '双', unitPrice: 300, subtotal: 6000, valueShare: 16.67 },
     ],
     totalValue: 36000,
     packagedAt: '2026-08-10',
@@ -111,8 +113,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '洗衣液', spec: '2kg 装', expiryDate: '2027-12-31', quantity: 800, unit: '瓶', unitPrice: 25, subtotal: 20000, valueShare: 52.63 },
-      { itemName: '纸巾', spec: '家庭装 20 卷', expiryDate: '2028-01-31', quantity: 600, unit: '提', unitPrice: 30, subtotal: 18000, valueShare: 47.37 },
+      { itemName: '洗衣液', spec: '2kg 装', batchNo: 'B2026-34-5', expiryDate: '2027-12-31', quantity: 800, unit: '瓶', unitPrice: 25, subtotal: 20000, valueShare: 52.63 },
+      { itemName: '纸巾', spec: '家庭装 20 卷', batchNo: 'B2026-34-6', expiryDate: '2028-01-31', quantity: 600, unit: '提', unitPrice: 30, subtotal: 18000, valueShare: 47.37 },
     ],
     totalValue: 38000,
     packagedAt: '2026-08-12',
@@ -125,8 +127,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '进口橄榄油', spec: '750ml 礼盒', expiryDate: '2027-09-30', quantity: 120, unit: '瓶', unitPrice: 150, subtotal: 18000, valueShare: 56.25 },
-      { itemName: '坚果礼盒', spec: '1.5kg 混装', expiryDate: '2027-06-30', quantity: 140, unit: '盒', unitPrice: 100, subtotal: 14000, valueShare: 43.75 },
+      { itemName: '进口橄榄油', spec: '750ml 礼盒', batchNo: 'B2026-34-7', expiryDate: '2027-09-30', quantity: 120, unit: '瓶', unitPrice: 150, subtotal: 18000, valueShare: 56.25 },
+      { itemName: '坚果礼盒', spec: '1.5kg 混装', batchNo: 'B2026-34-8', expiryDate: '2027-06-30', quantity: 140, unit: '盒', unitPrice: 100, subtotal: 14000, valueShare: 43.75 },
     ],
     totalValue: 32000,
     packagedAt: '2026-02-01',
@@ -139,8 +141,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '精梳棉面料', spec: '120g/㎡ 卷装', expiryDate: '2030-12-31', quantity: 300, unit: '卷', unitPrice: 200, subtotal: 60000, valueShare: 66.67 },
-      { itemName: '涤纶里布', spec: '68D 卷装', expiryDate: '2030-12-31', quantity: 400, unit: '卷', unitPrice: 75, subtotal: 30000, valueShare: 33.33 },
+      { itemName: '精梳棉面料', spec: '120g/㎡ 卷装', batchNo: 'B2026-34-9', expiryDate: '2030-12-31', quantity: 300, unit: '卷', unitPrice: 200, subtotal: 60000, valueShare: 66.67 },
+      { itemName: '涤纶里布', spec: '68D 卷装', batchNo: 'B2026-34-10', expiryDate: '2030-12-31', quantity: 400, unit: '卷', unitPrice: 75, subtotal: 30000, valueShare: 33.33 },
     ],
     totalValue: 90000,
     packagedAt: '2026-08-18',
@@ -153,8 +155,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '全棉四件套', spec: '1.8m 床单件套', expiryDate: '2028-09-30', quantity: 200, unit: '套', unitPrice: 260, subtotal: 52000, valueShare: 52 },
-      { itemName: '蚕丝被', spec: '2.0m 冬被', expiryDate: '2028-09-30', quantity: 100, unit: '床', unitPrice: 480, subtotal: 48000, valueShare: 48 },
+      { itemName: '全棉四件套', spec: '1.8m 床单件套', batchNo: 'B2026-34-11', expiryDate: '2028-09-30', quantity: 200, unit: '套', unitPrice: 260, subtotal: 52000, valueShare: 52 },
+      { itemName: '蚕丝被', spec: '2.0m 冬被', batchNo: 'B2026-34-12', expiryDate: '2028-09-30', quantity: 100, unit: '床', unitPrice: 480, subtotal: 48000, valueShare: 48 },
     ],
     totalValue: 100000,
     packagedAt: '2026-08-24',
@@ -167,8 +169,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '交流接触器', spec: '380V 40A', expiryDate: '2028-11-30', quantity: 300, unit: '台', unitPrice: 86, subtotal: 25800, valueShare: 52 },
-      { itemName: '小型断路器', spec: '2P 32A', expiryDate: '2028-11-30', quantity: 500, unit: '台', unitPrice: 48, subtotal: 24000, valueShare: 48 },
+      { itemName: '交流接触器', spec: '380V 40A', batchNo: 'B2026-34-13', expiryDate: '2028-11-30', quantity: 300, unit: '台', unitPrice: 86, subtotal: 25800, valueShare: 52 },
+      { itemName: '小型断路器', spec: '2P 32A', batchNo: 'B2026-34-14', expiryDate: '2028-11-30', quantity: 500, unit: '台', unitPrice: 48, subtotal: 24000, valueShare: 48 },
     ],
     totalValue: 49800,
     packagedAt: '2026-08-18',
@@ -181,8 +183,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '移动电源', spec: '20000mAh', expiryDate: '2028-12-31', quantity: 200, unit: '个', unitPrice: 129, subtotal: 25800, valueShare: 52 },
-      { itemName: '快充数据线', spec: 'USB-C 60W', expiryDate: '2028-12-31', quantity: 1000, unit: '条', unitPrice: 12, subtotal: 12000, valueShare: 48 },
+      { itemName: '移动电源', spec: '20000mAh', batchNo: 'B2026-34-15', expiryDate: '2028-12-31', quantity: 200, unit: '个', unitPrice: 129, subtotal: 25800, valueShare: 52 },
+      { itemName: '快充数据线', spec: 'USB-C 60W', batchNo: 'B2026-34-16', expiryDate: '2028-12-31', quantity: 1000, unit: '条', unitPrice: 12, subtotal: 12000, valueShare: 48 },
     ],
     totalValue: 37800,
     packagedAt: '2026-08-15',
@@ -195,8 +197,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '骨瓷碗具', spec: '6 件套', expiryDate: '2030-06-30', quantity: 150, unit: '套', unitPrice: 96, subtotal: 14400, valueShare: 60 },
-      { itemName: '陶瓷马克杯', spec: '400ml', expiryDate: '2030-06-30', quantity: 500, unit: '只', unitPrice: 12, subtotal: 6000, valueShare: 40 },
+      { itemName: '骨瓷碗具', spec: '6 件套', batchNo: 'B2026-34-17', expiryDate: '2030-06-30', quantity: 150, unit: '套', unitPrice: 96, subtotal: 14400, valueShare: 60 },
+      { itemName: '陶瓷马克杯', spec: '400ml', batchNo: 'B2026-34-18', expiryDate: '2030-06-30', quantity: 500, unit: '只', unitPrice: 12, subtotal: 6000, valueShare: 40 },
     ],
     totalValue: 20400,
     packagedAt: '2026-08-20',
@@ -209,8 +211,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: 'A4 复印纸', spec: '80g 500 张', expiryDate: '2028-10-31', quantity: 400, unit: '箱', unitPrice: 46, subtotal: 18400, valueShare: 46 },
-      { itemName: '中性笔', spec: '0.5mm 12 支装', expiryDate: '2028-10-31', quantity: 1200, unit: '盒', unitPrice: 18, subtotal: 21600, valueShare: 54 },
+      { itemName: 'A4 复印纸', spec: '80g 500 张', batchNo: 'B2026-34-19', expiryDate: '2028-10-31', quantity: 400, unit: '箱', unitPrice: 46, subtotal: 18400, valueShare: 46 },
+      { itemName: '中性笔', spec: '0.5mm 12 支装', batchNo: 'B2026-34-20', expiryDate: '2028-10-31', quantity: 1200, unit: '盒', unitPrice: 18, subtotal: 21600, valueShare: 54 },
     ],
     totalValue: 40000,
     packagedAt: '2026-08-08',
@@ -223,8 +225,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '洗衣液', spec: '5L 深层洁净', expiryDate: '2028-09-30', quantity: 400, unit: '桶', unitPrice: 26, subtotal: 10400, valueShare: 52 },
-      { itemName: '洗洁精', spec: '1.5kg 柠檬', expiryDate: '2028-09-30', quantity: 600, unit: '瓶', unitPrice: 16, subtotal: 9600, valueShare: 48 },
+      { itemName: '洗衣液', spec: '5L 深层洁净', batchNo: 'B2026-34-21', expiryDate: '2028-09-30', quantity: 400, unit: '桶', unitPrice: 26, subtotal: 10400, valueShare: 52 },
+      { itemName: '洗洁精', spec: '1.5kg 柠檬', batchNo: 'B2026-34-22', expiryDate: '2028-09-30', quantity: 600, unit: '瓶', unitPrice: 16, subtotal: 9600, valueShare: 48 },
     ],
     totalValue: 20000,
     packagedAt: '2026-08-12',
@@ -237,8 +239,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '野营帐篷', spec: '双人自动速开', expiryDate: '2028-08-31', quantity: 150, unit: '套', unitPrice: 180, subtotal: 27000, valueShare: 54 },
-      { itemName: '折叠椅', spec: '户外便携', expiryDate: '2028-08-31', quantity: 500, unit: '把', unitPrice: 46, subtotal: 23000, valueShare: 46 },
+      { itemName: '野营帐篷', spec: '双人自动速开', batchNo: 'B2026-34-23', expiryDate: '2028-08-31', quantity: 150, unit: '套', unitPrice: 180, subtotal: 27000, valueShare: 54 },
+      { itemName: '折叠椅', spec: '户外便携', batchNo: 'B2026-34-24', expiryDate: '2028-08-31', quantity: 500, unit: '把', unitPrice: 46, subtotal: 23000, valueShare: 46 },
     ],
     totalValue: 50000,
     packagedAt: '2026-08-05',
@@ -251,8 +253,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '电动牙刷', spec: '声波 智能款', expiryDate: '2028-10-31', quantity: 400, unit: '支', unitPrice: 65, subtotal: 26000, valueShare: 52 },
-      { itemName: '洁面乳', spec: '氨基酸 150ml', expiryDate: '2028-10-31', quantity: 800, unit: '瓶', unitPrice: 30, subtotal: 24000, valueShare: 48 },
+      { itemName: '电动牙刷', spec: '声波 智能款', batchNo: 'B2026-34-25', expiryDate: '2028-10-31', quantity: 400, unit: '支', unitPrice: 65, subtotal: 26000, valueShare: 52 },
+      { itemName: '洁面乳', spec: '氨基酸 150ml', batchNo: 'B2026-34-26', expiryDate: '2028-10-31', quantity: 800, unit: '瓶', unitPrice: 30, subtotal: 24000, valueShare: 48 },
     ],
     totalValue: 50000,
     packagedAt: '2026-08-22',
@@ -265,8 +267,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '五常大米', spec: '5kg 真空装', expiryDate: '2028-04-30', quantity: 400, unit: '袋', unitPrice: 38, subtotal: 15200, valueShare: 49 },
-      { itemName: '花生调和油', spec: '5L 桶装', expiryDate: '2028-04-30', quantity: 250, unit: '桶', unitPrice: 64, subtotal: 16000, valueShare: 51 },
+      { itemName: '五常大米', spec: '5kg 真空装', batchNo: 'B2026-34-27', expiryDate: '2028-04-30', quantity: 400, unit: '袋', unitPrice: 38, subtotal: 15200, valueShare: 49 },
+      { itemName: '花生调和油', spec: '5L 桶装', batchNo: 'B2026-34-28', expiryDate: '2028-04-30', quantity: 250, unit: '桶', unitPrice: 64, subtotal: 16000, valueShare: 51 },
     ],
     totalValue: 31200,
     packagedAt: '2026-07-30',
@@ -279,8 +281,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '生抽酱油', spec: '1.9L 瓶装', expiryDate: '2028-02-28', quantity: 400, unit: '瓶', unitPrice: 18, subtotal: 7200, valueShare: 60 },
-      { itemName: '蚝油', spec: '700g 瓶装', expiryDate: '2028-02-28', quantity: 300, unit: '瓶', unitPrice: 16, subtotal: 4800, valueShare: 40 },
+      { itemName: '生抽酱油', spec: '1.9L 瓶装', batchNo: 'B2026-34-29', expiryDate: '2028-02-28', quantity: 400, unit: '瓶', unitPrice: 18, subtotal: 7200, valueShare: 60 },
+      { itemName: '蚝油', spec: '700g 瓶装', batchNo: 'B2026-34-30', expiryDate: '2028-02-28', quantity: 300, unit: '瓶', unitPrice: 16, subtotal: 4800, valueShare: 40 },
     ],
     totalValue: 12000,
     packagedAt: '2026-08-01',
@@ -293,8 +295,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '婴儿纸尿裤', spec: 'XL 码 52 片', expiryDate: '2028-01-31', quantity: 400, unit: '包', unitPrice: 45, subtotal: 18000, valueShare: 60 },
-      { itemName: '婴儿湿巾', spec: '80 抽 手口可用', expiryDate: '2028-01-31', quantity: 800, unit: '提', unitPrice: 10, subtotal: 8000, valueShare: 40 },
+      { itemName: '婴儿纸尿裤', spec: 'XL 码 52 片', batchNo: 'B2026-34-31', expiryDate: '2028-01-31', quantity: 400, unit: '包', unitPrice: 45, subtotal: 18000, valueShare: 60 },
+      { itemName: '婴儿湿巾', spec: '80 抽 手口可用', batchNo: 'B2026-34-32', expiryDate: '2028-01-31', quantity: 800, unit: '提', unitPrice: 10, subtotal: 8000, valueShare: 40 },
     ],
     totalValue: 26000,
     packagedAt: '2026-08-20',
@@ -307,8 +309,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '精酿啤酒', spec: '500ml×24 箱', expiryDate: '2028-03-31', quantity: 300, unit: '箱', unitPrice: 82, subtotal: 24600, valueShare: 60 },
-      { itemName: '矿泉水', spec: '550ml×24 箱', expiryDate: '2028-03-31', quantity: 600, unit: '箱', unitPrice: 27, subtotal: 16200, valueShare: 40 },
+      { itemName: '精酿啤酒', spec: '500ml×24 箱', batchNo: 'B2026-34-33', expiryDate: '2028-03-31', quantity: 300, unit: '箱', unitPrice: 82, subtotal: 24600, valueShare: 60 },
+      { itemName: '矿泉水', spec: '550ml×24 箱', batchNo: 'B2026-34-34', expiryDate: '2028-03-31', quantity: 600, unit: '箱', unitPrice: 27, subtotal: 16200, valueShare: 40 },
     ],
     totalValue: 40800,
     packagedAt: '2026-08-19',
@@ -322,8 +324,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '磷酸铁锂正极片', spec: 'A 品 卷装', expiryDate: '2029-06-30', quantity: 260, unit: '卷', unitPrice: 320, subtotal: 83200, valueShare: 62 },
-      { itemName: '电解铜箔', spec: '8μm', expiryDate: '2029-06-30', quantity: 300, unit: '卷', unitPrice: 120, subtotal: 36000, valueShare: 38 },
+      { itemName: '磷酸铁锂正极片', spec: 'A 品 卷装', batchNo: 'B2026-34-35', expiryDate: '2029-06-30', quantity: 260, unit: '卷', unitPrice: 320, subtotal: 83200, valueShare: 62 },
+      { itemName: '电解铜箔', spec: '8μm', batchNo: 'B2026-34-36', expiryDate: '2029-06-30', quantity: 300, unit: '卷', unitPrice: 120, subtotal: 36000, valueShare: 38 },
     ],
     totalValue: 119200,
     packagedAt: '2026-08-21',
@@ -336,8 +338,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '铝合金轮毂', spec: '17 寸 五辐', expiryDate: '2031-05-31', quantity: 220, unit: '只', unitPrice: 380, subtotal: 83600, valueShare: 55 },
-      { itemName: '制动卡钳总成', spec: '前双活塞', expiryDate: '2031-05-31', quantity: 180, unit: '套', unitPrice: 260, subtotal: 46800, valueShare: 45 },
+      { itemName: '铝合金轮毂', spec: '17 寸 五辐', batchNo: 'B2026-34-37', expiryDate: '2031-05-31', quantity: 220, unit: '只', unitPrice: 380, subtotal: 83600, valueShare: 55 },
+      { itemName: '制动卡钳总成', spec: '前双活塞', batchNo: 'B2026-34-38', expiryDate: '2031-05-31', quantity: 180, unit: '套', unitPrice: 260, subtotal: 46800, valueShare: 45 },
     ],
     totalValue: 130400,
     packagedAt: '2026-08-19',
@@ -350,8 +352,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '全自动生化分析仪', spec: '台式 220V', expiryDate: '2032-01-31', quantity: 40, unit: '台', unitPrice: 1600, subtotal: 64000, valueShare: 64 },
-      { itemName: '一次性检测试剂', spec: '盒装 50T', expiryDate: '2028-12-31', quantity: 400, unit: '盒', unitPrice: 55, subtotal: 22000, valueShare: 36 },
+      { itemName: '全自动生化分析仪', spec: '台式 220V', batchNo: 'B2026-34-39', expiryDate: '2032-01-31', quantity: 40, unit: '台', unitPrice: 1600, subtotal: 64000, valueShare: 64 },
+      { itemName: '一次性检测试剂', spec: '盒装 50T', batchNo: 'B2026-34-40', expiryDate: '2028-12-31', quantity: 400, unit: '盒', unitPrice: 55, subtotal: 22000, valueShare: 36 },
     ],
     totalValue: 86000,
     packagedAt: '2026-08-23',
@@ -364,8 +366,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '单晶硅组件', spec: '550W 双玻', expiryDate: '2032-06-30', quantity: 350, unit: '块', unitPrice: 480, subtotal: 168000, valueShare: 70 },
-      { itemName: '光伏逆变器', spec: '组串式 110kW', expiryDate: '2032-06-30', quantity: 60, unit: '台', unitPrice: 3200, subtotal: 192000, valueShare: 30 },
+      { itemName: '单晶硅组件', spec: '550W 双玻', batchNo: 'B2026-34-41', expiryDate: '2032-06-30', quantity: 350, unit: '块', unitPrice: 480, subtotal: 168000, valueShare: 70 },
+      { itemName: '光伏逆变器', spec: '组串式 110kW', batchNo: 'B2026-34-42', expiryDate: '2032-06-30', quantity: 60, unit: '台', unitPrice: 3200, subtotal: 192000, valueShare: 30 },
     ],
     totalValue: 360000,
     packagedAt: '2026-08-25',
@@ -378,8 +380,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '波尔多干红', spec: '750ml 木箱装', expiryDate: '2030-12-31', quantity: 500, unit: '瓶', unitPrice: 210, subtotal: 105000, valueShare: 70 },
-      { itemName: '勃艮第白', spec: '750ml 礼盒', expiryDate: '2030-12-31', quantity: 240, unit: '瓶', unitPrice: 180, subtotal: 43200, valueShare: 30 },
+      { itemName: '波尔多干红', spec: '750ml 木箱装', batchNo: 'B2026-34-43', expiryDate: '2030-12-31', quantity: 500, unit: '瓶', unitPrice: 210, subtotal: 105000, valueShare: 70 },
+      { itemName: '勃艮第白', spec: '750ml 礼盒', batchNo: 'B2026-34-44', expiryDate: '2030-12-31', quantity: 240, unit: '瓶', unitPrice: 180, subtotal: 43200, valueShare: 30 },
     ],
     totalValue: 148200,
     packagedAt: '2026-08-16',
@@ -392,8 +394,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '天然乳胶', spec: '60% 浓缩 桶装', expiryDate: '2029-09-30', quantity: 600, unit: '桶', unitPrice: 240, subtotal: 144000, valueShare: 75 },
-      { itemName: '顺丁橡胶', spec: 'BR9000 25kg 袋', expiryDate: '2029-09-30', quantity: 320, unit: '袋', unitPrice: 160, subtotal: 51200, valueShare: 25 },
+      { itemName: '天然乳胶', spec: '60% 浓缩 桶装', batchNo: 'B2026-34-45', expiryDate: '2029-09-30', quantity: 600, unit: '桶', unitPrice: 240, subtotal: 144000, valueShare: 75 },
+      { itemName: '顺丁橡胶', spec: 'BR9000 25kg 袋', batchNo: 'B2026-34-46', expiryDate: '2029-09-30', quantity: 320, unit: '袋', unitPrice: 160, subtotal: 51200, valueShare: 25 },
     ],
     totalValue: 195200,
     packagedAt: '2026-08-14',
@@ -406,8 +408,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '商用跑步机', spec: '旗舰触屏款', expiryDate: '2030-03-31', quantity: 120, unit: '台', unitPrice: 850, subtotal: 102000, valueShare: 60 },
-      { itemName: '哑铃组套', spec: '橡胶包铁 20kg', expiryDate: '2030-03-31', quantity: 420, unit: '组', unitPrice: 170, subtotal: 71400, valueShare: 40 },
+      { itemName: '商用跑步机', spec: '旗舰触屏款', batchNo: 'B2026-34-47', expiryDate: '2030-03-31', quantity: 120, unit: '台', unitPrice: 850, subtotal: 102000, valueShare: 60 },
+      { itemName: '哑铃组套', spec: '橡胶包铁 20kg', batchNo: 'B2026-34-48', expiryDate: '2030-03-31', quantity: 420, unit: '组', unitPrice: 170, subtotal: 71400, valueShare: 40 },
     ],
     totalValue: 173400,
     packagedAt: '2026-08-09',
@@ -420,8 +422,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '全价猫粮', spec: '10kg 保鲜装', expiryDate: '2028-08-31', quantity: 900, unit: '袋', unitPrice: 160, subtotal: 144000, valueShare: 72 },
-      { itemName: '冻干零食', spec: '鸡肉 500g', expiryDate: '2028-08-31', quantity: 500, unit: '袋', unitPrice: 45, subtotal: 22500, valueShare: 28 },
+      { itemName: '全价猫粮', spec: '10kg 保鲜装', batchNo: 'B2026-34-49', expiryDate: '2028-08-31', quantity: 900, unit: '袋', unitPrice: 160, subtotal: 144000, valueShare: 72 },
+      { itemName: '冻干零食', spec: '鸡肉 500g', batchNo: 'B2026-34-50', expiryDate: '2028-08-31', quantity: 500, unit: '袋', unitPrice: 45, subtotal: 22500, valueShare: 28 },
     ],
     totalValue: 166500,
     packagedAt: '2026-08-13',
@@ -434,8 +436,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: 'MCU 主控芯片', spec: '车规级 32 位', expiryDate: '2031-12-31', quantity: 8000, unit: '颗', unitPrice: 22, subtotal: 176000, valueShare: 66 },
-      { itemName: '功率模块', spec: 'IGBT 650V', expiryDate: '2031-12-31', quantity: 1200, unit: '颗', unitPrice: 75, subtotal: 90000, valueShare: 34 },
+      { itemName: 'MCU 主控芯片', spec: '车规级 32 位', batchNo: 'B2026-34-51', expiryDate: '2031-12-31', quantity: 8000, unit: '颗', unitPrice: 22, subtotal: 176000, valueShare: 66 },
+      { itemName: '功率模块', spec: 'IGBT 650V', batchNo: 'B2026-34-52', expiryDate: '2031-12-31', quantity: 1200, unit: '颗', unitPrice: 75, subtotal: 90000, valueShare: 34 },
     ],
     totalValue: 266000,
     packagedAt: '2026-08-22',
@@ -448,8 +450,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '厄瓜多尔白虾', spec: '30/40 冷冻 2kg', expiryDate: '2027-11-30', quantity: 1500, unit: '箱', unitPrice: 130, subtotal: 195000, valueShare: 78 },
-      { itemName: '北极甜虾', spec: 'CPO 刺身级', expiryDate: '2027-11-30', quantity: 600, unit: '箱', unitPrice: 110, subtotal: 66000, valueShare: 22 },
+      { itemName: '厄瓜多尔白虾', spec: '30/40 冷冻 2kg', batchNo: 'B2026-34-53', expiryDate: '2027-11-30', quantity: 1500, unit: '箱', unitPrice: 130, subtotal: 195000, valueShare: 78 },
+      { itemName: '北极甜虾', spec: 'CPO 刺身级', batchNo: 'B2026-34-54', expiryDate: '2027-11-30', quantity: 600, unit: '箱', unitPrice: 110, subtotal: 66000, valueShare: 22 },
     ],
     totalValue: 261000,
     packagedAt: '2026-08-06',
@@ -462,8 +464,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '人体工学椅', spec: '网布 头枕款', expiryDate: '2031-08-31', quantity: 600, unit: '把', unitPrice: 320, subtotal: 192000, valueShare: 64 },
-      { itemName: '升降桌架', spec: '双电机 1.6m', expiryDate: '2031-08-31', quantity: 300, unit: '套', unitPrice: 280, subtotal: 84000, valueShare: 36 },
+      { itemName: '人体工学椅', spec: '网布 头枕款', batchNo: 'B2026-34-55', expiryDate: '2031-08-31', quantity: 600, unit: '把', unitPrice: 320, subtotal: 192000, valueShare: 64 },
+      { itemName: '升降桌架', spec: '双电机 1.6m', batchNo: 'B2026-34-56', expiryDate: '2031-08-31', quantity: 300, unit: '套', unitPrice: 280, subtotal: 84000, valueShare: 36 },
     ],
     totalValue: 276000,
     packagedAt: '2026-08-11',
@@ -476,8 +478,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '新西兰黄油', spec: '发酵 25kg 箱', expiryDate: '2028-05-31', quantity: 700, unit: '箱', unitPrice: 290, subtotal: 203000, valueShare: 70 },
-      { itemName: '低筋面粉', spec: '25kg 袋', expiryDate: '2028-05-31', quantity: 500, unit: '袋', unitPrice: 88, subtotal: 44000, valueShare: 30 },
+      { itemName: '新西兰黄油', spec: '发酵 25kg 箱', batchNo: 'B2026-34-57', expiryDate: '2028-05-31', quantity: 700, unit: '箱', unitPrice: 290, subtotal: 203000, valueShare: 70 },
+      { itemName: '低筋面粉', spec: '25kg 袋', batchNo: 'B2026-34-58', expiryDate: '2028-05-31', quantity: 500, unit: '袋', unitPrice: 88, subtotal: 44000, valueShare: 30 },
     ],
     totalValue: 247000,
     packagedAt: '2026-08-03',
@@ -491,8 +493,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '集成灶', spec: '蒸烤一体', expiryDate: '2031-06-30', quantity: 90, unit: '台', unitPrice: 1250, subtotal: 112500, valueShare: 62 },
-      { itemName: '智能马桶', spec: '即热式 遥控', expiryDate: '2031-06-30', quantity: 130, unit: '台', unitPrice: 520, subtotal: 67600, valueShare: 38 },
+      { itemName: '集成灶', spec: '蒸烤一体', batchNo: 'B2026-34-59', expiryDate: '2031-06-30', quantity: 90, unit: '台', unitPrice: 1250, subtotal: 112500, valueShare: 62 },
+      { itemName: '智能马桶', spec: '即热式 遥控', batchNo: 'B2026-34-60', expiryDate: '2031-06-30', quantity: 130, unit: '台', unitPrice: 520, subtotal: 67600, valueShare: 38 },
     ],
     totalValue: 180100,
     packagedAt: '2026-08-24',
@@ -505,8 +507,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '头层牛皮', spec: 'A 级 整张', expiryDate: '2030-10-31', quantity: 800, unit: '张', unitPrice: 190, subtotal: 152000, valueShare: 57 },
-      { itemName: '铝框拉杆箱', spec: '24 寸 TSA 锁', expiryDate: '2030-10-31', quantity: 400, unit: '只', unitPrice: 180, subtotal: 72000, valueShare: 43 },
+      { itemName: '头层牛皮', spec: 'A 级 整张', batchNo: 'B2026-34-61', expiryDate: '2030-10-31', quantity: 800, unit: '张', unitPrice: 190, subtotal: 152000, valueShare: 57 },
+      { itemName: '铝框拉杆箱', spec: '24 寸 TSA 锁', batchNo: 'B2026-34-62', expiryDate: '2030-10-31', quantity: 400, unit: '只', unitPrice: 180, subtotal: 72000, valueShare: 43 },
     ],
     totalValue: 224000,
     packagedAt: '2026-08-20',
@@ -519,8 +521,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '明前龙井', spec: '特级 500g 锡罐', expiryDate: '2028-04-30', quantity: 600, unit: '罐', unitPrice: 480, subtotal: 288000, valueShare: 68 },
-      { itemName: '武夷岩茶', spec: '大红袍 250g', expiryDate: '2028-04-30', quantity: 400, unit: '盒', unitPrice: 190, subtotal: 76000, valueShare: 32 },
+      { itemName: '明前龙井', spec: '特级 500g 锡罐', batchNo: 'B2026-34-63', expiryDate: '2028-04-30', quantity: 600, unit: '罐', unitPrice: 480, subtotal: 288000, valueShare: 68 },
+      { itemName: '武夷岩茶', spec: '大红袍 250g', batchNo: 'B2026-34-64', expiryDate: '2028-04-30', quantity: 400, unit: '盒', unitPrice: 190, subtotal: 76000, valueShare: 32 },
     ],
     totalValue: 364000,
     packagedAt: '2026-08-17',
@@ -533,8 +535,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: 'LED 面板灯', spec: '600×600 48W', expiryDate: '2031-04-30', quantity: 1200, unit: '盏', unitPrice: 68, subtotal: 81600, valueShare: 50 },
-      { itemName: '智能开关', spec: 'WiFi 单火 86 型', expiryDate: '2031-04-30', quantity: 1100, unit: '个', unitPrice: 42, subtotal: 46200, valueShare: 50 },
+      { itemName: 'LED 面板灯', spec: '600×600 48W', batchNo: 'B2026-34-65', expiryDate: '2031-04-30', quantity: 1200, unit: '盏', unitPrice: 68, subtotal: 81600, valueShare: 50 },
+      { itemName: '智能开关', spec: 'WiFi 单火 86 型', batchNo: 'B2026-34-66', expiryDate: '2031-04-30', quantity: 1100, unit: '个', unitPrice: 42, subtotal: 46200, valueShare: 50 },
     ],
     totalValue: 127800,
     packagedAt: '2026-08-26',
@@ -547,8 +549,8 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     warehouse: '汇银无锡仓',
     ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
     items: [
-      { itemName: '电动摇马', spec: '音乐早教款', expiryDate: '2030-09-30', quantity: 350, unit: '台', unitPrice: 260, subtotal: 91000, valueShare: 54 },
-      { itemName: '积木桌', spec: '大颗粒 多功能', expiryDate: '2030-09-30', quantity: 420, unit: '套', unitPrice: 150, subtotal: 63000, valueShare: 46 },
+      { itemName: '电动摇马', spec: '音乐早教款', batchNo: 'B2026-34-67', expiryDate: '2030-09-30', quantity: 350, unit: '台', unitPrice: 260, subtotal: 91000, valueShare: 54 },
+      { itemName: '积木桌', spec: '大颗粒 多功能', batchNo: 'B2026-34-68', expiryDate: '2030-09-30', quantity: 420, unit: '套', unitPrice: 150, subtotal: 63000, valueShare: 46 },
     ],
     totalValue: 154000,
     packagedAt: '2026-08-28',
