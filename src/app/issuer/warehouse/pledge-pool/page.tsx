@@ -1240,7 +1240,7 @@ export default function PledgePoolPage() {
 
       {/* 钱包签名转入质押池 Dialog（汇银审批通过后 · 发行方签名确认转代币入池） */}
       <Dialog open={transferDialogReceiptId !== null} onOpenChange={(open) => { if (!open) setTransferDialogReceiptId(null); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Wallet className="h-5 w-5 text-blue-600" />
@@ -1286,7 +1286,7 @@ export default function PledgePoolPage() {
 
       {/* 质押 Dialog（两步：① 选择仓单 → ② 选择品类/数量/效期） */}
       <Dialog open={pledgeDialogOpen} onOpenChange={setPledgeDialogOpen}>
-        <DialogContent className="sm:max-w-4xl max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-5xl max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-600" />
@@ -1362,7 +1362,7 @@ export default function PledgePoolPage() {
 
       {/* 解质押 Dialog（两步：① 选择在押仓单 → ② 选择品类 + 期望还款日期 → 提交申请待汇银核算审核） */}
       <Dialog open={redeemDialogOpen} onOpenChange={setRedeemDialogOpen}>
-        <DialogContent className="sm:max-w-4xl max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-5xl max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Unlock className="h-4 w-4 text-blue-600" />
@@ -1462,7 +1462,7 @@ export default function PledgePoolPage() {
 
       {/* 审核结果 · 确认还款 Dialog（汇银核定本息 + 最晚还款日期 → 钱包签名按核定金额转账至质押池） */}
       <Dialog open={repayTarget !== null} onOpenChange={(open) => { if (!open) { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); } }}>
-        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-blue-600" />

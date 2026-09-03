@@ -454,7 +454,7 @@ export default function WarehouseTokenizationPage() {
 
       {/* 发起铸币申请 Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
             <DialogDescription>
@@ -518,7 +518,7 @@ export default function WarehouseTokenizationPage() {
       </Dialog>
       {/* 在钱包中查看 Dialog（插件钱包 / WalletConnect 签名 → 资产视图） */}
       <Dialog open={!!viewWalletReceiptId} onOpenChange={(open) => { if (!open) setViewWalletReceiptId(null); }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           {viewWalletStep === 'select' ? (
             <>
               <DialogHeader>

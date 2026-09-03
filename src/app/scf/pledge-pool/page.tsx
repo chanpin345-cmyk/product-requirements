@@ -178,7 +178,7 @@ export default function ScfPledgePoolConfigPage() {
 
       {/* 调整 Dialog */}
       <Dialog open={editingField !== null} onOpenChange={(open) => !open && setEditingField(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               调整{FIELD_META.find((f) => f.key === editingField)?.label}

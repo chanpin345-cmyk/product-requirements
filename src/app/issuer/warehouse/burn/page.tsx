@@ -217,7 +217,7 @@ export default function TokenBurnPage() {
 
       {/* 销毁确认 Dialog：输入数量 → 签名销毁 */}
       <Dialog open={burnDialogOpen} onOpenChange={setBurnDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-red-600" />

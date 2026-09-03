@@ -514,7 +514,7 @@ export default function ScfRedemptionsPage() {
 
       {/* 核算审核 Dialog：人工核定本息合计 + 最晚还款日期（通过）或驳回 */}
       <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-amber-600" />
@@ -624,7 +624,7 @@ export default function ScfRedemptionsPage() {
 
       {/* 驳回理由 Dialog */}
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <XCircle className="h-5 w-5 text-red-600" />
@@ -650,7 +650,7 @@ export default function ScfRedemptionsPage() {
 
       {/* 确认回款 Dialog：核对到账本息 + 托管还款流水号 + 来源钱包地址 → 释放代币 + 仓库解锁 */}
       <Dialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-indigo-600" />
