@@ -96,8 +96,6 @@ export default function ScfRedemptionsPage() {
         case 'rejected': return a === 'rejected';
         case 'repaid': return a === 'repaid';
         case 'settled': return a === 'settled';
-        case 'failed': return a === 'settled' && (redemption.instructionWarehouse === 'failed' || redemption.instructionPlatform === 'failed');
-        case 'cancelled': return a === 'cancelled';
         default: return true;
       }
     });
@@ -283,8 +281,6 @@ export default function ScfRedemptionsPage() {
                   { key: 'repaid', label: '待确认回款' },
                   { key: 'settled', label: '已解质押' },
                   { key: 'rejected', label: '已驳回' },
-                  { key: 'failed', label: '指令失败' },
-                  { key: 'cancelled', label: '异常冻结' },
                 ].map(({ key, label }) => (
                   <button
                     key={key}
