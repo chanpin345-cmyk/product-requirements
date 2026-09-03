@@ -233,6 +233,11 @@ export interface WarehouseTokenizationState {
 }
 
 const STORAGE_KEY = 'starrysea_warehouse_tokenization';
+/** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
+ *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
+ *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
+const DEMO_DATA_VERSION = 5;
+const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
 function nowIso() {
@@ -255,7 +260,14 @@ function defaultState(receipt: WarehouseReceipt): WarehouseTokenizationState {
 
 export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
   if (typeof window === 'undefined') return [];
+  // 演示数据版本校验：旧版本数据（含用户操作残留）自动重置为最新种子，保证任何 origin / 任何历史操作后演示口径一致
+  const storedVersion = Number(localStorage.getItem(DATA_VERSION_KEY) || 0);
   const stored = localStorage.getItem(STORAGE_KEY);
+  if (storedVersion < DEMO_DATA_VERSION) {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(DATA_VERSION_KEY, String(DEMO_DATA_VERSION));
+    return buildDemoSeedStates();
+  }
   if (!stored) return buildDemoSeedStates();
   try {
     const parsed = JSON.parse(stored) as WarehouseTokenizationState[];
@@ -1089,6 +1101,8 @@ function applyReceiptStatus(receipt: WarehouseReceipt, state: WarehouseTokenizat
 function saveStates(states: WarehouseTokenizationState[]) {
   if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(states));
+  // 同步落当前数据版本号（读取路径校验用；仅清数据不写版本的路径会导致每次读都误重置）
+  localStorage.setItem(DATA_VERSION_KEY, String(DEMO_DATA_VERSION));
   window.dispatchEvent(new CustomEvent(STATE_EVENT, { detail: { updatedAt: nowIso() } }));
 }
 
@@ -1716,6 +1730,8 @@ export function useWarehouseTokenizationSignal() {
 export function resetWarehouseTokenization() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY);
+  // 版本 key 保留为当前值——重置是"回到当前版本种子"，不是降级
+  localStorage.setItem(DATA_VERSION_KEY, String(DEMO_DATA_VERSION));
   WAREHOUSE_RECEIPTS.forEach((r) => { r.status = 'available'; });
   window.dispatchEvent(new CustomEvent(STATE_EVENT, { detail: { updatedAt: nowIso() } }));
 }

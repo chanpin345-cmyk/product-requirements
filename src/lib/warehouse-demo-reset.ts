@@ -6,13 +6,14 @@
  * 各 lib 在 key 缺失时会自动重建种子（getWarehouseTokenizationState / getPledgePoolConfig 等读取路径兜底）。
  */
 
-/** 仓单代币化专项涉及的存储 key（状态机 / 质押池配置 / 铸币任务派发 / 合约工作台记录） */
+/** 仓单代币化专项涉及的存储 key（状态机 / 质押池配置 / 铸币任务派发 / 合约工作台记录 / 企业信息） */
 const WAREHOUSE_DEMO_KEYS = [
   'starrysea_warehouse_tokenization',
   'starrysea_pledge_pool_config',
   'starrysea_pledge_pool_changelog',
   'rwa_platform_intermediary_assignments',
   'starrysea_contract_records',
+  'starrysea_warehouse_issuer_profile',
 ];
 
 export interface DemoResetResult {
@@ -20,7 +21,8 @@ export interface DemoResetResult {
   clearedCount: number;
 }
 
-/** 重置仓单代币化演示数据：清除专项 key + 广播状态刷新事件（各页 signal hook 监听后自动重读种子） */
+/** 重置仓单代币化演示数据：清除专项 key + 广播状态刷新事件（各页 signal hook 监听后自动重读种子）。
+ *  数据版本 key（starrysea_warehouse_tokenization_version）刻意保留——重置是"回到当前版本种子"而非降级。 */
 export function resetWarehouseDemoData(): DemoResetResult {
   if (typeof window === 'undefined') return { clearedKeys: [], clearedCount: 0 };
   const clearedKeys: string[] = [];
@@ -30,6 +32,10 @@ export function resetWarehouseDemoData(): DemoResetResult {
       clearedKeys.push(key);
     }
   });
+  // 确保版本 key 就位（若此前从未写入过，避免重置后首次读取被当作"空版本"）
+  if (!localStorage.getItem('starrysea_warehouse_tokenization_version')) {
+    localStorage.setItem('starrysea_warehouse_tokenization_version', '5');
+  }
   // 广播两个状态事件：仓单状态机 + 质押池配置（四门户页面监听后即时刷新为种子态）
   window.dispatchEvent(new CustomEvent('starrysea-warehouse-tokenization-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   window.dispatchEvent(new CustomEvent('starrysea-pledge-pool-config-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
