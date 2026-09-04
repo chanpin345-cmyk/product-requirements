@@ -16,6 +16,7 @@ import {
   getPledgePoolConfig, updatePledgePoolConfig, getPledgePoolChangeLogs,
   resetPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
 } from '@/lib/pledge-pool-config';
+import { useScfPermission } from '@/lib/scf-roles';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
 
 /**
@@ -35,6 +36,8 @@ const FIELD_META: { key: EditableField; label: string; unit: string; hint: strin
 
 export default function ScfPledgePoolConfigPage() {
   usePledgePoolConfigSignal();
+  // 角色权限：参数调整按字段划分——质押率/利率/期限/审批时限/宽限期归业务管理员，HKDAP 放款上限归财务管理员；对方只读；演示直进全放行
+  const { canEditPoolField } = useScfPermission();
   const [mounted, setMounted] = useState(false);
   const [config, setConfig] = useState<PledgePoolConfig | null>(null);
   const [logs, setLogs] = useState(getPledgePoolChangeLogs());
@@ -98,9 +101,11 @@ export default function ScfPledgePoolConfigPage() {
             质押池参数查看 / 配置 / 调整（变更留痕）
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={handleReset}>
-          <RotateCcw className="h-3.5 w-3.5 mr-1" /> 恢复默认
-        </Button>
+        {canEditPoolField('pledgeRate') && (
+          <Button variant="outline" size="sm" onClick={handleReset}>
+            <RotateCcw className="h-3.5 w-3.5 mr-1" /> 恢复默认
+          </Button>
+        )}
       </div>
 
       {!mounted || !config ? (
@@ -117,9 +122,13 @@ export default function ScfPledgePoolConfigPage() {
                       <Settings2 className="h-3.5 w-3.5" />
                       {field.label}
                     </div>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(field.key)}>
-                      调整
-                    </Button>
+                    {canEditPoolField(field.key) ? (
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(field.key)}>
+                        调整
+                      </Button>
+                    ) : (
+                      <span className="text-[10px] text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">{field.key === 'hkdapCap' ? '财务专用' : '业务专用'}</span>
+                    )}
                   </div>
                   <div className="text-2xl font-bold text-gray-900 mt-2">
                     {field.key === 'hkdapCap' ? formatReceiptValue(config[field.key]) : config[field.key]}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NotificationCenter } from '@/components/common/notification-center';
+import { getScfRoleInfo, clearScfLogin, type ScfRoleInfo } from '@/lib/scf-roles';
 
 /**
  * 汇银供应链金融后台布局（独立门户 /scf）
@@ -43,17 +44,17 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  // 登录态（演示身份）：经 /auth/scf/login 登录后为 true；演示直进时保持 false
-  const [loggedIn, setLoggedIn] = useState(false);
+  // 登录态（演示身份）：经 /auth/scf/login 登录后为 true；演示直进时保持 false（全权限）
+  const [roleInfo, setRoleInfo] = useState<ScfRoleInfo>({ role: 'both', loggedIn: false, label: '演示直进' });
 
   useEffect(() => {
-    setLoggedIn(sessionStorage.getItem('scfHuiyinSession') === '1');
+    setRoleInfo(getScfRoleInfo());
   }, []);
 
   /** 退出登录：清除演示会话，返回 SCF 登录页 */
   const handleLogout = () => {
-    sessionStorage.removeItem('scfHuiyinSession');
-    setLoggedIn(false);
+    clearScfLogin();
+    setRoleInfo({ role: 'both', loggedIn: false, label: '演示直进' });
     router.push('/auth/scf/login');
   };
 
@@ -120,11 +121,11 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
               <span className="text-xs font-bold text-emerald-300">汇</span>
             </div>
             <button
-              onClick={loggedIn ? handleLogout : handleGoLogin}
+              onClick={roleInfo.loggedIn ? handleLogout : handleGoLogin}
               className="h-7 w-7 rounded-md hover:bg-emerald-500/10 flex items-center justify-center text-emerald-300/70 hover:text-emerald-100"
-              title={loggedIn ? '退出登录' : '前往登录'}
+              title={roleInfo.loggedIn ? '退出登录' : '前往登录'}
             >
-              {loggedIn ? <LogOut className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+              {roleInfo.loggedIn ? <LogOut className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
             </button>
           </div>
         ) : (
@@ -135,10 +136,10 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-medium text-emerald-50 truncate">汇银供应链金融部</div>
-                <div className="text-[10px] text-emerald-300/60">{loggedIn ? '池管理员 · 已登录' : '演示直进 · 池管理员'}</div>
+                <div className="text-[10px] text-emerald-300/60">{roleInfo.loggedIn ? `${roleInfo.label} · 已登录` : '演示直进 · 全权限'}</div>
               </div>
             </div>
-            {loggedIn ? (
+            {roleInfo.loggedIn ? (
               <div className="space-y-0.5">
                 <Link
                   href="/auth/scf/change-password"

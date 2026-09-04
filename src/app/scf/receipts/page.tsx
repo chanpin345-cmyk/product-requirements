@@ -15,6 +15,7 @@ import {
   getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, releaseHuiyinPledge, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { useScfPermission } from '@/lib/scf-roles';
 
 /**
  * 逾期待处置（汇银供应链金融后台）
@@ -22,6 +23,8 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  * ② 到期未赎回处置操作：货权/代币归汇银 → 解押释放货权 → （可选）自行销毁
  */
 export default function ScfReceiptsPage() {
+  // 角色权限：到期处置/解押释放→业务管理员；自行销毁→财务管理员；演示直进全放行
+  const { can } = useScfPermission();
   useWarehouseTokenizationSignal();
   const warehouseSignal = useWarehouseTokenizationSignal();
   const [mounted, setMounted] = useState(false);
@@ -141,7 +144,7 @@ export default function ScfReceiptsPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {isOpen ? <ChevronDown className="h-4 w-4 text-amber-500" /> : <ChevronRight className="h-4 w-4 text-amber-500" />}
-                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100"
+                      <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100" hidden={!can('receipt.mature')}
                         onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
                         <Gavel className="h-3.5 w-3.5 mr-1" /> 模拟到期未赎回处置
                       </Button>
@@ -235,6 +238,7 @@ export default function ScfReceiptsPage() {
                       <Button
                         size="sm"
                         className="bg-amber-600 hover:bg-amber-700"
+                        hidden={!can('receipt.mature')}
                         onClick={(e) => { e.stopPropagation(); handleReleasePledge(receipt.id); }}
                       >
                         <Unlock className="h-3.5 w-3.5 mr-1" /> 汇银解质押 · 解锁仓库
@@ -244,6 +248,7 @@ export default function ScfReceiptsPage() {
                       <Button
                         size="sm"
                         variant="destructive"
+                        hidden={!can('receipt.burn')}
                         onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setBurnDialogOpen(true); }}
                       >
                         <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁代币

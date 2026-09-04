@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useScfPermission } from '@/lib/scf-roles';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -39,6 +40,8 @@ interface ReviewTarget {
  */
 export default function ScfRedemptionsPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
+  // 角色权限（核算与回款分离）：核算审核/驳回→业务管理员；确认回款→财务管理员；演示直进全放行
+  const { can } = useScfPermission();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -341,7 +344,7 @@ export default function ScfRedemptionsPage() {
                         <div className="text-[11px] text-gray-400">{due.isApproved ? '核定本息' : '预估本息'}</div>
                         <div className="font-bold text-blue-700">{formatReceiptValue(due.total)}</div>
                       </div>
-                      {redemption.approvalStatus === 'pending_review' && (
+{redemption.approvalStatus === 'pending_review' && can('redemption.review') && (
                         <Button
                           size="sm"
                           className="bg-amber-600 hover:bg-amber-700"
@@ -360,7 +363,7 @@ export default function ScfRedemptionsPage() {
                           <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 核算审核
                         </Button>
                       )}
-                      {redemption.approvalStatus === 'repaid' && (
+{redemption.approvalStatus === 'repaid' && can('redemption.confirm') && (
                         <Button
                           size="sm"
                           className="bg-indigo-600 hover:bg-indigo-700"

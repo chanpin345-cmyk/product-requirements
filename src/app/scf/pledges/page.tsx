@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
+import { useScfPermission } from '@/lib/scf-roles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,8 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  */
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
+  // 角色权限（审批与放款分离）：审批/驳回→业务管理员；放款→财务管理员；演示直进全放行
+  const { can } = useScfPermission();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
@@ -268,7 +271,7 @@ export default function ScfPledgesPage() {
                         <div className="text-[11px] text-gray-400">已放款 HKDAP</div>
                         <div className="font-bold text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                       </div>
-                      {isPending && isActive && (
+                      {isPending && isActive && can('pledge.approve') && (
                         <Button
                           size="sm"
                           className="bg-amber-600 hover:bg-amber-700"
@@ -284,7 +287,7 @@ export default function ScfPledgesPage() {
                           <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> 审批
                         </Button>
                       )}
-                      {isPending && isActive && (
+                      {isPending && isActive && can('pledge.approve') && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -299,7 +302,7 @@ export default function ScfPledgesPage() {
                           <Ban className="h-3.5 w-3.5 mr-1" /> 驳回
                         </Button>
                       )}
-                      {currentStatus === 'transferred' && (
+                      {currentStatus === 'transferred' && can('pledge.release') && (
                         <Button
                           size="sm"
                           className="bg-emerald-600 hover:bg-emerald-700"
