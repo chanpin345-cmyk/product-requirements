@@ -17,9 +17,6 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
 } from '@/lib/warehouse-tokenization';
@@ -28,6 +25,7 @@ import {
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { WalletPicker } from '@/components/warehouse/wallet-picker';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
@@ -1262,14 +1260,7 @@ export default function PledgePoolPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>签名钱包</Label>
-                <Select value={signerWallet} onValueChange={setSignerWallet}>
-                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
+                <WalletPicker onConnected={setSignerWallet} title="连接钱包以签名转账" />
               </div>
               <p className="text-xs text-gray-400">签名后模拟链上转账（代币进入汇银质押池地址）；汇银确认代币入池后放款</p>
             </div>

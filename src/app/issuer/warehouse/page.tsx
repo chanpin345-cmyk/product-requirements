@@ -15,9 +15,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { useAuth } from '@/contexts/auth-context';
 import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
@@ -28,6 +25,7 @@ import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issu
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { WalletPicker } from '@/components/warehouse/wallet-picker';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 
 /**
@@ -46,15 +44,13 @@ export default function WarehouseTokenizationPage() {
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
-    /** 钱包连接（插件钱包 / WalletConnect）：发起铸币时连接钱包并授权接收代币地址 */
-  const [walletType, setWalletType] = useState('MetaMask');
+  /** 钱包连接（插件钱包 / WalletConnect）：发起铸币时经 WalletPicker 连接并授权接收代币地址 */
   const [connectedWallet, setConnectedWallet] = useState('');
   const [submitting, setSubmitting] = useState(false);
   /** 在钱包中查看代币：三态弹窗（选钱包签名 → 确认添加代币 → 资产视图） */
   const [viewWalletReceiptId, setViewWalletReceiptId] = useState<string | null>(null);
   const [viewWalletStep, setViewWalletStep] = useState<'select' | 'adding' | 'viewing'>('select');
   const [viewWalletType, setViewWalletType] = useState('MetaMask');
-  const [viewWalletSubmitting, setViewWalletSubmitting] = useState(false);
   /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -121,18 +117,6 @@ export default function WarehouseTokenizationPage() {
     [receipts, viewWalletReceiptId],
   );
 
-  /** 在钱包中查看：选插件钱包 / WalletConnect → 签名验证持有身份 → 确认添加代币 → 资产视图 */
-  const handleViewInWalletSign = async () => {
-    setViewWalletSubmitting(true);
-    try {
-      // 模拟钱包签名验证耗时
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      setViewWalletStep('adding');
-    } finally {
-      setViewWalletSubmitting(false);
-    }
-  };
-
   const handleOpenDialog = (receiptId: string) => {
     // 拦截：联合登录后未完善企业信息（名称/编码/证照）不可发起铸币申请
     if (!hasWarehouseIssuerProfile()) {
@@ -147,19 +131,18 @@ export default function WarehouseTokenizationPage() {
     setSelectedReceiptId(receiptId);
     // 铸币失败后重新提交时预填上次连接的钱包地址
     setConnectedWallet(target?.state.issuerWalletAddress || '');
-    setWalletType('MetaMask');
     setDialogOpen(true);
   };
 
-  /** 模拟钱包连接：插件钱包 / WalletConnect → 授权读取地址 */
-  const handleConnectWallet = () => {
-    const demoAddr = walletType === 'WalletConnect'
+  /** 模拟钱包连接：由 WalletPicker 组件完成选择与连接动画后回调钱包名 → 生成演示地址 */
+  const handleWalletConnected = (wallet: string) => {
+    const demoAddr = wallet === 'WalletConnect'
       ? '0x6F2eB3a9C41dE87f50A28c6a8D1D4b9E7f3C5a2d（WalletConnect）'
-      : walletType === 'OKX Wallet'
+      : wallet === 'OKX Wallet'
         ? '0x8A4cD7e2F59bA03c61B94d8B3e7E6a2C8f1D7e5b（OKX Wallet）'
-        : '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（MetaMask）';
+        : `0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（${wallet}）`;
     setConnectedWallet(demoAddr);
-    toast.success('钱包已连接', { description: `${walletType} 已授权读取该地址，用于接收铸币后的 RWA 代币` });
+    toast.success('钱包已连接', { description: `${wallet} 已授权读取该地址，用于接收铸币后的 RWA 代币` });
   };
 
   const handleSubmitMint = async () => {
@@ -486,27 +469,17 @@ export default function WarehouseTokenizationPage() {
               </div>
               <div className="space-y-2">
                 <Label>接收代币的钱包</Label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={walletType} onValueChange={setWalletType}>
-                    <SelectTrigger className="w-44 h-10"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                      <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                      <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {connectedWallet ? (
+                {connectedWallet ? (
+                  <div className="flex items-center gap-2 flex-wrap">
                     <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
                       <Wallet className="h-3.5 w-3.5" />
                       <span className="font-mono">{connectedWallet}</span>
                       <button type="button" onClick={() => setConnectedWallet('')} className="text-gray-400 hover:text-gray-600 underline">断开</button>
                     </div>
-                  ) : (
-                    <Button type="button" variant="outline" className="h-10" onClick={handleConnectWallet}>
-                      <Wallet className="h-4 w-4 mr-1" /> 连接钱包
-                    </Button>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <WalletPicker onConnected={handleWalletConnected} />
+                )}
                 <p className="text-xs text-gray-400">通过插件钱包 / WalletConnect 连接后授权该地址；铸币完成后，仓单 RWA 代币将交付至该地址（该类型代币不可上线申购）。</p>
               </div>
             </div>
@@ -545,14 +518,10 @@ export default function WarehouseTokenizationPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>选择钱包</Label>
-                    <Select value={viewWalletType} onValueChange={setViewWalletType}>
-                      <SelectTrigger className="w-full h-11"><SelectValue placeholder="连接钱包" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                        <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                        <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <WalletPicker
+                      onConnected={(wallet) => { setViewWalletType(wallet); setViewWalletStep('adding'); }}
+                      title="连接钱包以查看代币"
+                    />
                     <p className="text-xs text-gray-400">
                       请使用铸币交付钱包地址（{viewWalletTarget.state.issuerWalletAddress || '铸币申请钱包'}）连接——签名仅用于验证持有身份，不转账、不消耗 gas。
                     </p>
@@ -561,10 +530,6 @@ export default function WarehouseTokenizationPage() {
               )}
               <DialogFooter>
                 <Button variant="outline" onClick={() => setViewWalletReceiptId(null)}>取消</Button>
-                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleViewInWalletSign} disabled={viewWalletSubmitting}>
-                  {viewWalletSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-                  连接并签名验证
-                </Button>
               </DialogFooter>
             </>
           ) : viewWalletStep === 'adding' ? (
