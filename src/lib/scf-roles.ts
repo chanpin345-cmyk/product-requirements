@@ -51,12 +51,11 @@ export type ScfPermission =
   | 'pledge.release'      // HKDAP 放款（托管转账/流水号登记）→ 财务
   | 'redemption.review'   // 解押核算审核（核定本息/最晚还款日/驳回）→ 业务
   | 'redemption.confirm'  // 确认回款（核对到账→释放代币）→ 财务
-  | 'poolConfig.edit'     // 质押池参数调整（含放款上限）→ 业务（利率/质押率/期限）/ 财务（放款上限）
   | 'receipt.mature'      // 到期处置决策（货权归汇银/解押释放）→ 业务
   | 'receipt.burn';       // 自行销毁（链上操作）→ 财务
 
 const PERMISSIONS: Record<Exclude<ScfRole, 'both'>, ScfPermission[]> = {
-  business: ['pledge.approve', 'redemption.review', 'poolConfig.edit', 'receipt.mature'],
+  business: ['pledge.approve', 'redemption.review', 'receipt.mature'],
   finance: ['pledge.release', 'redemption.confirm', 'receipt.burn'],
 };
 
@@ -65,12 +64,6 @@ export function can(role: ScfRole, permission: ScfPermission): boolean {
   return PERMISSIONS[role].includes(permission);
 }
 
-/** 质押池配置单项权限：放款上限归财务，其余参数归业务 */
-export function canEditPoolField(role: ScfRole, fieldKey: string): boolean {
-  if (role === 'both') return true;
-  if (fieldKey === 'hkdapCap') return role === 'finance';
-  return role === 'business';
-}
 /** React hook：读取当前 SCF 角色 + 权限判断（页面级操作按钮的显隐控制用） */
 export function useScfPermission() {
   const [info, setInfo] = useState<ScfRoleInfo>({ role: 'both', loggedIn: false, label: '演示直进' });
@@ -83,7 +76,5 @@ export function useScfPermission() {
     label: info.label,
     /** 权限点判断（演示直进全放行） */
     can: (permission: ScfPermission) => can(info.role, permission),
-    /** 质押池单项字段权限（放款上限归财务，其余归业务） */
-    canEditPoolField: (fieldKey: string) => canEditPoolField(info.role, fieldKey),
   };
 }

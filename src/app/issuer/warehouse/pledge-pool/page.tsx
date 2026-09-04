@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
-  Landmark, Loader2, Lock, Unlock, CircleDollarSign, Percent, CalendarClock,
+  Landmark, Loader2, Lock, Unlock,
   Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,10 +26,12 @@ import {
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
-import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+
+/** 解押核算参考利率（演示快照；实际利率由资方线下磋商人工定价，申请阶段不向用户展示金额口径） */
+const PLEDGE_REFERENCE_ANNUAL_RATE = 8.5;
 
 /** 品类选择行状态（质押/解押共用） */
 interface SelectionDraft {
@@ -263,7 +265,6 @@ function ReceiptPicker({
  */
 export default function PledgePoolPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
-  usePledgePoolConfigSignal();
   const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
@@ -315,7 +316,6 @@ export default function PledgePoolPage() {
   useEffect(() => {
     setProfileComplete(hasWarehouseIssuerProfile());
   }, [profileSignal, mounted]);
-  const config = useMemo(() => (mounted ? getPledgePoolConfig() : null), [mounted]);
 
   const receipts = useMemo(() => {
     void warehouseSignal; // 数据变更信号（解押转账/核付后）触发重读，弹窗后续步骤才能看到最新记录
@@ -421,7 +421,7 @@ export default function PledgePoolPage() {
   const redeemInterestDays = pledgeForRedeem?.approvedAt
     ? Math.max(0, Math.floor((nowTs - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
     : 0;
-  const redeemInterest = config ? redeemPrincipal * (config.annualRate / 100) * (redeemInterestDays / 365) : 0;
+  const redeemInterest = redeemPrincipal * (PLEDGE_REFERENCE_ANNUAL_RATE / 100) * (redeemInterestDays / 365);
   const redeemTotal = Math.round((redeemPrincipal + redeemInterest) * 100) / 100;
 
   /** 钱包签名转币目标（已审批·待代币入池的仓单） */
@@ -574,7 +574,7 @@ export default function PledgePoolPage() {
     setRedeemDialogOpen(true);
   };
 
-  /** 第 2 步：提交解质押申请（本息由汇银管理员核算审核后确定，此处预估仅供参考） */
+  /** 第 2 步：提交解质押申请（应还本息由汇银业务管理员核算审核后确定，申请阶段不展示金额） */
   const handleRedeem = async () => {
     if (!selectedRedeemReceiptId || !selectedRedeem) return;
     const selections = buildSelections(selectedRedeem.receipt, redeemDrafts);
@@ -590,7 +590,7 @@ export default function PledgePoolPage() {
       toast.error('请录入还款钱包地址');
       return;
     }
-    if (redeemTotal <= 0) {
+    if (redeemSelections.length === 0) {
       toast.error('解押数量过小，请确认勾选品类与数量');
       return;
     }
@@ -605,12 +605,12 @@ export default function PledgePoolPage() {
       if (resubmitRedemptionId) {
         resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate, repayWalletAddress: repayWallet.trim() });
         toast.success('解质押申请已重新提交，等待汇银核算审核', {
-          description: `修改后 ${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()}（最终金额以汇银核定为准）`,
+          description: `修改后 ${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()} · 应还本息以汇银核算结果为准`,
         });
       } else {
         redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate, repayWalletAddress: repayWallet.trim() });
         toast.success('解质押申请已提交，等待汇银管理员核算审核', {
-          description: `${selections.length} 个品类 · 预估本息 ${formatReceiptValue(redeemTotal)} · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()} · 审核通过后请线下转账还款并标记已还款`,
+          description: `${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款钱包 ${repayWallet.trim()} · 应还本息以汇银核算结果为准，审核通过后请按核定金额还款`,
         });
       }
       setRedeemDialogOpen(false);
@@ -756,9 +756,10 @@ export default function PledgePoolPage() {
       <div className="grid gap-2 sm:grid-cols-4 text-sm">
         <div><div className="text-[11px] text-gray-400">解押代币数量</div><div className="font-medium text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</div></div>
         <div><div className="text-[11px] text-gray-400">价值占比</div><div className="font-medium text-gray-800">{r.redeemedValueShare.toFixed(4)}%</div></div>
-        <div><div className="text-[11px] text-gray-400">{due.isApproved ? '核定应还本息（汇银核算）' : '预估本息（待汇银核算）'}</div><div className="font-medium text-blue-700">
-          {formatReceiptValue(due.total)}
-          <span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）</span>
+        <div><div className="text-[11px] text-gray-400">{due.isApproved ? '核定应还本息（汇银核算）' : '应还本息'}</div><div className="font-medium text-blue-700">
+          {due.isApproved
+            ? <>{formatReceiptValue(due.total)}<span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）</span></>
+            : <span className="text-gray-500 font-normal">待汇银业务管理员核算审核</span>}
         </div></div>
         <div><div className="text-[11px] text-gray-400">双指令</div><div className="font-medium text-emerald-700">
           {r.instructionWarehouse === 'done' && r.instructionPlatform === 'done' ? '仓库解锁 ✓ 返还代币 ✓' : '仓库解锁 … 返还代币 …'}
@@ -895,29 +896,6 @@ export default function PledgePoolPage() {
 
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
-
-      {/* 池级参数卡（SCF 后台可调，此处只读展示） */}
-      {config && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { icon: Percent, label: '池级质押率', value: `${config.pledgeRate}%`, hint: '实际质押率由资方线下磋商人工核定' },
-            { icon: CircleDollarSign, label: '年化利率', value: `${config.annualRate}%`, hint: '按日计提' },
-            { icon: CalendarClock, label: '质押期限', value: `${config.termDays} 天`, hint: `宽限期 ${config.graceDays} 天` },
-            { icon: Wallet, label: 'HKDAP 放款上限', value: formatReceiptValue(config.hkdapCap), hint: '单仓单' },
-          ].map((item) => (
-            <Card key={item.label}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <item.icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </div>
-                <div className="text-xl font-bold text-gray-900 mt-1">{item.value}</div>
-                <div className="text-[11px] text-gray-400 mt-0.5">{item.hint}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
 
       {/* 操作引导：发起质押 / 发起解质押（置于「我的质押」模块上方） */}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -1346,7 +1324,6 @@ export default function PledgePoolPage() {
               </div>
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
-                {config ? `池级默认质押率 ${config.pledgeRate}%（实际由资方线下磋商人工核定）。` : ''}
               </div>
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择仓单</Button>
@@ -1404,9 +1381,9 @@ export default function PledgePoolPage() {
                 availableHint=""
                 mode="redeem"
                 extraCalc={[
-                  { label: '预估借款本金', value: formatReceiptValue(redeemPrincipal) },
-                  { label: `预估利息（计息 ${redeemInterestDays} 天）`, value: formatReceiptValue(redeemInterest) },
-                  { label: '预估本息合计', value: formatReceiptValue(redeemTotal), accent: true },
+                  { label: '解押品类数', value: `${redeemSelections.length} 项` },
+                  { label: '解押货物报关价总估值', value: formatReceiptValue(redeemSelections.reduce((s, x) => s + (x.unitPrice * x.quantity), 0)) },
+                  { label: '对应代币数量', value: `${formatTokenAmount(selectedRedeemShare / 100)} 个（占比 ${selectedRedeemShare.toFixed(4)}%）`, accent: true },
                 ]}
               />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1422,9 +1399,9 @@ export default function PledgePoolPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>预估本息合计（HKDAP · 系统预估）</Label>
-                  <div className="rounded-md border border-gray-200 bg-blue-50 px-3 py-2 text-lg font-bold text-blue-700 h-10 flex items-center">
-                    {formatReceiptValue(redeemTotal)}
+                  <Label>应还本息（HKDAP · 汇银核算后确定）</Label>
+                  <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 h-10 flex items-center text-sm text-gray-500">
+                    待汇银业务管理员核算审核
                   </div>
                 </div>
               </div>
@@ -1445,7 +1422,7 @@ export default function PledgePoolPage() {
                 </p>
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
-                <p><b>流程说明</b>：提交申请后由<b>汇银管理员核算审核</b>——核定具体应还本息合计金额与最晚还款日期（预估金额仅供参考，以核定为准）。</p>
+                <p><b>流程说明</b>：申请提交后由<b>汇银业务管理员核算审核</b>——根据实际放款本金与计息口径，核定应还本息合计金额与最晚还款日期（申请阶段不展示金额）。</p>
                 <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
               </div>
               <div className="flex items-center justify-between">

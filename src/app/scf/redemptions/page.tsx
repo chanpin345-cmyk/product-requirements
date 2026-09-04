@@ -341,8 +341,8 @@ export default function ScfRedemptionsPage() {
                         <div className="font-bold text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">{due.isApproved ? '核定本息' : '预估本息'}</div>
-                        <div className="font-bold text-blue-700">{formatReceiptValue(due.total)}</div>
+                        <div className="text-[11px] text-gray-400">{due.isApproved ? '核定本息' : '本息（待核算）'}</div>
+                        <div className="font-bold text-blue-700">{due.isApproved ? formatReceiptValue(due.total) : <span className="text-xs font-normal text-gray-400">待核算审核</span>}</div>
                       </div>
 {redemption.approvalStatus === 'pending_review' && can('redemption.review') && (
                         <Button
@@ -389,7 +389,7 @@ export default function ScfRedemptionsPage() {
                         <div className="text-xs text-gray-600">
                           <b className="text-gray-800">① 解押申请</b>：{formatTokenAmount(redemption.redeemedTokenAmount)} 个代币（占比 {redemption.redeemedValueShare.toFixed(4)}%）
                           · 期望还款日期 <b className="text-gray-800">{redemption.requestedRepayDate || '—'}</b>
-                          · 系统预估本息 {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
+                          · 核算参考本息（内部） {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
                           {redemption.redeemedAt ? ` · ${new Date(redemption.redeemedAt).toLocaleString('zh-CN')}` : ''}
                         </div>
                         {redemption.approvalStatus !== 'pending_review' && redemption.reviewedAt && (
@@ -520,7 +520,7 @@ export default function ScfRedemptionsPage() {
               解押申请核算审核
             </DialogTitle>
             <DialogDescription>
-              人工核算该笔解押申请的应还本息合计金额与最晚还款日期（系统预估仅供参考，以核定为准）；核定通过后用户将按核定金额确认还款
+              人工核算该笔解押申请的应还本息合计金额与最晚还款日期（系统核算参考值预填，可调整——最终以人工核定为准）；核定通过后用户将按核定金额确认还款
             </DialogDescription>
           </DialogHeader>
           {reviewTarget && (() => {
@@ -543,7 +543,7 @@ export default function ScfRedemptionsPage() {
                     />
                   </div>
                   <div className="text-[11px] text-gray-500">审核通过后，用户将经第三方托管钱包系统从上述地址转账还款；请一并核对地址与质押登记地址的一致性</div>
-                  <div className="flex justify-between"><span className="text-gray-500">系统预估本息（参考）</span><span className="font-medium">{formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">系统核算参考（预填可调）</span><span className="font-medium">{formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）</span></div>
                   <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
                 </div>
                 <div className="rounded-lg border border-gray-200 overflow-hidden">

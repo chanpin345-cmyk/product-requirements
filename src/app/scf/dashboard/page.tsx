@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal, getRedemptionDueAmounts,
 } from '@/lib/warehouse-tokenization';
-import { getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
@@ -20,12 +19,10 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  */
 export default function ScfDashboardPage() {
   useWarehouseTokenizationSignal();
-  usePledgePoolConfigSignal();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   const receipts = useMemo(() => (mounted ? getAllReceiptsWithState() : []), [mounted]);
-  const config = useMemo(() => (mounted ? getPledgePoolConfig() : null), [mounted]);
 
   const stats = useMemo(() => {
     const pledged = receipts.filter((r) =>
@@ -36,8 +33,9 @@ export default function ScfDashboardPage() {
     const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending').length;
     const redemptionCount = receipts.reduce((sum, r) => sum + r.state.redemptionHistory.length, 0);
     const burnCount = receipts.reduce((sum, r) => sum + r.state.burnHistory.length, 0);
+    const pledgedTokens = pledged.reduce((sum, r) => sum + (r.state.pledge?.tokenAmount || 0), 0);
     const heldByHuiyin = receipts.filter((r) => r.state.ownership === 'held_by_huiyin');
-    return { pledgedCount: pledged.length, totalPledgedValue, totalReleasedHkdap, pendingApprovals, redemptionCount, burnCount, heldByHuiyin };
+    return { pledgedCount: pledged.length, totalPledgedValue, totalReleasedHkdap, pendingApprovals, redemptionCount, burnCount, pledgedTokens, heldByHuiyin };
   }, [receipts]);
 
   const blocks = [
@@ -73,9 +71,9 @@ export default function ScfDashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { icon: Lock, label: '在押仓单', value: `${stats.pledgedCount}`, hint: `待审批 ${stats.pendingApprovals} 笔` },
-          { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: `池级质押率 ${config?.pledgeRate ?? '-'}%` },
-          { icon: CircleDollarSign, label: 'HKDAP 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: `年化 ${config?.annualRate ?? '-'}%` },
-          { icon: Clock, label: '质押期限', value: `${config?.termDays ?? '-'} 天`, hint: `宽限期 ${config?.graceDays ?? '-'} 天` },
+          { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '实际质押率由资方线下磋商人工核定' },
+          { icon: CircleDollarSign, label: 'HKDAP 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '按实际放款口径计息' },
+          { icon: Clock, label: '在押代币', value: `${stats.pledgedTokens ?? 0} 个`, hint: '价值占比映射代币数量' },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">
@@ -95,7 +93,7 @@ export default function ScfDashboardPage() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-amber-800">
             <Clock className="h-4 w-4" />
-            <span><b>{stats.pendingApprovals}</b> 笔质押待审批（人工定价 · 审批时限 T+{config?.approvalSlaDays}）</span>
+            <span><b>{stats.pendingApprovals}</b> 笔质押待审批（人工定价 · 审批时限 T+1~T+5）</span>
           </div>
           <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100" asChild>
             <Link href="/scf/pledges">前往审批 <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>

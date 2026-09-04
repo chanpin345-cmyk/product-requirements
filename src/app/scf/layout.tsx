@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Percent, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NotificationCenter } from '@/components/common/notification-center';
@@ -25,7 +25,6 @@ const NAV_SECTIONS = [
   {
     title: '质押池管理',
     items: [
-      { href: '/scf/pledge-pool', label: '质押池配置', icon: Percent },
       { href: '/scf/pledges', label: '质押信息', icon: Lock },
       { href: '/scf/redemptions', label: '解质押信息', icon: Unlock },
     ],
