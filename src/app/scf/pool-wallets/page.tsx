@@ -94,11 +94,11 @@ export default function ScfPoolWalletsPage() {
             {editing ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>RWA 代币接收地址（商户质押转入托管）</Label>
+                  <Label>质押池RWA 代币接收地址（商户质押转入托管）</Label>
                   <Input value={rwaAddrInput} onChange={(e) => setRwaAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>HKDAP 接收地址（解押还款收款）</Label>
+                  <Label>商户解质押还款接收地址（HKDAP 接收地址）</Label>
                   <Input value={hkdapAddrInput} onChange={(e) => setHkdapAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
@@ -116,12 +116,12 @@ export default function ScfPoolWalletsPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
-                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />RWA 代币接收地址（商户质押转入托管）</div>
+                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）</div>
                   <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
                   <p className="text-[11px] text-gray-400">商户发起质押、钱包签名转币入池时，RWA 代币转账至该地址由质押池托管。</p>
                 </div>
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
-                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />HKDAP 接收地址（解押还款收款）</div>
+                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（HKDAP 接收地址）</div>
                   <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-sm" />
                   <p className="text-[11px] text-gray-400">商户解押还款时，本息 HKDAP 经第三方托管钱包系统转入该地址；汇银确认回款时人工核对到账。</p>
                 </div>
