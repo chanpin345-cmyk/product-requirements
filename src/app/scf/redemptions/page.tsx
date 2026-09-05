@@ -63,7 +63,6 @@ export default function ScfRedemptionsPage() {
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
   const [reviewPrincipal, setReviewPrincipal] = useState('');
   const [reviewInterest, setReviewInterest] = useState('');
-  const [reviewTotal, setReviewTotal] = useState('');
   // 挂载时刻快照（Date.now 为不纯函数，渲染期不可直接调用；默认最晚还款日期 = 今天 + 10 天）
   const [defaultReviewDate] = useState(() => new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
   const [reviewLatestDate, setReviewLatestDate] = useState(defaultReviewDate);
@@ -137,24 +136,19 @@ export default function ScfRedemptionsPage() {
     // 预填系统预估（仅供人工核算参考，可调整——最终金额以人工核定为准）
     setReviewPrincipal(String(est.principal));
     setReviewInterest(String(est.interest));
-    setReviewTotal(String(est.total));
     setReviewLatestDate(defaultReviewDate);
     setReviewNote('');
   };
 
-  const totalNum = Number(reviewTotal) || 0;
+  // 核定本息合计 = 本金 + 利息（自动计算，业务管理员只核定本金与利息两项）
   const principalNum = Number(reviewPrincipal) || 0;
   const interestNum = Number(reviewInterest) || 0;
-  const totalMismatch = totalNum > 0 && Math.abs(principalNum + interestNum - totalNum) > 0.01;
+  const totalNum = Math.round((principalNum + interestNum) * 100) / 100;
 
   const handleApprove = async () => {
     if (!reviewTarget) return;
     if (totalNum <= 0) {
-      toast.error('请填写核定的应还本息合计金额');
-      return;
-    }
-    if (totalMismatch) {
-      toast.error('本金 + 利息与合计金额不一致，请核对');
+      toast.error('请填写核定的本金与利息（合计自动计算）');
       return;
     }
     if (!reviewLatestDate) {
@@ -600,13 +594,12 @@ export default function ScfRedemptionsPage() {
                     <Input type="number" min={0} value={reviewInterest} onChange={(e) => setReviewInterest(e.target.value)} className="h-10" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>核定本息合计 <span className="text-red-500">*</span></Label>
-                    <Input type="number" min={0} value={reviewTotal} onChange={(e) => setReviewTotal(e.target.value)} className="h-10" />
+                    <Label>核定本息合计（自动计算）</Label>
+                    <div className="h-10 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700 flex items-center">
+                      {totalNum > 0 ? formatReceiptValue(totalNum) : '—'}
+                    </div>
                   </div>
                 </div>
-                {totalMismatch && (
-                  <p className="text-xs text-red-600">⚠ 本金 {formatReceiptValue(principalNum)} + 利息 {formatReceiptValue(interestNum)} ≠ 合计 {formatReceiptValue(totalNum)}，请核对</p>
-                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>最晚还款日期 <span className="text-red-500">*</span></Label>
