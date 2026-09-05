@@ -26,6 +26,7 @@ export default function ScfPoolWalletsPage() {
   const [editing, setEditing] = useState(false);
   const [rwaAddrInput, setRwaAddrInput] = useState('');
   const [hkdapAddrInput, setHkdapAddrInput] = useState('');
+  const [overdueAddrInput, setOverdueAddrInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -37,7 +38,7 @@ export default function ScfPoolWalletsPage() {
   /** 保存地址：校验 0x 42 位格式后写入配置并留痕 */
   const handleSave = async () => {
     const addrRe = /^0x[a-fA-F0-9]{40}$/;
-    if (!addrRe.test(rwaAddrInput.trim()) || !addrRe.test(hkdapAddrInput.trim())) {
+    if (!addrRe.test(rwaAddrInput.trim()) || !addrRe.test(hkdapAddrInput.trim()) || !addrRe.test(overdueAddrInput.trim())) {
       toast.error('地址格式不正确：需为 0x 开头的 42 位十六进制地址');
       return;
     }
@@ -45,7 +46,7 @@ export default function ScfPoolWalletsPage() {
     try {
       await new Promise((resolve) => setTimeout(resolve, 500));
       updatePledgePoolConfig(
-        { rwaReceiveAddress: rwaAddrInput.trim(), hkdapReceiveAddress: hkdapAddrInput.trim() },
+        { rwaReceiveAddress: rwaAddrInput.trim(), hkdapReceiveAddress: hkdapAddrInput.trim(), overdueReceiveAddress: overdueAddrInput.trim() },
         '汇银财务管理员',
         '池钱包地址调整',
       );
@@ -80,7 +81,7 @@ export default function ScfPoolWalletsPage() {
               <CardTitle className="text-base">接收地址</CardTitle>
               {canEdit ? (
                 editing ? null : (
-                  <Button size="sm" variant="outline" onClick={() => { setRwaAddrInput(poolConfig.rwaReceiveAddress); setHkdapAddrInput(poolConfig.hkdapReceiveAddress); setEditing(true); }}>
+                  <Button size="sm" variant="outline" onClick={() => { setRwaAddrInput(poolConfig.rwaReceiveAddress); setHkdapAddrInput(poolConfig.hkdapReceiveAddress); setOverdueAddrInput(poolConfig.overdueReceiveAddress); setEditing(true); }}>
                     修改地址
                   </Button>
                 )
@@ -100,6 +101,10 @@ export default function ScfPoolWalletsPage() {
                   <Label>HKDAP 接收地址（解押还款收款）</Label>
                   <Input value={hkdapAddrInput} onChange={(e) => setHkdapAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
                 </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>逾期仓单（RWA 代币）接收地址（到期未赎回处置后归属汇银）</Label>
+                  <Input value={overdueAddrInput} onChange={(e) => setOverdueAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
+                </div>
                 <div className="sm:col-span-2 flex items-center justify-end gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEditing(false)}>取消</Button>
                   <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSave} disabled={saving}>
@@ -109,7 +114,7 @@ export default function ScfPoolWalletsPage() {
                 </div>
               </div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
                   <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />RWA 代币接收地址（商户质押转入托管）</div>
                   <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
@@ -120,10 +125,15 @@ export default function ScfPoolWalletsPage() {
                   <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-sm" />
                   <p className="text-[11px] text-gray-400">商户解押还款时，本息 HKDAP 经第三方托管钱包系统转入该地址；汇银确认回款时人工核对到账。</p>
                 </div>
+                <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
+                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Landmark className="h-3.5 w-3.5" />逾期仓单（RWA 代币）接收地址</div>
+                  <CopyableValue value={poolConfig.overdueReceiveAddress} label="逾期仓单接收地址" className="text-sm" />
+                  <p className="text-[11px] text-gray-400">质押期限届满未赎回执行处置后，被质押的 RWA 代币归汇银并转移至该地址。</p>
+                </div>
               </div>
             )}
             <p className="text-[11px] text-gray-400">
-              地址由汇银财务管理员配置并留痕，修改后实时同步发行方门户（商户侧质押/解押流程展示的收款地址即为此处配置值）。
+              地址由汇银财务管理员配置并留痕，修改后实时同步发行方门户（商户侧质押/解押流程展示的收款地址即为此处配置值）；逾期处置的代币转移地址仅汇银内部使用。
             </p>
           </CardContent>
         </Card>

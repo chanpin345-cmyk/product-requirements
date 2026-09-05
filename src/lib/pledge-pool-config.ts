@@ -25,6 +25,8 @@ export interface PledgePoolConfig {
   rwaReceiveAddress: string;
   /** 汇银质押池 · HKDAP 接收地址（接收商户解质押还款的本息 HKDAP） */
   hkdapReceiveAddress: string;
+  /** 汇银质押池 · 逾期仓单（RWA 代币）接收地址（到期未赎回处置后，被质押代币归汇银时转移至此） */
+  overdueReceiveAddress: string;
   /** 配置更新说明 */
   lastUpdatedBy: string;
   lastUpdatedAt: string;
@@ -54,6 +56,7 @@ const DEFAULT_CONFIG: PledgePoolConfig = {
   graceDays: 7,
   rwaReceiveAddress: '0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9',
   hkdapReceiveAddress: '0x3E8fC9aB4D6E2f1A0B5c7D8e9F0a1B2C3d4E5f6A',
+  overdueReceiveAddress: '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7',
   lastUpdatedBy: '汇银供应链金融部',
   lastUpdatedAt: '2026-08-20T10:00:00Z',
 };
@@ -67,6 +70,7 @@ const FIELD_LABELS: Record<keyof Omit<PledgePoolConfig, 'lastUpdatedBy' | 'lastU
   graceDays: '宽限期',
   rwaReceiveAddress: 'RWA 代币接收地址（质押池托管）',
   hkdapReceiveAddress: 'HKDAP 接收地址（还款收款）',
+  overdueReceiveAddress: '逾期仓单（RWA 代币）接收地址',
 };
 
 function nowIso() {
