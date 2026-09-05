@@ -25,6 +25,7 @@ const NAV_SECTIONS = [
   {
     title: '质押池管理',
     items: [
+      { href: '/scf/pool-wallets', label: '质押池钱包地址', icon: Landmark, financeOnly: true },
       { href: '/scf/pledges', label: '质押信息', icon: Lock },
       { href: '/scf/redemptions', label: '解质押信息', icon: Unlock },
     ],
@@ -79,7 +80,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
 
       {/* 导航 */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-        {NAV_SECTIONS.map((section) => (
+        {NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((i) => !('financeOnly' in i && i.financeOnly) || roleInfo.role !== 'business') })).filter((s) => s.items.length > 0).map((section) => (
           <div key={section.title}>
             {!collapsed && (
               <div className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300/50">

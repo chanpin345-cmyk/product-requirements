@@ -18,9 +18,6 @@ import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
-import {
-  getPledgePoolConfig, updatePledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
-} from '@/lib/pledge-pool-config';
 
 /**
  * 质押信息（汇银供应链金融后台）
@@ -30,13 +27,6 @@ export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   // 角色权限（审批与放款分离）：审批/驳回→业务管理员；放款→财务管理员；演示直进全放行
   const { can } = useScfPermission();
-  // 池钱包地址配置（V5.6）：RWA 代币接收地址（商户质押转入托管）+ HKDAP 接收地址（解押还款收款）——财务管理员专用，修改留痕
-  usePledgePoolConfigSignal();
-  const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
-  const [poolAddrEditing, setPoolAddrEditing] = useState(false);
-  const [rwaAddrInput, setRwaAddrInput] = useState('');
-  const [hkdapAddrInput, setHkdapAddrInput] = useState('');
-  const [poolAddrSaving, setPoolAddrSaving] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
@@ -69,34 +59,6 @@ export default function ScfPledgesPage() {
   };
 
   useEffect(() => setMounted(true), []);
-
-  // 池钱包地址（挂载后读取；信号触发重读）
-  useEffect(() => {
-    if (mounted) setPoolConfig(getPledgePoolConfig());
-  }, [mounted, warehouseSignal]);
-
-  /** 保存池钱包地址（财务管理员专用）：校验 0x 地址格式后写入配置并留痕 */
-  const handleSavePoolAddresses = async () => {
-    const addrRe = /^0x[a-fA-F0-9]{40}$/;
-    if (!addrRe.test(rwaAddrInput.trim()) || !addrRe.test(hkdapAddrInput.trim())) {
-      toast.error('地址格式不正确：需为 0x 开头的 42 位十六进制地址');
-      return;
-    }
-    setPoolAddrSaving(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      updatePledgePoolConfig(
-        { rwaReceiveAddress: rwaAddrInput.trim(), hkdapReceiveAddress: hkdapAddrInput.trim() },
-        '汇银财务管理员',
-        '池钱包地址调整',
-      );
-      setPoolConfig(getPledgePoolConfig());
-      setPoolAddrEditing(false);
-      toast.success('池钱包地址已更新', { description: '发行方门户质押/解押流程的收款地址已同步（变更留痕）' });
-    } finally {
-      setPoolAddrSaving(false);
-    }
-  };
 
   const records = useMemo(() => {
     void warehouseSignal; // 放款/审批后数据信号触发重读，刷新列表与按钮
@@ -216,62 +178,6 @@ export default function ScfPledgesPage() {
           归属汇银的质押记录 · 质押审批与 HKDAP 放款
         </p>
       </div>
-
-      {/* 池钱包地址配置（V5.6 · 财务管理员专用）：RWA 代币接收地址 + HKDAP 接收地址 */}
-      {poolConfig && (
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Landmark className="h-4 w-4 text-indigo-600" />
-                质押池钱包地址
-              </CardTitle>
-              {can('pledge.release') ? (
-                poolAddrEditing ? null : (
-                  <Button size="sm" variant="outline" onClick={() => { setRwaAddrInput(poolConfig.rwaReceiveAddress); setHkdapAddrInput(poolConfig.hkdapReceiveAddress); setPoolAddrEditing(true); }}>
-                    修改地址
-                  </Button>
-                )
-              ) : (
-                <span className="text-[10px] text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">财务专用</span>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {poolAddrEditing ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>RWA 代币接收地址（商户质押转入托管）</Label>
-                  <Input value={rwaAddrInput} onChange={(e) => setRwaAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>HKDAP 接收地址（解押还款收款）</Label>
-                  <Input value={hkdapAddrInput} onChange={(e) => setHkdapAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
-                </div>
-                <div className="sm:col-span-2 flex items-center justify-end gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setPoolAddrEditing(false)}>取消</Button>
-                  <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSavePoolAddresses} disabled={poolAddrSaving}>
-                    {poolAddrSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-                    保存地址
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-gray-200 p-3 space-y-1">
-                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />RWA 代币接收地址（商户质押转入托管）</div>
-                  <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-xs" />
-                </div>
-                <div className="rounded-lg border border-gray-200 p-3 space-y-1">
-                  <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />HKDAP 接收地址（解押还款收款）</div>
-                  <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-xs" />
-                </div>
-              </div>
-            )}
-            <p className="text-[11px] text-gray-400">地址由汇银财务管理员配置并留痕；商户质押转币入池 → RWA 代币接收地址，商户解押还款 → HKDAP 接收地址，修改后实时同步发行方门户。</p>
-          </CardContent>
-        </Card>
-      )}
 
       <Card>
         <CardHeader className="pb-3">
