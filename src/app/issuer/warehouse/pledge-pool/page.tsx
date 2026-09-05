@@ -1466,18 +1466,10 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between"><span className="text-gray-500">期望还款日期（申请）</span><span className="font-medium">{repayTarget.redemption.requestedRepayDate || '—'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定本金</span><span className="font-medium">{formatReceiptValue(repayDue.principal)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定利息</span><span className="font-medium">{formatReceiptValue(repayDue.interest)}</span></div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">稳定币收款地址（质押申请登记）</span>
-                  <CopyableValue
-                    value={repayTarget.state.pledge?.stablecoinWalletAddress || repayTarget.state.issuerWalletAddress || ''}
-                    label="稳定币收款地址"
-                    className="justify-end text-right text-xs"
-                  />
-                </div>
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址（质押池）</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ""} label="质押池收款地址（HKDAP 接收）" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ""} label="质押池收款地址（HKDAP 接收）" className="justify-end text-right text-xs" /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
