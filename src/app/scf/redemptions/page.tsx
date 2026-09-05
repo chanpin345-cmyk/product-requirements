@@ -130,12 +130,12 @@ export default function ScfRedemptionsPage() {
   const openReviewDialog = (t: ReviewTarget) => {
     const entry = records.find((r) => r.receipt.id === t.receiptId && r.redemption.id === t.redemptionId);
     if (!entry) return;
-    const est = getRedemptionDueAmounts(entry.redemption);
     setReviewTarget(t);
     setReviewDialogOpen(true);
-    // 预填系统预估（仅供人工核算参考，可调整——最终金额以人工核定为准）
-    setReviewPrincipal(String(est.principal));
-    setReviewInterest(String(est.interest));
+    // 金额由业务管理员人工核算填写：本金预填事实数据（已放款本金按解押占比折算），利息按实际计息口径填写（本息合计自动求和）
+    const facts = getRedemptionDueAmounts(entry.redemption);
+    setReviewPrincipal(String(facts.principal));
+    setReviewInterest('');
     setReviewLatestDate(defaultReviewDate);
     setReviewNote('');
   };
@@ -529,7 +529,7 @@ export default function ScfRedemptionsPage() {
               解押申请核算审核
             </DialogTitle>
             <DialogDescription>
-              人工核算该笔解押申请的应还本息合计金额与最晚还款日期（系统核算参考值预填，可调整——最终以人工核定为准）；核定通过后用户将按核定金额确认还款
+              人工核算该笔解押申请的应还本金与利息（本息合计自动计算）与最晚还款日期；核定通过后用户将按核定金额确认还款
             </DialogDescription>
           </DialogHeader>
           {reviewTarget && (() => {
@@ -552,7 +552,6 @@ export default function ScfRedemptionsPage() {
                     />
                   </div>
                   <div className="text-[11px] text-gray-500">审核通过后，用户将经第三方托管钱包系统从上述地址转账还款；请一并核对地址与质押登记地址的一致性</div>
-                  <div className="flex justify-between"><span className="text-gray-500">系统核算参考（预填可调）</span><span className="font-medium">{formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）</span></div>
                   <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
                 </div>
                 <div className="rounded-lg border border-gray-200 overflow-hidden">
