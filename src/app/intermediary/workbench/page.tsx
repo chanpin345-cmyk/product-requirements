@@ -429,7 +429,7 @@ export default function IntermediaryWorkbenchPage() {
               : 'operation',
     status:
       assignment.status === 'completed'
-        ? 'submitted'
+        ? (myType === 'contract_tech_firm' && assignment.taskType.includes('仓单代币化铸币') ? 'completed' : 'submitted')
         : assignment.status === 'blocked'
         ? 'rejected'
         : 'pending',
@@ -942,6 +942,17 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       const nextAttachments = [attachment, ...taskAttachments.filter((item) => item.taskId !== task.id)];
       setTaskAttachments(nextAttachments);
       saveTaskAttachments(nextAttachments);
+    }
+    // 仓单代币化铸币任务免审核（V5.9）：交付信息直接生效（推进仓单状态机），任务即时完成，不进「已处理请等待审核」
+    if (isWarehouseMintTask(task)) {
+      setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'completed' }));
+      setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'completed' } : prev));
+      setUploadFile(null);
+      setSelectedTask(null);
+      toast.success('铸币任务已完成', {
+        description: `${task.project} 交付信息已生效（免审核），仓单代币已交付发行方，可在「已处理」列表查看。`,
+      });
+      return;
     }
     setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'submitted' }));
     setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'submitted' } : prev));
