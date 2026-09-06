@@ -141,7 +141,7 @@ function ItemSelectionTable({
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="text-gray-800">{item.itemName}</div>
-                    <div className="text-[11px] text-gray-400">{item.spec} · 占比 {item.valueShare}%</div>
+                    <div className="text-[11px] text-gray-400">占比 {item.valueShare}%</div>
                   </td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs font-mono">{item.batchNo || '—'}</td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs">{item.expiryDate}</td>
@@ -1477,7 +1477,6 @@ export default function PledgePoolPage() {
                   <thead>
                     <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
                       <th className="py-2 pr-3 font-medium">项目目录</th>
-                      <th className="py-2 pr-3 font-medium">规格</th>
                       <th className="py-2 pr-3 font-medium">效期</th>
                       <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
                       <th className="py-2 font-medium text-right">报关价总估值</th>
@@ -1487,7 +1486,6 @@ export default function PledgePoolPage() {
                     {repayTarget.redemption.unlockedItems.map((item, i) => (
                       <tr key={i} className="border-b border-gray-50 last:border-0">
                         <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
-                        <td className="py-2 pr-3 text-gray-500">{item.spec}</td>
                         <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
                         <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                         <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>

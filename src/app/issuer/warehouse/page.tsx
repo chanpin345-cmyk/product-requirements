@@ -398,7 +398,6 @@ export default function WarehouseTokenizationPage() {
                       <thead>
                         <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
                           <th className="px-4 py-2 font-medium">项目目录</th>
-                          <th className="px-4 py-2 font-medium">规格</th>
                           <th className="px-4 py-2 font-medium">批次</th>
                           <th className="px-4 py-2 font-medium">效期</th>
                           <th className="px-4 py-2 font-medium text-right">数量</th>
@@ -410,7 +409,6 @@ export default function WarehouseTokenizationPage() {
                         {receipt.items.map((item, i) => (
                           <tr key={i} className="border-b border-gray-50 last:border-0">
                             <td className="px-4 py-2.5 text-gray-800">{item.itemName}</td>
-                            <td className="px-4 py-2.5 text-gray-500">{item.spec}</td>
                             <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                             <td className="px-4 py-2.5 text-gray-500">{item.expiryDate}</td>
                             <td className="px-4 py-2.5 text-right text-gray-700">{item.quantity} {item.unit}</td>
