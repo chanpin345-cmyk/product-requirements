@@ -949,6 +949,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'completed' } : prev));
       setUploadFile(null);
       setSelectedTask(null);
+      setShowTaskDialog(false);
       toast.success('铸币任务已完成', {
         description: `${task.project} 交付信息已生效（免审核），仓单代币已交付发行方，可在「已处理」列表查看。`,
       });
