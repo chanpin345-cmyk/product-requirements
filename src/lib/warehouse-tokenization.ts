@@ -220,6 +220,10 @@ export interface WarehouseTokenizationState {
   ownership: HuiyinOwnershipStatus;
   /** 汇银是否已解质押解锁仓库（货权归汇银后，质押锁仓需汇银解质押释放，方可提货/销毁） */
   heldPledgeReleased?: boolean;
+  /** 逾期处置后，被质押 RWA 代币转移至的汇银接收地址（V6.1，配合质押池钱包地址配置） */
+  transferredToAddress?: string;
+  /** 代币转移至汇银接收地址的时间 */
+  transferredAt?: string;
   /** 发行方提交铸币申请时的钱包地址 */
   issuerWalletAddress?: string;
   /** 铸币任务交付信息（合约技术机构填写） */
@@ -238,7 +242,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 6;
+const DEMO_DATA_VERSION = 7;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -566,6 +570,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       alternativeListingStatus: 'delivered_to_issuer',
       pledgeStatus: 'redeemed',
       ownership: 'held_by_huiyin',
+      transferredToAddress: '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7',
+      transferredAt: new Date(Date.now() - 12 * 86400000).toISOString(),
       issuerWalletAddress: '0x5tR28e4B1aC73F9d26E80b5K9m4A3c7D1f6E2b9a',
       mintDelivery: {
         contractAddress: '0xe1D4a7B2c9F3e6A1d8C5b2F7a4E9d1C6b3A8f5E2',
@@ -874,6 +880,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       alternativeListingStatus: 'delivered_to_issuer',
       pledgeStatus: 'redeemed',
       ownership: 'held_by_huiyin',
+      transferredToAddress: '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7',
+      transferredAt: new Date(Date.now() - 12 * 86400000).toISOString(),
       heldPledgeReleased: true,
       issuerWalletAddress: '0x5tR28e4B1aC73F9d26E80b5K9m4A3c7D1f6E2b9a',
       mintDelivery: {
@@ -898,6 +906,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       alternativeListingStatus: 'delivered_to_issuer',
       pledgeStatus: 'burned',
       ownership: 'held_by_huiyin',
+      transferredToAddress: '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7',
+      transferredAt: new Date(Date.now() - 12 * 86400000).toISOString(),
       heldPledgeReleased: true,
       issuerWalletAddress: '0x5tR28e4B1aC73F9d26E80b5K9m4A3c7D1f6E2b9a',
       mintDelivery: {
@@ -1617,9 +1627,13 @@ export function burnTokens(
 
 /** 180 天到期未赎回：货权/代币归汇银 → 汇银解押释放货权（销毁与否自定） */
 export function maturedToHuiyin(receiptId: string, operator = '汇银质押池') {
+  const config = getPledgePoolConfig();
   const next = upsertWarehouseTokenizationState(receiptId, {
     ownership: 'held_by_huiyin',
     pledgeStatus: 'redeemed',
+    // 被质押 RWA 代币归汇银：转移至池配置的「逾期仓单（RWA 代币）接收地址」（V6.1）
+    transferredToAddress: config.overdueReceiveAddress,
+    transferredAt: nowIso(),
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
