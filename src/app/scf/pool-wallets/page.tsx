@@ -15,7 +15,7 @@ import { useScfPermission } from '@/lib/scf-roles';
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal, type WarehouseTokenizationState,
 } from '@/lib/warehouse-tokenization';
-import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { formatTokenAmount } from '@/lib/warehouse-receipts';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -215,68 +215,6 @@ export default function ScfPoolWalletsPage() {
             })()}
           </div>
 
-          {/* ② RWA 代币接收地址：当前在池托管的在押代币 */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <Wallet className="h-3.5 w-3.5 text-emerald-600" />
-              RWA 代币接收地址（托管中）· 在押代币
-              <span className="text-[11px] font-normal text-gray-400">
-                {receipts.filter(({ state }) => ['pledged', 'approved', 'transferred', 'accruing', 're_pledged'].includes(state.pledgeStatus)).length} 笔质押
-              </span>
-            </div>
-            {(() => {
-              const custody = receipts.filter(({ state }) => ['pledged', 'approved', 'transferred', 'accruing', 're_pledged'].includes(state.pledgeStatus));
-              if (custody.length === 0) return <p className="text-xs text-gray-400 py-3 text-center border border-dashed border-gray-200 rounded-lg">暂无在池托管的代币（商户质押签名转币入池后展示）</p>;
-              return (
-                <div className="space-y-2">
-                  {custody.map(({ receipt, state }) => (
-                    <div key={receipt.id} className="flex flex-wrap items-center justify-between gap-2 border border-gray-200 rounded-lg px-3 py-2.5">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-gray-900">{receipt.name} <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span></div>
-                        <div className="text-[11px] text-gray-400">{state.mintDelivery?.tokenSymbol || '—'} · 质押状态 {({ pledged: '审批中', approved: '待代币入池', transferred: '待放款', accruing: '计息中', re_pledged: '再质押' } as Record<string, string>)[state.pledgeStatus] || state.pledgeStatus}</div>
-                      </div>
-                      <span className="text-sm font-bold text-emerald-700 shrink-0">{formatTokenAmount(state.pledge?.tokenAmount ?? 0)} 个</span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* ③ HKDAP 接收地址：累计收到还款本息 */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <CircleDollarSign className="h-3.5 w-3.5 text-blue-600" />
-              HKDAP 接收地址 · 累计回款
-              <span className="text-[11px] font-normal text-gray-400">
-                合计 {formatReceiptValue(receipts.reduce((s, { state }) => s + state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid' || r.approvalStatus === 'settled').reduce((x, r) => x + (r.approvedTotalAmount ?? r.repaidAmount), 0), 0))}
-              </span>
-            </div>
-            {(() => {
-              const repaidRows = receipts.flatMap(({ receipt, state }) =>
-                state.redemptionHistory
-                  .filter((r) => r.approvalStatus === 'repaid' || r.approvalStatus === 'settled')
-                  .map((r) => ({ receipt, r, amount: r.approvedTotalAmount ?? r.repaidAmount })),
-              );
-              if (repaidRows.length === 0) return <p className="text-xs text-gray-400 py-3 text-center border border-dashed border-gray-200 rounded-lg">暂无回款记录（商户按核定金额还款后展示）</p>;
-              return (
-                <div className="space-y-2">
-                  {repaidRows.map(({ receipt, r, amount }, i) => (
-                    <div key={`${receipt.id}-${r.id}-${i}`} className="flex flex-wrap items-center justify-between gap-2 border border-gray-200 rounded-lg px-3 py-2.5">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-gray-900">{receipt.name} <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span></div>
-                        <div className="text-[11px] text-gray-400">
-                          {r.approvalStatus === 'settled' ? `回款确认 ${r.settledAt ? new Date(r.settledAt).toLocaleDateString('zh-CN') : '—'}` : '已还款 · 待确认回款'}
-                          {r.repayCustodyRefNo ? ` · 托管流水号 ${r.repayCustodyRefNo.slice(0, 14)}…` : ''}
-                        </div>
-                      </div>
-                      <span className="text-sm font-bold text-blue-700 shrink-0">{formatReceiptValue(amount)}</span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
         </CardContent>
       </Card>
 
