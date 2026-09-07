@@ -313,7 +313,20 @@ export default function ScfPoolWalletsPage() {
                         <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-gray-400">签名仅用于验证持有身份，不转账、不消耗 gas。</p>
+                    <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
+                      <div className="text-indigo-800 flex items-start gap-1.5">
+                        <Landmark className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                        <span>
+                          <b>请使用质押池接收地址连接验证</b>（{viewToken?.kind === 'overdue' ? '逾期仓单（RWA 代币）接收地址' : 'RWA 代币接收地址（托管）'}）——签名将核验该地址对代币合约的持有权限：
+                        </span>
+                      </div>
+                      <CopyableValue
+                        value={viewToken?.kind === 'overdue' ? (poolConfig?.overdueReceiveAddress || '') : (poolConfig?.rwaReceiveAddress || '')}
+                        label={viewToken?.kind === 'overdue' ? '逾期仓单接收地址' : 'RWA 代币接收地址'}
+                        className="text-xs"
+                      />
+                      <p className="text-gray-500">签名仅用于验证持有身份，不转账、不消耗 gas。</p>
+                    </div>
                   </div>
                 </div>
               )}
