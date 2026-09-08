@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Eye } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Eye, Hash } from 'lucide-react';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { getCurrentIntermediaryRecord } from '@/lib/intermediary-session';
 import { INTERMEDIARY_TYPE_CONFIG } from '@/lib/intermediary-utils';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
@@ -92,6 +93,25 @@ export default function IntermediaryProfilePage() {
           <CardTitle className="text-base">机构基础信息</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg border p-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Hash className="h-4 w-4" />
+              平台机构码
+            </div>
+            <div className="mt-2">
+              {intermediary.licenseNumber ? (
+                <>
+                  <CopyableValue value={intermediary.licenseNumber} label="平台机构码" className="text-sm" />
+                  <p className="mt-1 text-[11px] text-gray-400">KYB 审核通过后由管理后台自动生成，用于跨门户机构身份识别。</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-gray-400">待 KYB 审核通过后生成</p>
+                  <p className="mt-1 text-[11px] text-gray-400">管理后台审核通过后将自动生成平台机构码（RWA-机构类型缩写-6 位随机码）。</p>
+                </>
+              )}
+            </div>
+          </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Building2 className="h-4 w-4" />

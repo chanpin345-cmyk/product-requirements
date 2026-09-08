@@ -267,6 +267,8 @@ export default function AdminIntermediariesPage() {
         status: 'approved',
         rejectionReason: undefined,
         updatedAt: new Date().toISOString(),
+        // 平台机构码回写中介记录（中介门户「我的资料」展示用；已有牌照号则不覆盖）
+        licenseNumber: stored[idx].licenseNumber || code,
       };
       saveStoredIntermediaries(stored);
     }
