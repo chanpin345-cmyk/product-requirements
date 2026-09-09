@@ -505,7 +505,13 @@ export default function WarehouseTokenizationPage() {
                     </Button>
                   )}
                 </div>
-                <p className="text-xs text-gray-400">通过插件钱包 / WalletConnect 连接后授权该地址；铸币完成后，仓单 RWA 代币将交付至该地址（该类型代币不可上线申购）。</p>
+                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs space-y-1">
+                  <p className="text-emerald-800 flex items-start gap-1.5">
+                    <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <span><b>请连接 EVM 钱包地址</b>（0x 开头的 42 位十六进制地址，如 MetaMask / OKX Wallet / WalletConnect）——非 EVM 地址（如 TRON、Solana 地址）无法接收该 RWA 代币。</span>
+                  </p>
+                  <p className="text-gray-500 pl-5">连接后授权该地址；铸币完成后，仓单 RWA 代币将交付至该地址（该类型代币不可上线申购）。</p>
+                </div>
               </div>
             </div>
           )}
