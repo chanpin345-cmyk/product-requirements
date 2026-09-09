@@ -1433,12 +1433,13 @@ const onboardingRecord = registeredIntermediary
                       </div>
 
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">合约地址 *</Label>
+                        <Label className="text-xs text-gray-600">合约地址 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.contractAddress}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, contractAddress: e.target.value })}
                           placeholder="0x…（整仓代币化合约部署地址）"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-3 md:grid-cols-2">
@@ -1447,6 +1448,7 @@ const onboardingRecord = registeredIntermediary
                           <Select
                             value={warehouseMintForm.chain}
                             onValueChange={(v) => setWarehouseMintForm({ ...warehouseMintForm, chain: v as typeof warehouseMintForm.chain })}
+                            disabled={autoDeployRunning || autoDeployDone}
                           >
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -1464,34 +1466,38 @@ const onboardingRecord = registeredIntermediary
                             value={warehouseMintForm.mintedAmount}
                             onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintedAmount: e.target.value })}
                             placeholder="1"
+                            disabled={autoDeployRunning || autoDeployDone}
                           />
                         </div>
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">代币符号 *</Label>
+                        <Label className="text-xs text-gray-600">代币符号 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.tokenSymbol}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, tokenSymbol: e.target.value })}
                           placeholder="如 WHR001"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">铸币交易哈希 *</Label>
+                        <Label className="text-xs text-gray-600">铸币交易哈希 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.mintTxHash}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintTxHash: e.target.value })}
                           placeholder="0x…"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">交付说明</Label>
+                        <Label className="text-xs text-gray-600">交付说明 {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Textarea
                           value={warehouseMintForm.note}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, note: e.target.value })}
                           placeholder="填写交付说明，例如部署环境、代币交付钱包、需发行方关注的事项"
                           className="min-h-16"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="rounded-lg border bg-emerald-50 p-3 text-xs text-emerald-800">
