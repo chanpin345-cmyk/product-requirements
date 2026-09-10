@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
+import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Coins } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
+import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
@@ -25,6 +27,8 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  */
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
+  usePledgePoolConfigSignal();
+  const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   // 角色权限（审批与放款分离）：审批/驳回→业务管理员；放款→财务管理员；演示直进全放行
   const { can } = useScfPermission();
   const [mounted, setMounted] = useState(false);
@@ -49,6 +53,11 @@ export default function ScfPledgesPage() {
   const [receiptFilter, setReceiptFilter] = useState('');
   /** 状态筛选（审批/放款链路组合态） */
   const [statusFilter, setStatusFilter] = useState('all');
+  /** 在钱包中查看（V6.7）：待放款质押的入池代币三态弹窗（选钱包签名 → 确认添加代币 → 资产视图） */
+  const [viewToken, setViewToken] = useState<{ symbol: string; contract: string; amount: number; chain: string; receiptName: string } | null>(null);
+  const [viewStep, setViewStep] = useState<'select' | 'adding' | 'viewing'>('select');
+  const [viewWalletType, setViewWalletType] = useState('MetaMask');
+  const [viewSubmitting, setViewSubmitting] = useState(false);
 
   /** 打开合同/凭证文件预览：有 dataUrl 内嵌渲染，无则展示模拟文档 */
   const openPreview = (file: PreviewableFile | null | undefined, docLabel: string, rows: [string, string][]) => {
@@ -60,13 +69,17 @@ export default function ScfPledgesPage() {
 
   useEffect(() => setMounted(true), []);
 
+  useEffect(() => {
+    if (mounted) setPoolConfig(getPledgePoolConfig());
+  }, [mounted, warehouseSignal]);
+
   const records = useMemo(() => {
     void warehouseSignal; // 放款/审批后数据信号触发重读，刷新列表与按钮
     if (!mounted) return [];
     return getAllReceiptsWithState()
       .filter(({ state }) => state.pledgeHistory.length > 0)
       .flatMap(({ receipt, state }) =>
-        state.pledgeHistory.map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress })),
+        state.pledgeHistory.map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress, mintDelivery: state.mintDelivery })),
       )
       .sort((a, b) => new Date(b.pledge.startedAt).getTime() - new Date(a.pledge.startedAt).getTime());
   }, [mounted, warehouseSignal]);
@@ -157,6 +170,17 @@ export default function ScfPledgesPage() {
     }
   };
 
+  /** 在钱包中查看签名：连接钱包 → 签名验证持有身份 → 进入「确认添加代币」步骤 */
+  const handleViewSign = async () => {
+    setViewSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      setViewStep('adding');
+    } finally {
+      setViewSubmitting(false);
+    }
+  };
+
   /** 读取文件为 dataUrl（本地预览用）；>2MB 仅记元信息 */
   const readFileAsDataUrl = (f: File): Promise<string | undefined> =>
     new Promise((resolve) => {
@@ -227,7 +251,7 @@ export default function ScfPledgesPage() {
           ) : filteredRecords.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的质押记录' : '暂无质押记录——发行方在「汇银质押池」发起质押后将在此显示'}</p>
           ) : (
-            filteredRecords.map(({ receipt, pledge, currentStatus }) => {
+            filteredRecords.map(({ receipt, pledge, currentStatus, mintDelivery }) => {
               const key = `${receipt.id}_${pledge.id}`;
               const isOpen = expanded === key;
               const isPending = pledge.approvalStatus === 'pending';
@@ -300,6 +324,26 @@ export default function ScfPledgesPage() {
                           }}
                         >
                           <Ban className="h-3.5 w-3.5 mr-1" /> 驳回
+                        </Button>
+                      )}
+                      {currentStatus === 'transferred' && can('pledge.release') && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewToken({
+                              symbol: mintDelivery?.tokenSymbol || 'WHR',
+                              contract: mintDelivery?.contractAddress || '',
+                              amount: pledge.tokenAmount,
+                              chain: mintDelivery?.chain || 'starrysea',
+                              receiptName: receipt.name,
+                            });
+                            setViewStep('select');
+                          }}
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" /> 在钱包中查看
                         </Button>
                       )}
                       {currentStatus === 'transferred' && can('pledge.release') && (
@@ -583,6 +627,121 @@ export default function ScfPledgesPage() {
               确认驳回
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 在钱包中查看 Dialog（V6.7：待放款质押的入池代币，签名 → 确认添加代币 → 资产视图，与质押池钱包地址页同形态） */}
+      <Dialog open={!!viewToken} onOpenChange={(open) => { if (!open) setViewToken(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          {viewStep === 'select' ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>在钱包中查看（连接钱包签名验证）</DialogTitle>
+                <DialogDescription>
+                  该代币已转入质押池托管。连接插件钱包 / WalletConnect 并签名验证后，可将代币添加到钱包资产列表查看。
+                </DialogDescription>
+              </DialogHeader>
+              {viewToken && (
+                <div className="space-y-4">
+                  <div className="border border-indigo-200 bg-indigo-50 rounded-lg p-3 flex justify-between items-start">
+                    <div>
+                      <div className="font-medium text-gray-900 text-sm">{viewToken.receiptName}</div>
+                      <div className="text-xs text-gray-500 mt-0.5 font-mono">{viewToken.symbol} · {viewToken.chain}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs text-gray-400">质押入池代币</div>
+                      <div className="font-bold text-indigo-700">{formatTokenAmount(viewToken.amount)} 个</div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>选择钱包</Label>
+                    <Select value={viewWalletType} onValueChange={setViewWalletType}>
+                      <SelectTrigger className="w-full h-11"><SelectValue placeholder="连接钱包" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
+                        <SelectItem value="WalletConnect">WalletConnect</SelectItem>
+                        <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
+                      <div className="text-indigo-800 flex items-start gap-1.5">
+                        <Landmark className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                        <span>
+                          <b>请使用质押池 RWA 代币接收地址连接验证</b>——签名将核验该地址对代币合约的持有权限：
+                        </span>
+                      </div>
+                      <CopyableValue value={poolConfig?.rwaReceiveAddress || ''} label="RWA 代币接收地址" className="text-xs" />
+                      <p className="text-gray-500">签名仅用于验证持有身份，不转账、不消耗 gas。</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setViewToken(null)}>取消</Button>
+                <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleViewSign} disabled={viewSubmitting}>
+                  {viewSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
+                  连接并签名验证
+                </Button>
+              </DialogFooter>
+            </>
+          ) : viewStep === 'adding' ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">确认添加代币 <Coins className="h-5 w-5 text-emerald-600" /></DialogTitle>
+                <DialogDescription>{viewWalletType} 请求将以下代币添加到你的钱包资产列表</DialogDescription>
+              </DialogHeader>
+              {viewToken && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 py-2 border-b border-gray-100">
+                    <div className="h-9 w-9 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0"><Coins className="h-4 w-4 text-gray-500" /></div>
+                    <span className="text-xl font-bold text-gray-900">{viewToken.symbol}</span>
+                  </div>
+                  <div className="divide-y divide-gray-100">
+                    <div className="flex items-center justify-between py-2.5"><span className="text-sm text-gray-700">网络</span><span className="text-sm text-gray-500">{viewToken.chain}</span></div>
+                    <div className="flex items-center justify-between py-2.5 gap-3"><span className="text-sm text-gray-700 shrink-0">合约地址</span><span className="text-xs text-gray-500 font-mono break-all text-right">{viewToken.contract}</span></div>
+                    <div className="flex items-center justify-between py-2.5"><span className="text-sm text-gray-700">精度</span><span className="text-sm text-gray-500">18</span></div>
+                  </div>
+                </div>
+              )}
+              <DialogFooter className="sm:justify-between">
+                <Button variant="outline" onClick={() => setViewStep('select')}>拒绝</Button>
+                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { setViewStep('viewing'); toast.success('代币已添加', { description: `${viewToken?.symbol} 已添加到 ${viewWalletType} 资产列表` }); }}>确认</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2"><Wallet className="h-5 w-5 text-emerald-600" />{viewWalletType} · 钱包资产</DialogTitle>
+                <DialogDescription>签名验证通过 · 代币在质押池托管中（待放款）</DialogDescription>
+              </DialogHeader>
+              {viewToken && (
+                <div className="space-y-3">
+                  <div className="border border-indigo-200 bg-gradient-to-r from-indigo-50 to-blue-50 rounded-xl p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">{viewToken.symbol.slice(0, 4)}</div>
+                        <div>
+                          <div className="font-semibold text-gray-900 text-sm">{viewToken.receiptName} RWA 代币</div>
+                          <div className="text-xs text-gray-500 font-mono">{viewToken.symbol} · {viewToken.chain}</div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-indigo-700">{formatTokenAmount(viewToken.amount)} 个</div>
+                        <div className="text-[11px] text-gray-400">质押入池数量</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-500">
+                    该代币由商户质押转入质押池托管，核验入池凭证后放款 HKDAP；放款与解押释放流转见质押记录展开区。
+                  </div>
+                </div>
+              )}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setViewStep('select')}>← 更换钱包</Button>
+                <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={() => setViewToken(null)}>完成</Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
