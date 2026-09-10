@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock,
+  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock, Wallet,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -16,6 +17,8 @@ import {
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { useScfPermission } from '@/lib/scf-roles';
+import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
  * 逾期待处置（汇银供应链金融后台）
@@ -32,9 +35,18 @@ export default function ScfReceiptsPage() {
   const [matureDialogOpen, setMatureDialogOpen] = useState(false);
   const [burnDialogOpen, setBurnDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
+  // 池钱包地址（V6.6）：销毁弹窗提示存储该 RWA 代币的接收地址
+  usePledgePoolConfigSignal();
+  const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
+  const [burnSignerWallet, setBurnSignerWallet] = useState('MetaMask');
+  const [burnSigning, setBurnSigning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (mounted) setPoolConfig(getPledgePoolConfig());
+  }, [mounted]);
 
   const held = useMemo(() => {
     void warehouseSignal; // 信号版本仅作刷新触发
@@ -72,12 +84,18 @@ export default function ScfReceiptsPage() {
     if (!selectedReceiptId) return;
     setSubmitting(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      // 钱包签名（V6.6）：链上销毁须由持钥方（质押池接收地址）签名发起
+      setBurnSigning(true);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      setBurnSigning(false);
       const timestamp = Date.now();
       huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`);
-      toast.success('汇银已自行销毁代币（到期处置）');
+      toast.success('签名确认 · 汇银已自行销毁代币（到期处置）', {
+        description: `签名钱包：${burnSignerWallet}（质押池逾期接收地址）· 销毁记录已同步销毁信息页`,
+      });
       setBurnDialogOpen(false);
     } finally {
+      setBurnSigning(false);
       setSubmitting(false);
     }
   };
@@ -338,16 +356,39 @@ export default function ScfReceiptsPage() {
             </DialogDescription>
           </DialogHeader>
           {selected && (
-            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-              <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（货权已归汇银）</span></div>
+            <div className="space-y-3">
+              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between mt-1"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
+                <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个 · 货权已归汇银）</span></div>
+              </div>
+              {/* 应连接的存储地址提示（V6.6）：该 RWA 代币当前存放于逾期仓单接收地址 */}
+              <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
+                <div className="text-indigo-800 flex items-start gap-1.5">
+                  <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span><b>请使用存储该 RWA 代币的钱包连接签名</b>——当前代币存放于「逾期仓单（RWA 代币）接收地址」：</span>
+                </div>
+                <div className="font-mono text-gray-700 break-all bg-white border border-indigo-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>签名钱包</Label>
+                <Select value={burnSignerWallet} onValueChange={setBurnSignerWallet}>
+                  <SelectTrigger className="w-full h-10"><SelectValue placeholder="连接钱包" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
+                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
+                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-gray-400">签名确认后执行链上销毁（生成销毁 TxHash，记录同步销毁信息页）；签名不消耗 gas。</p>
+              </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setBurnDialogOpen(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleBurn} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
-              确认销毁
+            <Button variant="destructive" onClick={handleBurn} disabled={submitting || burnSigning}>
+              {burnSigning ? <><Loader2 className="h-4 w-4 animate-spin mr-1" /> 签名中…</> : submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
+              签名确认销毁
             </Button>
           </DialogFooter>
         </DialogContent>
