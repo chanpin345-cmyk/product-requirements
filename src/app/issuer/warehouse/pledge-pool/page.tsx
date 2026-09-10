@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock,
-  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
+  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -1332,6 +1332,10 @@ export default function PledgePoolPage() {
               </div>
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
+              </div>
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 flex items-start gap-1.5">
+                <CalendarClock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <span><b>质押期限 {getPledgePoolConfig().termDays} 天</b>：审批通过并放款后开始计息；期限届满未赎回（宽限期 {getPledgePoolConfig().graceDays} 天），货权/代币将归汇银处置。</span>
               </div>
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择仓单</Button>
