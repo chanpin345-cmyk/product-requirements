@@ -1335,7 +1335,7 @@ export default function PledgePoolPage() {
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 flex items-start gap-1.5">
                 <CalendarClock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <span><b>质押期限 {getPledgePoolConfig().termDays} 天</b>：审批通过并放款后开始计息；期限届满未赎回（宽限期 {getPledgePoolConfig().graceDays} 天），货权/代币将归汇银处置。</span>
+                <span><b>质押期限 {getPledgePoolConfig().termDays} 天</b>：审批通过并放款后开始计息；期限届满未赎回，货权/代币将归汇银处置。</span>
               </div>
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择仓单</Button>
