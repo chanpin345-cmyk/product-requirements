@@ -324,7 +324,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '汇银核算审核（核定本息）', lane: '汇银 SCF', detail: '人工核定应还本息合计金额与最晚还款日期（可调整、附审核备注），或驳回（发行方修改后重新提交）。', prototypeHref: '/scf/redemptions' },
           { title: '确认还款（第三方托管转账）', lane: '发行方（无锡仓商户）', detail: '查看审核结果，经第三方托管钱包系统从申请登记的还款钱包地址线下转账核定本息 HKDAP 至质押池，回填托管流水号标记已还款。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '确认回款（释放+解锁）', lane: '汇银 SCF', detail: '人工核对到账金额、还款 TxHash 与来源钱包地址（与质押登记地址一致）无误后确认：释放被质押 RWA 代币回用户钱包 + 同步通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
-          { title: '代币处置（再质押 / 销毁）', lane: '发行方（无锡仓商户）', detail: '解押后的代币可再次质押或销毁（独立销毁页，无需审批）；180 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
+          { title: '代币处置（再质押 / 销毁）', lane: '发行方（无锡仓商户）', detail: '解押后的代币可再次质押或销毁（独立销毁页，无需审批）；90 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
         ],
       },
       {
@@ -368,7 +368,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
             { label: '审批驳回（V2.2 驳回即解锁）', target: '可质押（available）', tone: 'red' },
           ],
           '已放款 · 计息中（accruing）': [
-            { label: '180 天届满未赎回（宽限期 7 天）', target: '货权归汇银（held_by_huiyin）', tone: 'amber' },
+            { label: '90 天届满未赎回（宽限期 7 天）', target: '货权归汇银（held_by_huiyin）', tone: 'amber' },
           ],
           '已解押（redeemed / partially_redeemed）': [
             { label: '再次发起质押（re_pledged）', target: '质押中 · 审批中（pledged）', tone: 'emerald' },
@@ -381,7 +381,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '已入池 · 待放款（transferred）', detail: '代币入池托管；风控核验凭证后经第三方托管钱包系统线下转账放款，后台标记已放款。', prototypeHref: '/scf/pledges' },
           { title: '已放款 · 计息中（accruing）', detail: 'HKDAP 到账开始按日计提利息；可随时发起解质押。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '已解押（redeemed / partially_redeemed）', detail: '汇银确认回款后解押：释放被质押代币回用户钱包 + 通知仓库解锁；部分解押按占比推进。', prototypeHref: '/scf/redemptions' },
-          { title: '货权归汇银（held_by_huiyin）', kind: 'terminal', detail: '180 天届满未赎回处置终态：解押释放货权 → 仓库放货；汇银可自行销毁（burned）。', prototypeHref: '/scf/receipts' },
+          { title: '货权归汇银（held_by_huiyin）', kind: 'terminal', detail: '90 天届满未赎回处置终态：解押释放货权 → 仓库放货；汇银可自行销毁（burned）。', prototypeHref: '/scf/receipts' },
         ],
       },
     ],

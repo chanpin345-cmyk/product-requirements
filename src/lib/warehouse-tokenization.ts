@@ -216,7 +216,7 @@ export interface WarehouseTokenizationState {
   alternativeListingStatus: AlternativeListingStatus;
   /** 质押链状态 */
   pledgeStatus: PledgeStatus;
-  /** 货权归属（到期未赎回 180 天 → 归汇银） */
+  /** 货权归属（到期未赎回 90 天 → 归汇银） */
   ownership: HuiyinOwnershipStatus;
   /** 汇银是否已解质押解锁仓库（货权归汇银后，质押锁仓需汇银解质押释放，方可提货/销毁） */
   heldPledgeReleased?: boolean;
@@ -372,7 +372,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     releasedHkdap: opts.released,
     approvalStatus: opts.approved ? 'approved' : 'pending',
     lockedItems: itemsOf(receipt),
-    termDays: 180,
+    termDays: 90,
     startedAt: daysAgo(opts.startedDaysAgo),
     approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
     // 已放款的记录补凭证：用户钱包签名转代币入池（链上）+ 汇银经第三方托管钱包系统放款（线下，回填托管流水号）
@@ -398,7 +398,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     releasedHkdap: 0,
     approvalStatus: 'approved',
     lockedItems: itemsOf(receipt8),
-    termDays: 180,
+    termDays: 90,
     // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
     stablecoinWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
     startedAt: daysAgo(3),

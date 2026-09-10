@@ -50,7 +50,7 @@ const CONFIG_EVENT = 'starrysea-pledge-pool-config-changed';
 const DEFAULT_CONFIG: PledgePoolConfig = {
   pledgeRate: 70,
   annualRate: 8.5,
-  termDays: 180,
+  termDays: 90,
   approvalSlaDays: 1,
   hkdapCap: 500000,
   graceDays: 7,

@@ -409,7 +409,7 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.pledge.startedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押期限</span><span className="font-medium">{selected.pledge.termDays} 天</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">锁定商品</span><span className="font-medium">{selected.pledge.lockedItems.length} 项</span></div>
               </div>
               {/* 锁仓明细（含生产批次——仓库 WMS 按批次锁仓/解锁的核对依据） */}
@@ -568,7 +568,7 @@ export default function ScfPledgesPage() {
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">系统核定参考</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
               </div>
               <div className="space-y-1.5">
                 <Label>驳回理由（必填）</Label>
