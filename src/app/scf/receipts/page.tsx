@@ -168,7 +168,7 @@ export default function ScfReceiptsPage() {
                       {isOpen ? <ChevronDown className="h-4 w-4 text-amber-500" /> : <ChevronRight className="h-4 w-4 text-amber-500" />}
                       <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100" hidden={!can('receipt.mature')}
                         onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setMatureDialogOpen(true); }}>
-                        <Gavel className="h-3.5 w-3.5 mr-1" /> 模拟到期未赎回处置
+                        <Gavel className="h-3.5 w-3.5 mr-1" /> 到期未赎回处置
                       </Button>
                     </div>
                   </div>
