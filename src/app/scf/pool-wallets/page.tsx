@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Landmark, Wallet, CircleDollarSign, Loader2, Coins, Eye } from 'lucide-react';
+import { Landmark, Wallet, CircleDollarSign, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,19 +12,13 @@ import {
   getPledgePoolConfig, updatePledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
 } from '@/lib/pledge-pool-config';
 import { useScfPermission } from '@/lib/scf-roles';
-import {
-  getAllReceiptsWithState, useWarehouseTokenizationSignal, type WarehouseTokenizationState,
-} from '@/lib/warehouse-tokenization';
-import { formatTokenAmount } from '@/lib/warehouse-receipts';
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
  * 质押池钱包地址（汇银供应链金融后台 · 独立配置页）
- * 配置质押池的两个接收地址：RWA 代币接收地址（商户质押转币入池托管）与 HKDAP 接收地址（商户解押还款收款）。
+ * 配置质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、HKDAP 接收地址（商户解押还款收款）、
+ * 逾期仓单（RWA 代币）接收地址（到期处置后归汇银的代币转移地址）。
  * 财务管理员可修改（0x 42 位格式校验，变更留痕，实时同步发行方门户）；业务管理员只读（显示「财务专用」）；演示直进全权限。
+ * V6.8 起本页仅承载地址配置——地址代币资产明细与操作已合并至「逾期待处置 · 归属汇银仓单」。
  */
 export default function ScfPoolWalletsPage() {
   usePledgePoolConfigSignal();
@@ -36,21 +30,12 @@ export default function ScfPoolWalletsPage() {
   const [hkdapAddrInput, setHkdapAddrInput] = useState('');
   const [overdueAddrInput, setOverdueAddrInput] = useState('');
   const [saving, setSaving] = useState(false);
-  const warehouseSignal = useWarehouseTokenizationSignal();
 
   useEffect(() => setMounted(true), []);
-
-  const [receipts, setReceipts] = useState<{ receipt: { id: string; receiptNo: string; name: string }; state: WarehouseTokenizationState }[]>([]);
 
   useEffect(() => {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted]);
-
-  // 地址代币资产数据（挂载/信号后聚合）
-  useEffect(() => {
-    if (!mounted) return;
-    setReceipts(getAllReceiptsWithState());
-  }, [mounted, warehouseSignal]);
 
   /** 保存地址：校验 0x 42 位格式后写入配置并留痕 */
   const handleSave = async () => {
@@ -85,7 +70,7 @@ export default function ScfPoolWalletsPage() {
           质押池钱包地址
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          质押池两个接收地址的配置与维护（财务管理员专用 · 变更留痕）
+          质押池三个接收地址的配置与维护（财务管理员专用 · 变更留痕）
         </p>
       </div>
 
@@ -155,37 +140,6 @@ export default function ScfPoolWalletsPage() {
           </CardContent>
         </Card>
       )}
-
-      {/* 地址代币资产（V6.1 新增，V6.8 收敛为汇总行） */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Coins className="h-4 w-4 text-indigo-600" />
-            地址代币资产
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {/* 逾期接收地址 · 汇总行（V6.8 收敛）：明细与操作已合并至「逾期待处置」页，本页仅保留计数汇总与跳转 */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <Landmark className="h-3.5 w-3.5 text-indigo-600" />
-              逾期仓单（RWA 代币）接收地址 · 已归入代币
-              <span className="text-[11px] font-normal text-gray-400">
-                {receipts.filter(({ state }) => state.ownership === 'held_by_huiyin').length} 个 / 合计 {formatTokenAmount(receipts.filter(({ state }) => state.ownership === 'held_by_huiyin').reduce((s, { state }) => s + (state.mintDelivery?.mintedAmount ?? 1), 0))} 个代币
-              </span>
-            </div>
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-gray-500">
-                该地址已归入代币的明细与操作（在钱包中查看 / 解押释放 / 自行销毁）已合并至「逾期待处置 · 归属汇银仓单」模块——本页不再重复展示明细。
-              </p>
-              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={() => { window.location.href = '/scf/receipts'; }}>
-                <Eye className="h-3.5 w-3.5 mr-1" /> 前往逾期待处置查看
-              </Button>
-            </div>
-          </div>
-
-        </CardContent>
-      </Card>
 
     </div>
   );
