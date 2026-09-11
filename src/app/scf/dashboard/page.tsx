@@ -33,9 +33,8 @@ export default function ScfDashboardPage() {
     const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending').length;
     const redemptionCount = receipts.reduce((sum, r) => sum + r.state.redemptionHistory.length, 0);
     const burnCount = receipts.reduce((sum, r) => sum + r.state.burnHistory.length, 0);
-    const pledgedTokens = pledged.reduce((sum, r) => sum + (r.state.pledge?.tokenAmount || 0), 0);
     const heldByHuiyin = receipts.filter((r) => r.state.ownership === 'held_by_huiyin');
-    return { pledgedCount: pledged.length, totalPledgedValue, totalReleasedHkdap, pendingApprovals, redemptionCount, burnCount, pledgedTokens, heldByHuiyin };
+    return { pledgedCount: pledged.length, totalPledgedValue, totalReleasedHkdap, pendingApprovals, redemptionCount, burnCount, heldByHuiyin };
   }, [receipts]);
 
   const blocks = [
@@ -68,12 +67,11 @@ export default function ScfDashboardPage() {
       </div>
 
       {/* 指标卡 */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { icon: Lock, label: '在押仓单', value: `${stats.pledgedCount}`, hint: `待审批 ${stats.pendingApprovals} 笔` },
           { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '实际质押率由资方线下磋商人工核定' },
           { icon: CircleDollarSign, label: 'HKDAP 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '按实际放款口径计息' },
-          { icon: Clock, label: '在押代币', value: `${stats.pledgedTokens ?? 0} 个`, hint: '价值占比映射代币数量' },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">
