@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock, Wallet,
+  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock, Wallet, Eye,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,8 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { WalletTokenViewDialog, type WalletTokenViewTarget } from '@/components/warehouse/wallet-token-view-dialog';
 
 /**
  * 逾期待处置（汇银供应链金融后台）
@@ -41,6 +43,8 @@ export default function ScfReceiptsPage() {
   const [burnSignerWallet, setBurnSignerWallet] = useState('MetaMask');
   const [burnSigning, setBurnSigning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** 在钱包中查看（V6.8）：归属汇银仓单代币三态弹窗的当前目标 */
+  const [viewToken, setViewToken] = useState<WalletTokenViewTarget | null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -248,28 +252,57 @@ export default function ScfReceiptsPage() {
                         <div className="text-xs text-gray-500 mt-0.5">
                           处置时间 {new Date(state.lastUpdatedAt).toLocaleString('zh-CN')} · 仓单价值 {formatReceiptValue(receipt.totalValue)} · 归属商家 {receipt.ownerCompany}
                         </div>
+                        {/* 代币信息行（V6.8 自池钱包地址页合并）：符号/合约/归入时间/去向地址 */}
+                        {!alreadyBurned && (
+                          <div className="text-[11px] text-gray-400 font-mono mt-0.5 flex flex-wrap gap-x-3">
+                            <span>{state.mintDelivery?.tokenSymbol || '—'} · 合约 {(state.mintDelivery?.contractAddress || '—').slice(0, 18)}…</span>
+                            <span>归入时间 {state.transferredAt ? new Date(state.transferredAt).toLocaleDateString('zh-CN') : '—'} → {(poolConfig?.overdueReceiveAddress || state.transferredToAddress || '').slice(0, 14)}…</span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                    {!alreadyBurned && !state.heldPledgeReleased && (
-                      <Button
-                        size="sm"
-                        className="bg-amber-600 hover:bg-amber-700"
-                        hidden={!can('receipt.mature')}
-                        onClick={(e) => { e.stopPropagation(); handleReleasePledge(receipt.id); }}
-                      >
-                        <Unlock className="h-3.5 w-3.5 mr-1" /> 汇银解质押 · 解锁仓库
-                      </Button>
-                    )}
-                    {!alreadyBurned && state.heldPledgeReleased && (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        hidden={!can('receipt.burn')}
-                        onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setBurnDialogOpen(true); }}
-                      >
-                        <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁代币
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!alreadyBurned && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                          hidden={!can('receipt.burn')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewToken({
+                              symbol: state.mintDelivery?.tokenSymbol || 'WHR',
+                              contract: state.mintDelivery?.contractAddress || '',
+                              amount: state.mintDelivery?.mintedAmount ?? 1,
+                              chain: state.mintDelivery?.chain || 'starrysea',
+                              name: receipt.name,
+                            });
+                          }}
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" /> 在钱包中查看
+                        </Button>
+                      )}
+                      {!alreadyBurned && !state.heldPledgeReleased && (
+                        <Button
+                          size="sm"
+                          className="bg-amber-600 hover:bg-amber-700"
+                          hidden={!can('receipt.mature')}
+                          onClick={(e) => { e.stopPropagation(); handleReleasePledge(receipt.id); }}
+                        >
+                          <Unlock className="h-3.5 w-3.5 mr-1" /> 汇银解质押 · 解锁仓库
+                        </Button>
+                      )}
+                      {!alreadyBurned && state.heldPledgeReleased && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          hidden={!can('receipt.burn')}
+                          onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setBurnDialogOpen(true); }}
+                        >
+                          <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁代币
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   {isOpen && (
@@ -306,6 +339,28 @@ export default function ScfReceiptsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* 在钱包中查看 Dialog（V6.8 共享组件 · 归属汇银仓单代币） */}
+      <WalletTokenViewDialog
+        target={viewToken}
+        onClose={() => setViewToken(null)}
+        theme="indigo"
+        amountLabel="持有代币"
+        signHint={
+          <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
+            <div className="text-indigo-800 flex items-start gap-1.5">
+              <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span><b>请使用质押池「逾期仓单（RWA 代币）接收地址」连接验证</b>——签名核验该地址对代币合约的持有权限：</span>
+            </div>
+            <CopyableValue value={poolConfig?.overdueReceiveAddress || ''} label="逾期仓单接收地址" className="text-xs" />
+          </div>
+        }
+        assetExtra={
+          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-500">
+            该代币为到期未赎回处置后归入质押池的仓单凭证型 RWA（生态内循环）；如需自行销毁，请在本页「自行销毁代币」操作（V6.6 起需钱包签名）。
+          </div>
+        }
+      />
 
       {/* 到期处置确认 Dialog */}
       <Dialog open={matureDialogOpen} onOpenChange={setMatureDialogOpen}>
