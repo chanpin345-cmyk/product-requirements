@@ -262,7 +262,8 @@ export default function ScfReceiptsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      {!alreadyBurned && (
+                      {/* 在钱包中查看（V6.9 收敛）：仅「未锁定」（已解质押）仓单显示——质押锁仓中代币尚在质押池托管、已销毁代币已不存在 */}
+                      {!alreadyBurned && state.heldPledgeReleased && (
                         <Button
                           size="sm"
                           variant="outline"
