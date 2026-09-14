@@ -167,7 +167,7 @@ export default function ScfRedemptionsPage() {
         note: reviewNote.trim() || undefined,
       });
       toast.success('核算审核通过 · 已通知用户确认还款', {
-        description: `${reviewTarget.receiptName} 核定本息 ${formatReceiptValue(totalNum)} · 最晚还款日期 ${reviewLatestDate} · 用户按核定金额还款后请人工确认回款`,
+        description: `${reviewTarget.receiptNo} 核定本息 ${formatReceiptValue(totalNum)} · 最晚还款日期 ${reviewLatestDate} · 用户按核定金额还款后请人工确认回款`,
       });
       setReviewDialogOpen(false);
       setReviewTarget(null);
@@ -192,7 +192,7 @@ export default function ScfRedemptionsPage() {
         rejectReason: rejectReason.trim(),
       });
       toast.warning('已驳回解押申请', {
-        description: `${reviewTarget.receiptName} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
+        description: `${reviewTarget.receiptNo} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
       });
       setRejectDialogOpen(false);
       setRejectReason('');
@@ -331,8 +331,7 @@ export default function ScfRedemptionsPage() {
                       {isOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">{receipt.name}</span>
-                          <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                          <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           <Badge className={badge.cls}>{badge.text}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
@@ -537,7 +536,7 @@ export default function ScfRedemptionsPage() {
             return (
               <div className="space-y-4">
                 <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                  <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{reviewTarget.receiptName}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {reviewTarget.ownerCompany}</span></span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{reviewTarget.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {reviewTarget.ownerCompany}</span></span></div>
                   <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
                   <div className="flex justify-between"><span className="text-gray-500">申请解押</span><span className="font-medium">{formatTokenAmount(redemption.redeemedTokenAmount)} 个（占比 {redemption.redeemedValueShare.toFixed(4)}%）</span></div>
                   <div className="flex justify-between"><span className="text-gray-500">期望还款日期</span><span className="font-medium">{redemption.requestedRepayDate || '—'}</span></div>
@@ -665,7 +664,7 @@ export default function ScfRedemptionsPage() {
           {settleSelected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{settleSelected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {settleSelected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{settleSelected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {settleSelected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(settleSelected.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定应还本息</span><span className="font-medium">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)}（本金 {formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).principal)} + 利息 {formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).interest)}）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-medium">{settleSelected.redemption.latestRepayDate || '—'}</span></div>

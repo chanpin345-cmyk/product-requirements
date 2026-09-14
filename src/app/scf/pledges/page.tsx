@@ -54,7 +54,7 @@ export default function ScfPledgesPage() {
   /** 状态筛选（审批/放款链路组合态） */
   const [statusFilter, setStatusFilter] = useState('all');
   /** 在钱包中查看（V6.7）：待放款质押的入池代币三态弹窗（选钱包签名 → 确认添加代币 → 资产视图） */
-  const [viewToken, setViewToken] = useState<{ symbol: string; contract: string; amount: number; chain: string; receiptName: string } | null>(null);
+  const [viewToken, setViewToken] = useState<{ symbol: string; contract: string; amount: number; chain: string; receiptNo: string } | null>(null);
   const [viewStep, setViewStep] = useState<'select' | 'adding' | 'viewing'>('select');
   const [viewWalletType, setViewWalletType] = useState('MetaMask');
   const [viewSubmitting, setViewSubmitting] = useState(false);
@@ -276,8 +276,7 @@ export default function ScfPledgesPage() {
                       {isOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">{receipt.name}</span>
-                          <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                          <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           {badge ? <Badge className={badge.cls}>{badge.text}</Badge> : null}
                           {!isActive && <Badge variant="outline" className="text-[11px]">已结束</Badge>}
                         </div>
@@ -338,7 +337,7 @@ export default function ScfPledgesPage() {
                               contract: mintDelivery?.contractAddress || '',
                               amount: pledge.tokenAmount,
                               chain: mintDelivery?.chain || 'starrysea',
-                              receiptName: receipt.name,
+                              receiptNo: receipt.receiptNo,
                             });
                             setViewStep('select');
                           }}
@@ -404,7 +403,7 @@ export default function ScfPledgesPage() {
                         {pledge.contractNo && (
                           <span className="inline-flex items-center gap-1"><FileText className="h-3 w-3 text-gray-400" />合同 {pledge.contractNo}{pledge.contractFile ? ` · ${pledge.contractFile.name}` : ''}
                             {pledge.contractFile && (
-                              <button type="button" onClick={(e) => { e.stopPropagation(); openPreview(pledge.contractFile, '质押合同', [['合同编号', pledge.contractNo ?? '—'], ['仓单', receipt.name], ['质押代币', `${formatTokenAmount(pledge.tokenAmount)} 个（占比 ${pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—']]); }}
+                              <button type="button" onClick={(e) => { e.stopPropagation(); openPreview(pledge.contractFile, '质押合同', [['合同编号', pledge.contractNo ?? '—'], ['仓单', receipt.receiptNo], ['质押代币', `${formatTokenAmount(pledge.tokenAmount)} 个（占比 ${pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—']]); }}
                                 className="inline-flex items-center text-blue-600 hover:underline ml-1 text-[11px]"><Eye className="h-3 w-3 mr-0.5" />预览</button>
                             )}
                           </span>
@@ -449,7 +448,7 @@ export default function ScfPledgesPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.pledge.startedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押期限</span><span className="font-medium">{selected.pledge.termDays} 天</span></div>
@@ -519,7 +518,7 @@ export default function ScfPledgesPage() {
                 {contractFile && (
                   <p className="text-xs text-gray-400 flex items-center gap-2">
                     <span>已选择：{contractFile.name}{contractFile.size ? `（${(contractFile.size / 1024).toFixed(0)} KB）` : ''}</span>
-                    <button type="button" onClick={() => openPreview(contractFile, '质押合同', [['合同编号', contractNo || '待录入'], ['仓单', selected.receipt.name], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
+                    <button type="button" onClick={() => openPreview(contractFile, '质押合同', [['合同编号', contractNo || '待录入'], ['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                       className="inline-flex items-center text-blue-600 hover:underline"><Eye className="h-3 w-3 mr-0.5" />预览</button>
                   </p>
                 )}
@@ -551,7 +550,7 @@ export default function ScfPledgesPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name} · <span className="font-mono text-xs">{selected.receipt.receiptNo}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">入池凭证</span>
@@ -610,7 +609,7 @@ export default function ScfPledgesPage() {
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
               </div>
@@ -645,7 +644,7 @@ export default function ScfPledgesPage() {
                 <div className="space-y-4">
                   <div className="border border-indigo-200 bg-indigo-50 rounded-lg p-3 flex justify-between items-start">
                     <div>
-                      <div className="font-medium text-gray-900 text-sm">{viewToken.receiptName}</div>
+                      <div className="font-medium text-gray-900 text-sm font-mono">{viewToken.receiptNo}</div>
                       <div className="text-xs text-gray-500 mt-0.5 font-mono">{viewToken.symbol} · {viewToken.chain}</div>
                     </div>
                     <div className="text-right">
@@ -721,7 +720,7 @@ export default function ScfPledgesPage() {
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">{viewToken.symbol.slice(0, 4)}</div>
                         <div>
-                          <div className="font-semibold text-gray-900 text-sm">{viewToken.receiptName} RWA 代币</div>
+                          <div className="font-semibold text-gray-900 text-sm font-mono">{viewToken.receiptNo} RWA 代币</div>
                           <div className="text-xs text-gray-500 font-mono">{viewToken.symbol} · {viewToken.chain}</div>
                         </div>
                       </div>

@@ -50,7 +50,7 @@ export default function TokenBurnPage() {
   const selected = useMemo(() => burnable.find((r) => r.receipt.id === selectedReceiptId) || null, [burnable, selectedReceiptId]);
 
   const burnRecords = useMemo(
-    () => receipts.flatMap(({ receipt, state }) => state.burnHistory.map((b) => ({ ...b, receiptName: receipt.name }))),
+    () => receipts.flatMap(({ receipt, state }) => state.burnHistory.map((b) => ({ ...b, receiptNo: receipt.receiptNo }))),
     [receipts],
   );
 
@@ -168,8 +168,7 @@ export default function TokenBurnPage() {
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-gray-900">{receipt.name}</span>
-                      <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                      <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                       <Badge variant="outline" className="text-[11px]">{PLEDGE_STATUS_LABELS[state.pledgeStatus]}</Badge>
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">
@@ -200,7 +199,7 @@ export default function TokenBurnPage() {
               {burnRecords.map((r) => (
                 <div key={r.id} className="border border-gray-100 rounded-lg p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="font-medium text-gray-800">{r.receiptName}</span>
+                    <span className="font-medium text-gray-800 font-mono text-sm">{r.receiptNo}</span>
                     <Badge className={r.burnedBy === 'huiyin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-red-100 text-red-800 hover:bg-red-100'}>
                       {r.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}
                     </Badge>
@@ -231,7 +230,7 @@ export default function TokenBurnPage() {
             <div className="space-y-4">
               <div className="border border-red-200 bg-red-50 rounded-lg p-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">{selected.receipt.name}</span>
+                  <span className="text-gray-600 font-mono text-xs">{selected.receipt.receiptNo}</span>
                   <span className="font-bold text-red-700">{formatReceiptValue(selected.receipt.totalValue)}</span>
                 </div>
                 <div className="text-[11px] text-gray-500 mt-1">

@@ -239,8 +239,7 @@ function ReceiptPicker({
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-gray-900 text-sm">{receipt.name}</span>
-                <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
               </div>
               <div className="text-xs text-gray-500 mt-0.5">
                 仓单价值 {formatReceiptValue(receipt.totalValue)} · {receipt.items.length} 个品类（含效期）
@@ -649,11 +648,11 @@ export default function PledgePoolPage() {
   };
 
   /* ============ 历史记录渲染 ============ */
-  const renderPledgeEntry = (receiptName: string, receiptNo: string, p: PledgeRecord, walletAddress?: string) => (
+  const renderPledgeEntry = (receiptNo: string, p: PledgeRecord, walletAddress?: string) => (
     <div key={p.id} className="border border-gray-200 rounded-xl p-4 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Lock className="h-4 w-4 text-amber-600" />
-        <span className="font-semibold text-gray-900 text-sm">{receiptName}</span>
+        
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
         <Badge className={
           p.releasedAt ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
@@ -742,7 +741,7 @@ export default function PledgePoolPage() {
     </div>
   );
 
-  const renderRedemptionEntry = (receiptName: string, receiptNo: string, r: RedemptionRecord, walletAddress?: string) => {
+  const renderRedemptionEntry = (receiptNo: string, r: RedemptionRecord, walletAddress?: string) => {
     const due = getRedemptionDueAmounts(r);
     const statusBadge = r.approvalStatus === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待汇银核算审核' }
       : r.approvalStatus === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待还款' }
@@ -754,7 +753,7 @@ export default function PledgePoolPage() {
     <div key={r.id} className="border border-gray-200 rounded-xl p-4 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Unlock className="h-4 w-4 text-blue-600" />
-        <span className="font-semibold text-gray-900 text-sm">{receiptName}</span>
+        
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
         <Badge className={statusBadge.cls}>{statusBadge.text}</Badge>
         <span className="text-xs text-gray-400 ml-auto">
@@ -1007,8 +1006,7 @@ export default function PledgePoolPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-gray-900">{receipt.name}</span>
-                        <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                        <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">
                         仓单价值 {formatReceiptValue(receipt.totalValue)} · 1 仓单 = 1 代币 · 各品类占比铸币时核定不变
@@ -1210,8 +1208,8 @@ export default function PledgePoolPage() {
                         {expandedCardHistory.has(expandedKey) && (
                           <div className="px-3 pb-3 space-y-2">
                             {entryHistories.map((h) => h.kind === 'pledge'
-                              ? renderPledgeEntry(receipt.name, receipt.receiptNo, h.record as PledgeRecord, state.issuerWalletAddress)
-                              : renderRedemptionEntry(receipt.name, receipt.receiptNo, h.record as RedemptionRecord, state.issuerWalletAddress))}
+                              ? renderPledgeEntry(receipt.receiptNo, h.record as PledgeRecord, state.issuerWalletAddress)
+                              : renderRedemptionEntry(receipt.receiptNo, h.record as RedemptionRecord, state.issuerWalletAddress))}
                           </div>
                         )}
                       </div>
@@ -1239,7 +1237,7 @@ export default function PledgePoolPage() {
           {pledgeForTransfer && transferTarget && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{transferTarget.receipt.name} · {transferTarget.receipt.receiptNo}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{transferTarget.receipt.receiptNo}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{transferTarget.state.mintDelivery?.tokenSymbol || '—'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
@@ -1305,7 +1303,7 @@ export default function PledgePoolPage() {
             <div className="space-y-4">
               <div className="flex justify-between items-center rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm">
                 <div>
-                  <span className="text-gray-600">{selectedPledge.receipt.name}</span>
+                  <span className="text-gray-600 font-mono text-xs">{selectedPledge.receipt.receiptNo}</span>
                   <span className="text-xs text-gray-400 ml-2 font-mono">{selectedPledge.receipt.receiptNo}</span>
                 </div>
                 <span className="font-bold text-emerald-700">{formatReceiptValue(selectedPledge.receipt.totalValue)}</span>
@@ -1464,7 +1462,7 @@ export default function PledgePoolPage() {
           {repayTarget && repayDue && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{repayTarget.receipt.name} · <span className="font-mono text-xs">{repayTarget.receipt.receiptNo}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{repayTarget.receipt.receiptNo} · <span className="font-mono text-xs">{repayTarget.receipt.receiptNo}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(repayTarget.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">解押代币</span><span className="font-medium">{formatTokenAmount(repayTarget.redemption.redeemedTokenAmount)} 个（占比 {repayTarget.redemption.redeemedValueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">期望还款日期（申请）</span><span className="font-medium">{repayTarget.redemption.requestedRepayDate || '—'}</span></div>

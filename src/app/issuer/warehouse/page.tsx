@@ -182,7 +182,7 @@ export default function WarehouseTokenizationPage() {
         intermediaryType: 'contract_tech_firm',
         taskType: '仓单代币化铸币',
         sourceNode: '仓单代币化 · 铸币申请',
-        description: `仓单 ${receipt?.receipt.receiptNo}（${receipt?.receipt.name}）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${connectedWallet.trim()}`,
+        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${connectedWallet.trim()}`,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         assignedBy: '无锡仓商户（汇银联合登录）',
         status: 'assigned',
@@ -341,8 +341,7 @@ export default function WarehouseTokenizationPage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">{receipt.name}</span>
-                          <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                          <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           <Badge variant="outline" className="text-[11px]">{WAREHOUSE_RECEIPT_STATUS_LABELS[receipt.status]}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
@@ -470,7 +469,7 @@ export default function WarehouseTokenizationPage() {
               <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-3">
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="font-medium text-gray-900 text-sm">{selected.receipt.name}</div>
+                    <div className="font-medium text-gray-900 text-sm font-mono">{selected.receipt.receiptNo}</div>
                     <div className="text-xs text-gray-500 mt-0.5">{selected.receipt.receiptNo} · {selected.receipt.items.length} 个货品项目</div>
                   </div>
                   <div className="text-right">
@@ -539,7 +538,7 @@ export default function WarehouseTokenizationPage() {
                 <div className="space-y-4">
                   <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-3 flex justify-between items-start">
                     <div>
-                      <div className="font-medium text-gray-900 text-sm">{viewWalletTarget.receipt.name}</div>
+                      <div className="font-medium text-gray-900 text-sm font-mono">{viewWalletTarget.receipt.receiptNo}</div>
                       <div className="text-xs text-gray-500 mt-0.5 font-mono">{viewWalletTarget.receipt.receiptNo}</div>
                     </div>
                     <div className="text-right">
@@ -641,7 +640,7 @@ export default function WarehouseTokenizationPage() {
                           {viewWalletTarget.state.mintDelivery?.tokenSymbol?.slice(0, 4) || 'WHR'}
                         </div>
                         <div>
-                          <div className="font-semibold text-gray-900 text-sm">{viewWalletTarget.receipt.name} RWA 代币</div>
+                          <div className="font-semibold text-gray-900 text-sm font-mono">{viewWalletTarget.receipt.receiptNo} RWA 代币</div>
                           <div className="text-xs text-gray-500 font-mono">{viewWalletTarget.state.mintDelivery?.tokenSymbol || '—'} · {viewWalletTarget.state.mintDelivery?.chain || '—'}</div>
                         </div>
                       </div>

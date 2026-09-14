@@ -48,13 +48,13 @@ export default function ScfDashboardPage() {
     const events: { time: string; text: string; tone: string }[] = [];
     receipts.forEach(({ receipt, state }) => {
       state.pledgeHistory.forEach((p) =>
-        events.push({ time: p.startedAt, text: `${receipt.name} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
+        events.push({ time: p.startedAt, text: `${receipt.receiptNo} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
       state.redemptionHistory.forEach((r) => {
         const due = getRedemptionDueAmounts(r);
-        events.push({ time: r.redeemedAt, text: `${receipt.name} 解质押申请（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，期望还款 ${r.requestedRepayDate || '—'}${r.approvalStatus !== 'pending_review' ? `，核定 ${formatReceiptValue(due.total)}` : '，待汇银核算审核'}）`, tone: 'blue' });
+        events.push({ time: r.redeemedAt, text: `${receipt.receiptNo} 解押申请（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，期望还款 ${r.requestedRepayDate || '—'}${r.approvalStatus !== 'pending_review' ? `，核定 ${formatReceiptValue(due.total)}` : '，待汇银核算审核'}）`, tone: 'blue' });
       });
       state.burnHistory.forEach((b) =>
-        events.push({ time: b.burnedAt, text: `${receipt.name} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个代币）`, tone: 'red' }));
+        events.push({ time: b.burnedAt, text: `${receipt.receiptNo} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个代币）`, tone: 'red' }));
     });
     return events.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 8);
   }, [receipts]);

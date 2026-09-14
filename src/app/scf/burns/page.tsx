@@ -41,7 +41,7 @@ export default function ScfBurnsPage() {
           <div key={r.id} className="border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-gray-900">{r.receiptName}</span>
+                <span className="font-semibold text-gray-900 font-mono">{r.receiptNo}</span>
                 <span className="text-xs text-gray-400 font-mono">{r.receiptNo}</span>
                 <Badge className={r.burnedBy === 'huiyin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-red-100 text-red-800 hover:bg-red-100'}>
                   {r.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}

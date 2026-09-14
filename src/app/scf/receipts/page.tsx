@@ -158,7 +158,7 @@ export default function ScfReceiptsPage() {
                   >
                     <div className="flex items-center gap-2">
                       <Scale className="h-4 w-4 text-amber-600" />
-                      <span className="font-medium text-gray-800">{receipt.name}</span>
+                      <span className="font-medium text-gray-800 font-mono">{receipt.receiptNo}</span>
                       <span className="text-xs text-gray-500">质押中 {formatTokenAmount(pledge?.tokenAmount || 0)} 个代币 · 期限 {pledge?.termDays} 天 · 归属商家 {receipt.ownerCompany}</span>
                       <button type="button" onClick={() => setExpanded(isOpen ? null : key)} className="text-xs text-amber-700 underline">
                         {isOpen ? '收起商品明细' : '查看商品明细'}
@@ -243,8 +243,7 @@ export default function ScfReceiptsPage() {
                       {isOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">{receipt.name}</span>
-                          <span className="text-xs text-gray-400 font-mono">{receipt.receiptNo}</span>
+                          <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           <Badge className={alreadyBurned || state.heldPledgeReleased ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-amber-100 text-amber-800 hover:bg-amber-100'}>
                           {alreadyBurned ? '货权归汇银（已销毁）' : state.heldPledgeReleased ? '货权归汇银（未锁定）' : '货权归汇银（质押锁仓中）'}
                         </Badge>
@@ -276,7 +275,7 @@ export default function ScfReceiptsPage() {
                               contract: state.mintDelivery?.contractAddress || '',
                               amount: state.mintDelivery?.mintedAmount ?? 1,
                               chain: state.mintDelivery?.chain || 'starrysea',
-                              name: receipt.name,
+                              receiptNo: receipt.receiptNo,
                             });
                           }}
                         >
@@ -378,7 +377,7 @@ export default function ScfReceiptsPage() {
           {selected && (
             <div className="space-y-3 text-sm">
               <div className="border border-gray-200 rounded-lg p-3 space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
               </div>
@@ -414,7 +413,7 @@ export default function ScfReceiptsPage() {
           {selected && (
             <div className="space-y-3">
               <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{selected.receipt.name}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between mt-1"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
                 <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个 · 货权已归汇银）</span></div>
               </div>
