@@ -26,8 +26,8 @@ export interface WalletTokenViewTarget {
   amount: number;
   /** 网络/链 */
   chain: string;
-  /** 资产名称（仓单名） */
-  name: string;
+  /** 仓单号（V6.9 起以仓单号替代仓单名称展示） */
+  receiptNo: string;
 }
 
 interface WalletTokenViewDialogProps {
@@ -112,7 +112,7 @@ export function WalletTokenViewDialog({
               <div className="space-y-4">
                 <div className={`border rounded-lg p-3 flex justify-between items-start ${t.info}`}>
                   <div>
-                    <div className="font-medium text-gray-900 text-sm">{target.name}</div>
+                    <div className="font-medium text-gray-900 text-sm font-mono">{target.receiptNo}</div>
                     <div className="text-xs text-gray-500 mt-0.5 font-mono">{target.symbol} · {target.chain}</div>
                   </div>
                   <div className="text-right">
@@ -179,7 +179,7 @@ export function WalletTokenViewDialog({
                     <div className="flex items-center gap-3">
                       <div className={`h-10 w-10 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 ${t.avatar}`}>{target.symbol.slice(0, 4)}</div>
                       <div>
-                        <div className="font-semibold text-gray-900 text-sm">{target.name} RWA 代币</div>
+                        <div className="font-semibold text-gray-900 text-sm font-mono">{target.receiptNo} RWA 代币</div>
                         <div className="text-xs text-gray-500 font-mono">{target.symbol} · {target.chain}</div>
                       </div>
                     </div>
