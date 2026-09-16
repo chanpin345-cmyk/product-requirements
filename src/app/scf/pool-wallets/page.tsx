@@ -214,17 +214,29 @@ export default function ScfPoolWalletsPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
                   <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）</div>
-                  <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
+                  {poolConfig.rwaReceiveAddress ? (
+                    <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
+                  ) : (
+                    <p className="text-sm text-amber-600">未配置 — 请点击「修改地址」连接钱包获取</p>
+                  )}
                   <p className="text-[11px] text-gray-400">商户发起质押、钱包签名转币入池时，RWA 代币转账至该地址由质押池托管。</p>
                 </div>
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
                   <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（HKDAP 接收地址）</div>
-                  <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-sm" />
+                  {poolConfig.hkdapReceiveAddress ? (
+                    <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-sm" />
+                  ) : (
+                    <p className="text-sm text-amber-600">未配置 — 请点击「修改地址」填写</p>
+                  )}
                   <p className="text-[11px] text-gray-400">商户解押还款时，本息 HKDAP 经第三方托管钱包系统转入该地址；汇银确认回款时人工核对到账。</p>
                 </div>
                 <div className="rounded-lg border border-gray-200 p-4 space-y-1.5">
                   <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Landmark className="h-3.5 w-3.5" />逾期仓单（RWA 代币）接收地址</div>
-                  <CopyableValue value={poolConfig.overdueReceiveAddress} label="逾期仓单接收地址" className="text-sm" />
+                  {poolConfig.overdueReceiveAddress ? (
+                    <CopyableValue value={poolConfig.overdueReceiveAddress} label="逾期仓单接收地址" className="text-sm" />
+                  ) : (
+                    <p className="text-sm text-amber-600">未配置 — 请点击「修改地址」连接钱包获取</p>
+                  )}
                   <p className="text-[11px] text-gray-400">质押期限届满未赎回执行处置后，被质押的 RWA 代币归汇银并转移至该地址。</p>
                 </div>
               </div>
