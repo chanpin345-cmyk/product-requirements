@@ -1402,34 +1402,19 @@ const onboardingRecord = registeredIntermediary
                         <p className="text-xs text-gray-500">合约自动化部署 → 自动填写交付材料 → 提交完成任务（免审核）</p>
                       </div>
 
-                      {/* 合约自动化部署流程（V5.9）：后台自动监测运维部署进度，逐步点亮；全部完成自动填写交付材料 */}
-                      <div className="rounded-lg border border-emerald-300 bg-white p-3 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
-                            <Bot className="h-3.5 w-3.5" /> 合约自动化部署流程
-                          </div>
-                          {!autoDeployDone && (
-                            <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={startAutoDeploy} disabled={autoDeployRunning}>
-                              {autoDeployRunning ? <><Loader2 className="h-3 w-3 animate-spin mr-1" /> 自动部署中…</> : <><Bot className="h-3 w-3 mr-1" /> 启动自动化部署</>}
-                            </Button>
-                          )}
-                          {autoDeployDone && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 部署完成 · 材料已自动填写</Badge>}
+                      {/* 合约自动化部署（V6.14 收敛）：一键启动，后台自动完成全部环节并填写交付材料 */}
+                      <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-white p-3">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
+                          <Bot className="h-3.5 w-3.5" /> 合约自动化部署
+                          {autoDeployRunning && <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />}
                         </div>
-                        <div className="flex items-center gap-1">
-                          {AUTO_DEPLOY_STEPS.map((label, i) => (
-                            <div key={label} className="flex items-center gap-1 flex-1 min-w-0">
-                              <div className={`flex flex-col items-center gap-1 px-1 py-1.5 rounded-lg flex-1 min-w-0 ${i < autoDeployStep ? 'bg-emerald-600' : i === autoDeployStep ? 'bg-emerald-500/15 border border-emerald-400' : 'bg-gray-50 border border-gray-200'}`}>
-                                <span className={`text-[10px] font-medium whitespace-nowrap ${i < autoDeployStep ? 'text-white' : i === autoDeployStep ? 'text-emerald-700' : 'text-gray-400'}`}>
-                                  {i < autoDeployStep ? '✓ ' : i === autoDeployStep && autoDeployRunning ? '◌ ' : ''}{label}
-                                </span>
-                              </div>
-                              {i < AUTO_DEPLOY_STEPS.length - 1 && <div className={`h-px w-2 shrink-0 ${i < autoDeployStep ? 'bg-emerald-500' : 'bg-gray-200'}`} />}
-                            </div>
-                          ))}
-                        </div>
-                        <p className="text-[11px] text-gray-400">
-                          后台自动监测运维合约部署进度，完成一个环节点亮对应步骤（部署合约 → 部署身份合约 → 添加身份声明 → 添加白名单 → 完成铸币）；全部完成后自动填写「上传任务交付材料」内容，点击下方按钮即可完成任务（该类任务无需其他方审核）。
-                        </p>
+                        {!autoDeployDone ? (
+                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={startAutoDeploy} disabled={autoDeployRunning}>
+                            {autoDeployRunning ? <><Loader2 className="h-3 w-3 animate-spin mr-1" /> 自动部署中…</> : <><Bot className="h-3 w-3 mr-1" /> 启动自动化部署</>}
+                          </Button>
+                        ) : (
+                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 部署完成 · 材料已自动填写</Badge>
+                        )}
                       </div>
 
                       <div className="grid gap-2">
