@@ -31,6 +31,29 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
+/** 解质押在途子状态徽标（与质押链状态并列展示，体现一仓单同时处于多工作流阶段） */
+const REDEMPTION_INFLIGHT_LABELS: Record<string, { label: string; badgeClass: string }> = {
+  pending_review: { label: '解质押审批中', badgeClass: 'bg-amber-100 text-amber-800 hover:bg-amber-100' },
+  approved: { label: '待确认还款', badgeClass: 'bg-blue-100 text-blue-800 hover:bg-blue-100' },
+  repaid: { label: '待汇银确认回款', badgeClass: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' },
+};
+
+/** 筛选标签激活态配色（按工作流阶段区分，一眼区分需关注程度） */
+const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
+  all: 'bg-emerald-600 text-white font-medium',
+  todo: 'bg-red-600 text-white font-medium',
+  pledge_pending: 'bg-amber-600 text-white font-medium',
+  pledge_approved: 'bg-blue-600 text-white font-medium',
+  accruing: 'bg-emerald-600 text-white font-medium',
+  redeem_pending_review: 'bg-amber-600 text-white font-medium',
+  redeem_approved: 'bg-blue-600 text-white font-medium',
+  redeem_repaid: 'bg-indigo-600 text-white font-medium',
+  available: 'bg-emerald-600 text-white font-medium',
+  redeemed: 'bg-gray-500 text-white font-medium',
+  burned: 'bg-gray-700 text-white font-medium',
+  held: 'bg-red-700 text-white font-medium',
+};
+
 /** 解押核算参考利率（演示快照；实际利率由资方线下磋商人工定价，申请阶段不向用户展示金额口径） */
 const PLEDGE_REFERENCE_ANNUAL_RATE = 8.5;
 
@@ -335,7 +358,17 @@ export default function PledgePoolPage() {
     const ps = state.pledgeStatus;
     switch (filter) {
       case 'all': return true;
-      case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+      case 'todo': return (
+        (ps === 'pledged' && state.pledge?.approvalStatus === 'rejected')
+        || ps === 'approved'
+        || state.redemptionHistory.some((r) => r.approvalStatus === 'approved')
+      );
+      case 'pledge_pending': return ps === 'pledged';
+      case 'pledge_approved': return ps === 'approved';
+      case 'accruing': return ['transferred', 'accruing'].includes(ps);
+      case 'redeem_pending_review': return state.redemptionHistory.some((r) => r.approvalStatus === 'pending_review');
+      case 'redeem_approved': return state.redemptionHistory.some((r) => r.approvalStatus === 'approved');
+      case 'redeem_repaid': return state.redemptionHistory.some((r) => r.approvalStatus === 'repaid');
       case 'available': return ps === 'available';
       case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
       case 'burned': return ps === 'burned';
@@ -346,17 +379,23 @@ export default function PledgePoolPage() {
   // 「我的质押」检索过滤（搜索 + 状态组合）
   const filteredTokenized = useMemo(() => {
     const q = pledgeSearchQuery.trim().toLowerCase();
-    return tokenized.filter(({ receipt, state }) => {
-      const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
-      if (!matchQ) return false;
-      return matchPledgeStatusFilter(state, pledgeStatusFilter);
-    });
+    return tokenized
+      .filter(({ receipt, state }) => {
+        const matchQ = !q || receipt.name.toLowerCase().includes(q) || receipt.receiptNo.toLowerCase().includes(q);
+        if (!matchQ) return false;
+        return matchPledgeStatusFilter(state, pledgeStatusFilter);
+      })
+      .sort((a, b) => {
+        const aTodo = matchPledgeStatusFilter(a.state, 'todo') ? 1 : 0;
+        const bTodo = matchPledgeStatusFilter(b.state, 'todo') ? 1 : 0;
+        return bTodo - aTodo;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenized, pledgeSearchQuery, pledgeStatusFilter]);
   // 各状态筛选计数（chip 徽标）
   const pledgeStatusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    ['all', 'pledging', 'available', 'redeemed', 'burned', 'held'].forEach((key) => {
+    ['all', 'todo', 'pledge_pending', 'pledge_approved', 'accruing', 'redeem_pending_review', 'redeem_approved', 'redeem_repaid', 'available', 'redeemed', 'burned', 'held'].forEach((key) => {
       counts[key] = tokenized.filter(({ state }) => matchPledgeStatusFilter(state, key)).length;
     });
     return counts;
@@ -955,7 +994,13 @@ export default function PledgePoolPage() {
             <div className="flex flex-wrap gap-1.5">
               {[
                 { key: 'all', label: '全部' },
-                { key: 'pledging', label: '质押中' },
+                { key: 'todo', label: '⏱ 待我处理' },
+                { key: 'pledge_pending', label: '质押审批中' },
+                { key: 'pledge_approved', label: '待代币入池' },
+                { key: 'accruing', label: '计息中' },
+                { key: 'redeem_pending_review', label: '解质押审批中' },
+                { key: 'redeem_approved', label: '待确认还款' },
+                { key: 'redeem_repaid', label: '待汇银确认回款' },
                 { key: 'available', label: '可质押' },
                 { key: 'redeemed', label: '已解押' },
                 { key: 'burned', label: '已销毁' },
@@ -965,10 +1010,10 @@ export default function PledgePoolPage() {
                   key={key}
                   type="button"
                   onClick={() => setPledgeStatusFilter(key)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${pledgeStatusFilter === key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${pledgeStatusFilter === key ? (FILTER_TAB_ACTIVE_COLORS[key] || 'bg-emerald-600 text-white font-medium') : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                 >
                   {label}
-                  <span className={`text-[10px] ${pledgeStatusFilter === key ? 'text-emerald-100' : 'text-gray-400'}`}>{pledgeStatusCounts[key] ?? 0}</span>
+                  <span className={`text-[10px] ${pledgeStatusFilter === key ? 'text-white/70' : 'text-gray-400'}`}>{pledgeStatusCounts[key] ?? 0}</span>
                 </button>
               ))}
             </div>
@@ -1001,6 +1046,7 @@ export default function PledgePoolPage() {
                   ? Math.max(0, mintedAmount - redeemedTokens)
                   : 0;
               const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
+              const redemptionInFlightList = state.redemptionHistory.filter((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus));
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1018,15 +1064,25 @@ export default function PledgePoolPage() {
                         <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                       </div>
                     </div>
-                    <Badge className={
-                      state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
-                      : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                      : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-                      : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
-                    }>
-                      {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
-                    </Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <Badge className={
+                        state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+                        : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
+                        : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+                        : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
+                      }>
+                        {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
+                      </Badge>
+                      {redemptionInFlightList.map((r) => {
+                        const info = REDEMPTION_INFLIGHT_LABELS[r.approvalStatus];
+                        return info ? (
+                          <Badge key={r.id} className={info.badgeClass}>
+                            {info.label}
+                          </Badge>
+                        ) : null;
+                      })}
+                    </div>
                   </div>
 
                   {/* 质押详情 */}
@@ -1109,67 +1165,65 @@ export default function PledgePoolPage() {
 
                   {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 驳回重提 */}
                   {(() => {
-                    const pendingReview = state.redemptionHistory.find((r) => r.approvalStatus === 'pending_review') || null;
-                    const approvedPending = state.redemptionHistory.find((r) => r.approvalStatus === 'approved') || null;
-                    const repaidPending = state.redemptionHistory.find((r) => r.approvalStatus === 'repaid') || null;
+                    const pendingReviews = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_review');
+                    const approvedPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'approved');
+                    const repaidPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid');
                     const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
-                    if (pendingReview) {
-                      return (
-                        <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
-                          <Loader2 className="h-4 w-4 shrink-0" />
-                          <span>解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'} · 应还本息由汇银管理员核算后通知，审核通过后请在此确认还款</span>
-                        </div>
-                      );
-                    }
-                    if (approvedPending) {
-                      const due = getRedemptionDueAmounts(approvedPending);
-                      return (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
-                          <div className="text-blue-800">
-                            <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
-                            <span className="flex flex-wrap items-center gap-x-1 text-blue-800 mt-0.5 text-xs">
-                              还款钱包地址（申请时登记）：<CopyableValue value={approvedPending.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />
-                            </span>
-                            <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后，经第三方托管钱包系统从上述还款钱包地址按核定金额转账还款；逾期未还款申请将作废并按协议处置</span>
+                    if (pendingReviews.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && !rejected) return null;
+                    return (
+                      <div className="space-y-2">
+                        {pendingReviews.map((pendingReview) => (
+                          <div key={pendingReview.id} className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                            <Loader2 className="h-4 w-4 shrink-0" />
+                            <span>解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'} · 应还本息由汇银管理员核算后通知，审核通过后请在此确认还款</span>
                           </div>
-                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
-                            if (!hasWarehouseIssuerProfile()) {
-                              setProfileDialogOpen(true);
-                              toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' });
-                              return;
-                            }
-                            setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepayCustodyRefNo('');
-                          }}>
-                            <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
-                          </Button>
-                        </div>
-                      );
-                    }
-                    if (repaidPending) {
-                      return (
-                        <div className="flex items-center gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
-                          <Landmark className="h-4 w-4 shrink-0" />
-                          <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
-                        </div>
-                      );
-                    }
-                    if (rejected) {
-                      return (
-                        <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
-                          <div className="text-red-700 flex items-center gap-2">
-                            <XCircle className="h-4 w-4 shrink-0" />
-                            <b>解押申请被驳回</b>：{rejected.rejectReason || '未填写理由'}{rejected.rejectedAt ? `（${new Date(rejected.rejectedAt).toLocaleString('zh-CN')}）` : ''}
+                        ))}
+                        {approvedPendings.map((approvedPending) => {
+                          const due = getRedemptionDueAmounts(approvedPending);
+                          return (
+                            <div key={approvedPending.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
+                              <div className="text-blue-800">
+                                <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
+                                <span className="flex flex-wrap items-center gap-x-1 text-blue-800 mt-0.5 text-xs">
+                                  还款钱包地址（申请时登记）：<CopyableValue value={approvedPending.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />
+                                </span>
+                                <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后，经第三方托管钱包系统从上述还款钱包地址按核定金额转账还款；逾期未还款申请将作废并按协议处置</span>
+                              </div>
+                              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
+                                if (!hasWarehouseIssuerProfile()) {
+                                  setProfileDialogOpen(true);
+                                  toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' });
+                                  return;
+                                }
+                                setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepayCustodyRefNo('');
+                              }}>
+                                <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
+                              </Button>
+                            </div>
+                          );
+                        })}
+                        {repaidPendings.map((repaidPending) => (
+                          <div key={repaidPending.id} className="flex items-center gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
+                            <Landmark className="h-4 w-4 shrink-0" />
+                            <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
                           </div>
-                          <div className="mt-1 text-xs text-gray-500">可修改品类/数量与期望还款日期后重新提交，将重新进入汇银核算审核。</div>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedRedemption(receipt.id, rejected.id)}>
-                              <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
-                            </Button>
+                        ))}
+                        {rejected && (
+                          <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
+                            <div className="text-red-700 flex items-center gap-2">
+                              <XCircle className="h-4 w-4 shrink-0" />
+                              <b>解押申请被驳回</b>：{rejected.rejectReason || '未填写理由'}{rejected.rejectedAt ? `（${new Date(rejected.rejectedAt).toLocaleString('zh-CN')}）` : ''}
+                            </div>
+                            <div className="mt-1 text-xs text-gray-500">可修改品类/数量与期望还款日期后重新提交，将重新进入汇银核算审核。</div>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedRedemption(receipt.id, rejected.id)}>
+                                <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    }
-                    return null;
+                        )}
+                      </div>
+                    );
                   })()}
 
                   {/* 在押锁仓品类明细 */}

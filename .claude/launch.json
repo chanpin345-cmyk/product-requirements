@@ -4,8 +4,11 @@
     {
       "name": "dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
-      "port": 5001
+      "runtimeArgs": [
+        "dev"
+      ],
+      "port": 5001,
+      "autoPort": true
     },
     {
       "name": "dev-attach",

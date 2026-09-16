@@ -242,7 +242,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 7;
+const DEMO_DATA_VERSION = 12;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -332,9 +332,17 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const mintDemoReceipts = (['whr_113', 'whr_114', 'whr_115', 'whr_116', 'whr_117'] as const)
     .map((id) => getReceiptById(id));
   const mintDemoReceiptsValid = mintDemoReceipts.every((r): r is NonNullable<typeof r> => Boolean(r));
+  // 部分质押/部分解质押演示批（6 张多代币仓单 whr_118~123）
+  const receipt118 = getReceiptById('whr_118');
+  const receipt119 = getReceiptById('whr_119');
+  const receipt120 = getReceiptById('whr_120');
+  const receipt121 = getReceiptById('whr_121');
+  const receipt122 = getReceiptById('whr_122');
+  const receipt123 = getReceiptById('whr_123');
   if (!receipt1 || !receipt2 || !receipt4 || !receipt8
     || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16
-    || !receipt18 || !receipt19 || !receipt20 || !receipt21 || !demoReceiptsValid || !mintDemoReceiptsValid) return [];
+    || !receipt18 || !receipt19 || !receipt20 || !receipt21 || !demoReceiptsValid || !mintDemoReceiptsValid
+    || !receipt118 || !receipt119 || !receipt120 || !receipt121 || !receipt122 || !receipt123) return [];
 
   const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
     receipt.items.map((i) => ({
@@ -351,7 +359,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
 
   const seed1PledgeItems = itemsOf(receipt1);
   const seed1RedeemItems: ItemSelection[] = [
-    { ...seed1PledgeItems[0], quantity: 30, valueShare: Number((seed1PledgeItems[0].unitValueShare * 30).toFixed(4)) },
+    { ...seed1PledgeItems[0], quantity: 6, valueShare: Number((seed1PledgeItems[0].unitValueShare * 6).toFixed(4)) },
+    { ...seed1PledgeItems[1], quantity: 2, valueShare: Number((seed1PledgeItems[1].unitValueShare * 2).toFixed(4)) },
   ];
   const seed2PledgeItems = itemsOf(receipt2);
 
@@ -418,31 +427,31 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         chain: 'starrysea',
         tokenSymbol: 'WHR001',
         mintTxHash: '0x9e2B5d7F1a4C8e3D6b0F2a5C9e7D1b4F8a3E6C9d',
-        mintedAmount: 1,
+        mintedAmount: 10,
         deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
         deliveredAt: daysAgo(30),
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       },
-      pledge: mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 25200, released: 25200, startedDaysAgo: 28, approvedDaysAgo: 27 }),
-      pledgeHistory: [mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 25200, released: 25200, startedDaysAgo: 28, approvedDaysAgo: 27 })],
+      pledge: { ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 9, valueShare: 90 },
+      pledgeHistory: [{ ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 9, valueShare: 90 }],
       redemptionHistory: [
         {
           id: 'rdm_seed_001c',
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 0.4167,
-          redeemedValueShare: 41.67,
-          principalAmount: 10500,
-          interestAmount: 9.78,
-          repaidAmount: 10509.78,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 4.54,
+          repaidAmount: 2524.54,
           approvalStatus: 'cancelled',
           repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           reviewedAt: daysAgo(8),
           reviewedBy: '汇银质押池风控岗',
-          approvedPrincipal: 10500,
-          approvedInterest: 9.78,
-          approvedTotalAmount: 10509.78,
+          approvedPrincipal: 2520,
+          approvedInterest: 4.54,
+          approvedTotalAmount: 2524.54,
           latestRepayDate: daysAgo(7).slice(0, 10),
           rejectReason: undefined,
           instructionWarehouse: 'pending',
@@ -455,21 +464,21 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 0.4167,
-          redeemedValueShare: 41.67,
-          principalAmount: 10500,
-          interestAmount: 12.23,
-          repaidAmount: 10512.23,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 14.12,
+          repaidAmount: 2534.12,
           requestedRepayDate: daysAgo(5).slice(0, 10),
           approvalStatus: 'settled',
           reviewedAt: daysAgo(7),
           reviewedBy: '汇银质押池风控岗',
-          approvedPrincipal: 10500,
-          approvedInterest: 12.23,
-          approvedTotalAmount: 10512.23,
+          approvedPrincipal: 2520,
+          approvedInterest: 14.12,
+          approvedTotalAmount: 2534.12,
           latestRepayDate: daysAgo(4).slice(0, 10),
           repaidAt: daysAgo(6),
-          repayCustodyRefNo: 'CUST-R10512-HYSC',
+          repayCustodyRefNo: 'CUST-R2534-HYSC',
           repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           settledAt: daysAgo(5),
@@ -479,6 +488,78 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionPlatform: 'done',
           unlockedItems: seed1RedeemItems,
           redeemedAt: daysAgo(8),
+        },
+        {
+          id: 'rdm_seed_001d',
+          receiptId: 'whr_001',
+          receiptNo: receipt1.receiptNo,
+          receiptName: receipt1.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 13.10,
+          repaidAmount: 2533.10,
+          requestedRepayDate: daysAgo(-3).slice(0, 10),
+          approvalStatus: 'pending_review',
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          instructionWarehouse: 'pending',
+          instructionPlatform: 'pending',
+          unlockedItems: seed1RedeemItems,
+          redeemedAt: daysAgo(1),
+        },
+        {
+          id: 'rdm_seed_001e',
+          receiptId: 'whr_001',
+          receiptNo: receipt1.receiptNo,
+          receiptName: receipt1.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 12.10,
+          repaidAmount: 2532.10,
+          requestedRepayDate: daysAgo(2).slice(0, 10),
+          approvalStatus: 'approved',
+          reviewedAt: daysAgo(3),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 2520,
+          approvedInterest: 12.10,
+          approvedTotalAmount: 2532.10,
+          latestRepayDate: daysAgo(-1).slice(0, 10),
+          reviewNote: '按申请日计息核定',
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          instructionWarehouse: 'pending',
+          instructionPlatform: 'pending',
+          unlockedItems: seed1RedeemItems,
+          redeemedAt: daysAgo(4),
+        },
+        {
+          id: 'rdm_seed_001f',
+          receiptId: 'whr_001',
+          receiptNo: receipt1.receiptNo,
+          receiptName: receipt1.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 13.10,
+          repaidAmount: 2533.10,
+          requestedRepayDate: daysAgo(5).slice(0, 10),
+          approvalStatus: 'repaid',
+          reviewedAt: daysAgo(5),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: 2520,
+          approvedInterest: 13.10,
+          approvedTotalAmount: 2533.10,
+          latestRepayDate: daysAgo(3).slice(0, 10),
+          reviewNote: '按申请日计息核定',
+          repaidAt: daysAgo(1),
+          repayCustodyRefNo: 'CUST-R2533-HYSC',
+          repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          walletMatched: true,
+          instructionWarehouse: 'pending',
+          instructionPlatform: 'pending',
+          unlockedItems: seed1RedeemItems,
+          redeemedAt: daysAgo(6),
         },
       ],
       burnHistory: [],
@@ -1013,6 +1094,42 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       };
       if (isPledgeable) {
+        // whr_102：质押审批中（已提交质押申请，待汇银审批）
+        if (id === 'whr_102') {
+          const pledgePending = mkPledge(`plg_seed_${seq}`, receipt, { approved: false, approvedAmount: Math.round(receipt.totalValue * 0.7), released: 0, startedDaysAgo: 2 });
+          return {
+            receiptId: id,
+            alternativeListingStatus: 'delivered_to_issuer' as const,
+            pledgeStatus: 'pledged' as const,
+            ownership: 'issuer' as const,
+            issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            mintDelivery,
+            pledge: pledgePending,
+            pledgeHistory: [pledgePending],
+            redemptionHistory: [],
+            burnHistory: [],
+            lastUpdatedAt: daysAgo(1),
+            lastUpdatedBy: '无锡仓商户',
+          };
+        }
+        // whr_103：待代币入池（质押审批通过，待用户签名转代币入池）
+        if (id === 'whr_103') {
+          const pledgeApproved = mkPledge(`plg_seed_${seq}`, receipt, { approved: true, approvedAmount: Math.round(receipt.totalValue * 0.7), released: 0, startedDaysAgo: 4, approvedDaysAgo: 2 });
+          return {
+            receiptId: id,
+            alternativeListingStatus: 'delivered_to_issuer' as const,
+            pledgeStatus: 'approved' as const,
+            ownership: 'issuer' as const,
+            issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            mintDelivery,
+            pledge: pledgeApproved,
+            pledgeHistory: [pledgeApproved],
+            redemptionHistory: [],
+            burnHistory: [],
+            lastUpdatedAt: daysAgo(1),
+            lastUpdatedBy: '汇银质押池风控岗',
+          };
+        }
         return {
           receiptId: id,
           alternativeListingStatus: 'delivered_to_issuer' as const,
@@ -1035,6 +1152,146 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         transferTxHash: `0x${seq}b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b`,
         transferSignerWallet: 'MetaMask · 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
       };
+      // 解质押在途演示数据（覆盖三种在途状态，各 2 条）：
+      //  107,109 = 已审批待还款(approved) · 108,111 = 解质押审批中(pending_review) · 110,112 = 待汇银确认回款(repaid)
+      const interestEst = Number((approvedAmount * 0.073 * (mintDaysAgo - 5) / 365).toFixed(2));
+      const redemptionInflight: RedemptionRecord[] = (() => {
+        if (id === 'whr_107' || id === 'whr_109') {
+          // 已审批待还款：汇银核算审核通过，待用户确认还款
+          return [{
+            id: `rdm_seed_${seq}_approved`,
+            receiptId: id,
+            receiptNo: receipt.receiptNo,
+            receiptName: receipt.name,
+            redeemedTokenAmount: 1,
+            redeemedValueShare: 100,
+            principalAmount: approvedAmount,
+            interestAmount: interestEst,
+            repaidAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            requestedRepayDate: daysAgo(2).slice(0, 10),
+            repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            approvalStatus: 'approved' as const,
+            reviewedAt: daysAgo(1),
+            reviewedBy: '汇银质押池风控岗',
+            approvedPrincipal: approvedAmount,
+            approvedInterest: interestEst,
+            approvedTotalAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            latestRepayDate: daysAgo(-5).slice(0, 10),
+            reviewNote: '按申请日计息核定，请于最晚还款日前确认还款',
+            instructionWarehouse: 'pending' as const,
+            instructionPlatform: 'pending' as const,
+            unlockedItems: itemsOf(receipt),
+            redeemedAt: daysAgo(3),
+          }];
+        }
+        if (id === 'whr_108') {
+          // 解质押审批中：用户已提交解质押申请，待汇银管理员核算审核
+          return [{
+            id: `rdm_seed_${seq}_pending`,
+            receiptId: id,
+            receiptNo: receipt.receiptNo,
+            receiptName: receipt.name,
+            redeemedTokenAmount: 1,
+            redeemedValueShare: 100,
+            principalAmount: approvedAmount,
+            interestAmount: interestEst,
+            repaidAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            requestedRepayDate: daysAgo(-3).slice(0, 10),
+            repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            approvalStatus: 'pending_review' as const,
+            instructionWarehouse: 'pending' as const,
+            instructionPlatform: 'pending' as const,
+            unlockedItems: itemsOf(receipt),
+            redeemedAt: daysAgo(1),
+          }];
+        }
+        if (id === 'whr_110') {
+          // 待汇银确认回款：用户已确认还款，本息已转入质押池，待汇银人工确认回款
+          return [{
+            id: `rdm_seed_${seq}_repaid`,
+            receiptId: id,
+            receiptNo: receipt.receiptNo,
+            receiptName: receipt.name,
+            redeemedTokenAmount: 1,
+            redeemedValueShare: 100,
+            principalAmount: approvedAmount,
+            interestAmount: interestEst,
+            repaidAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            requestedRepayDate: daysAgo(3).slice(0, 10),
+            repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            approvalStatus: 'repaid' as const,
+            reviewedAt: daysAgo(4),
+            reviewedBy: '汇银质押池风控岗',
+            approvedPrincipal: approvedAmount,
+            approvedInterest: interestEst,
+            approvedTotalAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            latestRepayDate: daysAgo(1).slice(0, 10),
+            reviewNote: '按申请日计息核定',
+            repaidAt: daysAgo(1),
+            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
+            repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            walletMatched: true,
+            instructionWarehouse: 'pending' as const,
+            instructionPlatform: 'pending' as const,
+            unlockedItems: itemsOf(receipt),
+            redeemedAt: daysAgo(5),
+          }];
+        }
+        if (id === 'whr_111') {
+          // 解质押审批中：用户已提交解质押申请，待汇银管理员核算审核
+          return [{
+            id: `rdm_seed_${seq}_pending`,
+            receiptId: id,
+            receiptNo: receipt.receiptNo,
+            receiptName: receipt.name,
+            redeemedTokenAmount: 1,
+            redeemedValueShare: 100,
+            principalAmount: approvedAmount,
+            interestAmount: interestEst,
+            repaidAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            requestedRepayDate: daysAgo(-2).slice(0, 10),
+            repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            approvalStatus: 'pending_review' as const,
+            instructionWarehouse: 'pending' as const,
+            instructionPlatform: 'pending' as const,
+            unlockedItems: itemsOf(receipt),
+            redeemedAt: daysAgo(1),
+          }];
+        }
+        if (id === 'whr_112') {
+          // 待汇银确认回款：用户已确认还款，本息已转入质押池，待汇银人工确认回款
+          return [{
+            id: `rdm_seed_${seq}_repaid`,
+            receiptId: id,
+            receiptNo: receipt.receiptNo,
+            receiptName: receipt.name,
+            redeemedTokenAmount: 1,
+            redeemedValueShare: 100,
+            principalAmount: approvedAmount,
+            interestAmount: interestEst,
+            repaidAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            requestedRepayDate: daysAgo(4).slice(0, 10),
+            repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            approvalStatus: 'repaid' as const,
+            reviewedAt: daysAgo(3),
+            reviewedBy: '汇银质押池风控岗',
+            approvedPrincipal: approvedAmount,
+            approvedInterest: interestEst,
+            approvedTotalAmount: Number((approvedAmount + interestEst).toFixed(2)),
+            latestRepayDate: daysAgo(0).slice(0, 10),
+            reviewNote: '按申请日计息核定',
+            repaidAt: daysAgo(1),
+            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
+            repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            walletMatched: true,
+            instructionWarehouse: 'pending' as const,
+            instructionPlatform: 'pending' as const,
+            unlockedItems: itemsOf(receipt),
+            redeemedAt: daysAgo(4),
+          }];
+        }
+        return [];
+      })();
       return {
         receiptId: id,
         alternativeListingStatus: 'delivered_to_issuer' as const,
@@ -1044,12 +1301,306 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         mintDelivery,
         pledge,
         pledgeHistory: [pledge],
-        redemptionHistory: [],
+        redemptionHistory: redemptionInflight,
         burnHistory: [],
-        lastUpdatedAt: daysAgo(mintDaysAgo - 4),
+        lastUpdatedAt: daysAgo(1),
         lastUpdatedBy: '汇银质押池风控岗',
       };
     }),
+    // ── 部分质押/部分解质押演示批（6 张多代币仓单 whr_118~123，展示部分质押/部分解质押各种状态）──
+    // whr_118：3 铸币 2 质押计息中 · 1 可质押（部分质押 · 计息中）
+    (() => {
+      const r = receipt118;
+      const approved = Math.round(r.totalValue * 0.7 * (2 / 3));
+      const pledge = {
+        ...mkPledge('plg_seed_118', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
+        tokenAmount: 2,
+        valueShare: 66.67,
+        tokenTransferredAt: daysAgo(11),
+        transferTxHash: '0x118b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: 'MetaMask · 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+      };
+      return {
+        receiptId: 'whr_118',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe18a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR118',
+          mintTxHash: '0x118d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 3,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(15),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    })(),
+    // whr_119：2 铸币 1 质押审批中 · 1 可质押（部分质押 · 质押审批中）
+    (() => {
+      const r = receipt119;
+      const refAmount = Math.round(r.totalValue * 0.7 * 0.5);
+      const pledge = {
+        ...mkPledge('plg_seed_119', r, { approved: false, approvedAmount: refAmount, released: 0, startedDaysAgo: 2 }),
+        tokenAmount: 1,
+        valueShare: 50,
+      };
+      return {
+        receiptId: 'whr_119',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'pledged' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe19a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR119',
+          mintTxHash: '0x119d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 2,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(14),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '无锡仓商户',
+      };
+    })(),
+    // whr_120：2 铸币 1 审批通过待入池 · 1 可质押（部分质押 · 待代币入池）
+    (() => {
+      const r = receipt120;
+      const approved = Math.round(r.totalValue * 0.7 * 0.5);
+      const pledge = {
+        ...mkPledge('plg_seed_120', r, { approved: true, approvedAmount: approved, released: 0, startedDaysAgo: 4, approvedDaysAgo: 2 }),
+        tokenAmount: 1,
+        valueShare: 50,
+      };
+      return {
+        receiptId: 'whr_120',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'approved' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe20a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR120',
+          mintTxHash: '0x120d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 2,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(13),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    })(),
+    // whr_121：2 铸币 2 质押计息中 · 1 代币解质押审批中（部分解质押 · 计息中 + 解质押审批中）
+    (() => {
+      const r = receipt121;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 10 / 365).toFixed(2));
+      const halfP = Math.round(approved / 2);
+      const halfI = Number((interest / 2).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_121', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
+        tokenAmount: 2,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(11),
+        transferTxHash: '0x121b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: 'MetaMask · 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+      };
+      return {
+        receiptId: 'whr_121',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe21a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR121',
+          mintTxHash: '0x121d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 2,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(15),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_121_pending',
+          receiptId: 'whr_121',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 50,
+          principalAmount: halfP,
+          interestAmount: halfI,
+          repaidAmount: Number((halfP + halfI).toFixed(2)),
+          requestedRepayDate: daysAgo(-2).slice(0, 10),
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          approvalStatus: 'pending_review' as const,
+          instructionWarehouse: 'pending' as const,
+          instructionPlatform: 'pending' as const,
+          unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(1),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    })(),
+    // whr_122：2 铸币 2 质押计息中 · 1 代币待汇银确认回款（部分解质押 · 计息中 + 待汇银确认回款）
+    (() => {
+      const r = receipt122;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 10 / 365).toFixed(2));
+      const halfP = Math.round(approved / 2);
+      const halfI = Number((interest / 2).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_122', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
+        tokenAmount: 2,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(11),
+        transferTxHash: '0x122b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: 'MetaMask · 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+      };
+      return {
+        receiptId: 'whr_122',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe22a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR122',
+          mintTxHash: '0x122d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 2,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(15),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_122_repaid',
+          receiptId: 'whr_122',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 50,
+          principalAmount: halfP,
+          interestAmount: halfI,
+          repaidAmount: Number((halfP + halfI).toFixed(2)),
+          requestedRepayDate: daysAgo(4).slice(0, 10),
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          approvalStatus: 'repaid' as const,
+          reviewedAt: daysAgo(3),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: halfP,
+          approvedInterest: halfI,
+          approvedTotalAmount: Number((halfP + halfI).toFixed(2)),
+          latestRepayDate: daysAgo(0).slice(0, 10),
+          reviewNote: '按申请日计息核定',
+          repaidAt: daysAgo(1),
+          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
+          repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          walletMatched: true,
+          instructionWarehouse: 'pending' as const,
+          instructionPlatform: 'pending' as const,
+          unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(4),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    })(),
+    // whr_123：2 铸币 2 质押 · 1 代币已解押结算 · 1 仍在计息（部分解质押 · 已解押 + 计息中）
+    (() => {
+      const r = receipt123;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 8 / 365).toFixed(2));
+      const halfP = Math.round(approved / 2);
+      const halfI = Number((interest / 2).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_123', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
+        tokenAmount: 2,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(11),
+        transferTxHash: '0x123b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: 'MetaMask · 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+      };
+      return {
+        receiptId: 'whr_123',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'partially_redeemed' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+        mintDelivery: {
+          contractAddress: '0xe23a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR123',
+          mintTxHash: '0x123d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 2,
+          deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          deliveredAt: daysAgo(15),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_123_settled',
+          receiptId: 'whr_123',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 50,
+          principalAmount: halfP,
+          interestAmount: halfI,
+          repaidAmount: Number((halfP + halfI).toFixed(2)),
+          requestedRepayDate: daysAgo(6).slice(0, 10),
+          approvalStatus: 'settled' as const,
+          reviewedAt: daysAgo(7),
+          reviewedBy: '汇银质押池风控岗',
+          approvedPrincipal: halfP,
+          approvedInterest: halfI,
+          approvedTotalAmount: Number((halfP + halfI).toFixed(2)),
+          latestRepayDate: daysAgo(5).slice(0, 10),
+          repaidAt: daysAgo(5),
+          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
+          repayFromWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          repayWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+          settledAt: daysAgo(4),
+          returnTxHash: '0x123a5e8c2b6d3f1a7c4e0f8b2d5a9c6e1f3b7d4a8c',
+          walletMatched: true,
+          instructionWarehouse: 'done' as const,
+          instructionPlatform: 'done' as const,
+          unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(7),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '汇银质押池风控岗',
+      };
+    })(),
     // ── 铸币流程演示批：5 张可代币化（从未申请铸币，工作台「申请铸币」起点）──
     ...mintDemoReceipts.map((receipt) => ({
       receiptId: receipt.id,
