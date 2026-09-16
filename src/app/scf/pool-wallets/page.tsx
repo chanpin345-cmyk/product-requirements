@@ -133,15 +133,16 @@ export default function ScfPoolWalletsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {editing ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-4">
+                {/* ① 质押池 RWA 代币接收地址（连接钱包获取） */}
                 <div className="space-y-1.5">
                   <Label>质押池RWA 代币接收地址（商户质押转入托管）</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <Select
                       value={rwaSignerWallet}
                       onValueChange={(v) => { setRwaSignerWallet(v); setRwaAddrInput(''); }}
                     >
-                      <SelectTrigger className="w-44 h-10 shrink-0"><SelectValue placeholder="选择钱包" /></SelectTrigger>
+                      <SelectTrigger className="w-full sm:w-44 h-10 shrink-0"><SelectValue placeholder="选择钱包" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
                         <SelectItem value="WalletConnect">WalletConnect</SelectItem>
@@ -149,8 +150,8 @@ export default function ScfPoolWalletsPage() {
                       </SelectContent>
                     </Select>
                     {rwaAddrInput ? (
-                      <div className="flex-1 flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs">
-                        <Wallet className="h-3.5 w-3.5 text-indigo-600" />
+                      <div className="flex-1 flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs min-w-0">
+                        <Wallet className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                         <span className="font-mono break-all flex-1">{rwaAddrInput}</span>
                         <button type="button" onClick={() => setRwaAddrInput('')} className="text-gray-400 hover:text-gray-600 underline shrink-0">重新连接</button>
                       </div>
@@ -163,18 +164,22 @@ export default function ScfPoolWalletsPage() {
                   </div>
                   <p className="text-[11px] text-gray-400">通过插件钱包 / WalletConnect 连接后授权读取该地址（EVM 地址，0x 开头 42 位）。</p>
                 </div>
+
+                {/* ② 商户解质押还款接收地址（HKDAP · 手输） */}
                 <div className="space-y-1.5">
                   <Label>商户解质押还款接收地址（HKDAP 接收地址）</Label>
                   <Input value={hkdapAddrInput} onChange={(e) => setHkdapAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
+
+                {/* ③ 逾期仓单（RWA 代币）接收地址（连接钱包获取） */}
+                <div className="space-y-1.5">
                   <Label>逾期仓单（RWA 代币）接收地址（到期未赎回处置后归属汇银）</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <Select
                       value={overdueSignerWallet}
                       onValueChange={(v) => { setOverdueSignerWallet(v); setOverdueAddrInput(''); }}
                     >
-                      <SelectTrigger className="w-44 h-10 shrink-0"><SelectValue placeholder="选择钱包" /></SelectTrigger>
+                      <SelectTrigger className="w-full sm:w-44 h-10 shrink-0"><SelectValue placeholder="选择钱包" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
                         <SelectItem value="WalletConnect">WalletConnect</SelectItem>
@@ -182,8 +187,8 @@ export default function ScfPoolWalletsPage() {
                       </SelectContent>
                     </Select>
                     {overdueAddrInput ? (
-                      <div className="flex-1 flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs">
-                        <Wallet className="h-3.5 w-3.5 text-indigo-600" />
+                      <div className="flex-1 flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs min-w-0">
+                        <Wallet className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                         <span className="font-mono break-all flex-1">{overdueAddrInput}</span>
                         <button type="button" onClick={() => setOverdueAddrInput('')} className="text-gray-400 hover:text-gray-600 underline shrink-0">重新连接</button>
                       </div>
@@ -196,7 +201,8 @@ export default function ScfPoolWalletsPage() {
                   </div>
                   <p className="text-[11px] text-gray-400">通过插件钱包 / WalletConnect 连接后授权读取该地址（EVM 地址，0x 开头 42 位）。</p>
                 </div>
-                <div className="sm:col-span-2 flex items-center justify-end gap-2">
+
+                <div className="flex items-center justify-end gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEditing(false)}>取消</Button>
                   <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSave} disabled={saving}>
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
