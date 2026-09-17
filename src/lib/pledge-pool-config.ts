@@ -54,9 +54,9 @@ const DEFAULT_CONFIG: PledgePoolConfig = {
   approvalSlaDays: 1,
   hkdapCap: 500000,
   graceDays: 7,
-  rwaReceiveAddress: '0x7b6A5fE2C8d93A1b40E6f2D7a95c1B83e0F4a6D9',
-  hkdapReceiveAddress: '0x3E8fC9aB4D6E2f1A0B5c7D8e9F0a1B2C3d4E5f6A',
-  overdueReceiveAddress: '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7',
+  rwaReceiveAddress: '',
+  hkdapReceiveAddress: '',
+  overdueReceiveAddress: '',
   lastUpdatedBy: '汇银供应链金融部',
   lastUpdatedAt: '2026-08-20T10:00:00Z',
 };

@@ -53,7 +53,14 @@ export function CopyableValue({
 
   if (!value) return <span className="text-gray-400">—</span>;
 
-  return (
+  // 空值兜底（V7.2）：地址/凭证未产生时显示「—」，不显示复制按钮
+  const isEmpty = !display && !value;
+
+  return isEmpty ? (
+    <span className={`inline-flex items-center min-w-0 ${className}`}>
+      <span className="text-gray-300">—</span>
+    </span>
+  ) : (
     <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
       <span className="font-mono break-all">{display ?? value}</span>
       <button
