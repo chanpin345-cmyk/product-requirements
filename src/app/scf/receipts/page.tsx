@@ -276,6 +276,7 @@ export default function ScfReceiptsPage() {
                               amount: state.mintDelivery?.mintedAmount ?? 1,
                               chain: state.mintDelivery?.chain || 'starrysea',
                               receiptNo: receipt.receiptNo,
+                              transferredAt: state.transferredAt,
                             });
                           }}
                         >
@@ -353,6 +354,14 @@ export default function ScfReceiptsPage() {
               <span><b>请使用质押池「逾期仓单（RWA 代币）接收地址」连接验证</b>——签名核验该地址对代币合约的持有权限：</span>
             </div>
             <CopyableValue value={poolConfig?.overdueReceiveAddress || ''} label="逾期仓单接收地址" className="text-xs" />
+            {(() => {
+              const t = viewToken?.transferredAt ? `（${new Date(viewToken.transferredAt).toLocaleString('zh-CN')}）` : '';
+              return (
+                <div className="rounded-md bg-white border border-indigo-100 px-2 py-1.5 text-[11px] text-gray-600 leading-relaxed">
+                  <b className="text-gray-800">签名前请先确认：</b>该质押代币已由质押池钱包（质押托管地址）转入上述「逾期仓单（RWA 代币）接收地址」{t}——链上转账确认到账后再连接签名，避免地址无资产导致钱包视图为空。
+                </div>
+              );
+            })()}
           </div>
         }
         assetExtra={

@@ -28,6 +28,8 @@ export interface WalletTokenViewTarget {
   chain: string;
   /** 仓单号（V6.9 起以仓单号替代仓单名称展示） */
   receiptNo: string;
+  /** 代币转移至接收地址的时间（V6.16 可选——签名前确认转账到账用） */
+  transferredAt?: string;
 }
 
 interface WalletTokenViewDialogProps {
