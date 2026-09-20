@@ -382,6 +382,18 @@ export function NotificationCenter() {
           actionLabel: '查看仓单',
           source: 'warehouse',
         },
+        // 仓库锁仓失败（V7.5）：仓库异步回执失败，货物回可质押，引导修改后重新发起
+        {
+          id: 'issuer-warehouse-5',
+          type: 'error',
+          title: '仓单系统：仓库锁仓失败',
+          description: '「进口红酒仓单」（WHR105）质押申请提交后，仓库系统锁仓回执失败（自动重试 3 次仍失败），对应货物已回「可质押」；该次质押未进入汇银质押池审批，请查看失败原因并修改品类/数量后重新发起质押。',
+          timestamp: '30分钟前',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '去重新提交',
+          source: 'warehouse',
+        },
         {
           id: 'issuer-platform-1',
           type: 'info',

@@ -47,7 +47,8 @@ export default function ScfDashboardPage() {
   const recentEvents = useMemo(() => {
     const events: { time: string; text: string; tone: string }[] = [];
     receipts.forEach(({ receipt, state }) => {
-      state.pledgeHistory.forEach((p) =>
+      // 锁仓失败的质押未进入汇银审批流（V7.5），业务总览动态流同样不可见
+      state.pledgeHistory.filter((p) => p.lockStatus !== 'failed').forEach((p) =>
         events.push({ time: p.startedAt, text: `${receipt.receiptNo} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
       state.redemptionHistory.forEach((r) => {
         const due = getRedemptionDueAmounts(r);

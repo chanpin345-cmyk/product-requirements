@@ -381,6 +381,8 @@ export default function PledgePoolPage() {
   const [signerWallet, setSignerWallet] = useState('MetaMask');
 
   const [submitting, setSubmitting] = useState(false);
+  /** 发起质押弹窗演示开关：模拟仓库锁仓异步回执失败（V7.5） */
+  const [simulateLockFail, setSimulateLockFail] = useState(false);
   /** 「我的质押」卡片内展开的仓单历史 key 集合（card_<receiptId>） */
   const [expandedCardHistory, setExpandedCardHistory] = useState<Set<string>>(new Set());
   /** 「我的质押」列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
@@ -410,6 +412,7 @@ export default function PledgePoolPage() {
       case 'all': return true;
       case 'todo': return (
         (ps === 'pledged' && state.pledge?.approvalStatus === 'rejected')
+        || (ps === 'available' && state.pledge?.lockStatus === 'failed')
         || ps === 'approved'
         || state.redemptionHistory.some((r) => r.approvalStatus === 'approved')
       );
@@ -491,8 +494,8 @@ export default function PledgePoolPage() {
   const selectedPledge = useMemo(() => {
     const direct = pledgeable.find((r) => r.receipt.id === selectedPledgeReceiptId);
     if (direct) return direct;
-    // 被驳回的仓单可从卡片「修改并重新提交」进入第 2 步重提
-    return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && r.state.pledge?.approvalStatus === 'rejected') || null;
+    // 被驳回 / 锁仓失败（V7.5）的仓单可从卡片「修改并重新提交」进入第 2 步重提
+    return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && (r.state.pledge?.approvalStatus === 'rejected' || r.state.pledge?.lockStatus === 'failed')) || null;
   }, [pledgeable, tokenized, selectedPledgeReceiptId]);
   /** 解质押弹窗取仓单：正常从可解押列表取；被驳回重提时从全量代币化仓单中取 */
   const selectedRedeem = useMemo(() =>
@@ -567,6 +570,7 @@ export default function PledgePoolPage() {
     setSelectedPledgeReceiptId(preselectReceiptId || null);
     setPledgeDrafts([]);
     setStablecoinWallet('');
+    setSimulateLockFail(false);
     setPledgeDialogOpen(true);
   };
 
@@ -596,11 +600,18 @@ export default function PledgePoolPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      submitPledge(selectedPledgeReceiptId, selections, { stablecoinWalletAddress: stablecoinWallet.trim() });
+      submitPledge(selectedPledgeReceiptId, selections, { stablecoinWalletAddress: stablecoinWallet.trim(), simulateLockFail });
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
-      toast.success('质押申请已提交，等待汇银质押池后台审核（人工定价）', {
-        description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 放款将经第三方托管钱包系统转至登记的接收钱包`,
-      });
+      if (simulateLockFail) {
+        // 演示：仓库锁仓异步回执失败（重试 3 次未成功）→ 货物回「可质押」，可修改后重新发起
+        toast.error('仓库锁仓失败，请修改品类/数量后重新发起', {
+          description: `仓库系统锁仓回执失败（重试 3 次未成功）· 货物已回「可质押」· 该次质押未进入汇银审批（选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}%）`,
+        });
+      } else {
+        toast.success('质押申请已提交，等待汇银质押池后台审核（人工定价）', {
+          description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 放款将经第三方托管钱包系统转至登记的接收钱包`,
+        });
+      }
       setPledgeDialogOpen(false);
     } finally {
       setSubmitting(false);
@@ -752,13 +763,15 @@ export default function PledgePoolPage() {
         
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
         <Badge className={
-          p.releasedAt ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+          p.lockStatus === 'failed' ? 'bg-red-100 text-red-700 hover:bg-red-100'
+          : p.releasedAt ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
           : p.tokenTransferredAt ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
           : p.approvalStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
           : p.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700 hover:bg-red-100'
           : 'bg-amber-100 text-amber-800 hover:bg-amber-100'
         }>
-          {p.releasedAt ? '已放款（计息中）'
+          {p.lockStatus === 'failed' ? '仓库锁仓失败'
+           : p.releasedAt ? '已放款（计息中）'
            : p.tokenTransferredAt ? '代币已入池 · 待放款'
            : p.approvalStatus === 'approved' ? '已审批 · 待代币入池'
            : p.approvalStatus === 'rejected' ? '审批被驳回'
@@ -774,10 +787,13 @@ export default function PledgePoolPage() {
       </div>
       {/* 质押状态链：该笔记录在 审核→锁仓→入池→放款 各环节的状态（由记录字段推导） */}
       {(() => {
-        const review = p.approvalStatus === 'pending' ? { text: '审核中（人工定价）', cls: 'text-amber-700' }
+        const lockFailed = p.lockStatus === 'failed';
+        const review = lockFailed ? { text: '未进入审核（锁仓失败）', cls: 'text-gray-400' }
+          : p.approvalStatus === 'pending' ? { text: '审核中（人工定价）', cls: 'text-amber-700' }
           : p.approvalStatus === 'approved' ? { text: '审核通过 ✓', cls: 'text-emerald-700' }
           : { text: `已驳回${p.rejectReason ? ' · 可修改重提' : ''}`, cls: 'text-red-600' };
-        const lock = p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
+        const lock = lockFailed ? { text: '锁仓失败 ✕ · 货物已解锁', cls: 'text-red-600' }
+          : p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
           : { text: '仓库锁仓成功 ✓', cls: 'text-emerald-700' };
         const pool = p.tokenTransferredAt ? { text: `代币已入池 ✓${p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
           : p.approvalStatus === 'approved' ? { text: '代币待入池（待签名转账）', cls: 'text-amber-700' }
@@ -1132,6 +1148,10 @@ export default function PledgePoolPage() {
                       }>
                         {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
                       </Badge>
+                      {/* 仓库锁仓失败（V7.5）：顶部红色子徽章，与红色失败横幅呼应 */}
+                      {state.pledge?.lockStatus === 'failed' && (
+                        <Badge className="bg-red-100 text-red-700 hover:bg-red-100">锁仓失败</Badge>
+                      )}
                       {redemptionInFlightList.map((r) => {
                         const info = REDEMPTION_INFLIGHT_LABELS[r.approvalStatus];
                         return info ? (
@@ -1170,6 +1190,22 @@ export default function PledgePoolPage() {
                     <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
                       <Lock className="h-4 w-4 shrink-0" />
                       <span>质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类，不可撤销</span>
+                    </div>
+                  )}
+
+                  {/* 仓库锁仓失败（V7.5）· 货物已解锁回可质押 · 未进入汇银审批 · 修改后重新发起 */}
+                  {pledge?.lockStatus === 'failed' && (
+                    <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm">
+                      <div className="text-red-700 flex items-center gap-2">
+                        <XCircle className="h-4 w-4 shrink-0" />
+                        <b>仓库锁仓失败</b>：{pledge.lockFailReason || '仓库系统回执异常'}{pledge.lockFailedAt ? `（${new Date(pledge.lockFailedAt).toLocaleString('zh-CN')}）` : ''}
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">仓库未成功锁定对应品类，货物已回「可质押」；该次质押未进入汇银质押池审批，可修改品类/数量后重新发起（提交时重新锁仓）。</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
+                          <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
+                        </Button>
+                      </div>
                     </div>
                   )}
 
@@ -1447,8 +1483,20 @@ export default function PledgePoolPage() {
                 <CalendarClock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span><b>质押期限 {getPledgePoolConfig().termDays} 天</b>：审批通过并放款后开始计息；期限届满未赎回，货权/代币将归汇银处置。</span>
               </div>
-              <div className="flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择质押单</Button>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择质押单</Button>
+                  {/* 演示开关（V7.5）：模拟仓库锁仓异步回执失败 */}
+                  <label className="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={simulateLockFail}
+                      onChange={(e) => setSimulateLockFail(e.target.checked)}
+                      className="accent-gray-400"
+                    />
+                    模拟仓库锁仓失败（演示异步回执失败）
+                  </label>
+                </div>
                 <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handlePledge} disabled={submitting}>
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
                   确认计算结果并提交质押审核

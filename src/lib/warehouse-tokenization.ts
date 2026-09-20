@@ -115,6 +115,18 @@ export interface PledgeRecord {
   custodyReleaseRefNo?: string;
   /** 放款操作岗（SCF 后台标记已放款的操作人） */
   releasedBy?: string;
+  /** 仓库锁仓回执状态（提交即锁仓，仓库系统异步回执；PRD 8.1 超时重试最多 3 次）：
+   *  locked=锁仓成功（默认，无此字段的既有记录按此兼容）；failed=锁仓失败（货物解锁回「可质押」，该次质押未进入汇银审批） */
+  lockStatus?: 'locked' | 'failed';
+  /** 锁仓失败原因（仓库系统异步回执） */
+  lockFailReason?: string;
+  /** 锁仓失败时间 */
+  lockFailedAt?: string;
+}
+
+/** 锁仓失败判定：lockStatus 为 undefined 的既有记录视为 'locked' */
+export function isPledgeLockFailed(p: PledgeRecord): boolean {
+  return p.lockStatus === 'failed';
 }
 
 export interface RedemptionRecord {
@@ -242,7 +254,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 13;
+const DEMO_DATA_VERSION = 14;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1094,6 +1106,29 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       };
       if (isPledgeable) {
+        // whr_105：仓库锁仓失败（提交即锁仓 → 仓库异步回执失败 → 货物回「可质押」，SCF 不生成记录不可见）
+        if (id === 'whr_105') {
+          const lockFailedPledge: PledgeRecord = {
+            ...mkPledge(`plg_seed_${seq}`, receipt, { approved: false, approvedAmount: Math.round(receipt.totalValue * 0.7), released: 0, startedDaysAgo: 1 }),
+            lockStatus: 'failed',
+            lockFailReason: '仓库系统锁仓回执超时，自动重试 3 次仍失败（勃艮第白批次 B2026-34-44 库存占用冲突）',
+            lockFailedAt: daysAgo(1),
+          };
+          return {
+            receiptId: id,
+            alternativeListingStatus: 'delivered_to_issuer' as const,
+            pledgeStatus: 'available' as const,
+            ownership: 'issuer' as const,
+            issuerWalletAddress: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+            mintDelivery,
+            pledge: lockFailedPledge,
+            pledgeHistory: [lockFailedPledge],
+            redemptionHistory: [],
+            burnHistory: [],
+            lastUpdatedAt: daysAgo(1),
+            lastUpdatedBy: '仓库系统（锁仓失败回执）',
+          };
+        }
         // whr_102：质押审批中（已提交质押申请，待汇银审批）
         if (id === 'whr_102') {
           const pledgePending = mkPledge(`plg_seed_${seq}`, receipt, { approved: false, approvedAmount: Math.round(receipt.totalValue * 0.7), released: 0, startedDaysAgo: 2 });
@@ -1738,7 +1773,7 @@ export function completeMintDelivery(
 export function submitPledge(
   receiptId: string,
   selections: ItemSelection[],
-  opts: { stablecoinWalletAddress: string },
+  opts: { stablecoinWalletAddress: string; simulateLockFail?: boolean },
   operator = '无锡仓商户',
 ) {
   const config = getPledgePoolConfig();
@@ -1751,6 +1786,7 @@ export function submitPledge(
   const pledgeRate = config.pledgeRate;
   const referenceAmount = Math.round(receipt.totalValue * (valueShare / 100) * (pledgeRate / 100));
   const now = nowIso();
+  const lockFailed = opts.simulateLockFail === true;
   const record: PledgeRecord = {
     id: existing?.id || `plg_${Date.now()}`,
     receiptId,
@@ -1774,15 +1810,19 @@ export function submitPledge(
     rejectedAt: undefined,
     contractNo: undefined,
     contractFile: undefined,
+    // 仓库锁仓异步回执（PRD 8.1）：演示开关置 failed 时货物立即解锁回「可质押」，该次质押不进入汇银审批
+    lockStatus: lockFailed ? 'failed' : 'locked',
+    lockFailReason: lockFailed ? '仓库系统锁仓回执超时，自动重试 3 次仍失败（WMS 批次库存占用冲突）' : undefined,
+    lockFailedAt: lockFailed ? now : undefined,
   };
   const history = state?.pledgeHistory.some((p) => p.id === record.id)
     ? state.pledgeHistory.map((p) => (p.id === record.id ? record : p))
     : [...(state?.pledgeHistory || []), record];
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'pledged',
+    pledgeStatus: lockFailed ? 'available' : 'pledged',
     pledge: record,
     pledgeHistory: history,
-    lastUpdatedBy: operator,
+    lastUpdatedBy: lockFailed ? '仓库系统（锁仓失败回执）' : operator,
   });
   syncReceiptStatus(receiptId);
   return next;
@@ -2272,6 +2312,8 @@ export function getWarehouseBadgeLabel(state: WarehouseTokenizationState): strin
     return state.pledgeStatus === 'redeemed' ? '已解质押（赎回）' : '部分解质押';
   }
   if (state.pledgeStatus === 're_pledged') return '已再次质押';
+  // 仓库锁仓失败（V7.5）：货物已解锁回可质押，徽章优先暴露失败态（发行方工作台等跨门户入口可见）
+  if (state.pledgeStatus === 'available' && state.pledge?.lockStatus === 'failed') return '仓库锁仓失败 · 货物可重新质押';
   if (state.pledgeStatus === 'approved') return '已审批 · 待代币入池';
   if (state.pledgeStatus === 'transferred') return '代币已入池 · 待放款';
   if (state.pledgeStatus === 'accruing') return '质押计息中';
