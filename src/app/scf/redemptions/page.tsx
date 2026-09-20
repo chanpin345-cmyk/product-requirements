@@ -546,6 +546,7 @@ export default function ScfRedemptionsPage() {
                       value={redemption.repayWalletAddress || ''}
                       label="还款钱包地址"
                       className="justify-end text-right text-xs"
+                      nowrap
                     />
                   </div>
                   <div className="text-[11px] text-gray-500">审核通过后，用户将经第三方托管钱包系统从上述地址转账还款；请一并核对地址与质押登记地址的一致性</div>
@@ -672,18 +673,18 @@ export default function ScfRedemptionsPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} </span></div>
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500 shrink-0">托管还款流水号</span>
-                  <CopyableValue value={settleSelected.redemption.repayCustodyRefNo || ''} label="托管还款流水号" className="justify-end text-right text-xs" />
+                  <CopyableValue value={settleSelected.redemption.repayCustodyRefNo || ''} label="托管还款流水号" className="justify-end text-right text-xs" nowrap />
                 </div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">还款来源钱包</span>
-                  <span className="font-medium text-xs break-all text-right flex items-center gap-2 justify-end">
-                    <CopyableValue value={settleSelected.redemption.repayFromWallet || settleSelected.redemption.repayWalletAddress || ''} label="还款来源钱包" className="text-xs" />
-                    {settleSelected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">与质押地址一致 ✓</Badge>}
-                    {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]">不一致 · 需核实</Badge>}
+                  <span className="font-medium text-xs text-right flex items-center gap-2 justify-end min-w-0">
+                    <CopyableValue value={settleSelected.redemption.repayFromWallet || settleSelected.redemption.repayWalletAddress || ''} label="还款来源钱包" className="text-xs" nowrap />
+                    {settleSelected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">与质押地址一致 ✓</Badge>}
+                    {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px] shrink-0">不一致 · 需核实</Badge>}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" /></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ''} label="质押池收款地址" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" nowrap /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ''} label="质押池收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>
@@ -730,7 +731,7 @@ export default function ScfRedemptionsPage() {
                 </Select>
               </div>
               <p className="text-[11px] text-gray-400">
-                点击确认后将调起该钱包签名——授权质押池将 {formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币转账回用户钱包（{settleSelected.state.issuerWalletAddress || '返还钱包'}）；仓库解锁指令随签名后自动执行。
+                点击确认后将调起该钱包签名——授权质押池将 {formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币转账回用户钱包（<span className="font-mono whitespace-nowrap">{settleSelected.state.issuerWalletAddress || '返还钱包'}</span>）；仓库解锁指令随签名后自动执行。
               </p>
             </div>
           )}

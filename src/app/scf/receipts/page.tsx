@@ -409,7 +409,7 @@ export default function ScfReceiptsPage() {
 
       {/* 汇银自行销毁 Dialog */}
       <Dialog open={burnDialogOpen} onOpenChange={setBurnDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-red-600" />
@@ -432,7 +432,7 @@ export default function ScfReceiptsPage() {
                   <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                   <span><b>请使用存储该 RWA 代币的钱包连接签名</b>——当前代币存放于「逾期仓单（RWA 代币）接收地址」：</span>
                 </div>
-                <div className="font-mono text-gray-700 break-all bg-white border border-indigo-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
+                <div className="font-mono text-gray-700 whitespace-nowrap overflow-x-auto bg-white border border-indigo-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
               </div>
               <div className="space-y-1.5">
                 <Label>签名钱包</Label>

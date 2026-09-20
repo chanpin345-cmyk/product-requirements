@@ -101,7 +101,7 @@ export function WalletTokenViewDialog({
 
   return (
     <Dialog open={!!target} onOpenChange={(open) => { if (!open) close(); }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         {step === 'select' ? (
           <>
             <DialogHeader>
@@ -158,7 +158,7 @@ export function WalletTokenViewDialog({
                 </div>
                 <div className="divide-y divide-gray-100">
                   <div className="flex items-center justify-between py-2.5"><span className="text-sm text-gray-700">网络</span><span className="text-sm text-gray-500">{target.chain}</span></div>
-                  <div className="flex items-center justify-between py-2.5 gap-3"><span className="text-sm text-gray-700 shrink-0">合约地址</span><span className="text-xs text-gray-500 font-mono break-all text-right">{target.contract}</span></div>
+                  <div className="flex items-center justify-between py-2.5 gap-3"><span className="text-sm text-gray-700 shrink-0">合约地址</span><span className="text-xs text-gray-500 font-mono whitespace-nowrap overflow-x-auto text-right">{target.contract}</span></div>
                   <div className="flex items-center justify-between py-2.5"><span className="text-sm text-gray-700">精度</span><span className="text-sm text-gray-500">18</span></div>
                 </div>
               </div>

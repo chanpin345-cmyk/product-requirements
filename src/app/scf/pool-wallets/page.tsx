@@ -208,7 +208,7 @@ export default function ScfPoolWalletsPage() {
                   {addrInput ? (
                     <div className="flex-1 flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs min-w-0">
                       <Wallet className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                      <span className="font-mono break-all flex-1">{addrInput}</span>
+                      <span className="font-mono whitespace-nowrap overflow-x-auto flex-1">{addrInput}</span>
                       <button type="button" onClick={() => setAddrInput('')} className="text-gray-400 hover:text-gray-600 underline shrink-0">重新连接</button>
                     </div>
                   ) : (

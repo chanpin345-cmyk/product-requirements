@@ -1372,7 +1372,7 @@ export default function PledgePoolPage() {
 
       {/* 钱包签名转入质押池 Dialog（汇银审批通过后 · 发行方签名确认转代币入池） */}
       <Dialog open={transferDialogReceiptId !== null} onOpenChange={(open) => { if (!open) setTransferDialogReceiptId(null); }}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Wallet className="h-5 w-5 text-blue-600" />
@@ -1390,7 +1390,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
                 {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value={poolConfig?.rwaReceiveAddress || ""} label="质押池托管地址（RWA 代币接收）" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value={poolConfig?.rwaReceiveAddress || ""} label="质押池托管地址（RWA 代币接收）" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="space-y-1.5">
                 <Label>签名钱包</Label>
@@ -1630,7 +1630,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ""} label="质押池收款地址（HKDAP 接收）" className="justify-end text-right text-xs" /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ""} label="质押池收款地址（HKDAP 接收）" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
@@ -1663,6 +1663,7 @@ export default function PledgePoolPage() {
                     value={repayTarget.redemption.repayWalletAddress || ''}
                     label="还款钱包地址"
                     className="justify-end text-right text-xs"
+                    nowrap
                   />
                 </div>
                 <div className="text-[11px] text-gray-500">

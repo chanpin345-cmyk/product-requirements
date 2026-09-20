@@ -394,6 +394,18 @@ export function NotificationCenter() {
           actionLabel: '去重新提交',
           source: 'warehouse',
         },
+        // 质押申请审核中：提交即仓库锁仓成功，等待汇银人工定价审批
+        {
+          id: 'issuer-warehouse-6',
+          type: 'info',
+          title: '仓单系统：质押申请审核中',
+          description: '「汽车零部件仓单」（WHR102）质押申请已提交，仓库已完成对应品类锁仓（质押期间不可提走），正等待汇银质押池风控岗审核（人工定价）；审批通过后请按引导签名将 RWA 代币转入质押池。',
+          timestamp: '昨天',
+          read: false,
+          actionUrl: '/issuer/warehouse/pledge-pool',
+          actionLabel: '查看审核进度',
+          source: 'warehouse',
+        },
         {
           id: 'issuer-platform-1',
           type: 'info',

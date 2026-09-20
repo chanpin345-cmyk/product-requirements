@@ -13,6 +13,7 @@ export function CopyableValue({
   display,
   label,
   className = '',
+  nowrap = false,
 }: {
   value: string;
   /** 展示文本（默认完整展示 value；截断展示时复制仍是完整值） */
@@ -20,6 +21,8 @@ export function CopyableValue({
   /** toast 提示名（如「接收钱包地址」） */
   label?: string;
   className?: string;
+  /** 单行不折行（弹窗内地址/凭证展示用）：true 时不换行，配合加宽后的弹窗单行完整展示 */
+  nowrap?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -62,7 +65,7 @@ export function CopyableValue({
     </span>
   ) : (
     <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
-      <span className="font-mono break-all">{display ?? value}</span>
+      <span className={`font-mono ${nowrap ? 'whitespace-nowrap overflow-x-auto' : 'break-all'}`}>{display ?? value}</span>
       <button
         type="button"
         onClick={handleCopy}

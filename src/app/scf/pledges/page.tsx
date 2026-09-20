@@ -491,6 +491,7 @@ export default function ScfPledgesPage() {
                     display={selected.pledge.stablecoinWalletAddress || '—'}
                     label="稳定币收款地址"
                     className="justify-end text-right"
+                    nowrap
                   />
                 </div>
                 <div className="text-[11px] text-gray-500">
@@ -538,7 +539,7 @@ export default function ScfPledgesPage() {
 
       {/* HKDAP 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
@@ -567,6 +568,7 @@ export default function ScfPledgesPage() {
                     value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
                     label="收款地址"
                     className="justify-end text-right text-xs"
+                    nowrap
                   />
                 </div>
               </div>
@@ -632,7 +634,7 @@ export default function ScfPledgesPage() {
 
       {/* 在钱包中查看 Dialog（V6.7：待放款质押的入池代币，签名 → 确认添加代币 → 资产视图，与质押池钱包地址页同形态） */}
       <Dialog open={!!viewToken} onOpenChange={(open) => { if (!open) setViewToken(null); }}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           {viewStep === 'select' ? (
             <>
               <DialogHeader>
