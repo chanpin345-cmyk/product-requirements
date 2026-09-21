@@ -18,6 +18,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
+  getPledgeFullTermInterest,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
@@ -38,6 +39,9 @@ export default function ScfPledgesPage() {
   const [amountInput, setAmountInput] = useState('');
   const [contractNo, setContractNo] = useState('');
   const [contractFile, setContractFile] = useState<PreviewableFile | null>(null);
+  // 借款定价输入（年化利率 % / 借款周期 天）：汇银审批时人工录入
+  const [rateInput, setRateInput] = useState('');
+  const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   // HKDAP 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
@@ -112,6 +116,16 @@ export default function ScfPledgesPage() {
       toast.error('请输入人工核定金额（HKDAP）');
       return;
     }
+    const rate = Number(rateInput);
+    if (!rate || rate <= 0) {
+      toast.error('请录入年化利率（%）');
+      return;
+    }
+    const term = Math.floor(Number(termInput));
+    if (!term || term <= 0) {
+      toast.error('请录入借款周期（天）');
+      return;
+    }
     if (!contractNo.trim()) {
       toast.error('请录入合同编号');
       return;
@@ -121,11 +135,11 @@ export default function ScfPledgesPage() {
       await new Promise((resolve) => setTimeout(resolve, 600));
       approvePledge(
         selectedReceiptId,
-        { approvedAmount: amount, contractNo: contractNo.trim(), contractFile: contractFile || undefined },
+        { approvedAmount: amount, annualRate: rate, loanTermDays: term, contractNo: contractNo.trim(), contractFile: contractFile || undefined },
         '汇银质押池风控岗',
       );
       toast.success('质押审批通过（待代币入池）', {
-        description: `核定 ${formatReceiptValue(amount)} · 合同 ${contractNo.trim()} · 等待发行方钱包签名转入代币`,
+        description: `核定放款 ${formatReceiptValue(amount)} · 年化 ${rate}% · 借款周期 ${term} 天 · 合同 ${contractNo.trim()} · 等待发行方钱包签名转入代币`,
       });
       setApproveDialogOpen(false);
     } finally {
@@ -303,6 +317,9 @@ export default function ScfPledgesPage() {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
                             setAmountInput(String(pledge.referenceAmount ?? pledge.approvedAmount));
+                            // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）
+                            setRateInput(String(poolConfig?.annualRate ?? 8.5));
+                            setTermInput(String(pledge.termDays));
                             setContractNo(pledge.contractNo || '');
                             setContractFile(pledge.contractFile || null);
                             setApproveDialogOpen(true);
@@ -401,6 +418,9 @@ export default function ScfPledgesPage() {
                       <div className="px-4 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 border-t border-gray-50 pt-3">
                         <span>质押代币数量：{formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(4)}%）</span>
                         <span>质押率（人工核定）：{pledge.approvalStatus === 'approved' ? `${pledge.pledgeRate}%` : '—'}</span>
+                        <span>年化利率：{pledge.annualRate !== undefined ? `${pledge.annualRate}%` : '—'}</span>
+                        <span>借款周期：{pledge.loanTermDays !== undefined ? `${pledge.loanTermDays} 天` : '—'}</span>
+                        <span>借款利息（全周期）：{pledge.releasedHkdap > 0 ? formatReceiptValue(getPledgeFullTermInterest(pledge)) : '未放款'}</span>
                         {pledge.contractNo && (
                           <span className="inline-flex items-center gap-1"><FileText className="h-3 w-3 text-gray-400" />合同 {pledge.contractNo}{pledge.contractFile ? ` · ${pledge.contractFile.name}` : ''}
                             {pledge.contractFile && (
@@ -499,9 +519,21 @@ export default function ScfPledgesPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>人工核定金额（HKDAP）</Label>
+                <Label>人工核定放款金额（HKDAP）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
                 <p className="text-xs text-gray-400">防虚报价格——审批依据线下磋商核定结果，放款时按此金额直接释放</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>年化利率（%）<span className="text-red-500">*</span></Label>
+                  <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" />
+                  <p className="text-xs text-gray-400">利息 = 放款本金 × 年化利率 × 用款天数 ÷ 365，按日计提</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>借款周期（天）<span className="text-red-500">*</span></Label>
+                  <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" />
+                  <p className="text-xs text-gray-400">预填申请的质押期限，可按线下磋商结果修改</p>
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>合同编号</Label>

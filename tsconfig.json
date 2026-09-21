@@ -36,7 +36,8 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     "/private/tmp/.next-rwa-admin/types/**/*.ts",
-    "/private/tmp/.next-rwa-admin/dev/types/**/*.ts"
+    "/private/tmp/.next-rwa-admin/dev/types/**/*.ts",
+    "/private/tmp/.next-rwa-admin/dev/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

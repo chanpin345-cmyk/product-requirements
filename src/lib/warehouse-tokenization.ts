@@ -92,6 +92,10 @@ export interface PledgeRecord {
   lockedItems: ItemSelection[];
   /** 质押期限（天） */
   termDays: number;
+  /** 年化利率（% · 汇银审批时人工录入，用于按日计提借款利息；undefined 回退池参数默认值） */
+  annualRate?: number;
+  /** 借款周期（天 · 汇银审批时人工录入，预填申请的质押期限可修改；undefined 回退 termDays） */
+  loanTermDays?: number;
   /** 发行方提交质押申请时录入的稳定币（HKDAP）接收钱包地址——汇银放款时经第三方托管钱包系统转账至该地址 */
   stablecoinWalletAddress?: string;
   startedAt: string;
@@ -209,6 +213,51 @@ export function getRedemptionDueAmounts(r: RedemptionRecord): { principal: numbe
   return { principal: r.principalAmount, interest: r.interestAmount, total: r.repaidAmount, isApproved: false };
 }
 
+/** 质押借款年化利率（%）：汇银审批录入值，undefined（老数据/未审批）回退池参数默认利率 */
+export function getPledgeAnnualRate(p: PledgeRecord): number {
+  return p.annualRate ?? getPledgePoolConfig().annualRate;
+}
+
+/** 质押借款周期（天）：汇银审批录入值，undefined 回退申请的质押期限 */
+export function getPledgeLoanTermDays(p: PledgeRecord): number {
+  return p.loanTermDays ?? p.termDays;
+}
+
+/**
+ * 实际用款天数（解押应计利息口径）：放款日（releasedAt，老数据回退 approvedAt/startedAt）→ 今日，
+ * 封顶借款周期（逾期按周期封顶）；未放款返回 0（不计息）。
+ * nowMs 由调用方传入页面挂载快照，避免渲染期直调 Date.now 造成 hydration 不一致。
+ */
+export function getPledgeAccruedLoanDays(p: PledgeRecord, nowMs = Date.now()): number {
+  if (p.releasedHkdap <= 0) return 0;
+  const startMs = p.releasedAt ? new Date(p.releasedAt).getTime() : p.approvedAt ? new Date(p.approvedAt).getTime() : new Date(p.startedAt).getTime();
+  const days = Math.floor((nowMs - startMs) / 86400000);
+  return Math.max(0, Math.min(days, getPledgeLoanTermDays(p)));
+}
+
+/** 按日计提借款利息（2 位舍入）：principal 由调用方传入（全额=已放款额，部分解押传占比折算值），helper 不做折算 */
+export function getPledgeAccruedInterest(p: PledgeRecord, principal: number, nowMs?: number): number {
+  if (principal <= 0) return 0;
+  const days = getPledgeAccruedLoanDays(p, nowMs);
+  return Math.round(principal * (getPledgeAnnualRate(p) / 100) * (days / 365) * 100) / 100;
+}
+
+/** 借款利息（全周期口径，仓单信息展示用）：已放款本金 × 年化利率% × 借款周期 ÷ 365；未放款为 0 */
+export function getPledgeFullTermInterest(p: PledgeRecord): number {
+  if (p.releasedHkdap <= 0) return 0;
+  return Math.round(p.releasedHkdap * (getPledgeAnnualRate(p) / 100) * (getPledgeLoanTermDays(p) / 365) * 100) / 100;
+}
+
+/** 仓单总借款本息（对质押历史中已放款记录求和；逐笔利息已 2 位舍入，合计=逐行之和勾稽） */
+export function getReceiptLoanTotals(state: Pick<WarehouseTokenizationState, 'pledgeHistory'>): { loanCount: number; totalPrincipal: number; totalInterest: number } {
+  const released = state.pledgeHistory.filter((p) => p.releasedHkdap > 0);
+  return {
+    loanCount: released.length,
+    totalPrincipal: released.reduce((sum, p) => sum + p.releasedHkdap, 0),
+    totalInterest: released.reduce((sum, p) => sum + getPledgeFullTermInterest(p), 0),
+  };
+}
+
 export interface BurnRecord {
   id: string;
   receiptId: string;
@@ -254,7 +303,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 14;
+const DEMO_DATA_VERSION = 15;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -378,6 +427,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
 
   const mkPledge = (id: string, receipt: typeof receipt1, opts: {
     approved: boolean; approvedAmount: number; released: number; startedDaysAgo: number; approvedDaysAgo?: number;
+    /** 演示种子借款定价（已审批记录）：年化利率（%）与借款周期（天），未传用默认 8.5% / 90 天 */
+    annualRate?: number; loanTermDays?: number;
   }): PledgeRecord => ({
     id,
     receiptId: receipt.id,
@@ -394,6 +445,9 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     approvalStatus: opts.approved ? 'approved' : 'pending',
     lockedItems: itemsOf(receipt),
     termDays: 90,
+    // 借款定价（已审批种子记录）：年化利率与借款周期（未审批记录不带，回退池参数）
+    annualRate: opts.approved ? (opts.annualRate ?? 8.5) : undefined,
+    loanTermDays: opts.approved ? (opts.loanTermDays ?? 90) : undefined,
     startedAt: daysAgo(opts.startedDaysAgo),
     approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
     // 已放款的记录补凭证：用户钱包签名转代币入池（链上）+ 汇银经第三方托管钱包系统放款（线下，回填托管流水号）
@@ -418,6 +472,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     referenceAmount: 70000,
     releasedHkdap: 0,
     approvalStatus: 'approved',
+    annualRate: 8.5,
+    loanTermDays: 90,
     lockedItems: itemsOf(receipt8),
     termDays: 90,
     // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
@@ -1831,7 +1887,7 @@ export function submitPledge(
 /** 质押池审批通过：人工核定金额 + 合同编号/合同文件 → 状态「已审批·待代币入池」（放款需等发行方钱包签名转入代币后另做） */
 export function approvePledge(
   receiptId: string,
-  opts: { approvedAmount: number; contractNo: string; contractFile?: { name: string; size?: number } },
+  opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contractNo: string; contractFile?: { name: string; size?: number } },
   operator = '汇银质押池风控岗',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -1840,6 +1896,8 @@ export function approvePledge(
     ...state.pledge,
     approvalStatus: 'approved',
     approvedAmount: opts.approvedAmount,
+    annualRate: opts.annualRate,
+    loanTermDays: opts.loanTermDays,
     contractNo: opts.contractNo,
     contractFile: opts.contractFile,
     approvedAt: nowIso(),

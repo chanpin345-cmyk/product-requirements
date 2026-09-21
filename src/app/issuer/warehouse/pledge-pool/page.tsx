@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/select';
 import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS,
-  useWarehouseTokenizationSignal, getRedemptionDueAmounts, type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
+  useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
+  type ItemSelection, type PledgeRecord, type PledgeStatus, type RedemptionRecord,
 } from '@/lib/warehouse-tokenization';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
@@ -55,7 +56,6 @@ const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
 };
 
 /** 解押核算参考利率（演示快照；实际利率由资方线下磋商人工定价，申请阶段不向用户展示金额口径） */
-const PLEDGE_REFERENCE_ANNUAL_RATE = 8.5;
 
 /** 品类选择行状态（质押/解押共用） */
 interface SelectionDraft {
@@ -314,7 +314,7 @@ function PledgeRecordPicker({
                 </Badge>
               </div>
               <div className="text-xs text-gray-500 mt-0.5">
-                在押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 核定 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)} · 期限 {pledge.termDays} 天
+                在押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 核定 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)} · 期限 {pledge.termDays} 天{pledge.annualRate !== undefined ? ` · 年化 ${pledge.annualRate}% · 借款周期 ${pledge.loanTermDays ?? pledge.termDays} 天` : ''}
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -519,16 +519,17 @@ export default function PledgePoolPage() {
   const selectedRedeemShare = redeemSelections.reduce((s, x) => s + x.valueShare, 0);
   const pledgeForRedeem = selectedRedeem?.state.pledge;
   const redeemPrincipal = pledgeForRedeem && pledgeForRedeem.valueShare > 0
-    ? (pledgeForRedeem.releasedHkdap * selectedRedeemShare) / pledgeForRedeem.valueShare
+    ? Math.round((pledgeForRedeem.releasedHkdap * selectedRedeemShare) / pledgeForRedeem.valueShare * 100) / 100
     : 0;
   // 挂载时刻快照（Date.now 为不纯函数，渲染期不可直接调用；用 state 惰性初始化保证每次渲染取值一致）
   const [nowTs] = useState(() => Date.now());
   /** 明天（期望还款日期最小可选值，同样取挂载快照避免渲染期调用 Date.now） */
   const tomorrow = new Date(nowTs + 86400000).toISOString().slice(0, 10);
-  const redeemInterestDays = pledgeForRedeem?.approvedAt
-    ? Math.max(0, Math.floor((nowTs - new Date(pledgeForRedeem.approvedAt).getTime()) / 86400000))
-    : 0;
-  const redeemInterest = redeemPrincipal * (PLEDGE_REFERENCE_ANNUAL_RATE / 100) * (redeemInterestDays / 365);
+  // 解押利息按汇银审批录入的借款定价自动计算：年化利率 × 实际用款天数（放款日起算，封顶借款周期；未放款不计息）÷ 365
+  const redeemLoanRate = pledgeForRedeem ? getPledgeAnnualRate(pledgeForRedeem) : 8.5;
+  const redeemLoanDays = pledgeForRedeem ? getPledgeAccruedLoanDays(pledgeForRedeem, nowTs) : 0;
+  const redeemLoanReleased = (pledgeForRedeem?.releasedHkdap ?? 0) > 0;
+  const redeemInterest = Math.round(redeemPrincipal * (redeemLoanRate / 100) * (redeemLoanDays / 365) * 100) / 100;
   const redeemTotal = Math.round((redeemPrincipal + redeemInterest) * 100) / 100;
 
   /** 钱包签名转币目标（已审批·待代币入池的仓单） */
@@ -785,6 +786,13 @@ export default function PledgePoolPage() {
         <div><div className="text-[11px] text-gray-400">核定金额（人工定价）</div><div className="font-medium text-gray-800">{formatReceiptValue(p.approvedAmount)}</div></div>
         <div><div className="text-[11px] text-gray-400">已释放 HKDAP</div><div className="font-medium text-emerald-700">{formatReceiptValue(p.releasedHkdap)}</div></div>
       </div>
+      {p.releasedHkdap > 0 && (
+        <div className="grid gap-2 sm:grid-cols-3 text-sm">
+          <div><div className="text-[11px] text-gray-400">年化利率</div><div className="font-medium text-gray-800">{getPledgeAnnualRate(p)}%</div></div>
+          <div><div className="text-[11px] text-gray-400">借款周期</div><div className="font-medium text-gray-800">{getPledgeLoanTermDays(p)} 天</div></div>
+          <div><div className="text-[11px] text-gray-400">借款利息（全周期）</div><div className="font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</div></div>
+        </div>
+      )}
       {/* 质押状态链：该笔记录在 审核→锁仓→入池→放款 各环节的状态（由记录字段推导） */}
       {(() => {
         const lockFailed = p.lockStatus === 'failed';
@@ -1185,6 +1193,50 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
+                  {/* 借款本息（放款后展示）：每笔质押的借款本金/年化利率/借款周期/全周期利息 + 仓单总借款本金/总利息（以汇银核定为准） */}
+                  {(() => {
+                    const loanTotals = getReceiptLoanTotals(state);
+                    if (loanTotals.loanCount === 0) return null;
+                    return (
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-gray-600">借款本息（汇银核定利率 · 全周期口径）</span>
+                          <span className="text-[11px] text-gray-400">利息 = 借款本金 × 年化利率 × 借款周期 ÷ 365</span>
+                        </div>
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-gray-100 text-left text-[11px] text-gray-400">
+                              <th className="px-3 py-1.5 font-medium">质押单</th>
+                              <th className="px-3 py-1.5 font-medium text-right">借款本金</th>
+                              <th className="px-3 py-1.5 font-medium text-right">年化利率</th>
+                              <th className="px-3 py-1.5 font-medium text-right">借款周期</th>
+                              <th className="px-3 py-1.5 font-medium text-right">借款利息</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {state.pledgeHistory.filter((p) => p.releasedHkdap > 0).map((p) => (
+                              <tr key={p.id} className="border-b border-gray-50 last:border-0">
+                                <td className="px-3 py-2 font-mono text-xs text-gray-600">{p.id}</td>
+                                <td className="px-3 py-2 text-right text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
+                                <td className="px-3 py-2 text-right text-gray-800">{getPledgeAnnualRate(p)}%</td>
+                                <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
+                                <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
+                              </tr>
+                            ))}
+                            <tr className="border-t border-gray-200 bg-gray-50/60">
+                              <td className="px-3 py-2 text-xs font-medium text-gray-500">仓单合计</td>
+                              <td className="px-3 py-2 text-right font-bold text-blue-700">{formatReceiptValue(loanTotals.totalPrincipal)}</td>
+                              <td className="px-3 py-2" />
+                              <td className="px-3 py-2" />
+                              <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50">总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)} · 本金、利息以汇银后台人工审核为准</div>
+                      </div>
+                    );
+                  })()}
+
                   {/* 质押审批中（提交即锁仓，不可撤销） */}
                   {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
                     <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
@@ -1230,6 +1282,7 @@ export default function PledgePoolPage() {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3">
                       <div className="text-sm text-gray-600">
                         汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
+                        {pledge.annualRate !== undefined ? <> · 年化利率 <b>{pledge.annualRate}%</b> · 借款周期 <b>{pledge.loanTermDays ?? pledge.termDays} 天</b></> : null}
                         {pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
                         <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
                           稳定币收款地址（放款接收）：<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币收款地址" className="text-[11px]" />
@@ -1518,7 +1571,7 @@ export default function PledgePoolPage() {
             <DialogDescription>
               {redeemStep === 1
                 ? '第 1 步：选择当前在押（审批中/计息中）的仓单'
-                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息合计由汇银管理员核算审核后确定）'}
+                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息按汇银核定利率自动计算展示，以汇银管理员核算审核核定为准）'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1568,10 +1621,21 @@ export default function PledgePoolPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>应还本息（HKDAP · 汇银核算后确定）</Label>
-                  <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 h-10 flex items-center text-sm text-gray-500">
-                    待汇银业务管理员核算审核
-                  </div>
+                  <Label>应还本息（HKDAP · 自动计算）</Label>
+                  {redeemLoanReleased ? (
+                    <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 space-y-0.5">
+                      <div className="text-base font-bold text-blue-700">{formatReceiptValue(redeemTotal)}</div>
+                      <div className="text-xs text-blue-800">
+                        用款本金 {formatReceiptValue(redeemPrincipal)} · 利息 {formatReceiptValue(redeemInterest)}（年化 {redeemLoanRate}% × 用款 {redeemLoanDays} 天 ÷ 365）
+                      </div>
+                      <div className="text-[11px] text-blue-600/80">自动计算结果仅供参考 · 以汇银后台人工审核核定为准</div>
+                    </div>
+                  ) : (
+                    <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 space-y-0.5">
+                      <div className="text-sm text-gray-500">该质押单尚未放款 · 未放款不计息</div>
+                      <div className="text-[11px] text-gray-400">应还本息以汇银后台人工审核核定为准</div>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -1591,7 +1655,7 @@ export default function PledgePoolPage() {
                 </p>
               </div>
               <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
-                <p><b>流程说明</b>：申请提交后由<b>汇银业务管理员核算审核</b>——根据实际放款本金与计息口径，核定应还本息合计金额与最晚还款日期（申请阶段不展示金额）。</p>
+                <p><b>流程说明</b>：申请提交后由<b>汇银业务管理员核算审核</b>——根据实际放款本金与计息口径，核定应还本息合计金额与最晚还款日期（弹窗展示按汇银核定利率自动计算的参考本息，最终以汇银业务管理员核算审核核定为准）。</p>
                 <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
               </div>
               <div className="flex items-center justify-between">

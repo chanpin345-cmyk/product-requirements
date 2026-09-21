@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   getAllReceiptsWithState, reviewRedemption, settleRedemption, simulateInstructionFailure, retryInstruction,
-  useWarehouseTokenizationSignal, getRedemptionDueAmounts,
+  useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeAccruedLoanDays, getPledgeLoanTermDays,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -67,6 +67,8 @@ export default function ScfRedemptionsPage() {
   const [defaultReviewDate] = useState(() => new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
   const [reviewLatestDate, setReviewLatestDate] = useState(defaultReviewDate);
   const [reviewNote, setReviewNote] = useState('');
+  /** 核算弹窗自动计算参考（利率/用款天数取自汇银审批的借款定价，可人工调整） */
+  const [reviewAuto, setReviewAuto] = useState<{ rate: number; days: number; autoInterest: number; released: boolean; capped: boolean; releasedAt?: string; loanTermDays: number } | null>(null);
   // 驳回弹窗
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
@@ -132,10 +134,25 @@ export default function ScfRedemptionsPage() {
     if (!entry) return;
     setReviewTarget(t);
     setReviewDialogOpen(true);
-    // 金额由业务管理员人工核算填写：本金预填事实数据（已放款本金按解押占比折算），利息按实际计息口径填写（本息合计自动求和）
+    // 金额由业务管理员人工核算填写：本金预填事实数据（已放款本金按解押占比折算），
+    // 利息预填自动计算值（按汇银审批年化利率 × 实际用款天数按日计提），业务管理员可按实际计息口径人工调整
     const facts = getRedemptionDueAmounts(entry.redemption);
+    const pledge = entry.state.pledge;
+    const rate = pledge ? getPledgeAnnualRate(pledge) : 8.5;
+    const days = pledge ? getPledgeAccruedLoanDays(pledge) : 0;
+    const released = (pledge?.releasedHkdap ?? 0) > 0;
+    const autoInterest = Math.round(facts.principal * (rate / 100) * (days / 365) * 100) / 100;
+    setReviewAuto({
+      rate,
+      days,
+      autoInterest,
+      released,
+      capped: released && pledge ? days >= getPledgeLoanTermDays(pledge) : false,
+      releasedAt: pledge?.releasedAt,
+      loanTermDays: pledge ? getPledgeLoanTermDays(pledge) : 0,
+    });
     setReviewPrincipal(String(facts.principal));
-    setReviewInterest('');
+    setReviewInterest(String(autoInterest));
     setReviewLatestDate(defaultReviewDate);
     setReviewNote('');
   };
@@ -551,7 +568,35 @@ export default function ScfRedemptionsPage() {
                   </div>
                   <div className="text-[11px] text-gray-500">审核通过后，用户将经第三方托管钱包系统从上述地址转账还款；请一并核对地址与质押登记地址的一致性</div>
                   <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
+                  {(() => {
+                    const pledge = entry.state.pledge;
+                    if (!pledge) return null;
+                    return (
+                      <>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">年化利率（汇银审批）</span><span className="font-medium">{getPledgeAnnualRate(pledge)}%</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">借款周期</span><span className="font-medium">{getPledgeLoanTermDays(pledge)} 天</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">放款时间</span><span className="font-medium">{pledge.releasedAt ? new Date(pledge.releasedAt).toLocaleString('zh-CN') : '—'}</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">用款天数</span><span className="font-medium">{reviewAuto?.released ? `${reviewAuto.days} 天（放款日 → 今日，封顶借款周期）` : '未放款 · 不计息'}</span></div>
+                      </>
+                    );
+                  })()}
                 </div>
+                {reviewAuto && (
+                  <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
+                    <div className="font-medium">自动计算 · 以人工审核为准</div>
+                    <div>
+                      折算本金 <b>{formatReceiptValue(principalNum)}</b>
+                      {reviewAuto.released ? (
+                        <> ＋ 自动利息 <b>{formatReceiptValue(reviewAuto.autoInterest)}</b>（= {formatReceiptValue(principalNum)} × {reviewAuto.rate}% × {reviewAuto.days} 天 ÷ 365）</>
+                      ) : (
+                        <> · 该质押单尚未放款，不计息（利息默认 0，可人工核定）</>
+                      )}
+                      ＝ 合计 <b>{formatReceiptValue(Math.round((principalNum + reviewAuto.autoInterest) * 100) / 100)}</b>
+                      {reviewAuto.capped && <span> · 已按借款周期封顶</span>}
+                    </div>
+                    <div className="text-blue-600/80">利息已按自动计算值预填，可按实际计息口径人工调整；最终以汇银业务管理员核定为准</div>
+                  </div>
+                )}
                 <div className="rounded-lg border border-gray-200 overflow-hidden">
                   <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（品类 × 数量）</div>
                   <table className="w-full text-sm">
