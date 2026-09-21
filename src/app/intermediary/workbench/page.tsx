@@ -464,9 +464,20 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
     mintedAmount: '1',
     note: '',
   });
-  /** 合约自动化部署（V5.9）：5 步自动推进 → 完成后自动填写交付材料；全部完成才可提交（免审核） */
-  const AUTO_DEPLOY_STEPS = ['部署合约', '部署身份合约', '添加身份声明', '添加白名单', '完成铸币'] as const;
-  const [autoDeployStep, setAutoDeployStep] = useState(-1); // -1=未开始，0..4=进行中索引，5=全部完成
+  /** 合约自动化部署（V5.9，V7.8 扩为 10 环节逐步点亮）：9 个链上操作步骤 + 完成 */
+  const AUTO_DEPLOY_STEPS = [
+    '部署代币合约',
+    '部署商家身份',
+    '添加商家钱包到代币白名单',
+    '铸币给商家',
+    '部署汇银身份（质押池钱包）',
+    '添加质押池钱包到代币白名单',
+    '添加汇银身份（销毁池钱包）',
+    '添加销毁池钱包到代币白名单',
+    '解禁代币',
+    '完成',
+  ] as const;
+  const [autoDeployStep, setAutoDeployStep] = useState(-1); // -1=未开始，0..9=进行中索引，10=全部完成
   const [autoDeployRunning, setAutoDeployRunning] = useState(false);
   const autoDeployDone = autoDeployStep >= AUTO_DEPLOY_STEPS.length;
 
@@ -795,24 +806,32 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       claimId: `claim_${stamp}`,
       whitelistTx: `0xC${stamp}9C6e1B8d4F7a2C5b0E9f3A6d8C1b4E7a2F5d9B`.slice(0, 42),
       mintTxHash: `0xD${stamp}8d4aC2b7E9f1A3c6B0d8E2f4A7c9B1e3F5a7D9c`.slice(0, 42),
+      poolWalletAddress: `0xE${stamp}2A7d5C9b1F4e8D0a3C6f9B2e5A8c1D4f7B0e3a6`.slice(0, 42),
+      whitelistTx2: `0xF${stamp}4B8e2C6a0D5f9A3c7E1b4F8d2A6c0E9f3B5d7a1`.slice(0, 42),
+      burnWalletAddress: `0xA${stamp}9C3f6B0d4E8a2F5c1D7b0E9f4A2c6D8e1F3b5a7`.slice(0, 42),
+      whitelistTx3: `0xB${stamp}6E1a4C8f2D7b0A5e3F9c6B1d8A4e0F7c2B5d9a3`.slice(0, 42),
     };
-    for (let step = 0; step < AUTO_DEPLOY_STEPS.length; step++) {
+    for (let step = 0; step < AUTO_DEPLOY_STEPS.length - 1; step++) {
       setAutoDeployStep(step);
       // 每步模拟链上/运维执行耗时
-      await new Promise((resolve) => setTimeout(resolve, step === 0 ? 1600 : 1100));
+      await new Promise((resolve) => setTimeout(resolve, 900));
       // 步骤完成即回填对应交付字段
       if (step === 0) setWarehouseMintForm((f) => ({ ...f, contractAddress: artifacts.contractAddress }));
-      if (step === 1) setWarehouseMintForm((f) => ({ ...f, note: `已部署身份合约 ${artifacts.identityContract.slice(0, 18)}…（ERC-3643 合规套件）` }));
-      if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `已部署身份合约并添加身份声明（claim: ${artifacts.claimId.slice(0, 18)}…）` }));
-      if (step === 3) setWarehouseMintForm((f) => ({ ...f, note: `已完成身份合约部署、身份声明与白名单登记（TxHash ${artifacts.whitelistTx.slice(0, 18)}…），接收钱包已加入铸造白名单` }));
-      if (step === 4) {
+      if (step === 1) setWarehouseMintForm((f) => ({ ...f, note: `已部署商家身份合约 ${artifacts.identityContract.slice(0, 18)}…（ERC-3643 合规套件）` }));
+      if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `商家钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx.slice(0, 18)}…）` }));
+      if (step === 3) {
         setWarehouseMintForm((f) => ({
           ...f,
           tokenSymbol: `WHR${stamp.slice(-3).toUpperCase()}`,
           mintTxHash: artifacts.mintTxHash,
-          note: `合约自动化部署完成：① 合约部署（${artifacts.contractAddress.slice(0, 18)}…）② 身份合约部署 ③ 身份声明添加 ④ 白名单登记（接收钱包已加白）⑤ 铸币完成——接收钱包到账 1 个仓单 RWA 代币`,
+          note: `已铸币给商家钱包——到账 1 个仓单 RWA 代币（TxHash ${artifacts.mintTxHash.slice(0, 18)}…）`,
         }));
       }
+      if (step === 4) setWarehouseMintForm((f) => ({ ...f, note: `已部署汇银身份合约，质押池钱包 ${artifacts.poolWalletAddress.slice(0, 18)}…（质押池托管/放款/还款收款）` }));
+      if (step === 5) setWarehouseMintForm((f) => ({ ...f, note: `质押池钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx2.slice(0, 18)}…）` }));
+      if (step === 6) setWarehouseMintForm((f) => ({ ...f, note: `已添加汇银身份（销毁池钱包 ${artifacts.burnWalletAddress.slice(0, 18)}…）` }));
+      if (step === 7) setWarehouseMintForm((f) => ({ ...f, note: `销毁池钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx3.slice(0, 18)}…）` }));
+      if (step === 8) setWarehouseMintForm((f) => ({ ...f, note: `代币已解禁——管理限制已解除，可正常转账交易` }));
     }
     setAutoDeployStep(AUTO_DEPLOY_STEPS.length);
     setAutoDeployRunning(false);
@@ -1402,18 +1421,43 @@ const onboardingRecord = registeredIntermediary
                         <p className="text-xs text-gray-500">合约自动化部署 → 自动填写交付材料 → 提交完成任务（免审核）</p>
                       </div>
 
-                      {/* 合约自动化部署（V6.14 收敛）：一键启动，后台自动完成全部环节并填写交付材料 */}
-                      <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-white p-3">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
-                          <Bot className="h-3.5 w-3.5" /> 合约自动化部署
-                          {autoDeployRunning && <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />}
+                      {/* 合约自动化部署（V7.8）：一键启动后 10 环节逐步点亮 */}
+                      <div className="rounded-lg border border-emerald-300 bg-white p-3 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
+                            <Bot className="h-3.5 w-3.5" /> 合约自动化部署
+                            {autoDeployRunning || autoDeployDone ? <Loader2 className="h-3 w-3 animate-spin text-emerald-600" /> : null}
+                          </div>
+                          {!autoDeployDone ? (
+                            <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={startAutoDeploy} disabled={autoDeployRunning}>
+                              {autoDeployRunning ? <><Loader2 className="h-3 w-3 animate-spin mr-1" /> 自动部署中…</> : <><Bot className="h-3 w-3 mr-1" /> 启动自动化部署</>}
+                            </Button>
+                          ) : (
+                            <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 部署完成 · 材料已自动填写</Badge>
+                          )}
                         </div>
-                        {!autoDeployDone ? (
-                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={startAutoDeploy} disabled={autoDeployRunning}>
-                            {autoDeployRunning ? <><Loader2 className="h-3 w-3 animate-spin mr-1" /> 自动部署中…</> : <><Bot className="h-3 w-3 mr-1" /> 启动自动化部署</>}
-                          </Button>
-                        ) : (
-                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 部署完成 · 材料已自动填写</Badge>
+                        {/* 部署流程逐步点亮清单（运行中/完成后展示） */}
+                        {(autoDeployRunning || autoDeployDone) && (
+                          <ol className="space-y-1 border-t border-emerald-100 pt-2.5">
+                            {AUTO_DEPLOY_STEPS.map((label, i) => {
+                              const done = autoDeployStep > i;
+                              const active = autoDeployStep === i;
+                              const last = i === AUTO_DEPLOY_STEPS.length - 1;
+                              return (
+                                <li key={label} className={`flex items-center gap-2 text-xs ${done ? 'text-emerald-700' : active ? 'text-emerald-900 font-medium' : 'text-gray-300'}`}>
+                                  {done ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                  ) : active ? (
+                                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-600" />
+                                  ) : (
+                                    <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-200" />
+                                  )}
+                                  <span>{last ? label : `${i + 1}. ${label}`}</span>
+                                  {active && <span className="text-[10px] text-emerald-600/80">执行中…</span>}
+                                </li>
+                              );
+                            })}
+                          </ol>
                         )}
                       </div>
 
