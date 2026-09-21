@@ -32,6 +32,10 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
+/** V7.10 状态徽章展示规则：主流程在途状态长期展示；终态/空闲态（可质押/已解押/部分解押/已销毁/再质押等）仅在进入后 24 小时内展示，避免历史仓单徽章常驻噪声 */
+const PLEDGE_BADGE_ACTIVE_STATUSES: PledgeStatus[] = ['pledged', 'approved', 'transferred', 'accruing'];
+const PLEDGE_BADGE_TERMINAL_DISPLAY_MS = 24 * 3600 * 1000;
+
 /** 解质押在途子状态徽标（与质押链状态并列展示，体现一仓单同时处于多工作流阶段） */
 const REDEMPTION_INFLIGHT_LABELS: Record<string, { label: string; badgeClass: string }> = {
   pending_review: { label: '解质押审批中', badgeClass: 'bg-amber-100 text-amber-800 hover:bg-amber-100' },
@@ -1145,15 +1149,23 @@ export default function PledgePoolPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <Badge className={
-                        state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
-                        : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                        : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-                        : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
-                      }>
-                        {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
-                      </Badge>
+                      {(() => {
+                        // V7.10：主流程在途状态长期展示；终态/空闲态仅进入后 24 小时内展示（nowTs 为挂载快照，保证 hydration 一致）
+                        const badgeVisible = PLEDGE_BADGE_ACTIVE_STATUSES.includes(state.pledgeStatus)
+                          || (nowTs - new Date(state.lastUpdatedAt).getTime() <= PLEDGE_BADGE_TERMINAL_DISPLAY_MS);
+                        if (!badgeVisible) return null;
+                        return (
+                          <Badge className={
+                            state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
+                            : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
+                            : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+                            : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
+                          }>
+                            {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
+                          </Badge>
+                        );
+                      })()}
                       {/* 仓库锁仓失败（V7.5）：顶部红色子徽章，与红色失败横幅呼应 */}
                       {state.pledge?.lockStatus === 'failed' && (
                         <Badge className="bg-red-100 text-red-700 hover:bg-red-100">锁仓失败</Badge>
