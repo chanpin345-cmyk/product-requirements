@@ -968,7 +968,7 @@ export default function PledgePoolPage() {
           )}
           {r.returnTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed space-y-0.5">
-              <div><b className="text-gray-800">② RWA 代币解押返还</b>：质押池 → 你的钱包地址（{walletAddress || '质押登记钱包'}）{r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}</div>
+              <div><b className="text-gray-800">② RWA 代币解押返还</b>{r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}</div>
               <div>代币符号：{tokenSymbol || '—'} · 数量：<b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b> · 交易哈希：<CopyableValue value={r.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" /></div>
             </div>
           )}
