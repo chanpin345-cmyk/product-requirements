@@ -862,7 +862,7 @@ export default function PledgePoolPage() {
     </div>
   );
 
-  const renderRedemptionEntry = (receiptNo: string, r: RedemptionRecord, walletAddress?: string) => {
+  const renderRedemptionEntry = (receiptNo: string, r: RedemptionRecord, walletAddress?: string, tokenSymbol?: string) => {
     const due = getRedemptionDueAmounts(r);
     const statusBadge = r.approvalStatus === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待汇银核算审核' }
       : r.approvalStatus === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待还款' }
@@ -967,11 +967,9 @@ export default function PledgePoolPage() {
             </div>
           )}
           {r.returnTxHash && (
-            <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② RWA 代币解押返还</b>：质押池 → 你的钱包地址（{walletAddress || '质押登记钱包'}）· <b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b>
-              {r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}
-              <span className="text-gray-400"> · TxHash </span>
-              <CopyableValue value={r.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
+            <div className="text-[11px] text-gray-600 leading-relaxed space-y-0.5">
+              <div><b className="text-gray-800">② RWA 代币解押返还</b>：质押池 → 你的钱包地址（{walletAddress || '质押登记钱包'}）{r.settledAt ? ` · ${new Date(r.settledAt).toLocaleString('zh-CN')}` : ''}</div>
+              <div>代币符号：{tokenSymbol || '—'} · 数量：<b className="text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</b> · 交易哈希：<CopyableValue value={r.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" /></div>
             </div>
           )}
           {r.walletMatched !== undefined && (
@@ -1410,7 +1408,7 @@ export default function PledgePoolPage() {
                           <div className="px-3 pb-3 space-y-2">
                             {entryHistories.map((h) => h.kind === 'pledge'
                               ? renderPledgeEntry(receipt.receiptNo, h.record as PledgeRecord, state.issuerWalletAddress)
-                              : renderRedemptionEntry(receipt.receiptNo, h.record as RedemptionRecord, state.issuerWalletAddress))}
+                              : renderRedemptionEntry(receipt.receiptNo, h.record as RedemptionRecord, state.issuerWalletAddress, state.mintDelivery?.tokenSymbol))}
                           </div>
                         )}
                       </div>
