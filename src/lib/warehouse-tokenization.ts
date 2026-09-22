@@ -303,7 +303,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 15;
+const DEMO_DATA_VERSION = 16;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -495,20 +495,20 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         chain: 'starrysea',
         tokenSymbol: 'WHR001',
         mintTxHash: '0x9e2B5d7F1a4C8e3D6b0F2a5C9e7D1b4F8a3E6C9d',
-        mintedAmount: 10,
+        mintedAmount: 1,
         deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
         deliveredAt: daysAgo(30),
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       },
-      pledge: { ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 9, valueShare: 90 },
-      pledgeHistory: [{ ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 9, valueShare: 90 }],
+      pledge: { ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 1, valueShare: 100 },
+      pledgeHistory: [{ ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 1, valueShare: 100 }],
       redemptionHistory: [
         {
           id: 'rdm_seed_001c',
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.1,
           redeemedValueShare: 10,
           principalAmount: 2520,
           interestAmount: 4.54,
@@ -532,7 +532,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.1,
           redeemedValueShare: 10,
           principalAmount: 2520,
           interestAmount: 14.12,
@@ -562,7 +562,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.1,
           redeemedValueShare: 10,
           principalAmount: 2520,
           interestAmount: 13.10,
@@ -580,7 +580,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.1,
           redeemedValueShare: 10,
           principalAmount: 2520,
           interestAmount: 12.10,
@@ -605,7 +605,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_001',
           receiptNo: receipt1.receiptNo,
           receiptName: receipt1.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.1,
           redeemedValueShare: 10,
           principalAmount: 2520,
           interestAmount: 13.10,
@@ -1405,7 +1405,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const approved = Math.round(r.totalValue * 0.7 * (2 / 3));
       const pledge = {
         ...mkPledge('plg_seed_118', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
-        tokenAmount: 2,
+        tokenAmount: 0.6667,
         valueShare: 66.67,
         tokenTransferredAt: daysAgo(11),
         transferTxHash: '0x118b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
@@ -1422,7 +1422,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR118',
           mintTxHash: '0x118d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 3,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(15),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1441,7 +1441,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const refAmount = Math.round(r.totalValue * 0.7 * 0.5);
       const pledge = {
         ...mkPledge('plg_seed_119', r, { approved: false, approvedAmount: refAmount, released: 0, startedDaysAgo: 2 }),
-        tokenAmount: 1,
+        tokenAmount: 0.5,
         valueShare: 50,
       };
       return {
@@ -1455,7 +1455,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR119',
           mintTxHash: '0x119d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 2,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(14),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1474,7 +1474,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const approved = Math.round(r.totalValue * 0.7 * 0.5);
       const pledge = {
         ...mkPledge('plg_seed_120', r, { approved: true, approvedAmount: approved, released: 0, startedDaysAgo: 4, approvedDaysAgo: 2 }),
-        tokenAmount: 1,
+        tokenAmount: 0.5,
         valueShare: 50,
       };
       return {
@@ -1488,7 +1488,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR120',
           mintTxHash: '0x120d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 2,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(13),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1510,7 +1510,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const halfI = Number((interest / 2).toFixed(2));
       const pledge = {
         ...mkPledge('plg_seed_121', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
-        tokenAmount: 2,
+        tokenAmount: 1,
         valueShare: 100,
         tokenTransferredAt: daysAgo(11),
         transferTxHash: '0x121b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
@@ -1527,7 +1527,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR121',
           mintTxHash: '0x121d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 2,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(15),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1539,7 +1539,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_121',
           receiptNo: r.receiptNo,
           receiptName: r.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.5,
           redeemedValueShare: 50,
           principalAmount: halfP,
           interestAmount: halfI,
@@ -1566,7 +1566,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const halfI = Number((interest / 2).toFixed(2));
       const pledge = {
         ...mkPledge('plg_seed_122', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
-        tokenAmount: 2,
+        tokenAmount: 1,
         valueShare: 100,
         tokenTransferredAt: daysAgo(11),
         transferTxHash: '0x122b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
@@ -1583,7 +1583,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR122',
           mintTxHash: '0x122d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 2,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(15),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1595,7 +1595,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_122',
           receiptNo: r.receiptNo,
           receiptName: r.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.5,
           redeemedValueShare: 50,
           principalAmount: halfP,
           interestAmount: halfI,
@@ -1633,7 +1633,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       const halfI = Number((interest / 2).toFixed(2));
       const pledge = {
         ...mkPledge('plg_seed_123', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10 }),
-        tokenAmount: 2,
+        tokenAmount: 1,
         valueShare: 100,
         tokenTransferredAt: daysAgo(11),
         transferTxHash: '0x123b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
@@ -1650,7 +1650,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           chain: 'starrysea' as const,
           tokenSymbol: 'WHR123',
           mintTxHash: '0x123d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
-          mintedAmount: 2,
+          mintedAmount: 1,
           deliveredWallet: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
           deliveredAt: daysAgo(15),
           deliveredBy: 'Starry 合约技术服务机构 · 孙工',
@@ -1662,7 +1662,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           receiptId: 'whr_123',
           receiptNo: r.receiptNo,
           receiptName: r.name,
-          redeemedTokenAmount: 1,
+          redeemedTokenAmount: 0.5,
           redeemedValueShare: 50,
           principalAmount: halfP,
           interestAmount: halfI,

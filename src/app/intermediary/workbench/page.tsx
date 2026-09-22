@@ -1490,13 +1490,8 @@ const onboardingRecord = registeredIntermediary
                           </Select>
                         </div>
                         <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">铸币数量（1 仓单 = 1 代币）</Label>
-                          <Input
-                            value={warehouseMintForm.mintedAmount}
-                            onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintedAmount: e.target.value })}
-                            placeholder="1"
-                            disabled={autoDeployRunning || autoDeployDone}
-                          />
+                          <Label className="text-xs text-gray-600">铸币数量（1 仓单 = 1 代币 · 固定）</Label>
+                          <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 h-10 flex items-center text-sm text-gray-700">1</div>
                         </div>
                       </div>
                       <div className="grid gap-2">
