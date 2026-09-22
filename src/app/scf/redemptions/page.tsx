@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useScfPermission } from '@/lib/scf-roles';
+import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -225,6 +226,13 @@ export default function ScfRedemptionsPage() {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitting(true);
       settleRedemption(settleSelected.receipt.id, settleSelected.redemption.id, '汇银财务管理员');
+      recordCustodyInstruction({
+        action: '托管指令 · 解押释放代币',
+        receiptNo: settleSelected.redemption.receiptNo,
+        detail: `${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个代币由质押池（B）释放至商家共用地址（A）· 回款本息 ${formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} 核对无误`,
+        sourcePortal: '汇银 SCF 后台',
+        confirmedBy: '汇银财务管理员',
+      });
       const due = getRedemptionDueAmounts(settleSelected.redemption);
       toast.success('指令已确认 · 回款确认完成，已解质押', {
         description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已同步通知仓库解锁（${settleSelected.redemption.unlockedItems.length} 个品类）`,

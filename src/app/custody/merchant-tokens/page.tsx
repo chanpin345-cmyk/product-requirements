@@ -9,7 +9,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
-  buildCustodyEvents, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, getAddressRole,
+  loadCustodyEvents, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, getAddressRole,
   type CustodyEvent,
 } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, type PledgePoolConfig } from '@/lib/pledge-pool-config';
@@ -18,6 +18,22 @@ import { getPledgePoolConfig, type PledgePoolConfig } from '@/lib/pledge-pool-co
  * RWA 代币托管钱包系统 · 商家代币台账（V8.0）：
  * 按商家分组——每个商家用哪个仓单铸造了哪个 RWA 代币，何时质押转入 / 解押释放 / 销毁的全生命周期流水。
  */
+/** 导出商家对账单（CSV） */
+function exportCompanyStatement(company: string, events: Array<{ at: string; receiptNo: string; tokenSymbol: string; type: string; amount: number; fromAddress?: string; toAddress?: string; txHash?: string; operator?: string }>) {
+  const rows = [
+    ['时间', '事件', '仓单', '代币', '数量', '转出地址', '转入地址', 'TxHash', '执行方'],
+    ...events.map((e) => [e.at, e.type, e.receiptNo, e.tokenSymbol, String(e.amount), e.fromAddress || '', e.toAddress || '', e.txHash || '', e.operator || '']),
+  ];
+  const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `托管对账单_${company}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function CustodyMerchantTokensPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
@@ -31,7 +47,7 @@ export default function CustodyMerchantTokensPage() {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted, warehouseSignal]);
 
-  const events = useMemo(() => { void warehouseSignal; return mounted ? buildCustodyEvents() : []; }, [mounted, warehouseSignal]);
+  const events = useMemo(() => { void warehouseSignal; return mounted ? loadCustodyEvents() : []; }, [mounted, warehouseSignal]);
 
   /** 按商家分组（组内按仓单分组） */
   const groups = useMemo(() => {
@@ -74,7 +90,16 @@ export default function CustodyMerchantTokensPage() {
                   <div key={company} className="border border-gray-200 rounded-lg overflow-hidden">
                     <div className="px-3 py-2 bg-gray-50 flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-gray-800">{company}</span>
-                      <span className="text-[11px] text-gray-400">{receipts.length} 张仓单</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className="text-[11px] text-indigo-600 hover:text-indigo-700 hover:underline"
+                          onClick={() => exportCompanyStatement(company, receipts.flatMap((r) => r.events.map((e) => ({ ...e, receiptNo: r.receiptNo, tokenSymbol: r.tokenSymbol }))))}
+                        >
+                          导出对账单
+                        </button>
+                        <span className="text-[11px] text-gray-400">{receipts.length} 张仓单</span>
+                      </div>
                     </div>
                     <div className="divide-y divide-gray-50">
                       {receipts.map(({ receiptNo, tokenSymbol, events: es }) => {

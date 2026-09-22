@@ -15,6 +15,7 @@ import {
 import {
   getAllReceiptsWithState, burnTokens, useWarehouseTokenizationSignal, PLEDGE_STATUS_LABELS,
 } from '@/lib/warehouse-tokenization';
+import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
@@ -104,6 +105,13 @@ export default function TokenBurnPage() {
       const timestamp = Date.now();
       const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...burn`;
       burnTokens(selectedReceiptId, amount, txHash);
+      recordCustodyInstruction({
+        action: '托管指令 · 发行方销毁',
+        receiptNo: selected?.receipt.receiptNo || '—',
+        detail: `${amount} 个未质押代币在商家共用地址（A）执行销毁`,
+        sourcePortal: '发行方门户',
+        confirmedBy: '无锡仓商户',
+      });
       toast.success('代币销毁完成（链上已生效）', {
         description: `销毁 ${formatTokenAmount(amount)} 个代币 · 无需审批 · 不触发仓库动作 · TxHash ${txHash.slice(0, 14)}…`,
       });

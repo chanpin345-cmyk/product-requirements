@@ -41,6 +41,7 @@ import {
   Landmark as PoolIcon,
   Vault,
   ArrowLeftRight,
+  ScrollText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -136,6 +137,7 @@ const getCustodyNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionC
       { href: '/custody', label: '代币总览', icon: Vault, phase2: true },
       { href: '/custody/merchant-tokens', label: '商家代币台账', icon: Building2, phase2: true },
       { href: '/custody/address-flows', label: '地址流水', icon: ArrowLeftRight, phase2: true },
+      { href: '/custody/audit-log', label: '操作日志', icon: ScrollText, phase2: true },
     ],
   },
 ];

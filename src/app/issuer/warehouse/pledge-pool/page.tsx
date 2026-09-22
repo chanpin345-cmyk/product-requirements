@@ -30,6 +30,7 @@ import {
 import { getMerchantSharedAddress,  getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
+import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
@@ -550,6 +551,13 @@ export default function PledgePoolPage() {
       const timestamp = Date.now();
       const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...transfer`;
       recordTokenTransferred(transferDialogReceiptId, { signerWallet: CUSTODY_SYSTEM_OPERATOR, txHash }, '无锡仓商户');
+      recordCustodyInstruction({
+        action: '托管指令 · 转币入池',
+        receiptNo: transferTarget?.receipt.receiptNo || '—',
+        detail: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币由商家共用地址（A）转入质押池（B）`,
+        sourcePortal: '发行方门户',
+        confirmedBy: '无锡仓商户',
+      });
       toast.success('指令已确认 · 托管系统已将代币转入质押池', {
         description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已由 RWA 托管系统从商家共用地址转入汇银质押池 · TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 HKDAP`,
       });

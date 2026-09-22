@@ -8,7 +8,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
-  buildCustodyEvents, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, getAddressRole,
+  loadCustodyEvents, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, getAddressRole,
 } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
@@ -28,7 +28,7 @@ export default function CustodyAddressFlowsPage() {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted, warehouseSignal]);
 
-  const events = useMemo(() => { void warehouseSignal; return mounted ? buildCustodyEvents() : []; }, [mounted, warehouseSignal]);
+  const events = useMemo(() => { void warehouseSignal; return mounted ? loadCustodyEvents() : []; }, [mounted, warehouseSignal]);
 
   const poolEvents = useMemo(() => events.filter((e) => e.type === 'pledge_in' || e.type === 'redeem_release'), [events]);
   const overdueEvents = useMemo(() => events.filter((e) => e.type === 'overdue_transfer' || e.type === 'burn_huiyin'), [events]);
