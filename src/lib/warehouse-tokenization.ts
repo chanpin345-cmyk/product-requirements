@@ -303,7 +303,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 16;
+const DEMO_DATA_VERSION = 17;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -501,7 +501,12 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         deliveredBy: 'Starry 合约技术服务机构 · 孙工',
       },
       pledge: { ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 1, valueShare: 100 },
-      pledgeHistory: [{ ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 1, valueShare: 100 }],
+      // 历史质押两笔（已结清：解押后再质押）+ 当前在押一笔——借款本息多笔折叠演示（V7.14）
+      pledgeHistory: [
+        { ...mkPledge('plg_seed_001a', receipt1, { approved: true, approvedAmount: 10080, released: 10080, startedDaysAgo: 60, approvedDaysAgo: 59, annualRate: 8, loanTermDays: 45 }), tokenAmount: 0.4, valueShare: 40 },
+        { ...mkPledge('plg_seed_001b', receipt1, { approved: true, approvedAmount: 7560, released: 7560, startedDaysAgo: 45, approvedDaysAgo: 44, annualRate: 9, loanTermDays: 60 }), tokenAmount: 0.3, valueShare: 30 },
+        { ...mkPledge('plg_seed_001', receipt1, { approved: true, approvedAmount: 22680, released: 22680, startedDaysAgo: 28, approvedDaysAgo: 27 }), tokenAmount: 1, valueShare: 100 },
+      ],
       redemptionHistory: [
         {
           id: 'rdm_seed_001c',
