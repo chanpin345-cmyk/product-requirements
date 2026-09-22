@@ -1017,13 +1017,10 @@ export default function PledgePoolPage() {
                                 <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
                               </tr>
                             )) : (
-                              <tr className="border-b border-gray-50">
-                                <td className="px-3 py-2 text-xs text-gray-500">{loanTotals.loanCount} 笔借款{loanTotals.loanCount > 1 ? '（点击展开逐笔明细）' : ''}</td>
-                                <td className="px-3 py-2" />
-                                <td className="px-3 py-2" />
-                                <td className="px-3 py-2" />
-                                <td className="px-3 py-2" />
-                                <td className="px-3 py-2" />
+                              <tr className="border-b border-gray-50 cursor-pointer hover:bg-gray-50/60 transition-colors" onClick={() => setExpandedLoanCards((prev) => new Set(prev).add(expandedKey))}>
+                                <td colSpan={6} className="px-3 py-2 text-xs text-gray-500">
+                                  <span className="inline-flex items-center gap-1">{loanTotals.loanCount} 笔借款（点击展开逐笔明细）<ChevronRight className="h-3 w-3" /></span>
+                                </td>
                               </tr>
                             )}
                             <tr className="border-t border-gray-200 bg-gray-50/60">
