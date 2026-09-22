@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock, Wallet, Eye,
+  Package, Loader2, ChevronDown, ChevronRight, FileText, Scale, Flame, Clock, Gavel, Unlock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -18,9 +17,6 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CopyableValue } from '@/components/warehouse/copyable-value';
-import { WalletTokenViewDialog, type WalletTokenViewTarget } from '@/components/warehouse/wallet-token-view-dialog';
 
 /**
  * 逾期待处置（汇银供应链金融后台）
@@ -40,11 +36,7 @@ export default function ScfReceiptsPage() {
   // 池钱包地址（V6.6）：销毁弹窗提示存储该 RWA 代币的接收地址
   usePledgePoolConfigSignal();
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
-  const [burnSignerWallet, setBurnSignerWallet] = useState('MetaMask');
-  const [burnSigning, setBurnSigning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  /** 在钱包中查看（V6.8）：归属汇银仓单代币三态弹窗的当前目标 */
-  const [viewToken, setViewToken] = useState<WalletTokenViewTarget | null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -88,18 +80,15 @@ export default function ScfReceiptsPage() {
     if (!selectedReceiptId) return;
     setSubmitting(true);
     try {
-      // 钱包签名（V6.6）：链上销毁须由持钥方（质押池接收地址）签名发起
-      setBurnSigning(true);
+      // V8.0：链上销毁由 RWA 代币托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      setBurnSigning(false);
       const timestamp = Date.now();
       huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`);
-      toast.success('签名确认 · 汇银已自行销毁代币（到期处置）', {
-        description: `签名钱包：${burnSignerWallet}（质押池逾期接收地址）· 销毁记录已同步销毁信息页`,
+      toast.success('指令已确认 · 托管系统已完成代币销毁', {
+        description: `执行方：RWA 托管系统（逾期接收地址持仓销毁）· 销毁记录已同步销毁信息页`,
       });
       setBurnDialogOpen(false);
     } finally {
-      setBurnSigning(false);
       setSubmitting(false);
     }
   };
@@ -261,28 +250,6 @@ export default function ScfReceiptsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      {/* 在钱包中查看（V6.9 收敛）：仅「未锁定」（已解质押）仓单显示——质押锁仓中代币尚在质押池托管、已销毁代币已不存在 */}
-                      {!alreadyBurned && state.heldPledgeReleased && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
-                          hidden={!can('receipt.burn')}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setViewToken({
-                              symbol: state.mintDelivery?.tokenSymbol || 'WHR',
-                              contract: state.mintDelivery?.contractAddress || '',
-                              amount: state.mintDelivery?.mintedAmount ?? 1,
-                              chain: state.mintDelivery?.chain || 'starrysea',
-                              receiptNo: receipt.receiptNo,
-                              transferredAt: state.transferredAt,
-                            });
-                          }}
-                        >
-                          <Eye className="h-3.5 w-3.5 mr-1" /> 在钱包中查看
-                        </Button>
-                      )}
                       {!alreadyBurned && !state.heldPledgeReleased && (
                         <Button
                           size="sm"
@@ -341,36 +308,6 @@ export default function ScfReceiptsPage() {
         </CardContent>
       </Card>
 
-      {/* 在钱包中查看 Dialog（V6.8 共享组件 · 归属汇银仓单代币） */}
-      <WalletTokenViewDialog
-        target={viewToken}
-        onClose={() => setViewToken(null)}
-        theme="indigo"
-        amountLabel="持有代币"
-        signHint={
-          <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
-            <div className="text-indigo-800 flex items-start gap-1.5">
-              <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span><b>请使用质押池「逾期仓单（RWA 代币）接收地址」连接验证</b>——签名核验该地址对代币合约的持有权限：</span>
-            </div>
-            <CopyableValue value={poolConfig?.overdueReceiveAddress || ''} label="逾期仓单接收地址" className="text-xs" />
-            {(() => {
-              const t = viewToken?.transferredAt ? `（${new Date(viewToken.transferredAt).toLocaleString('zh-CN')}）` : '';
-              return (
-                <div className="rounded-md bg-white border border-indigo-100 px-2 py-1.5 text-[11px] text-gray-600 leading-relaxed">
-                  <b className="text-gray-800">签名前请先确认：</b>该质押代币已由质押池钱包（质押托管地址）转入上述「逾期仓单（RWA 代币）接收地址」{t}——链上转账确认到账后再连接签名，避免地址无资产导致钱包视图为空。
-                </div>
-              );
-            })()}
-          </div>
-        }
-        assetExtra={
-          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-500">
-            该代币为到期未赎回处置后归入质押池的仓单凭证型 RWA（生态内循环）；如需自行销毁，请在本页「自行销毁代币」操作（V6.6 起需钱包签名）。
-          </div>
-        }
-      />
-
       {/* 到期处置确认 Dialog */}
       <Dialog open={matureDialogOpen} onOpenChange={setMatureDialogOpen}>
         <DialogContent className="sm:max-w-lg">
@@ -426,33 +363,19 @@ export default function ScfReceiptsPage() {
                 <div className="flex justify-between mt-1"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
                 <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个 · 货权已归汇银）</span></div>
               </div>
-              {/* 应连接的存储地址提示（V6.6）：该 RWA 代币当前存放于逾期仓单接收地址 */}
-              <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-xs space-y-1.5">
-                <div className="text-indigo-800 flex items-start gap-1.5">
-                  <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <span><b>请使用存储该 RWA 代币的钱包连接签名</b>——当前代币存放于「逾期仓单（RWA 代币）接收地址」：</span>
-                </div>
-                <div className="font-mono text-gray-700 whitespace-nowrap overflow-x-auto bg-white border border-indigo-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>签名钱包</Label>
-                <Select value={burnSignerWallet} onValueChange={setBurnSignerWallet}>
-                  <SelectTrigger className="w-full h-10"><SelectValue placeholder="连接钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-[11px] text-gray-400">签名确认后执行链上销毁（生成销毁 TxHash，记录同步销毁信息页）；签名不消耗 gas。</p>
+              {/* V8.0：销毁指令由 RWA 代币托管钱包系统在逾期接收地址执行 */}
+              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1.5">
+                <p><b>托管指令</b>：确认后由 RWA 代币托管钱包系统在「逾期仓单（RWA 代币）接收地址」执行链上销毁：</p>
+                <div className="font-mono text-gray-700 whitespace-nowrap overflow-x-auto bg-white border border-emerald-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
+                <p className="text-emerald-600/80">无需连接插件钱包 / WalletConnect，执行后生成销毁 TxHash 并全量留痕（记录同步销毁信息页）。</p>
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setBurnDialogOpen(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleBurn} disabled={submitting || burnSigning}>
-              {burnSigning ? <><Loader2 className="h-4 w-4 animate-spin mr-1" /> 签名中…</> : submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
-              签名确认销毁
+            <Button variant="destructive" onClick={handleBurn} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
+              确认指令 · 由托管系统销毁
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -21,7 +21,7 @@ import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issu
 
 /**
  * 代币销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
- * 直接输入未被质押的代币数量，钱包签名提交即完成销毁——无需录入品类/效期/数量换算。
+ * 直接输入未被质押的代币数量，确认指令后由 RWA 代币托管钱包系统执行销毁——无需录入品类/效期/数量换算、无需连接钱包。
  * 所有未质押的代币均可销毁（含从未质押与已解押）· 无需审批 · 不触发仓库动作
  */
 export default function TokenBurnPage() {
@@ -121,7 +121,7 @@ export default function TokenBurnPage() {
           代币销毁
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          输入未被质押的代币数量，钱包签名提交即完成销毁
+          输入未被质押的代币数量，确认指令后由托管系统执行销毁
         </p>
       </div>
 
@@ -223,7 +223,7 @@ export default function TokenBurnPage() {
               代币销毁（Burn）
             </DialogTitle>
             <DialogDescription>
-              输入未被质押的代币数量，钱包签名即执行销毁（无需审批、无需品类换算）。
+              输入未被质押的代币数量，确认指令后由 RWA 代币托管钱包系统执行销毁（无需审批、无需品类换算、无需连接钱包）。
             </DialogDescription>
           </DialogHeader>
           {selected && (
@@ -261,7 +261,7 @@ export default function TokenBurnPage() {
             <Button variant="outline" onClick={() => setBurnDialogOpen(false)}>取消</Button>
             <Button variant="destructive" onClick={handleBurn} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Flame className="h-4 w-4 mr-1" />}
-              钱包签名并销毁
+              确认指令 · 由托管系统销毁
             </Button>
           </DialogFooter>
         </DialogContent>

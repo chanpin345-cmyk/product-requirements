@@ -18,7 +18,6 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS,
@@ -28,8 +27,9 @@ import {
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
-import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { getMerchantSharedAddress,  getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
@@ -386,7 +386,6 @@ export default function PledgePoolPage() {
 
   // 钱包签名转代币入池（汇银审批通过后：已审批 · 待代币入池 → 签名转入质押池）
   const [transferDialogReceiptId, setTransferDialogReceiptId] = useState<string | null>(null);
-  const [signerWallet, setSignerWallet] = useState('MetaMask');
 
   const [submitting, setSubmitting] = useState(false);
   /** 发起质押弹窗演示开关：模拟仓库锁仓异步回执失败（V7.5） */
@@ -550,10 +549,9 @@ export default function PledgePoolPage() {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const timestamp = Date.now();
       const txHash = `0x${timestamp.toString(16).padStart(8, '0')}...transfer`;
-      const walletAddress = signerWallet === 'MetaMask' ? '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4' : '0x7Kq3C9f1B4aD82E6d05A37b8N8w6C2e91F4a7D0b8';
-      recordTokenTransferred(transferDialogReceiptId, { signerWallet: `${signerWallet} · ${walletAddress}`, txHash }, '无锡仓商户');
-      toast.success('签名确认成功 · 代币已入池，等待汇银放款', {
-        description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已转入汇银质押池 · ${signerWallet}（${walletAddress}）· TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 HKDAP`,
+      recordTokenTransferred(transferDialogReceiptId, { signerWallet: CUSTODY_SYSTEM_OPERATOR, txHash }, '无锡仓商户');
+      toast.success('指令已确认 · 托管系统已将代币转入质押池', {
+        description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已由 RWA 托管系统从商家共用地址转入汇银质押池 · TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 HKDAP`,
       });
       setTransferDialogReceiptId(null);
     } finally {
@@ -1095,17 +1093,17 @@ export default function PledgePoolPage() {
                         <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
                           稳定币收款地址（放款接收）：<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币收款地址" className="text-[11px]" />
                         </span>
-                        <span className="block text-xs text-gray-400 mt-0.5">请用插件钱包 / WalletConnect 签名，将对应 RWA 代币转入汇银质押池；汇银核验凭证后将经第三方托管钱包系统按核定金额放款至上述地址</span>
+                        <span className="block text-xs text-gray-400 mt-0.5">请发起托管指令，由 RWA 代币托管钱包系统将对应 RWA 代币转入汇银质押池；汇银核验凭证后将经第三方托管钱包系统按核定金额放款至上述地址</span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         if (!hasWarehouseIssuerProfile()) {
                           setProfileDialogOpen(true);
-                          toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可签名转币入池' });
+                          toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可发起转币入池指令' });
                           return;
                         }
-                        setTransferDialogReceiptId(receipt.id); setSignerWallet('MetaMask');
+                        setTransferDialogReceiptId(receipt.id);
                       }}>
-                        <Wallet className="h-3.5 w-3.5 mr-1" /> 钱包签名 · 确认转入质押池
+                        <Wallet className="h-3.5 w-3.5 mr-1" /> 发起指令 · 确认转入质押池
                       </Button>
                     </div>
                   )}
@@ -1220,51 +1218,27 @@ export default function PledgePoolPage() {
         </CardContent>
       </Card>
 
-      {/* 钱包签名转入质押池 Dialog（汇银审批通过后 · 发行方签名确认转代币入池） */}
-      <Dialog open={transferDialogReceiptId !== null} onOpenChange={(open) => { if (!open) setTransferDialogReceiptId(null); }}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-blue-600" />
-              钱包签名 · 确认转入质押池
-            </DialogTitle>
-            <DialogDescription>
-              汇银已审批通过（核定金额 + 合同已归档）。请用插件钱包 / WalletConnect 签名确认，将对应 RWA 代币转账至汇银质押池托管地址
-            </DialogDescription>
-          </DialogHeader>
-          {pledgeForTransfer && transferTarget && (
-            <div className="space-y-4">
-              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{transferTarget.receipt.receiptNo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{transferTarget.state.mintDelivery?.tokenSymbol || '—'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
-                {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value={poolConfig?.rwaReceiveAddress || ""} label="质押池托管地址（RWA 代币接收）" className="justify-end text-right text-xs" nowrap /></div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>签名钱包</Label>
-                <Select value={signerWallet} onValueChange={setSignerWallet}>
-                  <SelectTrigger className="w-full h-11"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-gray-400">签名后模拟链上转账（代币进入汇银质押池地址）；汇银确认代币入池后放款</p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTransferDialogReceiptId(null)}>取消</Button>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleTransferToPool} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              签名确认 · 转币入池
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* 托管指令 · 转币入池 Dialog（V8.0：确认指令由 RWA 代币托管钱包系统执行，无需连接钱包） */}
+      <CustodyConfirmDialog
+        open={transferDialogReceiptId !== null}
+        onClose={() => setTransferDialogReceiptId(null)}
+        title="托管系统执行确认 · 转币入池"
+        description="汇银已审批通过（核定金额 + 合同已归档）。确认指令后由 RWA 代币托管钱包系统将对应 RWA 代币从商家共用地址转入汇银质押池托管地址"
+        executing={submitting}
+        onConfirm={handleTransferToPool}
+        confirmLabel="确认指令 · 转币入池"
+        summary={pledgeForTransfer && transferTarget ? (
+          <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+            <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium">{transferTarget.receipt.receiptNo}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{transferTarget.state.mintDelivery?.tokenSymbol || '—'}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
+            {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
+            <div className="flex justify-between"><span className="text-gray-500">转出地址（商家共用）</span><CopyableValue value={getMerchantSharedAddress()} label="商家共用地址" className="justify-end text-right text-xs" nowrap /></div>
+            <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value={poolConfig?.rwaReceiveAddress || ""} label="质押池托管地址（RWA 代币接收）" className="justify-end text-right text-xs" nowrap /></div>
+          </div>
+        ) : null}
+      />
 
       {/* 质押 Dialog（两步：① 选择仓单 → ② 选择品类/数量/效期） */}
       <Dialog open={pledgeDialogOpen} onOpenChange={setPledgeDialogOpen}>

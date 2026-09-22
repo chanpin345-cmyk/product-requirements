@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Warehouse, Wallet, Loader2, ChevronRight, Package,
-  FileText, ArrowRight, RefreshCw, ExternalLink, Coins, Search, Building2,
+  FileText, ArrowRight, RefreshCw, ExternalLink, Search, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,9 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { useAuth } from '@/contexts/auth-context';
+import { getMerchantSharedAddress } from '@/lib/pledge-pool-config';
 import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
   useWarehouseTokenizationSignal,
@@ -46,15 +46,9 @@ export default function WarehouseTokenizationPage() {
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
-    /** 钱包连接（插件钱包 / WalletConnect）：发起铸币时连接钱包并授权接收代币地址 */
-  const [walletType, setWalletType] = useState('MetaMask');
-  const [connectedWallet, setConnectedWallet] = useState('');
+  /** 发行方备案地址（V8.0：登记备案存档；代币由托管系统铸造至商家共用地址 A，无需连接钱包） */
+  const [filingAddress, setFilingAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  /** 在钱包中查看代币：三态弹窗（选钱包签名 → 确认添加代币 → 资产视图） */
-  const [viewWalletReceiptId, setViewWalletReceiptId] = useState<string | null>(null);
-  const [viewWalletStep, setViewWalletStep] = useState<'select' | 'adding' | 'viewing'>('select');
-  const [viewWalletType, setViewWalletType] = useState('MetaMask');
-  const [viewWalletSubmitting, setViewWalletSubmitting] = useState(false);
   /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -116,23 +110,6 @@ export default function WarehouseTokenizationPage() {
 
   const isHuiyinMerchant = user?.email === 'wuxi-merchant@huiyin-warehouse.com';
 
-  const viewWalletTarget = useMemo(
-    () => receipts.find((r) => r.receipt.id === viewWalletReceiptId) || null,
-    [receipts, viewWalletReceiptId],
-  );
-
-  /** 在钱包中查看：选插件钱包 / WalletConnect → 签名验证持有身份 → 确认添加代币 → 资产视图 */
-  const handleViewInWalletSign = async () => {
-    setViewWalletSubmitting(true);
-    try {
-      // 模拟钱包签名验证耗时
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      setViewWalletStep('adding');
-    } finally {
-      setViewWalletSubmitting(false);
-    }
-  };
-
   const handleOpenDialog = (receiptId: string) => {
     // 拦截：联合登录后未完善企业信息（名称/编码/证照）不可发起铸币申请
     if (!hasWarehouseIssuerProfile()) {
@@ -145,27 +122,15 @@ export default function WarehouseTokenizationPage() {
     }
     const target = receipts.find((r) => r.receipt.id === receiptId);
     setSelectedReceiptId(receiptId);
-    // 铸币失败后重新提交时预填上次连接的钱包地址
-    setConnectedWallet(target?.state.issuerWalletAddress || '');
-    setWalletType('MetaMask');
+    // 预填备案地址（首次默认商家共用地址）
+    setFilingAddress(target?.state.issuerWalletAddress || getMerchantSharedAddress());
     setDialogOpen(true);
-  };
-
-  /** 模拟钱包连接：插件钱包 / WalletConnect → 授权读取地址 */
-  const handleConnectWallet = () => {
-    const demoAddr = walletType === 'WalletConnect'
-      ? '0x6F2eB3a9C41dE87f50A28c6a8D1D4b9E7f3C5a2d（WalletConnect）'
-      : walletType === 'OKX Wallet'
-        ? '0x8A4cD7e2F59bA03c61B94d8B3e7E6a2C8f1D7e5b（OKX Wallet）'
-        : '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（MetaMask）';
-    setConnectedWallet(demoAddr);
-    toast.success('钱包已连接', { description: `${walletType} 已授权读取该地址，用于接收铸币后的 RWA 代币` });
   };
 
   const handleSubmitMint = async () => {
     if (!selectedReceiptId) return;
-    if (!connectedWallet.trim()) {
-      toast.error('请先连接钱包（插件钱包 / WalletConnect）');
+    if (!filingAddress.trim()) {
+      toast.error('请录入发行方备案地址');
       return;
     }
     setSubmitting(true);
@@ -173,7 +138,7 @@ export default function WarehouseTokenizationPage() {
       await new Promise((resolve) => setTimeout(resolve, 800));
       const receipt = receipts.find((r) => r.receipt.id === selectedReceiptId);
       // 1. 状态机推进：待部署
-      submitMintApplication(selectedReceiptId, connectedWallet.trim());
+      submitMintApplication(selectedReceiptId, filingAddress.trim());
       // 2. 派发铸币任务给合约技术服务机构（Starry）
       createIssuerTaskAssignment({
         assetId: selectedReceiptId,
@@ -182,7 +147,7 @@ export default function WarehouseTokenizationPage() {
         intermediaryType: 'contract_tech_firm',
         taskType: '仓单代币化铸币',
         sourceNode: '仓单代币化 · 铸币申请',
-        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${connectedWallet.trim()}`,
+        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingAddress.trim()}`,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         assignedBy: '无锡仓商户（汇银联合登录）',
         status: 'assigned',
@@ -365,13 +330,6 @@ export default function WarehouseTokenizationPage() {
                       <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
                         {badge}
                       </Badge>
-                      {/* 已完成铸币：在钱包中查看代币（插件钱包 / WalletConnect 签名后查看） */}
-                      {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
-                        <Button size="sm" variant="outline" className="text-emerald-700 border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300" onClick={() => { setViewWalletReceiptId(receipt.id); setViewWalletStep('select'); setViewWalletType('MetaMask'); }}>
-                          <Wallet className="h-3.5 w-3.5 mr-1" />
-                          在钱包中查看
-                        </Button>
-                      )}
                       {canApply ? (
                         <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleOpenDialog(receipt.id)}>
                           发起铸币申请
@@ -460,8 +418,8 @@ export default function WarehouseTokenizationPage() {
             <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
             <DialogDescription>
               {selected?.state.alternativeListingStatus === 'mint_failed'
-                ? '上次铸币失败（任务关闭，仓单随时可用）。重新填写钱包地址后提交，由合约技术服务机构（Starry）重新部署与铸币。'
-                : '仅需选择仓单 + 填写钱包地址，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币。'}
+                ? '上次铸币失败（任务关闭，仓单随时可用）。重新登记备案地址后提交，由合约技术服务机构（Starry）重新部署与铸币。'
+                : '仅需选择仓单 + 登记备案地址，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币，代币由托管系统铸造至商家共用地址。'}
             </DialogDescription>
           </DialogHeader>
           {selected && (
@@ -482,34 +440,17 @@ export default function WarehouseTokenizationPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>接收代币的钱包</Label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Select value={walletType} onValueChange={setWalletType}>
-                    <SelectTrigger className="w-44 h-10"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                      <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                      <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {connectedWallet ? (
-                    <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                      <Wallet className="h-3.5 w-3.5" />
-                      <span className="font-mono">{connectedWallet}</span>
-                      <button type="button" onClick={() => setConnectedWallet('')} className="text-gray-400 hover:text-gray-600 underline">断开</button>
-                    </div>
-                  ) : (
-                    <Button type="button" variant="outline" className="h-10" onClick={handleConnectWallet}>
-                      <Wallet className="h-4 w-4 mr-1" /> 连接钱包
-                    </Button>
-                  )}
-                </div>
+                <Label>发行方备案地址（登记备案）</Label>
+                <Input
+                  value={filingAddress}
+                  onChange={(e) => setFilingAddress(e.target.value)}
+                  placeholder="0x…（发行方备案地址）"
+                  className="font-mono"
+                />
                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs space-y-1">
-                  <p className="text-emerald-800 flex items-start gap-1.5">
-                    <Wallet className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                    <span><b>请连接 EVM 钱包地址</b>（0x 开头的 42 位十六进制地址，如 MetaMask / OKX Wallet / WalletConnect）——非 EVM 地址（如 TRON、Solana 地址）无法接收该 RWA 代币。</span>
-                  </p>
-                  <p className="text-gray-500 pl-5">连接后授权该地址；铸币完成后，仓单 RWA 代币将交付至该地址（该类型代币不可上线申购）。</p>
+                  <p className="text-emerald-800"><b>备案地址仅作发行方登记存档</b>；铸币完成后，仓单 RWA 代币将由 RWA 代币托管钱包系统统一铸造至<b>商家共用地址（A）</b>：</p>
+                  <CopyableValue value={getMerchantSharedAddress()} label="商家共用地址" className="text-xs" />
+                  <p className="text-gray-500">该类型代币不可上线申购；质押、解质押、销毁等链上动作均由托管系统按页面确认指令执行。</p>
                 </div>
               </div>
             </div>
@@ -521,170 +462,6 @@ export default function WarehouseTokenizationPage() {
               提交铸币申请
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {/* 在钱包中查看 Dialog（插件钱包 / WalletConnect 签名 → 资产视图） */}
-      <Dialog open={!!viewWalletReceiptId} onOpenChange={(open) => { if (!open) setViewWalletReceiptId(null); }}>
-        <DialogContent className="sm:max-w-2xl">
-          {viewWalletStep === 'select' ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>在钱包中查看（连接钱包签名验证）</DialogTitle>
-                <DialogDescription>
-                  该仓单 RWA 代币为不可上线申购类型（生态内循环）。连接插件钱包 / WalletConnect 并签名验证持有身份后，可在钱包内查看代币资产。
-                </DialogDescription>
-              </DialogHeader>
-              {viewWalletTarget && (
-                <div className="space-y-4">
-                  <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-3 flex justify-between items-start">
-                    <div>
-                      <div className="font-medium text-gray-900 text-sm font-mono">{viewWalletTarget.receipt.receiptNo}</div>
-                      <div className="text-xs text-gray-500 mt-0.5 font-mono">{viewWalletTarget.receipt.receiptNo}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xs text-gray-400">持有代币</div>
-                      <div className="font-bold text-emerald-700">{formatTokenAmount(viewWalletTarget.state.mintDelivery?.mintedAmount ?? 1)} 个 {viewWalletTarget.state.mintDelivery?.tokenSymbol || ''}</div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>选择钱包</Label>
-                    <Select value={viewWalletType} onValueChange={setViewWalletType}>
-                      <SelectTrigger className="w-full h-11"><SelectValue placeholder="连接钱包" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                        <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                        <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-gray-400">
-                      请使用铸币交付钱包地址（{viewWalletTarget.state.issuerWalletAddress || '铸币申请钱包'}）连接——签名仅用于验证持有身份，不转账、不消耗 gas。
-                    </p>
-                  </div>
-                </div>
-              )}
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setViewWalletReceiptId(null)}>取消</Button>
-                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleViewInWalletSign} disabled={viewWalletSubmitting}>
-                  {viewWalletSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-                  连接并签名验证
-                </Button>
-              </DialogFooter>
-            </>
-          ) : viewWalletStep === 'adding' ? (
-            /* 已签名：钱包原生「确认添加代币」确认页（仿 MetaMask watchAsset 弹窗） */
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  确认添加代币 <Coins className="h-5 w-5 text-emerald-600" />
-                </DialogTitle>
-                <DialogDescription>
-                  {viewWalletType} 请求将以下代币添加到你的钱包资产列表
-                </DialogDescription>
-              </DialogHeader>
-              {viewWalletTarget && (
-                <div className="space-y-3">
-                  {/* 代币符号行 */}
-                  <div className="flex items-center gap-3 py-2 border-b border-gray-100">
-                    <div className="h-9 w-9 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
-                      <Coins className="h-4.5 w-4.5 text-gray-500" />
-                    </div>
-                    <span className="text-xl font-bold text-gray-900">{viewWalletTarget.state.mintDelivery?.tokenSymbol || 'WHR'}</span>
-                  </div>
-                  {/* 网络/合约地址/精度 */}
-                  <div className="divide-y divide-gray-100">
-                    <div className="flex items-center justify-between py-2.5">
-                      <span className="text-sm text-gray-700">网络</span>
-                      <span className="text-sm text-gray-500">{viewWalletTarget.state.mintDelivery?.chain || 'StarrySea'}</span>
-                    </div>
-                    <div className="flex items-center justify-between py-2.5 gap-3">
-                      <span className="text-sm text-gray-700 shrink-0">合约地址</span>
-                      <CopyableValue
-                        value={viewWalletTarget.state.mintDelivery?.contractAddress || ''}
-                        label="合约地址"
-                        className="text-xs text-gray-500 justify-end"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between py-2.5">
-                      <span className="text-sm text-gray-700">精度</span>
-                      <span className="text-sm text-gray-500">18</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <DialogFooter className="sm:justify-between">
-                <Button variant="outline" onClick={() => setViewWalletStep('select')}>拒绝</Button>
-                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => { setViewWalletStep('viewing'); toast.success('代币已添加', { description: `${viewWalletTarget?.state.mintDelivery?.tokenSymbol || '代币'} 已添加到 ${viewWalletType} 资产列表` }); }}>
-                  确认
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            /* 已签名确认添加：钱包资产视图 */
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Wallet className="h-5 w-5 text-emerald-600" />
-                  {viewWalletType} · 钱包资产
-                </DialogTitle>
-                <DialogDescription>
-                  签名验证通过 · 当前地址 {viewWalletTarget?.state.issuerWalletAddress || '—'}
-                </DialogDescription>
-              </DialogHeader>
-              {viewWalletTarget && (
-                <div className="space-y-3">
-                  {/* 代币资产卡 */}
-                  <div className="border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-emerald-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                          {viewWalletTarget.state.mintDelivery?.tokenSymbol?.slice(0, 4) || 'WHR'}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-gray-900 text-sm font-mono">{viewWalletTarget.receipt.receiptNo} RWA 代币</div>
-                          <div className="text-xs text-gray-500 font-mono">{viewWalletTarget.state.mintDelivery?.tokenSymbol || '—'} · {viewWalletTarget.state.mintDelivery?.chain || '—'}</div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-emerald-700">{formatTokenAmount(viewWalletTarget.state.mintDelivery?.mintedAmount ?? 1)} 个</div>
-                        <div className="text-[11px] text-gray-400">铸造数量</div>
-                      </div>
-                    </div>
-                    <div className="mt-3 pt-3 border-t border-emerald-100 grid grid-cols-2 gap-2 text-xs">
-                      <div><span className="text-gray-400">合约：</span><span className="font-mono text-gray-600">{viewWalletTarget.state.mintDelivery?.contractAddress.slice(0, 18)}…</span></div>
-                      <div><span className="text-gray-400">铸币 TxHash：</span><span className="font-mono text-gray-600">{viewWalletTarget.state.mintDelivery?.mintTxHash.slice(0, 14)}…</span></div>
-                      <div><span className="text-gray-400">交付时间：</span><span className="text-gray-600">{viewWalletTarget.state.mintDelivery?.deliveredAt.slice(0, 10)}</span></div>
-                      <div><span className="text-gray-400">代币类型：</span><span className="text-gray-600">生态内循环 · 不可申购</span></div>
-                    </div>
-                  </div>
-                  {/* 质押占用说明 */}
-                  {(() => {
-                    const st = viewWalletTarget.state;
-                    const minted = st.mintDelivery?.mintedAmount ?? 1;
-                    const redeemedTokens = st.redemptionHistory.filter((r) => r.approvalStatus === 'settled').reduce((s, r) => s + r.redeemedTokenAmount, 0);
-                    const activePledge = ['pledged', 'approved', 'transferred', 'accruing', 're_pledged'].includes(st.pledgeStatus);
-                    const burned = st.pledgeStatus === 'burned';
-                    const pledgedAmt = activePledge ? (st.pledge?.tokenAmount ?? minted) : st.pledgeStatus === 'partially_redeemed' ? Math.max(0, minted - redeemedTokens) : 0;
-                    const pledgedDisp = burned ? minted : pledgedAmt;
-                    return (
-                      <div className="border border-gray-200 rounded-xl p-3 text-xs space-y-1.5">
-                        <div className="flex justify-between"><span className="text-gray-500">在押锁定</span><span className="font-medium text-gray-800">{formatTokenAmount(pledgedDisp)} 个{pledgedDisp > 0 ? '（质押池托管）' : ''}</span></div>
-                        <div className="flex justify-between"><span className="text-gray-500">已销毁</span><span className="font-medium text-gray-800">{formatTokenAmount(burned ? minted : 0)} 个</span></div>
-                        <div className="flex justify-between border-t border-gray-100 pt-1.5"><span className="text-gray-500">钱包可用余额</span><span className="font-bold text-emerald-700">{formatTokenAmount(Math.max(0, minted - pledgedDisp - (burned ? minted : 0)))} 个</span></div>
-                      </div>
-                    );
-                  })()}
-                  <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-500 flex items-start gap-2">
-                    <ExternalLink className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
-                    <span>该代币为仓单凭证型 RWA（生态内循环，不可上线申购）。质押/销毁等操作请返回发行方门户「汇银质押池 / 代币销毁」页面进行。</span>
-                  </div>
-                </div>
-              )}
-              <DialogFooter>
-                <Button variant="outline" onClick={() => { setViewWalletStep('select'); }}>← 更换钱包</Button>
-                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setViewWalletReceiptId(null)}>完成</Button>
-              </DialogFooter>
-            </>
-          )}
         </DialogContent>
       </Dialog>
     </div>

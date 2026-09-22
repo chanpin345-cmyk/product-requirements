@@ -47,6 +47,27 @@ const CONFIG_KEY = 'starrysea_pledge_pool_config';
 const CHANGELOG_KEY = 'starrysea_pledge_pool_changelog';
 const CONFIG_EVENT = 'starrysea-pledge-pool-config-changed';
 
+/* ============ RWA 代币托管钱包系统（V8.0） ============ */
+
+/** RWA 代币托管钱包系统（文案全称）：三类托管地址的统一管理者，链上转账/销毁动作的唯一执行方 */
+export const CUSTODY_SYSTEM_NAME = 'RWA 代币托管钱包系统';
+/** 托管系统落库/展示标识（transferSignerWallet 等执行方字段写入值） */
+export const CUSTODY_SYSTEM_OPERATOR = 'RWA 托管系统';
+/** 商家共用地址（A）：所有商家铸造自己仓单的 RWA 代币统一铸造进入的共用托管地址（托管系统预置） */
+export const MERCHANT_SHARED_ADDRESS = '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4';
+/** 商家共用地址（A）读取入口 */
+export function getMerchantSharedAddress(): string {
+  return MERCHANT_SHARED_ADDRESS;
+}
+/** 质押池 RWA 代币接收地址（B）——托管系统分配的预置演示值 */
+export const POOL_RWA_RECEIVE_ADDRESS = '0x9B4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7';
+/** 逾期仓单（RWA 代币）接收地址（C）——托管系统分配的预置演示值 */
+export const POOL_OVERDUE_RECEIVE_ADDRESS = '0x9A4dE7b1C6f2A8d3E5b0F7c9A2e4D6b8F1a3C5e7';
+
+/** 池配置数据版本（V8.0：B/C 地址改托管系统分配预置值，低于 2 的旧存档自动清除重建——防空串覆盖预置值） */
+const CONFIG_VERSION = 2;
+const CONFIG_VERSION_KEY = 'starrysea_pledge_pool_config_version';
+
 const DEFAULT_CONFIG: PledgePoolConfig = {
   pledgeRate: 70,
   annualRate: 8.5,
@@ -54,9 +75,10 @@ const DEFAULT_CONFIG: PledgePoolConfig = {
   approvalSlaDays: 1,
   hkdapCap: 500000,
   graceDays: 7,
-  rwaReceiveAddress: '',
+  // B/C 地址由 RWA 代币托管钱包系统统一分配并管理（只读展示）；HKDAP 地址由财务管理员手输配置
+  rwaReceiveAddress: POOL_RWA_RECEIVE_ADDRESS,
   hkdapReceiveAddress: '',
-  overdueReceiveAddress: '',
+  overdueReceiveAddress: POOL_OVERDUE_RECEIVE_ADDRESS,
   lastUpdatedBy: '汇银供应链金融部',
   lastUpdatedAt: '2026-08-20T10:00:00Z',
 };
@@ -79,6 +101,14 @@ function nowIso() {
 
 export function getPledgePoolConfig(): PledgePoolConfig {
   if (typeof window === 'undefined') return DEFAULT_CONFIG;
+  // 配置版本迁移（V8.0）：低于 v2 的旧存档含空地址（V7.2 默认未配置），清除重建使 B/C 预置值生效
+  const storedVersion = Number(localStorage.getItem(CONFIG_VERSION_KEY) || '0');
+  if (storedVersion < CONFIG_VERSION) {
+    localStorage.removeItem(CONFIG_KEY);
+    localStorage.removeItem(CHANGELOG_KEY);
+    localStorage.setItem(CONFIG_VERSION_KEY, String(CONFIG_VERSION));
+    return DEFAULT_CONFIG;
+  }
   const stored = localStorage.getItem(CONFIG_KEY);
   if (!stored) return DEFAULT_CONFIG;
   try {

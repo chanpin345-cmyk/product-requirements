@@ -69,7 +69,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           : p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
           : { text: '仓库锁仓成功 ✓', cls: 'text-emerald-700' };
         const pool = p.tokenTransferredAt ? { text: `代币已入池 ✓${p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
-          : p.approvalStatus === 'approved' ? { text: '代币待入池（待签名转账）', cls: 'text-amber-700' }
+          : p.approvalStatus === 'approved' ? { text: '代币待入池（待托管指令）', cls: 'text-amber-700' }
           : p.approvalStatus === 'pending' ? { text: '待审核通过后入池', cls: 'text-gray-400' }
           : { text: '—', cls: 'text-gray-300' };
         const release = p.releasedAt ? { text: `已放款 ✓${p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
@@ -107,7 +107,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           </div>
           {p.transferTxHash && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">① 代币入池</b>：你的钱包 {p.transferSignerWallet || walletAddress || '钱包'}
+              <b className="text-gray-800">① 代币入池</b>：{p.transferSignerWallet || 'RWA 托管系统'}（自商家共用地址转出）
               → 汇银质押池托管地址（{poolConfig?.rwaReceiveAddress || '—'}）· <b className="text-gray-800">{formatTokenAmount(p.tokenAmount)} 个 RWA 代币</b>
               {p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleString('zh-CN')}` : ''}
               <span className="text-gray-400"> · TxHash </span>

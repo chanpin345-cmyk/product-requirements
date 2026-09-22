@@ -39,6 +39,8 @@ import {
   Warehouse,
   Flame,
   Landmark as PoolIcon,
+  Vault,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -122,6 +124,18 @@ const getIssuerNavSections = (
       { href: '/issuer/warehouse', label: '仓单代币化工作台', icon: Warehouse, phase2: true },
       { href: '/issuer/warehouse/pledge-pool', label: '汇银质押池', icon: PoolIcon, phase2: true },
       { href: '/issuer/warehouse/burn', label: '代币销毁', icon: Flame, phase2: true },
+    ],
+  },
+];
+
+// RWA 代币托管钱包系统门户（V8.0）
+const getCustodyNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
+  {
+    title: '托管系统',
+    items: [
+      { href: '/custody', label: '代币总览', icon: Vault, phase2: true },
+      { href: '/custody/merchant-tokens', label: '商家代币台账', icon: Building2, phase2: true },
+      { href: '/custody/address-flows', label: '地址流水', icon: ArrowLeftRight, phase2: true },
     ],
   },
 ];
@@ -315,9 +329,11 @@ export function AppShell({ children }: AppShellProps) {
   const { user, isAuthenticated, logout } = useAuth();
   const { currentRole, demoModeEnabled, switchRole } = useDemoMode();
   const isIntermediaryPath = pathname.startsWith('/intermediary');
-  const isBackendLayout = pathname.startsWith('/admin') || pathname.startsWith('/issuer') || isIntermediaryPath;
   const isIssuerPath = pathname.startsWith('/issuer');
   const isAdminPath = pathname.startsWith('/admin');
+  // RWA 代币托管钱包系统门户（V8.0）：同后台布局（左侧栏导航）
+  const isCustodyPath = pathname.startsWith('/custody');
+  const isBackendLayout = pathname.startsWith('/admin') || pathname.startsWith('/issuer') || isIntermediaryPath || isCustodyPath;
 
   const syncIntermediarySession = () => {
     setCurrentIntermediaryEmail(getCurrentIntermediarySession()?.email || null);
@@ -437,6 +453,7 @@ export function AppShell({ children }: AppShellProps) {
     : '当前机构账户为待生效状态，请先补齐企业证照、公司授权书、被授权人身份证正反面照并提交审核。';
 
   const getNavSections = (): NavSectionConfig[] => {
+    if (isCustodyPath) return getCustodyNavSections(t);
     if (isAdminPath) return getAdminNavSections(t);
     if (isIssuerPath) {
       return getIssuerNavSections(t);

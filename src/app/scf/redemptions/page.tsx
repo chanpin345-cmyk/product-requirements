@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import {
@@ -47,8 +46,6 @@ export default function ScfRedemptionsPage() {
   // 池钱包地址（V5.6）：确认回款弹窗展示 HKDAP 接收地址等
   usePledgePoolConfigSignal();
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
-  // 释放代币签名（V5.6）：确认回款后选择插件钱包/WalletConnect 签名释放被质押 RWA 代币
-  const [settleSignerWallet, setSettleSignerWallet] = useState('MetaMask');
   const [settleSigning, setSettleSigning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -224,13 +221,13 @@ export default function ScfRedemptionsPage() {
     if (!settleSelected) return;
     setSettleSigning(true);
     try {
-      // 模拟调起插件钱包 / WalletConnect 签名（释放被质押 RWA 代币的链上转账授权）
+      // V8.0：确认后链上释放动作由 RWA 代币托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitting(true);
-      settleRedemption(settleSelected.receipt.id, settleSelected.redemption.id, `汇银财务管理员 · ${settleSignerWallet} 签名释放`);
+      settleRedemption(settleSelected.receipt.id, settleSelected.redemption.id, '汇银财务管理员');
       const due = getRedemptionDueAmounts(settleSelected.redemption);
-      toast.success('签名成功 · 回款确认完成，已解质押', {
-        description: `${settleSignerWallet} 签名释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已同步通知仓库解锁（${settleSelected.redemption.unlockedItems.length} 个品类）`,
+      toast.success('指令已确认 · 回款确认完成，已解质押', {
+        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已同步通知仓库解锁（${settleSelected.redemption.unlockedItems.length} 个品类）`,
       });
       setSettleDialogOpen(false);
       setSettleKey(null);
@@ -761,30 +758,18 @@ export default function ScfRedemptionsPage() {
               <p className="text-xs text-gray-400">确认后：指令① 同步通知仓库系统解锁对应商品品类及数量；指令② 质押池释放被质押的 RWA 代币转账回用户钱包 → 完成解质押</p>
             </div>
           )}
-          {/* 释放代币签名（V5.6）：财务管理员选择插件钱包 / WalletConnect 调起签名，授权质押池将 RWA 代币转账回用户钱包 */}
+          {/* V8.0：确认后指令② 由 RWA 代币托管钱包系统执行（无需调起钱包签名） */}
           {settleSelected && (
-            <div className="space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Label className="text-sm shrink-0">签名钱包（释放被质押 RWA 代币）</Label>
-                <Select value={settleSignerWallet} onValueChange={setSettleSignerWallet}>
-                  <SelectTrigger className="w-full sm:w-56 h-10"><SelectValue placeholder="选择钱包" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MetaMask">MetaMask 插件钱包</SelectItem>
-                    <SelectItem value="WalletConnect">WalletConnect</SelectItem>
-                    <SelectItem value="OKX Wallet">OKX Wallet</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-[11px] text-gray-400">
-                点击确认后将调起该钱包签名——授权质押池将 {formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币转账回用户钱包（<span className="font-mono whitespace-nowrap">{settleSelected.state.issuerWalletAddress || '返还钱包'}</span>）；仓库解锁指令随签名后自动执行。
-              </p>
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
+              <p><b>托管指令</b>：确认后由 RWA 代币托管钱包系统从质押池 RWA 代币接收地址释放 {formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押代币，转账回用户返还钱包（<span className="font-mono whitespace-nowrap">{settleSelected.state.issuerWalletAddress || '返还钱包'}</span>）；仓库解锁指令随确认后自动执行。</p>
+              <p className="text-emerald-600/80">无需连接插件钱包 / WalletConnect，执行后生成 TxHash 并全量留痕。</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
             <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
               {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
-              {settleSigning ? '正在调起钱包签名…' : '确认回款无误 · 签名释放代币并解锁仓库'}
+              {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放代币并解锁仓库'}
             </Button>
           </DialogFooter>
         </DialogContent>
