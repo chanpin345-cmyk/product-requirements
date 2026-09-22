@@ -26,6 +26,7 @@ export type DemoRole =
   | 'intermediary_licensed'      // 持牌券商（接管 RWA 运营）
   | 'intermediary_contract_tech'
   | 'scf_huiyin'                 // 汇银供应链金融后台（仓单代币化 · 演示直进）
+  | 'custody_system'             // RWA 代币托管钱包系统（V8.0 · 演示直进）
   | 'admin';
 
 // ===== 中介机构身份判定 =====
@@ -169,6 +170,14 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
     bgClass: 'bg-teal-50 border-teal-200 hover:bg-teal-100',
   },
   {
+    key: 'custody_system',
+    label: 'RWA 代币托管钱包系统',
+    description: '仓单代币化 · 三类托管地址管理与代币流水',
+    icon: '🔐',
+    color: 'text-indigo-600',
+    bgClass: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100',
+  },
+  {
     key: 'admin',
     label: '平台管理员',
     description: '管理后台，审核KYC/KYB和资产发行',
@@ -192,6 +201,7 @@ const DEMO_WALLETS: Record<DemoRole, DemoWallet> = {
   intermediary_licensed: { address: '0xA4B5...6C7D', chain: 'ethereum', balance: '156.800 ETH', connected: false },
   intermediary_contract_tech: { address: '0xA6B7...8C9E', chain: 'ethereum', balance: '28.900 ETH', connected: false },
   scf_huiyin: { address: '0x9Hui...Yin1', chain: 'ethereum', balance: '0.000 ETH', connected: false },
+  custody_system: { address: '0x9B4d...C5e7', chain: 'ethereum', balance: '0.000 ETH', connected: false },
   admin: { address: '0x0000...0000', chain: 'ethereum', balance: '0.000 ETH', connected: false },
 };
 

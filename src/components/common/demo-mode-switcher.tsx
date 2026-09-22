@@ -60,6 +60,7 @@ export function DemoModeSwitcher() {
       return `/intermediary?role=${slug}`;
     }
     if (role === 'scf_huiyin') return '/scf/dashboard';
+    if (role === 'custody_system') return '/custody';
     if (role === 'admin') return '/admin';
     return '/';
   };
@@ -87,6 +88,8 @@ export function DemoModeSwitcher() {
         return Cog;
       case 'scf_huiyin':
         return Landmark;
+      case 'custody_system':
+        return Lock;
       case 'admin':
         return Shield;
       default:
