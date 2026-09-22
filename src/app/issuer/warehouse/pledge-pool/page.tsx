@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock,
-  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
+  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -349,6 +349,8 @@ export default function PledgePoolPage() {
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
+  /** 借款本息块多笔明细展开状态（按仓单 key；V7.12） */
+  const [expandedLoanCards, setExpandedLoanCards] = useState<Set<string>>(new Set());
   const router = useRouter();
 
   // 质押流程（两步：选仓单 → 选品类 + 录入稳定币接收钱包地址）
@@ -979,10 +981,14 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 借款本息（放款后展示）：每笔质押的借款本金/年化利率/借款周期/全周期利息 + 仓单总借款本金/总利息（以汇银核定为准） */}
+                  {/* 借款本息（放款后展示，V7.12 多笔折叠）：汇总行常显（总本金/总利息/笔数）；
+                      单笔直接平铺明细，多笔默认折叠、点击展开逐笔明细（含放款时间）——以汇银核定为准 */}
                   {(() => {
                     const loanTotals = getReceiptLoanTotals(state);
                     if (loanTotals.loanCount === 0) return null;
+                    const releasedPledges = state.pledgeHistory.filter((p) => p.releasedHkdap > 0).sort((a, b) => new Date(b.releasedAt || b.startedAt).getTime() - new Date(a.releasedAt || a.startedAt).getTime());
+                    const expandedKey = `loan_${receipt.id}`;
+                    const loanExpanded = expandedLoanCards.has(expandedKey);
                     return (
                       <div className="rounded-lg border border-gray-200 overflow-hidden">
                         <div className="px-3 py-2 bg-gray-50 flex items-center justify-between gap-2">
@@ -996,29 +1002,48 @@ export default function PledgePoolPage() {
                               <th className="px-3 py-1.5 font-medium text-right">借款本金</th>
                               <th className="px-3 py-1.5 font-medium text-right">年化利率</th>
                               <th className="px-3 py-1.5 font-medium text-right">借款周期</th>
+                              <th className="px-3 py-1.5 font-medium text-right">放款时间</th>
                               <th className="px-3 py-1.5 font-medium text-right">借款利息</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {state.pledgeHistory.filter((p) => p.releasedHkdap > 0).map((p) => (
+                            {(loanExpanded || loanTotals.loanCount === 1) ? releasedPledges.map((p) => (
                               <tr key={p.id} className="border-b border-gray-50 last:border-0">
                                 <td className="px-3 py-2 font-mono text-xs text-gray-600">{p.id}</td>
                                 <td className="px-3 py-2 text-right text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
                                 <td className="px-3 py-2 text-right text-gray-800">{getPledgeAnnualRate(p)}%</td>
                                 <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
+                                <td className="px-3 py-2 text-right text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
                                 <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
                               </tr>
-                            ))}
+                            )) : (
+                              <tr className="border-b border-gray-50">
+                                <td className="px-3 py-2 text-xs text-gray-500">{loanTotals.loanCount} 笔借款{loanTotals.loanCount > 1 ? '（点击展开逐笔明细）' : ''}</td>
+                                <td className="px-3 py-2" />
+                                <td className="px-3 py-2" />
+                                <td className="px-3 py-2" />
+                                <td className="px-3 py-2" />
+                                <td className="px-3 py-2" />
+                              </tr>
+                            )}
                             <tr className="border-t border-gray-200 bg-gray-50/60">
                               <td className="px-3 py-2 text-xs font-medium text-gray-500">仓单合计</td>
                               <td className="px-3 py-2 text-right font-bold text-blue-700">{formatReceiptValue(loanTotals.totalPrincipal)}</td>
+                              <td className="px-3 py-2" />
                               <td className="px-3 py-2" />
                               <td className="px-3 py-2" />
                               <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
                             </tr>
                           </tbody>
                         </table>
-                        <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50">总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)} · 本金、利息以汇银后台人工审核为准</div>
+                        <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50 flex items-center justify-between gap-2">
+                          <span>总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)} · 本金、利息以汇银后台人工审核为准</span>
+                          {loanTotals.loanCount > 1 && (
+                            <button type="button" className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-medium shrink-0" onClick={() => setExpandedLoanCards((prev) => (prev.has(expandedKey) ? new Set([...prev].filter((k) => k !== expandedKey)) : new Set(prev).add(expandedKey)))}>
+                              {loanExpanded ? <>收起明细 <ChevronDown className="h-3 w-3" /></> : <>展开逐笔明细（{loanTotals.loanCount} 笔）<ChevronRight className="h-3 w-3" /></>}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })()}
