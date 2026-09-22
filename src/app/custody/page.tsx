@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -10,8 +10,8 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
-  loadCustodyEvents, getCustodyAddressStats, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES,
-  type CustodyEventType,
+  loadCustodyEvents, getCustodyAddressStats, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, setEventChainStatus,
+  type CustodyEventType, type CustodyEvent,
 } from '@/lib/custody-ledger';
 
 /**
@@ -19,17 +19,44 @@ import {
  * 三地址卡（含余额勾稽）+ 近 30 天代币流动柱状图（表格视图 + 悬浮读数）+ 异常提示 + 全量事件流水。
  */
 
+/** 链上执行状态徽章（V8.1：done=已上链 / executing=执行中 / failed=失败可重试；undefined 视为已上链） */
+function ChainStatusBadge({ event, onRetry }: { event: CustodyEvent; onRetry: (id: string) => void }) {
+  const status = event.chainStatus || 'done';
+  if (status === 'done') {
+    return <Badge className="bg-gray-100 text-gray-600 hover:bg-gray-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 已上链</Badge>;
+  }
+  if (status === 'executing') {
+    return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 text-[10px]"><Loader2 className="h-3 w-3 mr-0.5 animate-spin" /> 执行中</Badge>;
+  }
+  return (
+    <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px] cursor-pointer" onClick={() => onRetry(event.id)}>
+      <AlertTriangle className="h-3 w-3 mr-0.5" /> 失败 · 点击重试
+    </Badge>
+  );
+}
+
 export default function CustodyOverviewPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
   const [mounted, setMounted] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | CustodyEventType>('all');
 
   useEffect(() => setMounted(true), []);
 
   const stats = useMemo(() => { void warehouseSignal; return mounted ? getCustodyAddressStats() : []; }, [mounted, warehouseSignal]);
-  const events = useMemo(() => { void warehouseSignal; return mounted ? loadCustodyEvents() : []; }, [mounted, warehouseSignal]);
+  const events = useMemo(() => { void warehouseSignal; void retryTick; return mounted ? loadCustodyEvents() : []; }, [mounted, warehouseSignal, retryTick]);
+
+  /** 失败指令重试（演示）：failed → executing（1.2s）→ done */
+  const handleRetry = (id: string) => {
+    setEventChainStatus(id, 'executing');
+    setRetryTick((t) => t + 1);
+    setTimeout(() => {
+      setEventChainStatus(id, 'done');
+      setRetryTick((t) => t + 1);
+    }, 1200);
+  };
 
   /** 异常提示：超 60 天未赎回的在押质押（计息中且放款超 60 天） */
   // eslint-disable-next-line react-hooks/exhaustive-deps -- warehouseSignal/events 变化时重算（ getAllReceiptsWithState 为非响应式读取）
@@ -131,12 +158,13 @@ export default function CustodyOverviewPage() {
                   <th className="px-3 py-2 font-medium">仓单 / 代币</th>
                   <th className="px-3 py-2 font-medium text-right">数量</th>
                   <th className="px-3 py-2 font-medium">方向</th>
+                  <th className="px-3 py-2 font-medium">执行状态</th>
                   <th className="px-3 py-2 font-medium">TxHash / 执行方</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 ? (
-                  <tr><td colSpan={6} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
+                  <tr><td colSpan={7} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
                 ) : filtered.map((e) => (
                   <tr key={e.id} className="border-b border-gray-50 last:border-0">
                     <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{new Date(e.at).toLocaleString('zh-CN')}</td>
@@ -150,6 +178,10 @@ export default function CustodyOverviewPage() {
                       {e.fromAddress && <div>← {addressRoleLabel(e.fromAddress)}</div>}
                       {e.toAddress && <div>→ {addressRoleLabel(e.toAddress)}</div>}
                       {!e.fromAddress && !e.toAddress && '—'}
+                    </td>
+                    <td className="px-3 py-2">
+                      <ChainStatusBadge event={e} onRetry={handleRetry} />
+                      {e.chainStatus === 'failed' && e.failReason && <div className="text-[10px] text-red-500 mt-0.5 max-w-40">{e.failReason}</div>}
                     </td>
                     <td className="px-3 py-2 text-xs">
                       {e.txHash && <CopyableValue value={e.txHash} label="TxHash" className="text-[11px]" />}

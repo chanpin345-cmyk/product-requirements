@@ -37,6 +37,10 @@ export interface CustodyEvent {
   sourcePortal?: string;
   /** 指令发起人（V8.1 操作审计；铸造事件为系统入账） */
   confirmedBy?: string;
+  /** 链上执行状态（V8.1：done=已上链 / executing=执行中 / failed=失败可重试；undefined 视为 done） */
+  chainStatus?: 'done' | 'executing' | 'failed';
+  /** 失败原因（chainStatus=failed 时展示，可重试） */
+  failReason?: string;
 }
 
 export const CUSTODY_EVENT_LABELS: Record<CustodyEventType, string> = {
@@ -213,7 +217,35 @@ export function loadCustodyEvents(): CustodyEvent[] {
     ledger = deriveEvents();
     if (ledger.length > 0) writeLedger(ledger);
   }
+  // 演示种子（V8.1）：失败可重试事件落库（重试由页面调 setEventChainStatus 翻转 failed → executing → done）
+  if (!ledger.some((e) => e.id === 'demo_fail_001')) {
+    ledger = [...ledger, {
+      id: 'demo_fail_001',
+      at: new Date(Date.now() - 7200000).toISOString(),
+      type: 'redeem_release' as const,
+      receiptId: 'whr_demo_fail',
+      receiptNo: 'WHX-WHR-2026-016',
+      ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+      tokenSymbol: 'WHR016',
+      amount: 0.3,
+      fromAddress: getPledgePoolConfig().rwaReceiveAddress,
+      toAddress: getMerchantSharedAddress(),
+      operator: CUSTODY_SYSTEM_OPERATOR,
+      sourcePortal: '汇银 SCF 后台',
+      confirmedBy: '汇银财务管理员',
+      chainStatus: 'failed' as const,
+      failReason: '链上拥堵：nonce 冲突导致交易回滚（托管系统自动重试中）',
+    }];
+    writeLedger(ledger);
+  }
   return [...ledger].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+}
+
+/** 更新事件链上状态（失败重试流程用） */
+export function setEventChainStatus(id: string, status: 'done' | 'executing' | 'failed', reason?: string) {
+  if (typeof window === 'undefined') return;
+  const ledger = readLedger().map((e) => (e.id === id ? { ...e, chainStatus: status, failReason: status === 'failed' ? (reason || e.failReason) : undefined } : e));
+  writeLedger(ledger);
 }
 
 /** 清空事件表（演示数据重置时联动调用，下次读取自动重建推导） */
