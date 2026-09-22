@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { History, Search } from 'lucide-react';
+import { History, Search, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +75,13 @@ export default function PledgeHistoryPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-4">
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-emerald-700 transition-colors w-fit"
+          onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.href = '/issuer/warehouse/pledge-pool'; }}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> 返回汇银质押池
+        </button>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-semibold text-gray-900 flex items-center gap-2">

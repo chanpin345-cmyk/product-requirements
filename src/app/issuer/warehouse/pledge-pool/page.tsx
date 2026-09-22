@@ -1203,15 +1203,17 @@ export default function PledgePoolPage() {
                     const entryCount = state.pledgeHistory.length + state.redemptionHistory.length;
                     if (entryCount === 0) return null;
                     return (
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-medium text-gray-600 hover:text-emerald-700 hover:bg-emerald-50/60 border border-gray-200 rounded-lg transition-colors"
-                        onClick={() => router.push(`/issuer/warehouse/pledge-history?receipt=${receipt.id}`)}
-                      >
-                        <History className="h-3.5 w-3.5" />
-                        查看该仓单的质押 / 解押历史（{entryCount} 条：质押 {state.pledgeHistory.length} · 解押 {state.redemptionHistory.length}）
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors"
+                          onClick={() => router.push(`/issuer/warehouse/pledge-history?receipt=${receipt.id}`)}
+                        >
+                          <History className="h-3.5 w-3.5" />
+                          质押 / 解押历史（{entryCount} 条）· 质押 {state.pledgeHistory.length} · 解押 {state.redemptionHistory.length}
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     );
                   })()}
                 </div>
