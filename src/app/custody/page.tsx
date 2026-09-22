@@ -118,8 +118,10 @@ export default function CustodyOverviewPage() {
       {/* 三地址卡（V8.1 余额勾稽：状态机口径 vs 事件流水口径） */}
       <div className="grid gap-3 sm:grid-cols-3">
         {stats.map((s) => {
-          // 勾稽：无在途（inFlight≈0）即一致；在途为已登记未完成的转移，单独展示
-          const balanced = Math.abs(s.inFlight) < 0.01;
+          // 勾稽三态：一致（净额=余额）/ 在途（余额>净额，差额=已登记待执行的托管指令）/ 异常（净额>余额，真账实不符）
+          const inFlight = Math.abs(s.inFlight) < 0.01 ? 0 : s.inFlight;
+          const balanced = inFlight === 0;
+          const abnormal = inFlight < 0;
           return (
             <Card key={s.role}>
               <CardContent className="pt-4 space-y-1.5">
@@ -127,8 +129,10 @@ export default function CustodyOverviewPage() {
                   <span className="text-xs font-medium text-gray-600 flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-indigo-500" />{s.role}</span>
                   {balanced ? (
                     <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 勾稽一致</Badge>
+                  ) : abnormal ? (
+                    <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]"><AlertTriangle className="h-3 w-3 mr-0.5" /> 勾稽差异 {Math.round(inFlight * 100) / 100}</Badge>
                   ) : (
-                    <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]"><AlertTriangle className="h-3 w-3 mr-0.5" /> 勾稽差异</Badge>
+                    <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 text-[10px]"><AlertTriangle className="h-3 w-3 mr-0.5" /> 含在途 {inFlight} 个</Badge>
                   )}
                 </div>
                 <CopyableValue value={s.address} label={s.role} className="text-xs" nowrap />
@@ -137,7 +141,7 @@ export default function CustodyOverviewPage() {
                   <b className="text-indigo-700 ml-2 text-base">{s.balance}</b> <span className="text-xs text-gray-400">个</span>
                 </div>
                 <div className="text-[11px] text-gray-400">事件流水净额 {Math.round(s.ledgerBalance * 100) / 100} 个 · {s.ledgerCount} 条相关事件</div>
-                {s.inFlight > 0 && <div className="text-[11px] text-amber-600">含在途 {s.inFlight} 个（审批通过/转移已登记，托管指令待执行）</div>}
+                {inFlight > 0 && <div className="text-[11px] text-amber-600">在途：审批通过/转移已登记，托管指令待执行</div>}
                 <div className="text-[11px] text-gray-400 flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-emerald-600" />
                   合约白名单：已绑定 · 允许转入/转出
