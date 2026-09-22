@@ -217,9 +217,26 @@ export function loadCustodyEvents(): CustodyEvent[] {
     ledger = deriveEvents();
     if (ledger.length > 0) writeLedger(ledger);
   }
-  // 演示种子（V8.1）：失败可重试事件落库（重试由页面调 setEventChainStatus 翻转 failed → executing → done）
-  if (!ledger.some((e) => e.id === 'demo_fail_001')) {
-    ledger = [...ledger, {
+  // 演示种子（V8.1）：三种链上执行状态各一条，供直接查看——
+  // ① executing（执行中，每次读取保持执行中态供演示）；② failed（失败可重试，重试走 executing→done）；③ done 已上链为默认态
+  const demoSeeds: CustodyEvent[] = [
+    {
+      id: 'demo_exec_001',
+      at: new Date(Date.now() - 3600000).toISOString(),
+      type: 'pledge_in',
+      receiptId: 'whr_demo_exec',
+      receiptNo: 'WHX-WHR-2026-100',
+      ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+      tokenSymbol: 'WHR100',
+      amount: 1,
+      fromAddress: getMerchantSharedAddress(),
+      toAddress: getPledgePoolConfig().rwaReceiveAddress,
+      operator: CUSTODY_SYSTEM_OPERATOR,
+      sourcePortal: '发行方门户',
+      confirmedBy: '无锡仓商户',
+      chainStatus: 'executing',
+    },
+    {
       id: 'demo_fail_001',
       at: new Date(Date.now() - 7200000).toISOString(),
       type: 'redeem_release' as const,
@@ -235,9 +252,25 @@ export function loadCustodyEvents(): CustodyEvent[] {
       confirmedBy: '汇银财务管理员',
       chainStatus: 'failed' as const,
       failReason: '链上拥堵：nonce 冲突导致交易回滚（托管系统自动重试中）',
-    }];
-    writeLedger(ledger);
+    },
+  ];
+  let seeded = false;
+  for (const d of demoSeeds) {
+    const existing = ledger.find((e) => e.id === d.id);
+    if (!existing) {
+      ledger = [...ledger, d];
+      seeded = true;
+    } else if (d.id === 'demo_exec_001' && existing.chainStatus !== 'executing') {
+      // 执行中事件保持演示态：每次读取恢复为 executing
+      ledger = ledger.map((e) => (e.id === d.id ? { ...e, chainStatus: 'executing' as const } : e));
+      seeded = true;
+    } else if (d.id === 'demo_fail_001' && existing.chainStatus !== 'failed') {
+      // 失败事件保持演示态：每次读取恢复为 failed（重试后刷新页面即恢复，供反复演示）
+      ledger = ledger.map((e) => (e.id === d.id ? { ...e, chainStatus: 'failed' as const } : e));
+      seeded = true;
+    }
   }
+  if (seeded) writeLedger(ledger);
   return [...ledger].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
