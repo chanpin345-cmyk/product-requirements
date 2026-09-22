@@ -9,7 +9,7 @@ const portalItems = [
   { title: '中介机构入口', href: '/auth/intermediary/login', desc: '持牌券商、基金秘书、律所等中介机构登录', icon: BriefcaseBusiness },
   { title: '管理后台入口', href: '/auth/admin/login', desc: '平台管理员登录、审核与配置入口', icon: Building2 },
   { title: '汇银供应链金融后台入口', href: '/auth/scf/login', desc: '汇银内部池管理员登录：质押池配置、质押审批与放款', icon: Warehouse, accent: 'emerald' as const },
-  { title: 'RWA 代币托管钱包系统入口', href: '/custody', desc: '托管系统：三类托管地址管理、商家代币台账、质押池与逾期地址流水', icon: Vault, accent: 'indigo' as const },
+  { title: 'RWA 代币托管钱包系统入口', href: '/auth/custody/login', desc: '托管系统登录：三类托管地址管理、商家代币台账、质押池与逾期地址流水', icon: Vault, accent: 'indigo' as const },
 ];
 
 export default function AuthRootPage() {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Vault, Building2, ArrowLeftRight, Menu, X,
+  Vault, Building2, ArrowLeftRight, Menu, X, LogIn, LogOut,
 } from 'lucide-react';
+import { getCustodySessionInfo, clearCustodyLogin, type CustodySessionInfo } from '@/lib/custody-auth';
 import { cn } from '@/lib/utils';
 
 /**
@@ -28,6 +29,24 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname() || '';
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // 登录态（演示身份）：经 /auth/custody/login 登录后为 true；演示直进时保持 false
+  const [session, setSession] = useState<CustodySessionInfo>({ loggedIn: false, label: '演示直进' });
+
+  useEffect(() => {
+    setSession(getCustodySessionInfo());
+  }, []);
+
+  /** 前往登录 */
+  const handleGoLogin = () => {
+    window.location.href = '/auth/custody/login';
+  };
+
+  /** 退出登录 */
+  const handleLogout = () => {
+    clearCustodyLogin();
+    setSession({ loggedIn: false, label: '演示直进' });
+    window.location.href = '/auth/custody/login';
+  };
 
   const nav = (
     <div className="flex flex-col h-full">
@@ -79,17 +98,34 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
         ))}
       </nav>
 
-      {/* 底部标识 */}
-      <div className="border-t border-indigo-800/40 p-3 flex-shrink-0">
+      {/* 底部标识 + 登录态操作 */}
+      <div className="border-t border-indigo-800/40 p-3 flex-shrink-0 space-y-2">
         <div className="flex items-center gap-2 px-1">
           <div className="h-7 w-7 bg-indigo-500/20 rounded-full flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-bold text-indigo-300">托</span>
           </div>
           <div className="min-w-0">
             <div className="text-xs font-medium text-indigo-50 truncate">RWA 托管系统</div>
-            <div className="text-[10px] text-indigo-300/60">演示直进 · 托管方视角</div>
+            <div className="text-[10px] text-indigo-300/60">{session.loggedIn ? `${session.label} · 已登录` : '演示直进 · 托管方视角'}</div>
           </div>
         </div>
+        {session.loggedIn ? (
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-indigo-100/70 hover:bg-indigo-500/10 hover:text-indigo-50 transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            退出登录
+          </button>
+        ) : (
+          <button
+            onClick={handleGoLogin}
+            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-indigo-100/70 hover:bg-indigo-500/10 hover:text-indigo-50 transition-colors"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            前往登录
+          </button>
+        )}
       </div>
     </div>
   );
