@@ -235,21 +235,22 @@ export function PrdFlowDiagrams({
 /* ============ 实体框图（国内/海外分区 + 五步编号曲线箭头） ============ */
 
 function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
-  // 预设五步路径（固定布局坐标，viewBox 800x560）：
-  // 框位置：商家中心(150,290) 约 190x120；保税仓(645,120)、汇银(645,290)、供货商(645,470) 各约 230x100
+  // 预设五步路径（SVG 坐标系 800×560，preserveAspectRatio=none 拉伸对齐容器）：
+  // 实测框位（换算到 SVG 坐标）：商家 x[87,246] y[222,338]；保税仓 x[483,717] y[113,203]；
+  // 汇银 x[483,717] y[235,325]；供货商 x[483,717] y[357,447]——起终点全部贴框边缘
   const PATHS = [
-    { d: 'M 215 250 C 330 250, 360 105, 512 112', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
-    { d: 'M 645 178 L 645 238', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
-    { d: 'M 512 296 C 420 306, 320 300, 248 292', stroke: '#475569', width: 2.5, dash: true, marker: 'ef-arr-dark' },
-    { d: 'M 215 332 C 330 430, 380 480, 512 470', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
-    { d: 'M 762 468 C 848 420, 848 165, 764 118', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 232 220 C 330 212, 360 158, 477 158', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
+    { d: 'M 600 206 L 600 231', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 477 288 C 400 296, 330 292, 254 286', stroke: '#475569', width: 2.5, dash: true, marker: 'ef-arr-dark' },
+    { d: 'M 200 344 C 300 404, 370 402, 477 402', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 720 404 C 790 388, 790 172, 720 160', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
   ];
   const LABELS = [
-    { text: '① 质押仓单货物', left: '26%', top: '18%', dark: false },
-    { text: '② 确认质押', left: '53%', top: '26%', dark: true },
-    { text: '③ 放款', left: '31%', top: '46%', dark: true },
-    { text: '④ 打款拿货', left: '37%', top: '72%', dark: true },
-    { text: '⑤ 发货入仓', left: '78%', top: '46%', dark: true },
+    { text: '① 质押仓单货物', left: '44%', top: '33%', dark: false },
+    { text: '② 确认质押', left: '78%', top: '39%', dark: true },
+    { text: '③ 放款', left: '47%', top: '52%', dark: true },
+    { text: '④ 打款拿货', left: '43%', top: '70%', dark: true },
+    { text: '⑤ 发货入仓', left: '93%', top: '52%', dark: true },
   ];
 
   return (
@@ -292,7 +293,7 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
           </div>
 
           {/* SVG 覆盖层：五步箭头（与 800x560 坐标系对齐，容器同为 4:2.8 比例时坐标即所见） */}
-          <svg viewBox="0 0 800 560" className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
+          <svg viewBox="0 0 800 560" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
             <defs>
               <marker id="ef-arr-indigo" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto">
                 <path d="M0,0 L11,5 L0,10 z" fill="#6366f1" />
