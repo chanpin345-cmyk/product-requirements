@@ -1038,12 +1038,12 @@ export default function PledgePoolPage() {
                     )}
                   </div>
 
-                  {/* 质押详情（V8.3：有借款时四格扩为六格，补借款本金/借款利息汇总——明细见质押信息弹窗） */}
+                  {/* 质押详情（V8.3：有借款时三格扩为五格，补借款本金/借款利息汇总——明细见质押信息弹窗） */}
                   {pledge && (() => {
                     const loanTotals = getReceiptLoanTotals(state);
                     const hasLoan = loanTotals.loanCount > 0;
                     return (
-                      <div className={`rounded-lg bg-gray-50 border border-gray-100 p-3 grid gap-2 text-sm ${hasLoan ? 'sm:grid-cols-6' : 'sm:grid-cols-4'}`}>
+                      <div className={`rounded-lg bg-gray-50 border border-gray-100 p-3 grid gap-2 text-sm ${hasLoan ? 'sm:grid-cols-5' : 'sm:grid-cols-3'}`}>
                         <div>
                           <div className="text-[11px] text-gray-400">质押代币数量</div>
                           <div className="font-medium text-gray-800">{formatTokenAmount(pledge.tokenAmount)} 个</div>
@@ -1055,10 +1055,6 @@ export default function PledgePoolPage() {
                         <div>
                           <div className="text-[11px] text-gray-400">核定金额（人工定价）</div>
                           <div className="font-medium text-gray-800">{formatReceiptValue(pledge.approvedAmount)}</div>
-                        </div>
-                        <div>
-                          <div className="text-[11px] text-gray-400">已释放 HKDAP</div>
-                          <div className="font-medium text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                         </div>
                         {hasLoan && (
                           <>
