@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, TableProperties,
-  Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
+  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,17 +33,6 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
-
-/** V7.10 状态徽章展示规则：主流程在途状态长期展示；终态/空闲态（可质押/已解押/部分解押/已销毁/再质押等）仅在进入后 24 小时内展示，避免历史仓单徽章常驻噪声 */
-const PLEDGE_BADGE_ACTIVE_STATUSES: PledgeStatus[] = ['pledged', 'approved', 'transferred', 'accruing'];
-const PLEDGE_BADGE_TERMINAL_DISPLAY_MS = 24 * 3600 * 1000;
-
-/** 解质押在途子状态徽标（与质押链状态并列展示，体现一仓单同时处于多工作流阶段） */
-const REDEMPTION_INFLIGHT_LABELS: Record<string, { label: string; badgeClass: string }> = {
-  pending_review: { label: '解质押审批中', badgeClass: 'bg-amber-100 text-amber-800 hover:bg-amber-100' },
-  approved: { label: '待确认还款', badgeClass: 'bg-blue-100 text-blue-800 hover:bg-blue-100' },
-  repaid: { label: '待汇银确认回款', badgeClass: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' },
-};
 
 /** 筛选标签激活态配色（按工作流阶段区分，一眼区分需关注程度） */
 const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
@@ -1017,7 +1006,6 @@ export default function PledgePoolPage() {
                   ? Math.max(0, mintedAmount - redeemedTokens)
                   : 0;
               const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
-              const redemptionInFlightList = state.redemptionHistory.filter((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus));
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1034,37 +1022,6 @@ export default function PledgePoolPage() {
                         <span className="text-gray-500">已质押 <b className="text-gray-800">{formatTokenAmount(pledgedAmount)} 个</b></span>
                         <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      {(() => {
-                        // V7.10：主流程在途状态长期展示；终态/空闲态仅进入后 24 小时内展示（nowTs 为挂载快照，保证 hydration 一致）
-                        const badgeVisible = PLEDGE_BADGE_ACTIVE_STATUSES.includes(state.pledgeStatus)
-                          || (nowTs - new Date(state.lastUpdatedAt).getTime() <= PLEDGE_BADGE_TERMINAL_DISPLAY_MS);
-                        if (!badgeVisible) return null;
-                        return (
-                          <Badge className={
-                            state.pledgeStatus === 'accruing' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'
-                            : state.pledgeStatus === 'pledged' ? 'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                            : state.pledgeStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-                            : state.pledgeStatus === 'transferred' ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-100'
-                          }>
-                            {PLEDGE_STATUS_LABELS[state.pledgeStatus]}
-                          </Badge>
-                        );
-                      })()}
-                      {/* 仓库锁仓失败（V7.5）：顶部红色子徽章，与红色失败横幅呼应 */}
-                      {state.pledge?.lockStatus === 'failed' && (
-                        <Badge className="bg-red-100 text-red-700 hover:bg-red-100">锁仓失败</Badge>
-                      )}
-                      {redemptionInFlightList.map((r) => {
-                        const info = REDEMPTION_INFLIGHT_LABELS[r.approvalStatus];
-                        return info ? (
-                          <Badge key={r.id} className={info.badgeClass}>
-                            {info.label}
-                          </Badge>
-                        ) : null;
-                      })}
                     </div>
                   </div>
 
