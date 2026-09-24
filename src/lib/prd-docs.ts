@@ -358,6 +358,21 @@ export const PRD_DOCS: PrdDocMeta[] = [
         ],
       },
       {
+        title: '旅程 D · 境内外贸易融资闭环（业务全景图）',
+        variant: 'swimlane',
+        description: '国内角色（商家）与海外角色（保税仓、汇银、供货商）的全景贸易闭环：商家以保税仓内仓单货物质押给汇银获得 HKDAP 放款 → 打款给供货商订货 → 供货商发货入保税仓形成新仓单 → 货物在仓期间可再质押融资——资金流与货流双循环，诠释仓单代币化业务的贸易本质。',
+        nodes: [
+          { title: '① 货物入仓 · 开立仓单', lane: '海外 · 保税仓', detail: '供货商首批货物发至境外保税仓；保税仓验收入库、打包核定后开立仓单（含品类/批次/效期/报关价明细），仓单静态数据进入发行方门户工作台。', prototypeHref: '/issuer/warehouse' },
+          { title: '② 仓单代币化', lane: '海外 · 保税仓', detail: '商家（发行方）对仓单发起铸币申请，合约技术服务机构完成部署与铸币，1 仓单 = 1 代币（按品类价值占比映射）；代币由托管系统铸造至商家共用地址（A）。', prototypeHref: '/issuer/warehouse' },
+          { title: '③ 发起质押融资', lane: '国内 · 商家', detail: '商家在汇银质押池选择已代币化仓单与品类数量发起质押（申请即锁仓），录入稳定币接收钱包地址，提交汇银审核（人工定价）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '④ 审批放款（HKDAP）', lane: '海外 · 汇银', detail: '汇银业务管理员核定金额与借款定价（年化利率/借款周期），财务管理员经第三方托管钱包系统将核定本金 HKDAP 放款至商家登记的接收钱包；放款日起按日计息。', prototypeHref: '/scf/pledges' },
+          { title: '⑤ 打款供货商订货', lane: '国内 · 商家', detail: '商家以放款所得 HKDAP 向供货商支付货款订货——融资资金直接服务于采购贸易，形成「质押融资 → 采购订货」的资金用途闭环。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '⑥ 供货商发货入仓', lane: '海外 · 供货商', detail: '供货商收款后组织发货，货品发至境外保税仓；保税仓验收入库后可开立新仓单（回到 ①），形成「供货商 → 保税仓 → 商家」的持续货流。', prototypeHref: '/issuer/warehouse' },
+          { title: '⑦ 解押还款 · 循环融资', lane: '国内 · 商家', detail: '商家销售回款后发起解质押：汇银核算核定本息 → 按核定金额还款 → 汇银确认回款后释放被质押代币并通知仓库解锁；解押后的代币可再质押（回到 ③），仓单可滚动融资。', prototypeHref: '/scf/redemptions' },
+          { title: '⑧ 风控兜底 · 到期处置', lane: '海外 · 汇银', detail: '质押期限届满未赎回（宽限期 7 天）：货权/代币归汇银（C 地址），汇银可自行处置销毁——底层货物始终在保税仓监管之下，融资风险敞口可控。', prototypeHref: '/scf/receipts' },
+        ],
+      },
+      {
         title: '发行链状态机（仓单 → 代币）',
         variant: 'state-machine',
         description: 'alternativeListingStatus 主链：未申请 → 已申请（待部署）→ 部署中 → 已铸币 → 代币已交付发行方；铸币失败为分支（可回流重提）。工作台进度条 3 步展示（已申请 → 部署中 → 已交付）。',
