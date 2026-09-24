@@ -322,6 +322,17 @@ function PledgeRecordPicker({
               <div className="text-xs text-gray-500 mt-0.5">
                 在押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 核定 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)} · 期限 {pledge.termDays} 天{pledge.annualRate !== undefined ? ` · 年化 ${pledge.annualRate}% · 借款周期 ${pledge.loanTermDays ?? pledge.termDays} 天` : ''}
               </div>
+              {/* 质押商品信息（V8.2）：锁仓明细的品类与数量，解押对象一目了然 */}
+              {pledge.lockedItems.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                  <span className="text-xs text-gray-400 shrink-0">质押商品：</span>
+                  {pledge.lockedItems.map((li) => (
+                    <Badge key={li.itemName} variant="outline" className="bg-white text-[11px] font-normal text-gray-600">
+                      {li.itemName} {li.quantity} {li.unit}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <span className="text-sm font-bold text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</span>
