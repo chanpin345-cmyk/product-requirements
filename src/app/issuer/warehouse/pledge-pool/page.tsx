@@ -1053,8 +1053,8 @@ export default function PledgePoolPage() {
                           <div className="font-medium text-gray-800">{pledge.valueShare.toFixed(4)}%</div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-gray-400">核定金额（人工定价）</div>
-                          <div className="font-medium text-gray-800">{formatReceiptValue(pledge.approvedAmount)}</div>
+                          <div className="text-[11px] text-gray-400">质押单数</div>
+                          <div className="font-medium text-gray-800">{state.pledgeHistory.length} 笔</div>
                         </div>
                         {hasLoan && (
                           <>
