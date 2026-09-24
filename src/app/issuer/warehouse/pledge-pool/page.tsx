@@ -34,20 +34,14 @@ import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
-/** 筛选标签激活态配色（按工作流阶段区分，一眼区分需关注程度） */
+/** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
 const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
   all: 'bg-emerald-600 text-white font-medium',
   todo: 'bg-red-600 text-white font-medium',
-  pledge_pending: 'bg-amber-600 text-white font-medium',
-  pledge_approved: 'bg-blue-600 text-white font-medium',
-  accruing: 'bg-emerald-600 text-white font-medium',
-  redeem_pending_review: 'bg-amber-600 text-white font-medium',
-  redeem_approved: 'bg-blue-600 text-white font-medium',
-  redeem_repaid: 'bg-indigo-600 text-white font-medium',
+  pledge_ongoing: 'bg-amber-600 text-white font-medium',
+  redeem_ongoing: 'bg-blue-600 text-white font-medium',
   available: 'bg-emerald-600 text-white font-medium',
-  redeemed: 'bg-gray-500 text-white font-medium',
-  burned: 'bg-gray-700 text-white font-medium',
-  held: 'bg-red-700 text-white font-medium',
+  finished: 'bg-gray-500 text-white font-medium',
 };
 
 /** 解押核算参考利率（演示快照；实际利率由资方线下磋商人工定价，申请阶段不向用户展示金额口径） */
@@ -482,7 +476,9 @@ export default function PledgePoolPage() {
   }, [mounted, warehouseSignal]);
   /** 已代币化（已交付）的全部仓单 */
   const tokenized = receipts.filter(({ state }) => state.alternativeListingStatus === 'delivered_to_issuer');
-  // 「我的质押」状态判定（列表过滤与 chip 计数共用）
+  // 「我的质押」状态判定（列表过滤与 chip 计数共用；V8.3 收敛为 6 主键：
+  // 质押进行中 = 质押审批中+待代币入池+计息中；解押进行中 = 解押审批中+待确认还款+待确认回款；
+  // 已完结 = 已解押+已销毁+货权归汇银——细分状态在卡内横幅承载）
   const matchPledgeStatusFilter = (state: typeof tokenized[number]['state'], filter: string) => {
     const ps = state.pledgeStatus;
     switch (filter) {
@@ -493,16 +489,10 @@ export default function PledgePoolPage() {
         || ps === 'approved'
         || state.redemptionHistory.some((r) => r.approvalStatus === 'approved')
       );
-      case 'pledge_pending': return ps === 'pledged';
-      case 'pledge_approved': return ps === 'approved';
-      case 'accruing': return ['transferred', 'accruing'].includes(ps);
-      case 'redeem_pending_review': return state.redemptionHistory.some((r) => r.approvalStatus === 'pending_review');
-      case 'redeem_approved': return state.redemptionHistory.some((r) => r.approvalStatus === 'approved');
-      case 'redeem_repaid': return state.redemptionHistory.some((r) => r.approvalStatus === 'repaid');
+      case 'pledge_ongoing': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+      case 'redeem_ongoing': return state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus));
       case 'available': return ps === 'available';
-      case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
-      case 'burned': return ps === 'burned';
-      case 'held': return state.ownership === 'held_by_huiyin';
+      case 'finished': return ['redeemed', 'partially_redeemed', 're_pledged', 'burned'].includes(ps) || state.ownership === 'held_by_huiyin';
       default: return true;
     }
   };
@@ -525,7 +515,7 @@ export default function PledgePoolPage() {
   // 各状态筛选计数（chip 徽标）
   const pledgeStatusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    ['all', 'todo', 'pledge_pending', 'pledge_approved', 'accruing', 'redeem_pending_review', 'redeem_approved', 'redeem_repaid', 'available', 'redeemed', 'burned', 'held'].forEach((key) => {
+    ['all', 'todo', 'pledge_ongoing', 'redeem_ongoing', 'available', 'finished'].forEach((key) => {
       counts[key] = tokenized.filter(({ state }) => matchPledgeStatusFilter(state, key)).length;
     });
     return counts;
@@ -955,16 +945,10 @@ export default function PledgePoolPage() {
               {[
                 { key: 'all', label: '全部' },
                 { key: 'todo', label: '⏱ 待我处理' },
-                { key: 'pledge_pending', label: '质押审批中' },
-                { key: 'pledge_approved', label: '待代币入池' },
-                { key: 'accruing', label: '计息中' },
-                { key: 'redeem_pending_review', label: '解质押审批中' },
-                { key: 'redeem_approved', label: '待确认还款' },
-                { key: 'redeem_repaid', label: '待汇银确认回款' },
+                { key: 'pledge_ongoing', label: '质押进行中' },
+                { key: 'redeem_ongoing', label: '解押进行中' },
                 { key: 'available', label: '可质押' },
-                { key: 'redeemed', label: '已解押' },
-                { key: 'burned', label: '已销毁' },
-                { key: 'held', label: '货权归汇银' },
+                { key: 'finished', label: '已完结' },
               ].map(({ key, label }) => (
                 <button
                   key={key}
