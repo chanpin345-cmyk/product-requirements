@@ -239,18 +239,18 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
   // 框位（SVG 坐标）：商家 x[60,240] y[300,440]；保税仓 x[510,730] y[70,190]；
   // 汇银 x[510,730] y[300,420]；供货商 x[510,730] y[530,650]——间距充裕，起终点贴框边
   const PATHS = [
-    { d: 'M 240 302 C 360 262, 380 214, 477 214', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
-    { d: 'M 600 265 L 600 309', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
-    { d: 'M 477 360 C 400 368, 330 364, 252 360', stroke: '#475569', width: 2.5, dash: true, marker: 'ef-arr-dark' },
-    { d: 'M 210 424 C 320 500, 380 506, 477 506', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
-    { d: 'M 723 500 C 786 480, 786 210, 723 200', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 238 296 C 350 252, 400 214, 470 214', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
+    { d: 'M 600 263 L 600 307', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 470 352 C 380 356, 320 358, 250 352', stroke: '#475569', width: 2.5, dash: true, marker: 'ef-arr-dark' },
+    { d: 'M 214 426 C 300 502, 400 506, 470 502', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 726 498 C 776 462, 776 220, 726 206', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
   ];
   const LABELS = [
-    { text: '① 质押仓单货物', left: '42%', top: '27%', dark: false },
-    { text: '② 确认质押', left: '75%', top: '40%', dark: true },
-    { text: '③ 放款', left: '46%', top: '49.5%', dark: true },
-    { text: '④ 打款拿货', left: '42%', top: '66%', dark: true },
-    { text: '⑤ 发货入仓', left: '95%', top: '49%', dark: true },
+    { text: '① 质押仓单货物', left: '39%', top: '25.5%', dark: false },
+    { text: '② 确认质押', left: '75.5%', top: '40.5%', dark: true },
+    { text: '③ 放款', left: '45%', top: '47.5%', dark: true },
+    { text: '④ 打款拿货', left: '40%', top: '65%', dark: true },
+    { text: '⑤ 发货入仓', left: '96.5%', top: '49%', dark: true },
   ];
 
   return (
