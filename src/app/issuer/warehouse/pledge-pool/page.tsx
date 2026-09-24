@@ -1006,6 +1006,7 @@ export default function PledgePoolPage() {
                   ? Math.max(0, mintedAmount - redeemedTokens)
                   : 0;
               const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
+              const loanTotalsForEntry = getReceiptLoanTotals(state);
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1023,6 +1024,18 @@ export default function PledgePoolPage() {
                         <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                       </div>
                     </div>
+                    {/* 仓单质押信息入口（V8.3）：置于卡片右上角，仅存在已放款借款时显示 */}
+                    {loanTotalsForEntry.loanCount > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLoanInfoReceiptId(receipt.id)}
+                        className="shrink-0 h-8 text-xs gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      >
+                        <TableProperties className="h-3.5 w-3.5" />
+                        仓单质押信息
+                      </Button>
+                    )}
                   </div>
 
                   {/* 质押详情（V8.3：有借款时四格扩为六格，补借款本金/借款利息汇总——明细见质押信息弹窗） */}
@@ -1063,31 +1076,7 @@ export default function PledgePoolPage() {
                     );
                   })()}
 
-                  {/* 质押信息快捷入口（V8.3）：借款本息不再内联平铺——入口按钮 + 汇总摘要，详情弹窗按需查看 */}
-                  {(() => {
-                    const loanTotals = getReceiptLoanTotals(state);
-                    if (loanTotals.loanCount === 0) return null;
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => setLoanInfoReceiptId(receipt.id)}
-                        className="group flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/60"
-                      >
-                        <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                          <TableProperties className="h-4 w-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
-                            查看质押信息 · 借款本息（{loanTotals.loanCount} 笔）
-                            <ChevronRight className="h-3.5 w-3.5 text-gray-300 group-hover:text-emerald-500 transition-colors" />
-                          </div>
-                        </div>
-                        <div className="text-xs text-gray-500 shrink-0 tabular-nums">
-                          本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 利息 {formatReceiptValue(loanTotals.totalInterest)}
-                        </div>
-                      </button>
-                    );
-                  })()}
+                  {/* （原内联入口已上移至卡片头部右上角，V8.3 修订） */}
 
                   {/* 质押审批中（提交即锁仓，不可撤销） */}
                   {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
