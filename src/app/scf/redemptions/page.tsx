@@ -734,7 +734,7 @@ export default function ScfRedemptionsPage() {
                   </span>
                 </div>
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" nowrap /></div>
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">质押池收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ''} label="质押池收款地址" className="justify-end text-right text-xs" nowrap /></div>
+                                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ''} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>
