@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Landmark, Loader2, Lock, Unlock,
+  Landmark, Loader2, Lock, Unlock, TableProperties,
   Wallet, History, Calculator, ChevronRight, ChevronDown, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -346,6 +346,59 @@ function PledgeRecordPicker({
 }
 
 /**
+ * 借款本息表（V8.3 抽取自卡片内联块，快捷入口弹窗复用）：逐笔明细全展开（弹窗空间足够，不再折叠）+
+ * 仓单合计行 + 汇总脚注。数据源 pledgeHistory 中已放款记录，合计由 getReceiptLoanTotals 勾稽。
+ */
+function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-tokenization').WarehouseTokenizationState, 'pledgeHistory'> }) {
+  const loanTotals = getReceiptLoanTotals(state);
+  if (loanTotals.loanCount === 0) return null;
+  const releasedPledges = state.pledgeHistory.filter((p) => p.releasedHkdap > 0).sort((a, b) => new Date(b.releasedAt || b.startedAt).getTime() - new Date(a.releasedAt || a.startedAt).getTime());
+  return (
+    <div className="rounded-lg border border-gray-200 overflow-hidden">
+      <div className="px-3 py-2 bg-gray-50 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-gray-600">借款本息（汇银核定利率 · 全周期口径）</span>
+        <span className="text-[11px] text-gray-400">利息 = 借款本金 × 年化利率 × 借款周期 ÷ 365</span>
+      </div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-gray-100 text-left text-[11px] text-gray-400">
+            <th className="px-3 py-1.5 font-medium">质押单</th>
+            <th className="px-3 py-1.5 font-medium text-right">借款本金</th>
+            <th className="px-3 py-1.5 font-medium text-right">年化利率</th>
+            <th className="px-3 py-1.5 font-medium text-right">借款周期</th>
+            <th className="px-3 py-1.5 font-medium text-right">放款时间</th>
+            <th className="px-3 py-1.5 font-medium text-right">借款利息</th>
+          </tr>
+        </thead>
+        <tbody>
+          {releasedPledges.map((p) => (
+            <tr key={p.id} className="border-b border-gray-50 last:border-0">
+              <td className="px-3 py-2 font-mono text-xs text-gray-600">{p.id}</td>
+              <td className="px-3 py-2 text-right text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
+              <td className="px-3 py-2 text-right text-gray-800">{getPledgeAnnualRate(p)}%</td>
+              <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
+              <td className="px-3 py-2 text-right text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
+              <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
+            </tr>
+          ))}
+          <tr className="border-t border-gray-200 bg-gray-50/60">
+            <td className="px-3 py-2 text-xs font-medium text-gray-500">仓单合计</td>
+            <td className="px-3 py-2 text-right font-bold text-blue-700">{formatReceiptValue(loanTotals.totalPrincipal)}</td>
+            <td className="px-3 py-2" />
+            <td className="px-3 py-2" />
+            <td className="px-3 py-2" />
+            <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50">
+        总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)} · 本金、利息以汇银后台人工审核为准
+      </div>
+    </div>
+  );
+}
+
+/**
  * 汇银质押池（发行方门户 · 质押 / 解质押入口）
  * 页面顶部总操作按钮：发起质押（选已代币化仓单 → 选品类/数量/效期 → 提交质押池后台审核）；
  * 发起解质押（选在押仓单 → 选品类+期望还款日期 → 提交申请 → 汇银管理员核算审核 → 查看审核结果确认还款 → 汇银确认回款后解押解锁）。
@@ -361,8 +414,8 @@ export default function PledgePoolPage() {
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
-  /** 借款本息块多笔明细展开状态（按仓单 key；V7.12） */
-  const [expandedLoanCards, setExpandedLoanCards] = useState<Set<string>>(new Set());
+  /** 质押信息快捷入口弹窗（V8.3：借款本息按需查看，卡片保持紧凑） */
+  const [loanInfoReceiptId, setLoanInfoReceiptId] = useState<string | null>(null);
   const router = useRouter();
 
   // 质押流程（两步：选仓单 → 选品类 + 录入稳定币接收钱包地址）
@@ -559,6 +612,9 @@ export default function PledgePoolPage() {
   /** 钱包签名转币目标（已审批·待代币入池的仓单） */
   const transferTarget = useMemo(() => tokenized.find((r) => r.receipt.id === transferDialogReceiptId) || null, [tokenized, transferDialogReceiptId]);
   const pledgeForTransfer = transferTarget?.state.pledge || null;
+
+  /** 质押信息弹窗目标仓单（V8.3）：含借款本息数据的 state */
+  const loanInfoTarget = useMemo(() => tokenized.find((r) => r.receipt.id === loanInfoReceiptId) || null, [tokenized, loanInfoReceiptId]);
 
   const handleTransferToPool = async () => {
     if (!transferDialogReceiptId || !pledgeForTransfer) return;
@@ -1017,67 +1073,29 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 借款本息（放款后展示，V7.12 多笔折叠）：汇总行常显（总本金/总利息/笔数）；
-                      单笔直接平铺明细，多笔默认折叠、点击展开逐笔明细（含放款时间）——以汇银核定为准 */}
+                  {/* 质押信息快捷入口（V8.3）：借款本息不再内联平铺——入口按钮 + 汇总摘要，详情弹窗按需查看 */}
                   {(() => {
                     const loanTotals = getReceiptLoanTotals(state);
                     if (loanTotals.loanCount === 0) return null;
-                    const releasedPledges = state.pledgeHistory.filter((p) => p.releasedHkdap > 0).sort((a, b) => new Date(b.releasedAt || b.startedAt).getTime() - new Date(a.releasedAt || a.startedAt).getTime());
-                    const expandedKey = `loan_${receipt.id}`;
-                    const loanExpanded = expandedLoanCards.has(expandedKey);
                     return (
-                      <div className="rounded-lg border border-gray-200 overflow-hidden">
-                        <div className="px-3 py-2 bg-gray-50 flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-gray-600">借款本息（汇银核定利率 · 全周期口径）</span>
-                          <span className="text-[11px] text-gray-400">利息 = 借款本金 × 年化利率 × 借款周期 ÷ 365</span>
+                      <button
+                        type="button"
+                        onClick={() => setLoanInfoReceiptId(receipt.id)}
+                        className="group flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-left transition-colors hover:border-emerald-300 hover:bg-emerald-50/60"
+                      >
+                        <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                          <TableProperties className="h-4 w-4" />
                         </div>
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-gray-100 text-left text-[11px] text-gray-400">
-                              <th className="px-3 py-1.5 font-medium">质押单</th>
-                              <th className="px-3 py-1.5 font-medium text-right">借款本金</th>
-                              <th className="px-3 py-1.5 font-medium text-right">年化利率</th>
-                              <th className="px-3 py-1.5 font-medium text-right">借款周期</th>
-                              <th className="px-3 py-1.5 font-medium text-right">放款时间</th>
-                              <th className="px-3 py-1.5 font-medium text-right">借款利息</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {(loanExpanded || loanTotals.loanCount === 1) ? releasedPledges.map((p) => (
-                              <tr key={p.id} className="border-b border-gray-50 last:border-0">
-                                <td className="px-3 py-2 font-mono text-xs text-gray-600">{p.id}</td>
-                                <td className="px-3 py-2 text-right text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
-                                <td className="px-3 py-2 text-right text-gray-800">{getPledgeAnnualRate(p)}%</td>
-                                <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
-                                <td className="px-3 py-2 text-right text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
-                                <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
-                              </tr>
-                            )) : (
-                              <tr className="border-b border-gray-50 cursor-pointer hover:bg-gray-50/60 transition-colors" onClick={() => setExpandedLoanCards((prev) => new Set(prev).add(expandedKey))}>
-                                <td colSpan={6} className="px-3 py-2 text-xs text-gray-500">
-                                  <span className="inline-flex items-center gap-1">{loanTotals.loanCount} 笔借款（点击展开逐笔明细）<ChevronRight className="h-3 w-3" /></span>
-                                </td>
-                              </tr>
-                            )}
-                            <tr className="border-t border-gray-200 bg-gray-50/60">
-                              <td className="px-3 py-2 text-xs font-medium text-gray-500">仓单合计</td>
-                              <td className="px-3 py-2 text-right font-bold text-blue-700">{formatReceiptValue(loanTotals.totalPrincipal)}</td>
-                              <td className="px-3 py-2" />
-                              <td className="px-3 py-2" />
-                              <td className="px-3 py-2" />
-                              <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                        <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50 flex items-center justify-between gap-2">
-                          <span>总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)} · 本金、利息以汇银后台人工审核为准</span>
-                          {loanTotals.loanCount > 1 && (
-                            <button type="button" className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-medium shrink-0" onClick={() => setExpandedLoanCards((prev) => (prev.has(expandedKey) ? new Set([...prev].filter((k) => k !== expandedKey)) : new Set(prev).add(expandedKey)))}>
-                              {loanExpanded ? <>收起明细 <ChevronDown className="h-3 w-3" /></> : <>展开逐笔明细（{loanTotals.loanCount} 笔）<ChevronRight className="h-3 w-3" /></>}
-                            </button>
-                          )}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
+                            查看质押信息 · 借款本息（{loanTotals.loanCount} 笔）
+                            <ChevronRight className="h-3.5 w-3.5 text-gray-300 group-hover:text-emerald-500 transition-colors" />
+                          </div>
                         </div>
-                      </div>
+                        <div className="text-xs text-gray-500 shrink-0 tabular-nums">
+                          本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 利息 {formatReceiptValue(loanTotals.totalInterest)}
+                        </div>
+                      </button>
                     );
                   })()}
 
@@ -1366,6 +1384,29 @@ export default function PledgePoolPage() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 质押信息弹窗（V8.3 快捷入口）：展示该仓单借款本息逐笔明细与合计 */}
+      <Dialog open={loanInfoReceiptId !== null} onOpenChange={(open) => { if (!open) setLoanInfoReceiptId(null); }}>
+        <DialogContent className="sm:max-w-3xl max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <TableProperties className="h-5 w-5 text-emerald-600" />
+              质押信息 · {loanInfoTarget?.receipt.receiptNo || '—'}
+            </DialogTitle>
+            <DialogDescription>
+              该仓单全部借款（质押放款）本息明细——利息 = 借款本金 × 年化利率 × 借款周期 ÷ 365，汇银核定利率 · 全周期口径
+            </DialogDescription>
+          </DialogHeader>
+          {loanInfoTarget ? (
+            <div className="space-y-3">
+              <LoanInterestTable state={loanInfoTarget.state} />
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLoanInfoReceiptId(null)}>关闭</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
