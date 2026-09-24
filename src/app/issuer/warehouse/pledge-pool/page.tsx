@@ -362,10 +362,10 @@ export default function PledgePoolPage() {
   /** 稳定币（HKDAP）接收钱包地址：放款时由第三方托管钱包系统转账至该地址 */
   const [stablecoinWallet, setStablecoinWallet] = useState('');
 
-  // 解质押流程（两步弹窗：选在押仓单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
+  // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
   const [redeemDialogOpen, setRedeemDialogOpen] = useState(false);
-  const [redeemStep, setRedeemStep] = useState<1 | 2>(1);
+  const [redeemStep, setRedeemStep] = useState<1 | 2 | 3>(1);
   const [selectedRedeemReceiptId, setSelectedRedeemReceiptId] = useState<string | null>(null);
   /** 第 1 步选中的质押单 ID（V7.3 按质押单选择；其 receiptId 经 redeemablePledges 映射） */
   const [selectedRedeemPledgeId, setSelectedRedeemPledgeId] = useState<string | null>(null);
@@ -491,12 +491,19 @@ export default function PledgePoolPage() {
     && !state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus)),
   );
 
-  /** 可解押的质押单列表（V7.3 质押单粒度）：从可解押仓单展开为活跃质押单，每项含仓单信息 */
+  /**
+   * 可解押的质押单列表（V7.3 质押单粒度）：从可解押仓单展开为活跃质押单，每项含仓单信息。
+   * V8.2 三级选择：第 1 步选仓单 → 第 2 步在该仓单下的可解押质押单中再选。
+   */
   const redeemablePledges = useMemo(() =>
     redeemable
       .filter(({ state }) => state.pledge)
       .map(({ receipt, state }) => ({ receipt, state, pledge: state.pledge! })),
   [redeemable]);
+  /** 第 2 步质押单列表：第 1 步已选仓单下的可解押质押单（通常 1 笔；再质押历史可多笔） */
+  const redeemablePledgesOfReceipt = useMemo(() =>
+    redeemablePledges.filter((r) => r.receipt.id === selectedRedeemReceiptId),
+  [redeemablePledges, selectedRedeemReceiptId]);
 
   const selectedPledge = useMemo(() => {
     const direct = pledgeable.find((r) => r.receipt.id === selectedPledgeReceiptId);
@@ -504,12 +511,11 @@ export default function PledgePoolPage() {
     // 被驳回 / 锁仓失败（V7.5）的仓单可从卡片「修改并重新提交」进入第 2 步重提
     return tokenized.find((r) => r.receipt.id === selectedPledgeReceiptId && (r.state.pledge?.approvalStatus === 'rejected' || r.state.pledge?.lockStatus === 'failed')) || null;
   }, [pledgeable, tokenized, selectedPledgeReceiptId]);
-  /** 解质押弹窗取仓单：正常从可解押列表取；被驳回重提时从全量代币化仓单中取 */
+  /** 解质押弹窗取仓单：第 1 步选定的仓单（V8.2 三级选择）；被驳回重提时从全量代币化仓单中取 */
   const selectedRedeem = useMemo(() =>
-    redeemablePledges.find((r) => r.pledge.id === selectedRedeemPledgeId)
-    || redeemable.find((r) => r.receipt.id === selectedRedeemReceiptId)
+    redeemablePledgesOfReceipt[0]
     || (resubmitRedemptionId ? tokenized.find((r) => r.receipt.id === selectedRedeemReceiptId) || null : null),
-  [redeemablePledges, redeemable, tokenized, selectedRedeemPledgeId, selectedRedeemReceiptId, resubmitRedemptionId]);
+  [redeemablePledgesOfReceipt, tokenized, selectedRedeemReceiptId, resubmitRedemptionId]);
 
   /** 还款弹窗目标：审核通过的解押记录 */
   const repayTarget = useMemo(() => {
@@ -662,13 +668,26 @@ export default function PledgePoolPage() {
     }
     setRedeemStep(1);
     setSelectedRedeemReceiptId(preselectReceiptId || null);
+    setSelectedRedeemPledgeId(null);
     setRedeemDrafts([]);
     setResubmitRedemptionId(null);
     setRedeemDialogOpen(true);
   };
 
+  /** 第 1 步 → 第 2 步：校验已选仓单（V8.2 三级选择：仓单 → 质押单 → 品类与还款日期） */
   const goRedeemStep2 = () => {
-    const target = redeemablePledges.find((r) => r.pledge.id === selectedRedeemPledgeId);
+    if (!selectedRedeemReceiptId || !redeemablePledgesOfReceipt.length) {
+      toast.error('请先选择要解质押的仓单');
+      return;
+    }
+    // 默认选中该仓单下第一笔可解押质押单
+    setSelectedRedeemPledgeId(redeemablePledgesOfReceipt[0].pledge.id);
+    setRedeemStep(2);
+  };
+
+  /** 第 2 步 → 第 3 步：校验已选质押单，以该质押单锁仓明细预填品类/数量 */
+  const goRedeemStep3 = () => {
+    const target = redeemablePledgesOfReceipt.find((r) => r.pledge.id === selectedRedeemPledgeId);
     if (!target) {
       toast.error('请先选择要解质押的质押单');
       return;
@@ -683,7 +702,7 @@ export default function PledgePoolPage() {
     })));
     // 还款钱包地址默认预填质押申请登记的稳定币接收钱包（通常一致，可修改）
     setRepayWallet(target.state.pledge?.stablecoinWalletAddress || target.state.issuerWalletAddress || '');
-    setRedeemStep(2);
+    setRedeemStep(3);
   };
 
   /** 被驳回申请「修改并重新提交」：用原申请的品类明细预填第 2 步，提交走 resubmitRedemption */
@@ -699,11 +718,11 @@ export default function PledgePoolPage() {
     if (rec.requestedRepayDate) setRedeemRepayDate(rec.requestedRepayDate);
     setRepayWallet(rec.repayWalletAddress || target.state.pledge?.stablecoinWalletAddress || target.state.issuerWalletAddress || '');
     setResubmitRedemptionId(redemptionId);
-    setRedeemStep(2);
+    setRedeemStep(3);
     setRedeemDialogOpen(true);
   };
 
-  /** 第 2 步：提交解质押申请（应还本息由汇银业务管理员核算审核后确定，申请阶段不展示金额） */
+  /** 第 3 步：提交解质押申请（应还本息由汇银业务管理员核算审核后确定，申请阶段展示自动计算参考本息） */
   const handleRedeem = async () => {
     if (!selectedRedeemReceiptId || !selectedRedeem) return;
     const selections = buildSelections(selectedRedeem.receipt, redeemDrafts);
@@ -838,7 +857,7 @@ export default function PledgePoolPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900">发起解质押</div>
-            <div className="text-xs text-gray-500 mt-0.5">选品类与期望还款日期提交申请 → 汇银核算审核本息 → 按核定金额还款 → 汇银确认回款后解押解锁</div>
+            <div className="text-xs text-gray-500 mt-0.5">选仓单与质押单 → 勾选品类与期望还款日期提交申请 → 汇银核算审核本息 → 按核定金额还款 → 汇银确认回款后解押解锁</div>
           </div>
           <Badge className="shrink-0 bg-blue-100 text-blue-800">可解押 {redeemable.length} 张</Badge>
           <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
@@ -1339,33 +1358,53 @@ export default function PledgePoolPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 解质押 Dialog（两步：① 选择在押仓单 → ② 选择品类 + 期望还款日期 → 提交申请待汇银核算审核） */}
+      {/* 解质押 Dialog（三步：① 选择在押仓单 → ② 选择该仓单下的质押单 → ③ 选择品类 + 期望还款日期 → 提交申请待汇银核算审核） */}
       <Dialog open={redeemDialogOpen} onOpenChange={setRedeemDialogOpen}>
         <DialogContent className="sm:max-w-5xl max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Unlock className="h-4 w-4 text-blue-600" />
-              发起解质押{resubmitRedemptionId ? ' · 修改并重新提交申请' : redeemStep === 1 ? ' · 选择质押单' : ' · 选择品类与还款日期'}
+              发起解质押{resubmitRedemptionId
+                ? ' · 修改并重新提交申请'
+                : redeemStep === 1 ? ' · 第 1 步 · 选择仓单' : redeemStep === 2 ? ' · 第 2 步 · 选择质押单' : ' · 第 3 步 · 品类与还款日期'}
             </DialogTitle>
             <DialogDescription>
               {redeemStep === 1
                 ? '第 1 步：选择当前在押（审批中/计息中）的仓单'
-                : '第 2 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息按汇银核定利率自动计算展示，以汇银管理员核算审核核定为准）'}
+                : redeemStep === 2
+                  ? '第 2 步：选择该仓单下的质押单（解押以质押单为对象，一仓单可有多笔质押）'
+                  : '第 3 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息按汇银核定利率自动计算展示，以汇银管理员核算审核核定为准）'}
             </DialogDescription>
           </DialogHeader>
 
           {redeemStep === 1 ? (
             <div className="space-y-3">
-              <PledgeRecordPicker
-                entries={redeemablePledges}
-                selectedId={selectedRedeemPledgeId}
-                onSelect={setSelectedRedeemPledgeId}
-                emptyText="暂无可解押的质押单（在押状态：质押审批中 / 计息中，且无进行中的解押申请）"
+              <ReceiptPicker
+                entries={redeemable}
+                selectedId={selectedRedeemReceiptId}
+                onSelect={setSelectedRedeemReceiptId}
+                emptyText="暂无可解押的仓单（在押状态：质押审批中 / 计息中，且无进行中的解押申请）"
+                extraInfo={({ state }) => PLEDGE_STATUS_LABELS[state.pledgeStatus]}
               />
               <div className="flex items-center justify-between pt-2">
-                <p className="text-xs text-gray-400">共 {redeemablePledges.length} 笔可解押质押单</p>
-                <Button className="bg-blue-600 hover:bg-blue-700" disabled={!selectedRedeemPledgeId} onClick={goRedeemStep2}>
-                  下一步：选择品类 <ChevronRight className="h-4 w-4 ml-1" />
+                <p className="text-xs text-gray-400">共 {redeemable.length} 张可解押仓单</p>
+                <Button className="bg-blue-600 hover:bg-blue-700" disabled={!selectedRedeemReceiptId} onClick={goRedeemStep2}>
+                  下一步：选择质押单 <ChevronRight className="h-4 w-4 ml-1" />
+                </Button>
+              </div>
+            </div>
+          ) : redeemStep === 2 ? (
+            <div className="space-y-3">
+              <PledgeRecordPicker
+                entries={redeemablePledgesOfReceipt}
+                selectedId={selectedRedeemPledgeId}
+                onSelect={setSelectedRedeemPledgeId}
+                emptyText="该仓单下暂无可解押的质押单"
+              />
+              <div className="flex items-center justify-between pt-2">
+                <Button variant="ghost" onClick={() => setRedeemStep(1)}>← 重新选择仓单</Button>
+                <Button className="bg-blue-600 hover:bg-blue-700" disabled={!selectedRedeemPledgeId} onClick={goRedeemStep3}>
+                  下一步：选择品类与还款日期 <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             </div>
@@ -1438,7 +1477,7 @@ export default function PledgePoolPage() {
                 <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
               </div>
               <div className="flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setRedeemStep(1)}>← 重新选择质押单</Button>
+                <Button variant="ghost" onClick={() => setRedeemStep(2)}>← 重新选择质押单</Button>
                 <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRedeem} disabled={submitting}>
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ArrowRight className="h-4 w-4 mr-1" />}
                   {resubmitRedemptionId ? '重新提交解质押申请' : '提交解质押申请'}
