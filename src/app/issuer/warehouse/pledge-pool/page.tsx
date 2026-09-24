@@ -373,12 +373,25 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
         <tbody>
           {releasedPledges.map((p) => (
             <tr key={p.id} className="border-b border-gray-50 last:border-0">
-              <td className="px-3 py-2 font-mono text-xs text-gray-600">{p.id}</td>
-              <td className="px-3 py-2 text-right text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
-              <td className="px-3 py-2 text-right text-gray-800">{getPledgeAnnualRate(p)}%</td>
-              <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
-              <td className="px-3 py-2 text-right text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
-              <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
+              <td className="px-3 py-2 font-mono text-xs text-gray-600">
+                {p.id}
+                {/* 质押商品信息（V8.3 补充）：该笔质押锁仓的品类与数量 */}
+                {p.lockedItems.length > 0 && (
+                  <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                    <span className="font-sans text-[11px] text-gray-400 shrink-0">质押商品：</span>
+                    {p.lockedItems.map((li) => (
+                      <Badge key={li.itemName} variant="outline" className="bg-white text-[11px] font-normal font-sans text-gray-600">
+                        {li.itemName} {li.quantity} {li.unit}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </td>
+              <td className="px-3 py-2 text-right align-top text-gray-800">{formatReceiptValue(p.releasedHkdap)}</td>
+              <td className="px-3 py-2 text-right align-top text-gray-800">{getPledgeAnnualRate(p)}%</td>
+              <td className="px-3 py-2 text-right align-top text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
+              <td className="px-3 py-2 text-right align-top text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
+              <td className="px-3 py-2 text-right align-top font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
             </tr>
           ))}
           <tr className="border-t border-gray-200 bg-gray-50/60">
