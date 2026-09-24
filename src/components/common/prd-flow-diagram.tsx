@@ -235,6 +235,23 @@ export function PrdFlowDiagrams({
 /* ============ 实体框图（国内/海外分区 + 五步编号曲线箭头） ============ */
 
 function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
+  // 预设五步路径（固定布局坐标，viewBox 800x560）：
+  // 框位置：商家中心(150,290) 约 190x120；保税仓(645,120)、汇银(645,290)、供货商(645,470) 各约 230x100
+  const PATHS = [
+    { d: 'M 215 250 C 330 250, 360 105, 512 112', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
+    { d: 'M 645 178 L 645 238', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 512 296 C 420 306, 320 300, 248 292', stroke: '#475569', width: 2.5, dash: true, marker: 'ef-arr-dark' },
+    { d: 'M 215 332 C 330 430, 380 480, 512 470', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+    { d: 'M 762 468 C 848 420, 848 165, 764 118', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
+  ];
+  const LABELS = [
+    { text: '① 质押仓单货物', left: '26%', top: '18%', dark: false },
+    { text: '② 确认质押', left: '53%', top: '26%', dark: true },
+    { text: '③ 放款', left: '31%', top: '46%', dark: true },
+    { text: '④ 打款拿货', left: '37%', top: '72%', dark: true },
+    { text: '⑤ 发货入仓', left: '78%', top: '46%', dark: true },
+  ];
+
   return (
     <div>
       {/* 桌面端 */}
@@ -274,42 +291,39 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
             </div>
           </div>
 
-          {/* SVG 覆盖层：五步箭头（曲线沿框边缘走） */}
-          <svg viewBox="0 0 800 560" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+          {/* SVG 覆盖层：五步箭头（与 800x560 坐标系对齐，容器同为 4:2.8 比例时坐标即所见） */}
+          <svg viewBox="0 0 800 560" className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
             <defs>
-              <marker id="ef-arr-indigo" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
-                <path d="M0,0 L9,4 L0,8 z" fill="#6366f1" />
+              <marker id="ef-arr-indigo" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto">
+                <path d="M0,0 L11,5 L0,10 z" fill="#6366f1" />
               </marker>
-              <marker id="ef-arr-slate" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
-                <path d="M0,0 L9,4 L0,8 z" fill="#94a3b8" />
+              <marker id="ef-arr-dark" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto">
+                <path d="M0,0 L11,5 L0,10 z" fill="#475569" />
               </marker>
             </defs>
-            {/* ① 商家右上角 → 保税仓左侧（质押） */}
-            <path d="M 205 245 C 330 245, 360 105, 505 100" fill="none" stroke="#6366f1" strokeWidth="2.5" markerEnd="url(#ef-arr-indigo)" />
-            {/* ② 保税仓底部 → 汇银顶部（确认质押） */}
-            <path d="M 645 180 L 645 262" fill="none" stroke="#94a3b8" strokeWidth="2" markerEnd="url(#ef-arr-slate)" />
-            {/* ③ 汇银左侧 → 商家右侧（放款，虚线） */}
-            <path d="M 505 300 C 420 312, 320 302, 228 290" fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="7 5" markerEnd="url(#ef-arr-slate)" />
-            {/* ④ 商家底部 → 供货商左侧（打款拿货） */}
-            <path d="M 205 330 C 330 420, 380 488, 505 495" fill="none" stroke="#94a3b8" strokeWidth="2" markerEnd="url(#ef-arr-slate)" />
-            {/* ⑤ 供货商右侧 → 保税仓右侧（发货入仓，大弧线绕右侧） */}
-            <path d="M 768 480 C 838 420, 838 165, 775 115" fill="none" stroke="#94a3b8" strokeWidth="2" markerEnd="url(#ef-arr-slate)" />
+            {PATHS.map((p, i) => (
+              <path key={i} d={p.d} stroke={p.stroke} strokeWidth={p.width} strokeDasharray={p.dash ? '8 6' : undefined} markerEnd={`url(#${p.marker})`} strokeLinecap="round" />
+            ))}
           </svg>
 
           {/* 步骤标签（胶囊，悬浮于连线上） */}
           <div className="absolute inset-0">
-            <span className="absolute left-[27%] top-[24%] rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white shadow-md">① 质押仓单货物</span>
-            <span className="absolute left-[50%] top-[28%] rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white shadow-md">② 确认质押</span>
-            <span className="absolute left-[30%] top-[50%] -translate-y-1/2 rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white shadow-md">③ 放款</span>
-            <span className="absolute left-[36%] top-[74%] rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white shadow-md">④ 打款拿货</span>
-            <span className="absolute right-[2%] top-[50%] -translate-y-1/2 rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white shadow-md">⑤ 发货入仓</span>
+            {LABELS.map((l) => (
+              <span
+                key={l.text}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium shadow-md ${l.dark ? 'bg-slate-900 text-white' : 'bg-indigo-600 text-white'}`}
+                style={{ left: l.left, top: l.top }}
+              >
+                {l.text}
+              </span>
+            ))}
           </div>
         </div>
 
         {/* 图例 */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-8 bg-indigo-500" />商家发起</span>
-          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-8 border-t-2 border-dashed border-slate-400" />资金/货物流转</span>
+          <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0.5 w-8 bg-slate-500" />资金流转</span>
           <span className="text-slate-400">闭环：① 质押 → ② 确认 → ③ 放款 → ④ 采购订货 → ⑤ 发货入仓 → 新仓单回流再质押</span>
         </div>
       </div>
