@@ -9,9 +9,9 @@ import { Button } from '@/components/ui/button';
 import { CUSTODY_SYSTEM_NAME } from '@/lib/pledge-pool-config';
 
 /**
- * 托管系统统一「确认指令」弹窗（V8.0）：
+ * 托管系统统一「确认指令」弹窗（V8.0/V8.1）：
  * 页面只发起指令确认（展示指令摘要 + 确认按钮），链上动作（转账/销毁）由 RWA 代币托管钱包系统执行——
- * 用户无需连接插件钱包 / WalletConnect。转币入池/代币释放/代币销毁四处弹窗复用同一形态。
+ * 用户无需连接插件钱包 / WalletConnect。转币入池/代币释放/代币销毁弹窗复用同一形态。
  */
 export function CustodyConfirmDialog({ open, onClose, title, description, summary, confirmLabel, executing, onConfirm }: {
   open: boolean;
@@ -47,7 +47,7 @@ export function CustodyConfirmDialog({ open, onClose, title, description, summar
             {executing ? <><Loader2 className="h-4 w-4 animate-spin mr-1" /> 正在交由托管系统执行…</> : (confirmLabel || '确认指令 · 由托管系统执行')}
           </Button>
         </DialogFooter>
-        </DialogContent>
+      </DialogContent>
     </Dialog>
   );
 }
