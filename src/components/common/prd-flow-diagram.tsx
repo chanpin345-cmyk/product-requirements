@@ -202,7 +202,7 @@ export function PrdFlowDiagrams({
           <CardHeader className="gap-3 border-b border-slate-200/70 pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className={tone.badge}>
-                {diagram.variant === 'swimlane' ? '泳道图' : diagram.variant === 'state-machine' ? '状态机图' : '流程图'}
+                {diagram.variant === 'swimlane' ? '泳道图' : diagram.variant === 'state-machine' ? '状态机图' : diagram.variant === 'entity-flow' ? '角色框图' : '流程图'}
               </Badge>
               <CardTitle className="text-xl text-slate-900">{diagram.title}</CardTitle>
             </div>
@@ -217,6 +217,8 @@ export function PrdFlowDiagrams({
               <SwimlaneDiagram diagram={diagram} accent={accent} />
             ) : diagram.variant === 'state-machine' ? (
               <StateMachineDiagram diagram={diagram} accent={accent} />
+            ) : diagram.variant === 'entity-flow' ? (
+              <EntityFlowDiagram diagram={diagram} accent={accent} />
             ) : (
               <>
                 <MobileDiagram diagram={diagram} accent={accent} />
@@ -229,6 +231,71 @@ export function PrdFlowDiagrams({
     </div>
   );
 }
+
+/* ============ 实体框图（2×2 角色框 + 跨角色资金/货流流转） ============ */
+
+function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
+  const tone = toneStyles[accent];
+  const lanes = Array.from(new Set(diagram.nodes.map((n) => n.lane).filter(Boolean))) as string[];
+  const getEntity = (lane: string) => diagram.nodes.find((n) => n.lane === lane);
+
+  // 布局矩阵：商家（左上）↔ 汇银（右上）↔ 供货商（右下）↔ 保税仓（左下）
+  const LAYOUT: string[][] = [
+    ['国内 · 商家', '海外 · 汇银'],
+    ['海外 · 保税仓', '海外 · 供货商'],
+  ];
+
+  const renderEntity = (lane: string) => {
+    const entity = getEntity(lane);
+    if (!entity) return null;
+    const actions = diagram.nodes.filter((n) => n.lane === lane && n.title !== entity.title);
+    return (
+      <div className={cn('rounded-2xl border-2 border-dashed p-4', tone.chip)}>
+        <div className={cn('inline-flex rounded-lg px-3 py-1 text-xs font-semibold', tone.badge)}>{lane}</div>
+        <h4 className="mt-2 text-sm font-semibold text-slate-900">{entity.title}</h4>
+        {entity.detail ? <p className="mt-1.5 text-xs leading-5 text-slate-600">{entity.detail}</p> : null}
+        {actions.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            {actions.map((n) => (
+              <div key={n.title} className="rounded-lg border bg-white px-2.5 py-1.5 text-xs text-slate-700">
+                {n.title}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {/* 桌面端：2×2 角色框 */}
+      <div className="hidden md:block max-w-3xl mx-auto">
+        {LAYOUT.map((row, rowIdx) => (
+          <div key={`row-${rowIdx}`} className={cn('grid grid-cols-2', rowIdx === 0 ? 'gap-24' : 'gap-24', rowIdx > 0 && 'mt-24')}>
+            {row.map((lane) => renderEntity(lane))}
+          </div>
+        ))}
+        {/* 四边流转说明（资金流 💰 / 货流 📦） */}
+        <div className="mt-8 space-y-2 rounded-xl border bg-white p-4 text-xs text-slate-600">
+          <div className="flex items-center gap-2"><span aria-hidden>💰</span><b className="text-emerald-700">资金流</b>：商家 → 汇银（质押仓单货物）→ 汇银 → 商家（HKDAP 放款）→ 商家 → 供货商（打款订货）</div>
+          <div className="flex items-center gap-2"><span aria-hidden>📦</span><b className="text-amber-700">货流</b>：供货商 → 保税仓（发货入仓，开立新仓单）→ 商家质押融资（回流循环）</div>
+        </div>
+      </div>
+      {/* 移动端：顺序角色卡 */}
+      <div className="md:hidden space-y-3">
+        {lanes.map((lane) => (
+          <Fragment key={`m-${lane}`}>{renderEntity(lane)}</Fragment>
+        ))}
+        <div className="rounded-xl border bg-white p-4 text-xs text-slate-600">
+          <div>💰 资金流：商家 → 汇银（质押）→ 汇银 → 商家（放款）→ 商家 → 供货商（打款订货）</div>
+          <div className="mt-1.5">📦 货流：供货商 → 保税仓（发货入仓）→ 商家质押融资（回流循环）</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 /* ============ 泳道图（按角色分列，节点竖向流转） ============ */
 

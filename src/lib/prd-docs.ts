@@ -11,7 +11,7 @@ export interface PrdFlowNode {
   detail?: string;
   owner?: string;
   prototypeHref?: string;
-  /** 泳道图：节点所属角色泳道 */
+  /** 泳道图/实体框图：节点所属角色泳道或角色框 */
   lane?: string;
   /** 状态机图：分支/终态标记 */
   kind?: 'state' | 'terminal' | 'failed';
@@ -26,13 +26,27 @@ export interface PrdStateBranch {
   tone?: 'emerald' | 'red' | 'amber' | 'slate';
 }
 
+/** 实体框图（entity-flow）：跨角色流转箭头（资金流/货流） */
+export interface PrdEntityFlow {
+  /** 起点角色框（lane 值） */
+  from: string;
+  /** 终点角色框（lane 值） */
+  to: string;
+  /** 箭头标签（如「HKDAP 放款」「发货」） */
+  label: string;
+  /** 箭头类型：money=资金流（默认）/ goods=货流 */
+  kind?: 'money' | 'goods';
+}
+
 export interface PrdFlowDiagram {
   title: string;
   description?: string;
-  /** 图型：linear=线性节点卡（默认）；swimlane=角色泳道图；state-machine=状态机分支图 */
-  variant?: 'linear' | 'swimlane' | 'state-machine';
+  /** 图型：linear=线性节点卡（默认）；swimlane=角色泳道图；state-machine=状态机分支图；entity-flow=角色框+流转箭头图 */
+  variant?: 'linear' | 'swimlane' | 'state-machine' | 'entity-flow';
   /** 状态机图：从主链节点引出的分支 */
   branches?: Record<string, PrdStateBranch[]>;
+  /** 实体框图：跨角色流转箭头 */
+  flows?: PrdEntityFlow[];
   nodes: PrdFlowNode[];
 }
 
@@ -358,18 +372,28 @@ export const PRD_DOCS: PrdDocMeta[] = [
         ],
       },
       {
-        title: '旅程 D · 境内外贸易融资闭环（业务全景流程图）',
-        variant: 'linear',
+        title: '旅程 D · 境内外贸易融资闭环（业务全景角色框图）',
+        variant: 'entity-flow',
         description: '商家以保税仓仓单货物质押给汇银获得 HKDAP 放款 → 打款供货商订货 → 供货商发货入保税仓形成新仓单 → 再质押滚动融资；资金流与货流双循环。',
+        flows: [
+          { from: '国内 · 商家', to: '海外 · 汇银', label: '质押仓单货物', kind: 'money' },
+          { from: '海外 · 汇银', to: '国内 · 商家', label: 'HKDAP 放款', kind: 'money' },
+          { from: '国内 · 商家', to: '海外 · 供货商', label: '打款订货', kind: 'money' },
+          { from: '海外 · 供货商', to: '海外 · 保税仓', label: '发货入仓', kind: 'goods' },
+          { from: '海外 · 保税仓', to: '国内 · 商家', label: '仓单/货权凭证', kind: 'goods' },
+        ],
         nodes: [
-          { title: '货物入仓 · 开立仓单（保税仓）', detail: '供货商货物入保税仓，打包核定开立仓单。' },
-          { title: '仓单代币化（商家）', detail: '1 仓单 = 1 代币，托管铸造至商家共用地址。' },
-          { title: '质押仓单融资（商家）', detail: '质押仓单货物给汇银，申请即锁仓。' },
-          { title: 'HKDAP 放款（汇银）', detail: '核定本金经托管系统放款至商家钱包，按日计息。' },
-          { title: '打款供货商订货（商家）', detail: '放款资金支付货款订货。' },
-          { title: '发货入仓（供货商）', detail: '货品发至保税仓，开立新仓单回到 ①。' },
-          { title: '解押还款（商家）', detail: '核定本息还款，代币释放解锁，可再质押。' },
-          { title: '到期处置兜底（汇银）', detail: '届满未赎回，货权归汇银处置。' },
+          { lane: '国内 · 商家', title: '商家（发行方 · 国内）', detail: '以保税仓仓单融资采购，销售回款后解押还款。' },
+          { lane: '国内 · 商家', title: '质押仓单融资' },
+          { lane: '国内 · 商家', title: '打款供货商订货' },
+          { lane: '国内 · 商家', title: '解押还款 · 再质押' },
+          { lane: '海外 · 汇银', title: '汇银（资金方 · 海外）', detail: '人工定价审批，经托管系统放款与确认回款。' },
+          { lane: '海外 · 汇银', title: 'HKDAP 放款 · 按日计息' },
+          { lane: '海外 · 汇银', title: '到期未赎回处置兜底' },
+          { lane: '海外 · 保税仓', title: '保税仓（货权监管 · 海外）', detail: '货物入库监管、开立仓单与锁仓/解锁执行。' },
+          { lane: '海外 · 保税仓', title: '开立仓单 · 执行锁仓解锁' },
+          { lane: '海外 · 供货商', title: '供货商（海外）', detail: '收款后组织发货至保税仓，形成新仓单回流。' },
+          { lane: '海外 · 供货商', title: '收款 · 发货入仓' },
         ],
       },
       {
