@@ -343,6 +343,21 @@ export const PRD_DOCS: PrdDocMeta[] = [
         ],
       },
       {
+        title: '旅程 C · HKDAP（港元稳定币）资金流转图（角色泳道图）',
+        variant: 'swimlane',
+        description: '与旅程 A 业务节点一一对应的资金视角视图：泳道按资金参与方划分（汇银资金账户 / 第三方托管钱包系统 / 商户钱包地址），覆盖放款出金、计息、还款回金三条资金主线；与 RWA 代币侧 A/B/C 三托管地址（见 5.7）对照阅读，一张图同时交代「代币流」与「资金流」。',
+        nodes: [
+          { title: '放款出金（核定本金）', lane: '汇银 SCF（资金账户）', detail: '风控岗核验入池凭证后发起放款：核定金额 HKDAP 由汇银资金账户划出，交由第三方托管钱包系统执行线下转账；回填托管放款流水号（custodyReleaseRefNo）标记已放款。', prototypeHref: '/scf/pledges' },
+          { title: '执行放款转账', lane: '第三方托管钱包系统', detail: '从汇银资金侧将核定金额 HKDAP 转账至商户质押时登记的「稳定币接收钱包地址」（stablecoinWalletAddress，申请时录入可修改）；转账在系统外线下完成，系统内落托管流水号凭证。', prototypeHref: '/custody' },
+          { title: '本金到账 · 开始计息', lane: '商户钱包地址', detail: 'HKDAP 到账即放款完成，借款按日计提利息：利息 = 借款本金 × 年化利率 × 用款天数 ÷ 365（放款日起算，封顶借款周期；年化利率为汇银审批人工录入）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '提交解押申请（还款预约）', lane: '商户钱包地址', detail: '商户发起解质押：选品类/数量 + 期望还款日期 + 登记「还款钱包地址」（repayWalletAddress，默认预填质押接收钱包）；系统按计息口径展示自动计算参考本息，以汇银核算核定为准。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '核算审核 · 核定本息', lane: '汇银 SCF（资金账户）', detail: '业务管理员核算审核：核定应还本金 / 利息 / 本息合计 + 最晚还款日期（可调整，附审核备注；驳回可重提）；核定金额为还款转账的唯一依据。', prototypeHref: '/scf/redemptions' },
+          { title: '执行还款转账（本息）', lane: '第三方托管钱包系统', detail: '商户确认还款后，由第三方托管钱包系统从登记的还款钱包地址将核定本息 HKDAP 线下转账至质押池 HKDAP 接收地址（hkdapReceiveAddress，汇银财务管理员配置）；回填托管还款流水号（repayCustodyRefNo）标记已还款。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '确认回款 · 双指令解锁', lane: '汇银 SCF（资金账户）', detail: '风控岗人工核对到账本息、托管流水号与还款来源钱包一致性（与质押登记地址比对，一致 ✓ / 不一致需核实）→ 确认回款：释放被质押 RWA 代币（质押池 B 地址 → 商户）+ 通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
+          { title: '资金闭环对照', lane: '第三方托管钱包系统', detail: '资金流对照代币流：放款出金与还款回金均经第三方托管钱包系统线下执行（凭证留痕）；RWA 代币侧同步走 A 商家共用地址 → B 质押池地址（入池/释放）、逾期归 C 地址（见 5.7 托管门户台账）。', prototypeHref: '/custody' },
+        ],
+      },
+      {
         title: '发行链状态机（仓单 → 代币）',
         variant: 'state-machine',
         description: 'alternativeListingStatus 主链：未申请 → 已申请（待部署）→ 部署中 → 已铸币 → 代币已交付发行方；铸币失败为分支（可回流重提）。工作台进度条 3 步展示（已申请 → 部署中 → 已交付）。',
