@@ -314,54 +314,64 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
 
   return (
     <div>
-      {/* 桌面端：两行角色框 + 行间水平箭头带（箭头对齐框中心，无负 margin） */}
-      <div className="hidden md:block max-w-3xl mx-auto">
-        {/* 第一行：商家 | 汇银 */}
-        <div className="grid grid-cols-2 gap-28">
-          {LAYOUT[0].map((lane) => renderEntity(lane))}
-        </div>
-        {/* 行间箭头带 1：商家 ⇄ 汇银（上=质押→ / 下=←放款） */}
-        <div className="grid grid-cols-2 gap-28 py-3">
-          {[0, 1].map((i) => (
-            <div key={`t1-${i}`} className="flex flex-col items-center justify-center gap-1.5">
+      {/* 桌面端：3×3 网格——四角角色框，中列/中行专放箭头，框与箭头严格对齐 */}
+      <div className="hidden md:block max-w-4xl mx-auto">
+        <div className="grid grid-cols-[1fr_auto_1fr] gap-x-4 gap-y-4 items-stretch">
+          {/* 行 1 */}
+          <div>{renderEntity('国内 · 商家')}</div>
+          {/* 商家 ⇄ 汇银 水平箭头（居中于两框之间） */}
+          <div className="flex flex-col items-center justify-center gap-2 min-w-36">
+            <div className="flex flex-col items-center w-full gap-1">
               <FlowLabel flow={findFlow('国内 · 商家', '海外 · 汇银')} dir="row" />
-              <div className="w-4/5"><ArrowLine dir="right" /></div>
-              <div className="w-4/5"><ArrowLine dir="left" dashed /></div>
+              <div className="w-full"><ArrowLine dir="right" /></div>
+            </div>
+            <div className="flex flex-col items-center w-full gap-1">
+              <div className="w-full"><ArrowLine dir="left" dashed /></div>
               <FlowLabel flow={findFlow('海外 · 汇银', '国内 · 商家')} dir="row" reverse />
             </div>
-          ))}
-        </div>
-        {/* 第二行：保税仓 | 供货商 */}
-        <div className="grid grid-cols-2 gap-28">
-          {LAYOUT[1].map((lane) => renderEntity(lane))}
-        </div>
-        {/* 行间箭头带 2：保税仓 ⇅ 商家（左列：凭证↑货流）与 汇银/商家 ⇅ 供货商（右列：打款↓资金流、发货↑货流） */}
-        <div className="grid grid-cols-2 gap-28 py-3">
-          <div className="flex flex-col items-center justify-center gap-1.5">
-            <FlowLabel flow={findFlow('海外 · 保税仓', '国内 · 商家')} dir="col" reverse />
-            <div className="h-6"><ArrowLine dir="up" dashed /></div>
           </div>
-          <div className="flex flex-col items-center justify-center gap-1.5">
-            <div className="h-6"><ArrowLine dir="down" /></div>
+          <div>{renderEntity('海外 · 汇银')}</div>
+
+          {/* 行 2（中行）：左=保税仓→商家 纵向箭头；右=商家→供货商 + 供货商→保税仓 纵向箭头 */}
+          <div className="flex flex-col items-center justify-center gap-2 py-2">
+            <div className="h-10"><ArrowLine dir="up" dashed /></div>
+            <FlowLabel flow={findFlow('海外 · 保税仓', '国内 · 商家')} dir="col" reverse />
+          </div>
+          <div aria-hidden className="w-px" />
+          <div className="flex flex-col items-center justify-center gap-2 py-2">
+            <div className="h-10"><ArrowLine dir="down" /></div>
             <FlowLabel flow={findFlow('国内 · 商家', '海外 · 供货商')} dir="col" />
-            <div className="h-6"><ArrowLine dir="up" dashed /></div>
+            <div className="h-10"><ArrowLine dir="up" dashed /></div>
             <FlowLabel flow={findFlow('海外 · 供货商', '海外 · 保税仓')} dir="col" />
           </div>
+
+          {/* 行 3 */}
+          <div>{renderEntity('海外 · 保税仓')}</div>
+          {/* 保税仓 ⇄ 供货商 水平箭头 */}
+          <div className="flex flex-col items-center justify-center gap-2 min-w-36">
+            <div className="flex flex-col items-center w-full gap-1">
+              <FlowLabel flow={findFlow('海外 · 供货商', '海外 · 保税仓')} dir="row" />
+              <div className="w-full"><ArrowLine dir="left" dashed /></div>
+            </div>
+          </div>
+          <div>{renderEntity('海外 · 供货商')}</div>
         </div>
+
         {/* 图例 */}
-        <div className="mt-4 space-y-1.5 rounded-xl border bg-white p-4 text-xs text-slate-600">
-          <div className="flex items-center gap-2"><span aria-hidden>💰</span><b className="text-emerald-700">资金流</b>：商家 → 汇银（质押仓单货物）→ 汇银 → 商家（HKDAP 放款）→ 商家 → 供货商（打款订货）</div>
-          <div className="flex items-center gap-2"><span aria-hidden>📦</span><b className="text-amber-700">货流</b>：供货商 → 保税仓（发货入仓，开立新仓单）→ 保税仓 → 商家（仓单/货权凭证）→ 再质押循环</div>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden>💰</span><b className="text-emerald-700 font-medium">资金流</b>（绿色实线）</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden>📦</span><b className="text-amber-700 font-medium">货流</b>（琥珀虚线）</span>
+          <span className="text-slate-400">闭环：质押融资 → 放款采购 → 发货入仓 → 仓单回流再质押</span>
         </div>
       </div>
-      {/* 移动端：顺序角色卡 */}
+      {/* 移动端：顺序角色卡 + 流转列表 */}
       <div className="md:hidden space-y-3">
         {lanes.map((lane) => (
           <Fragment key={`m-${lane}`}>{renderEntity(lane)}</Fragment>
         ))}
-        <div className="rounded-xl border bg-white p-4 text-xs text-slate-600">
-          <div>💰 资金流：商家 → 汇银（质押）→ 汇银 → 商家（放款）→ 商家 → 供货商（打款订货）</div>
-          <div className="mt-1.5">📦 货流：供货商 → 保税仓（发货入仓）→ 保税仓 → 商家（仓单/货权凭证）→ 再质押循环</div>
+        <div className="rounded-xl border bg-white p-4 text-xs text-slate-600 space-y-1.5">
+          <div className="flex items-start gap-2"><span aria-hidden>💰</span><span><b className="text-emerald-700">资金流</b>：商家 → 汇银（质押）→ 汇银 → 商家（放款）→ 商家 → 供货商（打款订货）</span></div>
+          <div className="flex items-start gap-2"><span aria-hidden>📦</span><span><b className="text-amber-700">货流</b>：供货商 → 保税仓（发货入仓）→ 保税仓 → 商家（仓单/货权凭证）→ 再质押循环</span></div>
         </div>
       </div>
     </div>
