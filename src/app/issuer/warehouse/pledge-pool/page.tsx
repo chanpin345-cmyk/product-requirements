@@ -377,7 +377,7 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
                 {p.id}
                 {/* 质押商品信息（V8.3 补充）：该笔质押锁仓的品类与数量 */}
                 {p.lockedItems.length > 0 && (
-                  <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                  <div className="flex items-center gap-1 mt-1.5 whitespace-nowrap">
                     <span className="font-sans text-[11px] text-gray-400 shrink-0">质押商品：</span>
                     {p.lockedItems.map((li) => (
                       <Badge key={li.itemName} variant="outline" className="bg-white text-[11px] font-normal font-sans text-gray-600">
