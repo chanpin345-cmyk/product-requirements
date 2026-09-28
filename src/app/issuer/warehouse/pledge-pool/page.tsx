@@ -914,7 +914,7 @@ export default function PledgePoolPage() {
             <Unlock className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-gray-900">发起解质押</div>
+            <div className="font-semibold text-gray-900">仓单解押赎回</div>
             <div className="text-xs text-gray-500 mt-0.5">选仓单与质押单 → 勾选品类与期望还款日期提交申请 → 汇银核算审核本息 → 按核定金额还款 → 汇银确认回款后解押解锁</div>
           </div>
           <Badge className="shrink-0 bg-blue-100 text-blue-800">可解押 {redeemable.length} 张</Badge>
@@ -1362,7 +1362,7 @@ export default function PledgePoolPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Unlock className="h-4 w-4 text-blue-600" />
-              发起解质押{resubmitRedemptionId
+              仓单解押赎回{resubmitRedemptionId
                 ? ' · 修改并重新提交申请'
                 : redeemStep === 1 ? ' · 第 1 步 · 选择仓单' : redeemStep === 2 ? ' · 第 2 步 · 选择质押单' : ' · 第 3 步 · 品类与还款日期'}
             </DialogTitle>
