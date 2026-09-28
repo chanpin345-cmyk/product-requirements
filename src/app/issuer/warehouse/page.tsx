@@ -10,7 +10,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -125,16 +124,14 @@ export default function WarehouseTokenizationPage() {
 
   const handleSubmitMint = async () => {
     if (!selectedReceiptId) return;
-    if (!filingAddress.trim()) {
-      toast.error('请录入发行方备案地址');
-      return;
-    }
+    // 备案地址已无 UI 录入（V8.7）：打开弹窗时静默预填（仓单登记地址或商家共用地址），提交直接使用
+    const filingValue = filingAddress.trim() || getMerchantSharedAddress();
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 800));
       const receipt = receipts.find((r) => r.receipt.id === selectedReceiptId);
       // 1. 状态机推进：待部署
-      submitMintApplication(selectedReceiptId, filingAddress.trim());
+      submitMintApplication(selectedReceiptId, filingValue);
       // 2. 派发铸币任务给合约技术服务机构（Starry）
       createIssuerTaskAssignment({
         assetId: selectedReceiptId,
@@ -143,7 +140,7 @@ export default function WarehouseTokenizationPage() {
         intermediaryType: 'contract_tech_firm',
         taskType: '仓单代币化铸币',
         sourceNode: '仓单代币化 · 铸币申请',
-        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingAddress.trim()}`,
+        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingValue}`,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         assignedBy: '无锡仓商户（汇银联合登录）',
         status: 'assigned',
@@ -430,15 +427,6 @@ export default function WarehouseTokenizationPage() {
                 <div className="mt-2 pt-2 border-t border-emerald-100 text-[11px] text-gray-500">
                   汇银线下打包核定：{selected.receipt.items.map((i) => `${i.itemName}×${i.quantity}${i.unit}`).join('、')}
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label>发行方备案地址（登记备案）</Label>
-                <Input
-                  value={filingAddress}
-                  onChange={(e) => setFilingAddress(e.target.value)}
-                  placeholder="0x…（发行方备案地址）"
-                  className="font-mono"
-                />
               </div>
             </div>
           )}
