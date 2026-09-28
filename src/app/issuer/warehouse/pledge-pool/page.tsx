@@ -899,7 +899,7 @@ export default function PledgePoolPage() {
             <Lock className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-gray-900">发起质押</div>
+            <div className="font-semibold text-gray-900">仓单质押借款</div>
             <div className="text-xs text-gray-500 mt-0.5">选择已代币化仓单与品类数量，提交质押池后台审核（人工定价）</div>
           </div>
           <Badge className="shrink-0 bg-emerald-100 text-emerald-800">可质押 {pledgeable.length} 张</Badge>
@@ -1256,7 +1256,7 @@ export default function PledgePoolPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-600" />
-              发起质押{pledgeStep === 2 ? ' · 选择品类与数量' : ' · 选择仓单'}
+              仓单质押借款{pledgeStep === 2 ? ' · 选择品类与数量' : ' · 选择仓单'}
             </DialogTitle>
           </DialogHeader>
 
