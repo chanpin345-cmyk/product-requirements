@@ -900,7 +900,7 @@ export default function PledgePoolPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900">仓单质押借款</div>
-            <div className="text-xs text-gray-500 mt-0.5">选择已代币化仓单与品类数量，提交质押池后台审核（人工定价）</div>
+            
           </div>
           <Badge className="shrink-0 bg-emerald-100 text-emerald-800">可质押 {pledgeable.length} 张</Badge>
           <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
@@ -915,7 +915,7 @@ export default function PledgePoolPage() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900">仓单解押赎回</div>
-            <div className="text-xs text-gray-500 mt-0.5">选仓单与质押单 → 勾选品类与期望还款日期提交申请 → 汇银核算审核本息 → 按核定金额还款 → 汇银确认回款后解押解锁</div>
+            
           </div>
           <Badge className="shrink-0 bg-blue-100 text-blue-800">可解押 {redeemable.length} 张</Badge>
           <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
