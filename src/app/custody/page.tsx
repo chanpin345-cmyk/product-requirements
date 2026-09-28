@@ -11,7 +11,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { getMerchantSharedAddress, getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
-  loadCustodyEvents, getCustodyAddressStats, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, setEventChainStatus, getCustodyInstructions,
+  loadCustodyEvents, getCustodyAddressStats, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, setEventChainStatus,
   type CustodyEventType, type CustodyEvent,
 } from '@/lib/custody-ledger';
 
@@ -67,23 +67,11 @@ export default function CustodyOverviewPage() {
   const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | CustodyEventType>('all');
-  /** V8.6 流水区视图 Tab（事件流水/指令审计）与指令审计过滤（原操作日志页并入） */
-  const [viewTab, setViewTab] = useState<'events' | 'instructions'>('events');
-  const [instructionFilter, setInstructionFilter] = useState<'all' | 'done'>('all');
 
   useEffect(() => setMounted(true), []);
 
   const stats = useMemo(() => { void warehouseSignal; return mounted ? getCustodyAddressStats() : []; }, [mounted, warehouseSignal]);
   const events = useMemo(() => { void warehouseSignal; void retryTick; return mounted ? loadCustodyEvents() : []; }, [mounted, warehouseSignal, retryTick]);
-
-  /** 指令审计数据（V8.6：原操作日志页并入总览） */
-  const instructions = useMemo(() => { void warehouseSignal; return mounted ? getCustodyInstructions() : []; }, [mounted, warehouseSignal]);
-  const failedInstructionCount = instructions.filter((i) => i.status === 'failed').length;
-  const filteredInstructions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = instructionFilter === 'all' ? instructions : instructions.filter((i) => (i.status ?? 'done') === 'done');
-    return base.filter((i) => !q || i.receiptNo.toLowerCase().includes(q) || i.action.toLowerCase().includes(q));
-  }, [instructions, instructionFilter, search]);
 
   /** 失败指令重试（演示）：failed → executing（1.2s）→ done */
   const handleRetry = (id: string) => {
@@ -171,26 +159,9 @@ export default function CustodyOverviewPage() {
       {/* 全量事件流水 + 指令审计（V8.6：地址流水/操作日志两页并入总览 Tab） */}
       <Card>
         <CardContent className="pt-4 space-y-3">
-          {/* Tab 切换：事件流水（默认）/ 指令审计 + 导出（V8.7 自商家代币台账迁入：按当前筛选结果导出 CSV） */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${viewTab === 'events' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'}`}
-                onClick={() => setViewTab('events')}
-              >
-                事件流水 · {events.length} 条
-              </button>
-              <button
-                type="button"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${viewTab === 'instructions' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'}`}
-                onClick={() => setViewTab('instructions')}
-              >
-                指令审计 · {instructions.length} 条
-                {failedInstructionCount > 0 && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px]">{failedInstructionCount} 失败</Badge>}
-              </button>
-            </div>
-            {viewTab === 'events' && filtered.length > 0 && (
+          {/* 头部：导出（V8.7 自商家代币台账迁入：按当前筛选结果导出 CSV） */}
+          <div className="flex items-center justify-end">
+            {filtered.length > 0 && (
               <button
                 type="button"
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-indigo-600 border border-indigo-200 hover:bg-indigo-50 transition-colors"
@@ -201,14 +172,12 @@ export default function CustodyOverviewPage() {
             )}
           </div>
 
-          {/* 搜索（两 Tab 共用） */}
+          {/* 搜索 */}
           <div className="relative max-w-md">
             <Search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={viewTab === 'events' ? '搜索：仓单号 / 代币符号' : '搜索：仓单号 / 动作'} className="h-9 pl-8 text-sm" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索：仓单号 / 代币符号" className="h-9 pl-8 text-sm" />
           </div>
 
-          {viewTab === 'events' ? (
-            <>
               <div className="flex flex-wrap gap-1.5">
                 {typeChips.map((c) => (
                   <Button
@@ -267,48 +236,6 @@ export default function CustodyOverviewPage() {
                   </tbody>
                 </table>
               </div>
-            </>
-          ) : (
-            /* 指令审计 Tab（原 /custody/audit-log 内容并入，V8.6） */
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5">
-                <Button size="sm" variant={instructionFilter === 'all' ? 'default' : 'outline'} className={instructionFilter === 'all' ? 'h-7 text-xs bg-indigo-600 hover:bg-indigo-700' : 'h-7 text-xs'} onClick={() => setInstructionFilter('all')}>
-                  全部 {instructions.length}
-                </Button>
-                <Button size="sm" variant={instructionFilter === 'done' ? 'default' : 'outline'} className={instructionFilter === 'done' ? 'h-7 text-xs bg-indigo-600 hover:bg-indigo-700' : 'h-7 text-xs'} onClick={() => setInstructionFilter('done')}>
-                  执行成功
-                </Button>
-              </div>
-              {filteredInstructions.length === 0 ? (
-                <div className="text-center text-sm text-gray-400 py-10">
-                  暂无托管指令记录——在各门户页面发起确认指令（转币入池 / 解押释放 / 销毁）后将在此留痕
-                </div>
-              ) : (
-                filteredInstructions.map((i) => {
-                  const status = (i as { status?: 'confirmed' | 'executing' | 'done' | 'failed' }).status ?? 'done';
-                  return (
-                    <div key={i.id} className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" />
-                        <span className="font-medium text-gray-800">{i.action}</span>
-                        <Badge className={`text-[10px] ${status === 'done' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : status === 'failed' ? 'bg-red-100 text-red-700 hover:bg-red-100' : 'bg-blue-100 text-blue-700 hover:bg-blue-100'}`}>
-                          {status === 'done' ? '已执行' : status === 'failed' ? '执行失败' : status === 'executing' ? '执行中' : '已受理'}
-                        </Badge>
-                        <span className="text-xs text-gray-400 ml-auto whitespace-nowrap">{new Date(i.at).toLocaleString('zh-CN')}</span>
-                      </div>
-                      <div className="text-xs text-gray-600">{i.detail}</div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-gray-400">
-                        <span>仓单 {i.receiptNo}</span>
-                        <span>来源：{i.sourcePortal}</span>
-                        <span>发起人：{i.confirmedBy}</span>
-                        <span>执行方：RWA 托管系统</span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
