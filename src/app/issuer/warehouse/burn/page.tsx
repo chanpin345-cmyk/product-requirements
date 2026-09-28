@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
   getAllReceiptsWithState, burnTokens, useWarehouseTokenizationSignal, PLEDGE_STATUS_LABELS,
@@ -128,9 +128,6 @@ export default function TokenBurnPage() {
           <Flame className="h-6 w-6 text-red-600" />
           代币销毁
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          输入未被质押的代币数量，确认指令后由托管系统执行销毁
-        </p>
       </div>
 
       {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截销毁） */}
@@ -230,9 +227,6 @@ export default function TokenBurnPage() {
               <Flame className="h-5 w-5 text-red-600" />
               代币销毁（Burn）
             </DialogTitle>
-            <DialogDescription>
-              输入未被质押的代币数量，确认指令后由 RWA 代币托管钱包系统执行销毁（无需审批、无需品类换算、无需连接钱包）。
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">

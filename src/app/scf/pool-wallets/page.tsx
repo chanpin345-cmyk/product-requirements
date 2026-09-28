@@ -13,7 +13,7 @@ import {
 } from '@/lib/pledge-pool-config';
 import { useScfPermission } from '@/lib/scf-roles';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 
 /**
@@ -133,7 +133,6 @@ export default function ScfPoolWalletsPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>修改商户解质押还款接收地址（HKDAP 接收地址）</DialogTitle>
-            <DialogDescription>填写商户解押还款本息 HKDAP 的收款地址（0x 开头 42 位 EVM 地址）</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">

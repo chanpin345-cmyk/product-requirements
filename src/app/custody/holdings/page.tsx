@@ -65,9 +65,6 @@ export default function CustodyHoldingsPage() {
           <TableProperties className="h-6 w-6 text-indigo-600" />
           <div>
             <h1 className="text-lg font-semibold text-gray-900">RWA 代币托管钱包系统 · 地址持仓</h1>
-            <p className="text-xs text-gray-500">
-              三地址按仓单维度的代币持仓（状态机口径，与代币总览三地址卡同源）· 明细合计 ↔ 地址余额 ↔ 事件流水净额双向勾稽
-            </p>
           </div>
         </div>
 

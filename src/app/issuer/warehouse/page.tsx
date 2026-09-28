@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
 } from '@/components/ui/select';
@@ -158,9 +158,6 @@ export default function WarehouseTokenizationPage() {
             <Warehouse className="h-6 w-6 text-emerald-600" />
             仓单代币化工作台
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            汇银无锡仓联合登录 · 整仓代币化（1 仓单 = 1 代币）
-          </p>
         </div>
         {isHuiyinMerchant && (
           <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
@@ -400,11 +397,6 @@ export default function WarehouseTokenizationPage() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
-            <DialogDescription>
-              {selected?.state.alternativeListingStatus === 'mint_failed'
-                ? '上次铸币失败（任务关闭，仓单随时可用）。重新提交后由合约技术服务机构（Starry）重新部署与铸币。'
-                : '仅需选择仓单，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币，代币由托管系统统一铸造至商家共用地址。'}
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">

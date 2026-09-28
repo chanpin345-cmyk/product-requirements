@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
   getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, releaseHuiyinPledge, useWarehouseTokenizationSignal,
@@ -122,9 +122,6 @@ export default function ScfReceiptsPage() {
           <Package className="h-6 w-6 text-emerald-600" />
           逾期待处置
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          归属汇银的可处置仓单 · 到期未赎回处置
-        </p>
       </div>
 
       {/* 到期处置操作区（质押计息中的仓单） */}
@@ -324,9 +321,6 @@ export default function ScfReceiptsPage() {
               <Gavel className="h-5 w-5 text-amber-600" />
               到期未赎回 · 强制处置
             </DialogTitle>
-            <DialogDescription>
-              质押期限届满且宽限期内未还本付息赎回 → 按协议执行处置
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-3 text-sm">
@@ -360,9 +354,6 @@ export default function ScfReceiptsPage() {
               <Flame className="h-5 w-5 text-red-600" />
               汇银自行销毁代币（到期处置后）
             </DialogTitle>
-            <DialogDescription>
-              解押释放货权后，是否销毁代币由汇银自行处理（销毁与否自定）
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-3">

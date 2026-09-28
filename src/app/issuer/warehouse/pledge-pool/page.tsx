@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
 } from '@/components/ui/select';
@@ -862,11 +862,6 @@ export default function PledgePoolPage() {
             <Landmark className="h-6 w-6 text-emerald-600" />
             汇银质押池
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            质押 / 解质押（赎回）入口 · 销毁请前往
-            <Link href="/issuer/warehouse/burn" className="text-emerald-700 font-medium underline underline-offset-2 mx-1">代币销毁</Link>
-            页面
-          </p>
         </div>
       </div>
 
@@ -1263,11 +1258,6 @@ export default function PledgePoolPage() {
               <Lock className="h-4 w-4 text-emerald-600" />
               发起质押{pledgeStep === 2 ? ' · 选择品类与数量' : ' · 选择仓单'}
             </DialogTitle>
-            <DialogDescription>
-              {pledgeStep === 1
-                ? '第 1 步：选择已代币化（已交付）的仓单'
-                : '第 2 步：勾选货物品类并输入数量、录入稳定币接收钱包地址 → 系统按价值占比自动计算对应代币数量 → 提交质押池后台审核（人工定价）'}
-            </DialogDescription>
           </DialogHeader>
 
           {pledgeStep === 1 ? (
@@ -1354,9 +1344,6 @@ export default function PledgePoolPage() {
               <TableProperties className="h-5 w-5 text-emerald-600" />
               质押信息 · {loanInfoTarget?.receipt.receiptNo || '—'}
             </DialogTitle>
-            <DialogDescription>
-              该仓单全部借款（质押放款）本息明细——利息 = 借款本金 × 年化利率 × 借款周期 ÷ 365，汇银核定利率 · 全周期口径
-            </DialogDescription>
           </DialogHeader>
           {loanInfoTarget ? (
             <div className="space-y-3">
@@ -1379,13 +1366,6 @@ export default function PledgePoolPage() {
                 ? ' · 修改并重新提交申请'
                 : redeemStep === 1 ? ' · 第 1 步 · 选择仓单' : redeemStep === 2 ? ' · 第 2 步 · 选择质押单' : ' · 第 3 步 · 品类与还款日期'}
             </DialogTitle>
-            <DialogDescription>
-              {redeemStep === 1
-                ? '第 1 步：选择当前在押（审批中/计息中）的仓单'
-                : redeemStep === 2
-                  ? '第 2 步：选择该仓单下的质押单（解押以质押单为对象，一仓单可有多笔质押）'
-                  : '第 3 步：勾选要解押的品类并输入数量、选择期望还款日期、录入还款钱包地址 → 提交申请（应还本息按汇银核定利率自动计算展示，以汇银管理员核算审核核定为准）'}
-            </DialogDescription>
           </DialogHeader>
 
           {redeemStep === 1 ? (
@@ -1507,9 +1487,6 @@ export default function PledgePoolPage() {
               <ShieldCheck className="h-5 w-5 text-blue-600" />
               汇银核算审核结果 · 确认还款
             </DialogTitle>
-            <DialogDescription>
-              汇银管理员已核算审核通过：请核对核定应还本息与最晚还款日期，经第三方托管钱包系统从登记的还款钱包地址按核定金额将本息 HKDAP 转账至质押池后，回填托管流水号标记已还款
-            </DialogDescription>
           </DialogHeader>
           {repayTarget && repayDue && (
             <div className="space-y-4">

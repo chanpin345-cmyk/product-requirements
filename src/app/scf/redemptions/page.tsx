@@ -16,7 +16,7 @@ import { useScfPermission } from '@/lib/scf-roles';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
   getAllReceiptsWithState, reviewRedemption, settleRedemption, simulateInstructionFailure, retryInstruction,
@@ -271,9 +271,6 @@ export default function ScfRedemptionsPage() {
           <Unlock className="h-6 w-6 text-blue-600" />
           解质押信息
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          人工审核流：解押申请核算审核（核定本息 + 最晚还款日期）→ 用户还款 → 人工确认回款后释放代币并通知仓库解锁
-        </p>
       </div>
 
       {/* 待办提示条 */}
@@ -547,9 +544,6 @@ export default function ScfRedemptionsPage() {
               <ShieldCheck className="h-5 w-5 text-amber-600" />
               解押申请核算审核
             </DialogTitle>
-            <DialogDescription>
-              人工核算该笔解押申请的应还本金与利息（本息合计自动计算）与最晚还款日期；核定通过后用户将按核定金额确认还款
-            </DialogDescription>
           </DialogHeader>
           {reviewTarget && (() => {
             const entry = records.find((r) => r.receipt.id === reviewTarget.receiptId && r.redemption.id === reviewTarget.redemptionId);
@@ -682,7 +676,6 @@ export default function ScfRedemptionsPage() {
               <XCircle className="h-5 w-5 text-red-600" />
               驳回解押申请
             </DialogTitle>
-            <DialogDescription>请填写驳回理由，发行方将看到理由并可修改后重新提交</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
@@ -708,9 +701,6 @@ export default function ScfRedemptionsPage() {
               <CheckCircle2 className="h-5 w-5 text-indigo-600" />
               人工确认回款 · 释放代币并解锁仓库
             </DialogTitle>
-            <DialogDescription>
-              核对到账本息金额（与核定一致）、托管还款流水号与还款来源钱包地址（须与质押登记地址一致）无误后确认——释放被质押的仓单 RWA 代币转账回用户钱包，并同步通知仓库系统解锁对应品类
-            </DialogDescription>
           </DialogHeader>
           {settleSelected && (
             <div className="space-y-4">

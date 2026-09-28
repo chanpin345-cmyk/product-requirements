@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -196,9 +196,6 @@ export default function ScfPledgesPage() {
           <Lock className="h-6 w-6 text-amber-600" />
           质押信息
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          归属汇银的质押记录 · 质押审批与 HKDAP 放款
-        </p>
       </div>
 
       <Card>
@@ -425,9 +422,6 @@ export default function ScfPledgesPage() {
               <Clock className="h-5 w-5 text-amber-600" />
               质押审批 · 人工定价 + 合同
             </DialogTitle>
-            <DialogDescription>
-              质押池风控岗审批（线下磋商核定融资额 / 质押率 + 录入合同编号 / 上传合同文件）→ 审批通过后等待发行方发起托管指令转入代币，到账后方可放款
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
@@ -540,9 +534,6 @@ export default function ScfPledgesPage() {
               <Landmark className="h-5 w-5 text-emerald-600" />
               HKDAP 放款 · 核验凭证并标记已放款
             </DialogTitle>
-            <DialogDescription>
-              核验用户 RWA 代币入池凭证（执行方 / TxHash / 入池时间）无误后，放款转账由第三方托管钱包系统在线下完成——将核定金额 HKDAP 转账至用户登记的稳定币接收钱包地址；本系统仅录入托管转账流水号并标记「已放款」，放款后计息开始
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
@@ -600,9 +591,6 @@ export default function ScfPledgesPage() {
               <Ban className="h-5 w-5 text-red-600" />
               驳回质押申请
             </DialogTitle>
-            <DialogDescription>
-              驳回后仓库锁仓立即解除（货权解锁回「可质押」），发行方可在「汇银质押池」修改品类/数量后重新提交（提交时重新锁仓）
-            </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
