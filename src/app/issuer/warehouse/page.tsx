@@ -45,8 +45,6 @@ export default function WarehouseTokenizationPage() {
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
-  /** 发行方备案地址（V8.0：登记备案存档；代币由托管系统铸造至商家共用地址 A，无需连接钱包） */
-  const [filingAddress, setFilingAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [searchQuery, setSearchQuery] = useState('');
@@ -115,17 +113,14 @@ export default function WarehouseTokenizationPage() {
       });
       return;
     }
-    const target = receipts.find((r) => r.receipt.id === receiptId);
     setSelectedReceiptId(receiptId);
-    // 预填备案地址（首次默认商家共用地址）
-    setFilingAddress(target?.state.issuerWalletAddress || getMerchantSharedAddress());
     setDialogOpen(true);
   };
 
   const handleSubmitMint = async () => {
     if (!selectedReceiptId) return;
-    // 备案地址已无 UI 录入（V8.7）：打开弹窗时静默预填（仓单登记地址或商家共用地址），提交直接使用
-    const filingValue = filingAddress.trim() || getMerchantSharedAddress();
+    // V8.7：无备案地址录入——铸币登记地址直接用商家共用地址（A），代币由托管系统统一铸造至此
+    const filingValue = getMerchantSharedAddress();
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -407,8 +402,8 @@ export default function WarehouseTokenizationPage() {
             <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
             <DialogDescription>
               {selected?.state.alternativeListingStatus === 'mint_failed'
-                ? '上次铸币失败（任务关闭，仓单随时可用）。重新登记备案地址后提交，由合约技术服务机构（Starry）重新部署与铸币。'
-                : '仅需选择仓单 + 登记备案地址，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币，代币由托管系统铸造至商家共用地址。'}
+                ? '上次铸币失败（任务关闭，仓单随时可用）。重新提交后由合约技术服务机构（Starry）重新部署与铸币。'
+                : '仅需选择仓单，无需上传证明材料。提交后由合约技术服务机构（Starry）完成部署与铸币，代币由托管系统统一铸造至商家共用地址。'}
             </DialogDescription>
           </DialogHeader>
           {selected && (
