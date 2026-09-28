@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Vault, Building2, ArrowLeftRight, Menu, X, LogIn, LogOut, ScrollText,
+  Vault, Building2, ArrowLeftRight, Menu, X, LogIn, LogOut, ScrollText, Coins,
 } from 'lucide-react';
 import { getCustodySessionInfo, clearCustodyLogin, type CustodySessionInfo } from '@/lib/custody-auth';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ const NAV_SECTIONS = [
     items: [
       { href: '/custody', label: '代币总览', icon: Vault },
       { href: '/custody/merchant-tokens', label: '商家代币台账', icon: Building2 },
+      { href: '/custody/holdings', label: '地址持仓', icon: Coins },
       { href: '/custody/address-flows', label: '地址流水', icon: ArrowLeftRight },
       { href: '/custody/audit-log', label: '操作日志', icon: ScrollText },
     ],

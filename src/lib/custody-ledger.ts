@@ -1,6 +1,7 @@
 'use client';
 
-import { getAllReceiptsWithState, type PledgeRecord, type RedemptionRecord, type BurnRecord } from '@/lib/warehouse-tokenization';
+import { getAllReceiptsWithState, type PledgeRecord, type RedemptionRecord, type BurnRecord, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
+import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, getMerchantSharedAddress, CUSTODY_SYSTEM_OPERATOR, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
 /**
@@ -295,6 +296,49 @@ export function getAddressRole(addr: string, config: PledgePoolConfig): string {
   return '外部地址';
 }
 
+/** 单仓单三类托管地址持仓拆分（与 getCustodyAddressStats 同口径，V8.5：stats 与持仓页共用此推导，保证分仓单之和 = 地址总余额） */
+export interface ReceiptCustodySplit {
+  receiptId: string;
+  receiptNo: string;
+  tokenSymbol: string;
+  /** 归属商家 */
+  ownerCompany: string;
+  /** A 商家共用地址持仓 */
+  amountA: number;
+  /** B 质押池地址持仓 */
+  amountB: number;
+  /** C 逾期地址持仓 */
+  amountC: number;
+  /** 推导明细（勾稽差异排查用） */
+  detail: { minted: number; inPool: number; heldByC: number; settledRedeemed: number; burnedByIssuer: number; burnedByHuiyin: number };
+}
+
+export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: WarehouseTokenizationState): ReceiptCustodySplit {
+  const minted = state.mintDelivery?.mintedAmount ?? 1;
+  const settledRedeemed = state.redemptionHistory.filter((r) => r.approvalStatus === 'settled').reduce((s, r) => s + r.redeemedTokenAmount, 0);
+  const burnedByIssuer = state.burnHistory.filter((b) => b.burnedBy === 'issuer').reduce((s, b) => s + b.burnedTokenAmount, 0);
+  const burnedByHuiyin = state.burnHistory.filter((b) => b.burnedBy === 'huiyin').reduce((s, b) => s + b.burnedTokenAmount, 0);
+  const activePledge = ['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus);
+  const inPool = activePledge
+    ? (state.pledge?.tokenAmount ?? 0)
+    : state.pledgeStatus === 'partially_redeemed'
+      ? Math.max(0, minted - settledRedeemed)
+      : 0;
+  const heldByHuiyin = state.ownership === 'held_by_huiyin' && !state.burnHistory.some((b) => b.burnedBy === 'huiyin');
+  const heldByC = heldByHuiyin ? (state.pledge?.tokenAmount ?? 0) : 0;
+  return {
+    receiptId: state.receiptId,
+    receiptNo: receipt.receiptNo,
+    tokenSymbol: state.mintDelivery?.tokenSymbol || receipt.receiptNo.replace('WHX-WHR-', 'WHR'),
+    ownerCompany: receipt.ownerCompany,
+    // 已结算解押：代币已实际返还 A（与事件流水同口径）
+    amountA: minted - inPool - heldByC - burnedByIssuer - burnedByHuiyin + settledRedeemed,
+    amountB: inPool,
+    amountC: heldByC,
+    detail: { minted, inPool, heldByC, settledRedeemed, burnedByIssuer, burnedByHuiyin },
+  };
+}
+
 /** 三类地址当前托管代币统计（balance=状态机口径含在途；ledgerBalance=事件流水口径已完成动作；inFlight=在途差额） */
 export function getCustodyAddressStats(): { address: string; role: string; balance: number; ledgerBalance: number; ledgerCount: number; inFlight: number }[] {
   const config = getPledgePoolConfig();
@@ -306,25 +350,12 @@ export function getCustodyAddressStats(): { address: string; role: string; balan
   let balanceB = 0;
   let balanceC = 0;
 
-  for (const { state } of receipts) {
+  for (const { receipt, state } of receipts) {
     if (state.alternativeListingStatus !== 'delivered_to_issuer') continue;
-    const minted = state.mintDelivery?.mintedAmount ?? 1;
-    const settledRedeemedFor = (st: typeof state) => st.redemptionHistory.filter((r) => r.approvalStatus === 'settled').reduce((s, r) => s + r.redeemedTokenAmount, 0);
-    const settledRedeemed = settledRedeemedFor(state);
-    const burnedByIssuer = state.burnHistory.filter((b) => b.burnedBy === 'issuer').reduce((s, b) => s + b.burnedTokenAmount, 0);
-    const burnedByHuiyin = state.burnHistory.filter((b) => b.burnedBy === 'huiyin').reduce((s, b) => s + b.burnedTokenAmount, 0);
-    const activePledge = ['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus);
-    const inPool = activePledge
-      ? (state.pledge?.tokenAmount ?? 0)
-      : state.pledgeStatus === 'partially_redeemed'
-        ? Math.max(0, minted - settledRedeemedFor(state))
-        : 0;
-    const heldByHuiyin = state.ownership === 'held_by_huiyin' && !state.burnHistory.some((b) => b.burnedBy === 'huiyin');
-
-    // 已结算解押：代币已实际返还 A（与事件流水同口径）
-    balanceA += minted - inPool - (heldByHuiyin ? (state.pledge?.tokenAmount ?? 0) : 0) - burnedByIssuer - burnedByHuiyin + settledRedeemed;
-    balanceB += inPool;
-    balanceC += heldByHuiyin ? (state.pledge?.tokenAmount ?? 0) : 0;
+    const split = computeReceiptCustodySplit(receipt, state);
+    balanceA += split.amountA;
+    balanceB += split.amountB;
+    balanceC += split.amountC;
   }
 
   // 余额勾稽：各地址的流水净流入（+入 −出）
@@ -342,6 +373,65 @@ export function getCustodyAddressStats(): { address: string; role: string; balan
     s.inFlight = Math.round((s.balance - s.ledgerBalance) * 100) / 100;
   }
   return [statsA, statsB, statsC];
+}
+
+/** 单地址分仓单持仓行 */
+export interface CustodyHoldingRow {
+  receiptId: string;
+  receiptNo: string;
+  tokenSymbol: string;
+  ownerCompany: string;
+  /** 该地址下该仓单代币持仓数量（个，round2） */
+  amount: number;
+}
+
+/** 三地址分仓单持仓（V8.5 地址持仓页数据源）：地址级数字直接取 getCustodyAddressStats（单一来源），明细由共享 helper 拆分 */
+export interface CustodyAddressHoldings {
+  address: string;
+  role: string;
+  balance: number;
+  ledgerBalance: number;
+  inFlight: number;
+  /** 持仓明细（仅 amount>0，按数量倒序） */
+  holdings: CustodyHoldingRow[];
+  /** 可见明细合计（Σ 正数行，round2） */
+  sumShown: number;
+  /** 全部仓单原始合计（含负数行，用于与 balance 勾稽判定） */
+  sumRaw: number;
+}
+
+export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
+  if (typeof window === 'undefined') return [];
+  const config = getPledgePoolConfig();
+  const addressA = getMerchantSharedAddress();
+  const stats = getCustodyAddressStats();
+  const splits = getAllReceiptsWithState()
+    .filter(({ state }) => state.alternativeListingStatus === 'delivered_to_issuer')
+    .map(({ receipt, state }) => computeReceiptCustodySplit(receipt, state));
+  const round2 = (x: number) => Math.round(x * 100) / 100;
+
+  const pick = (address: string, role: string, stat: (typeof stats)[number], get: (h: ReceiptCustodySplit) => number): CustodyAddressHoldings => {
+    const rows: CustodyHoldingRow[] = splits
+      .map((h) => ({ receiptId: h.receiptId, receiptNo: h.receiptNo, tokenSymbol: h.tokenSymbol, ownerCompany: h.ownerCompany, amount: round2(get(h)) }))
+      .filter((r) => r.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+    return {
+      address,
+      role,
+      balance: stat.balance,
+      ledgerBalance: stat.ledgerBalance,
+      inFlight: stat.inFlight,
+      holdings: rows,
+      sumShown: round2(rows.reduce((t, r) => t + r.amount, 0)),
+      sumRaw: round2(splits.reduce((t, h) => t + get(h), 0)),
+    };
+  };
+
+  return [
+    pick(addressA, '商家共用地址（A）· 铸造入账', stats[0], (h) => h.amountA),
+    pick(config.rwaReceiveAddress, '质押池 RWA 代币接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
+    pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归汇银', stats[2], (h) => h.amountC),
+  ];
 }
 
 /** 指令执行审计条目 */

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck, Loader2, ArrowRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -121,6 +122,10 @@ export default function CustodyOverviewPage() {
                   <ShieldCheck className="h-3 w-3 text-emerald-600" />
                   合约白名单：已绑定 · 允许转入/转出
                 </div>
+                {/* V8.5：跳转地址持仓页查看该地址分仓单持仓明细 */}
+                <Link href="/custody/holdings" className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700 hover:underline underline-offset-2 inline-flex items-center gap-0.5 w-fit">
+                  查看持仓明细 <ArrowRight className="h-3 w-3" />
+                </Link>
               </CardContent>
             </Card>
           );
