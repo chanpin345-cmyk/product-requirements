@@ -73,19 +73,16 @@ export default function CustodyHoldingsPage() {
 
         {/* 三地址 Tab */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {TABS.map((t) => {
-            const data = all[t.key === 'a' ? 0 : t.key === 'b' ? 1 : 2];
-            return (
-              <button
-                key={t.key}
-                type="button"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === t.key ? `${t.tone} text-white` : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'}`}
-                onClick={() => setTab(t.key)}
-              >
-                {t.label} · {data ? data.holdings.length : 0} 笔
-              </button>
-            );
-          })}
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === t.key ? `${t.tone} text-white` : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'}`}
+              onClick={() => setTab(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {current && (
