@@ -134,7 +134,6 @@ const getCustodyNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionC
     title: '托管系统',
     items: [
       { href: '/custody', label: '代币总览', icon: Vault, phase2: true },
-      { href: '/custody/merchant-tokens', label: '商家代币台账', icon: Building2, phase2: true },
       { href: '/custody/holdings', label: '地址持仓', icon: Coins, phase2: true },
     ],
   },
