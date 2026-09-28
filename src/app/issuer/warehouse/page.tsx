@@ -439,11 +439,6 @@ export default function WarehouseTokenizationPage() {
                   placeholder="0x…（发行方备案地址）"
                   className="font-mono"
                 />
-                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs space-y-1">
-                  <p className="text-emerald-800"><b>备案地址仅作发行方登记存档</b>；铸币完成后，仓单 RWA 代币将由 RWA 代币托管钱包系统统一铸造至<b>商家共用地址（A）</b>：</p>
-                  <CopyableValue value={getMerchantSharedAddress()} label="商家共用地址" className="text-xs" />
-                  <p className="text-gray-500">该类型代币不可上线申购；质押、解质押、销毁等链上动作均由托管系统按页面确认指令执行。</p>
-                </div>
               </div>
             </div>
           )}
