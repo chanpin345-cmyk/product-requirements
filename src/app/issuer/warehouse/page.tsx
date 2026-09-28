@@ -69,7 +69,7 @@ export default function WarehouseTokenizationPage() {
     return [...all].sort((a, b) => Number(canApplyMint(b)) - Number(canApplyMint(a)));
   }, [mounted]);
 
-  // 检索过滤（搜索 + 状态组合；筛选激活时仅过滤，不打乱既有排序）
+  // 检索过滤（搜索 + 状态组合；筛选激活时仅过滤，不打乱既有排序；V8.3 收敛：移除质押/解押/销毁/货权细状态 chip，质押进度由质押池承载）
   const matchStatusFilter = (state: WarehouseTokenizationState, filter: string) => {
     const alt = state.alternativeListingStatus;
     const ps = state.pledgeStatus;
@@ -78,10 +78,6 @@ export default function WarehouseTokenizationPage() {
       case 'mintable': return ['not_applied', 'mint_failed'].includes(alt) && ps === 'available';
       case 'issuing': return ['pending_deployment', 'deploying', 'minted'].includes(alt);
       case 'delivered': return alt === 'delivered_to_issuer' && ps === 'available';
-      case 'pledging': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
-      case 'redeemed': return ['redeemed', 'partially_redeemed', 're_pledged'].includes(ps);
-      case 'burned': return ps === 'burned';
-      case 'held': return state.ownership === 'held_by_huiyin';
       default: return true;
     }
   };
@@ -98,7 +94,7 @@ export default function WarehouseTokenizationPage() {
   // 各状态筛选的仓单计数（chip 徽标，不点开即可见分布）
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    ['all', 'mintable', 'issuing', 'delivered', 'pledging', 'redeemed', 'burned', 'held'].forEach((key) => {
+    ['all', 'mintable', 'issuing', 'delivered'].forEach((key) => {
       counts[key] = receipts.filter(({ state }) => matchStatusFilter(state, key)).length;
     });
     return counts;
@@ -243,11 +239,7 @@ export default function WarehouseTokenizationPage() {
                 { key: 'all', label: '全部' },
                 { key: 'mintable', label: '可发起铸币' },
                 { key: 'issuing', label: '铸币中' },
-                { key: 'delivered', label: '已交付·未质押' },
-                { key: 'pledging', label: '质押中' },
-                { key: 'redeemed', label: '已解押' },
-                { key: 'burned', label: '已销毁' },
-                { key: 'held', label: '货权归汇银' },
+                { key: 'delivered', label: '已铸币完成' },
               ].map(({ key, label }) => (
                 <button
                   key={key}
