@@ -27,7 +27,7 @@ import {
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
-import { getMerchantSharedAddress,  getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
+import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
@@ -1233,7 +1233,6 @@ export default function PledgePoolPage() {
         open={transferDialogReceiptId !== null}
         onClose={() => setTransferDialogReceiptId(null)}
         title="托管系统执行确认 · 转币入池"
-        description="汇银已审批通过（核定金额 + 合同已归档）。确认指令后由 RWA 代币托管钱包系统将对应 RWA 代币从商家共用地址转入汇银质押池托管地址"
         executing={submitting}
         onConfirm={handleTransferToPool}
         confirmLabel="确认指令 · 转币入池"
@@ -1244,8 +1243,6 @@ export default function PledgePoolPage() {
             <div className="flex justify-between"><span className="text-gray-500">转账代币</span><span className="font-medium">{formatTokenAmount(pledgeForTransfer.tokenAmount)} 个（占比 {pledgeForTransfer.valueShare.toFixed(4)}%）</span></div>
             <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-medium">{formatReceiptValue(pledgeForTransfer.approvedAmount)}</span></div>
             {pledgeForTransfer.contractNo && <div className="flex justify-between"><span className="text-gray-500">合同编号</span><span className="font-medium font-mono text-xs">{pledgeForTransfer.contractNo}</span></div>}
-            <div className="flex justify-between"><span className="text-gray-500">转出地址（商家共用）</span><CopyableValue value={getMerchantSharedAddress()} label="商家共用地址" className="justify-end text-right text-xs" nowrap /></div>
-            <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">目标地址（质押池托管）</span><CopyableValue value={poolConfig?.rwaReceiveAddress || ""} label="质押池托管地址（RWA 代币接收）" className="justify-end text-right text-xs" nowrap /></div>
           </div>
         ) : null}
       />
