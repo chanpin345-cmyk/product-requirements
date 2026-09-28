@@ -122,7 +122,7 @@ const getIssuerNavSections = (
     title: '仓单代币化',
     items: [
       { href: '/issuer/warehouse', label: '仓单代币化工作台', icon: Warehouse, phase2: true },
-      { href: '/issuer/warehouse/pledge-pool', label: '汇银质押池', icon: PoolIcon, phase2: true },
+      { href: '/issuer/warehouse/pledge-pool', label: '仓单借款/还款', icon: PoolIcon, phase2: true },
       { href: '/issuer/warehouse/burn', label: '代币销毁', icon: Flame, phase2: true },
     ],
   },
