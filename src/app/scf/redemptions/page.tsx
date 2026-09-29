@@ -293,7 +293,7 @@ export default function ScfRedemptionsPage() {
                 <Input
                   value={receiptFilter}
                   onChange={(e) => setReceiptFilter(e.target.value)}
-                  placeholder="按仓单筛选：仓单号 / 质押单号 / 商家名称"
+                  placeholder="仓单号/质押单号/商家名称"
                   className="h-9 text-sm pl-9"
                 />
                 {receiptFilter && (
