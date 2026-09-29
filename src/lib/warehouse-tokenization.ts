@@ -303,7 +303,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-const DEMO_DATA_VERSION = 18;
+export const DEMO_DATA_VERSION = 19;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 

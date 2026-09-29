@@ -9,6 +9,7 @@ import { ExplorerLink } from '@/components/warehouse/explorer-link';
 import { useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { getMerchantSharedAddress, getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { getCustodyAddressHoldings } from '@/lib/custody-ledger';
+import { DataPagination } from '@/components/common/data-pagination';
 
 /**
  * RWA 代币托管钱包系统 · 地址持仓（V8.5）：
@@ -22,6 +23,8 @@ export default function CustodyHoldingsPage() {
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   const [tab, setTab] = useState<'a' | 'b' | 'c'>('a');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -41,6 +44,8 @@ export default function CustodyHoldingsPage() {
     if (!q) return current.holdings;
     return current.holdings.filter((h) => h.receiptNo.toLowerCase().includes(q) || h.tokenSymbol.toLowerCase().includes(q));
   }, [current, q]);
+  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const switchTab = (k: 'a' | 'b' | 'c') => { setTab(k); setPage(1); };
 
 
   const TABS: { key: 'a' | 'b' | 'c'; label: string; tone: string }[] = [
@@ -72,7 +77,7 @@ export default function CustodyHoldingsPage() {
               key={t.key}
               type="button"
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === t.key ? `${t.tone} text-white` : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'}`}
-              onClick={() => setTab(t.key)}
+              onClick={() => switchTab(t.key)}
             >
               {t.label}
             </button>
@@ -115,7 +120,7 @@ export default function CustodyHoldingsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((h) => (
+                    {pageRows.map((h) => (
                       <tr key={h.receiptId} className="border-b border-gray-50 last:border-0">
                         <td className="px-3 py-2"><Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">{h.tokenSymbol}</Badge></td>
                         <td className="px-3 py-2">{h.tokenContract ? <ExplorerLink chain={h.chain} kind="token" value={h.tokenContract} label="Token 合约" /> : <span className="text-xs text-gray-300">—</span>}</td>
@@ -140,6 +145,12 @@ export default function CustodyHoldingsPage() {
                   </tbody>
                 </table>
               </div>
+              <DataPagination
+                currentPage={page}
+                pageSize={PAGE_SIZE}
+                totalItems={rows.length}
+                onPageChange={setPage}
+              />
             </CardContent>
           </Card>
         )}

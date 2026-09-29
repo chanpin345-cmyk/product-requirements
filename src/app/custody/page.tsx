@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ExplorerLink } from '@/components/warehouse/explorer-link';
+import { DataPagination } from '@/components/common/data-pagination';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
@@ -43,6 +44,8 @@ export default function CustodyOverviewPage() {
   const [retryTick, setRetryTick] = useState(0);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | CustodyEventType>('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   useEffect(() => setMounted(true), []);
 
@@ -76,6 +79,10 @@ export default function CustodyOverviewPage() {
       .filter((e) => !q || e.receiptNo.toLowerCase().includes(q) || e.tokenSymbol.toLowerCase().includes(q))
       .filter((e) => typeFilter === 'all' || e.type === typeFilter);
   }, [events, search, typeFilter]);
+
+  /** 分页（每页 50 条，筛选变化时回到第一页） */
+  const pageRows = filtered.slice((Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))) - 1) * PAGE_SIZE, Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))) * PAGE_SIZE);
+  const handlePageChange = (p: number) => setPage(p);
 
   const typeChips: Array<{ key: 'all' | CustodyEventType; label: string; count: number }> = [
     { key: 'all', label: '全部', count: events.length },
@@ -163,7 +170,7 @@ export default function CustodyOverviewPage() {
                   <tbody>
                     {filtered.length === 0 ? (
                       <tr><td colSpan={9} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
-                    ) : filtered.map((e) => (
+                    ) : pageRows.map((e) => (
                       <tr key={e.id} className="border-b border-gray-50 last:border-0">
                         <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{new Date(e.at).toLocaleString('zh-CN')}</td>
                         <td className="px-3 py-2"><Badge className={`${CUSTODY_EVENT_BADGES[e.type]} text-[10px]`}>{CUSTODY_EVENT_LABELS[e.type]}</Badge></td>
@@ -175,8 +182,8 @@ export default function CustodyOverviewPage() {
                         <td className="px-3 py-2 text-xs text-gray-600">{e.chain || '—'}</td>
                         <td className="px-3 py-2 text-right font-medium text-gray-800">{e.amount} 个</td>
                         <td className="px-3 py-2 text-xs text-gray-600">
-                          {e.fromAddress && <div>← {addressRoleLabel(e.fromAddress)}</div>}
-                          {e.toAddress && <div>→ {addressRoleLabel(e.toAddress)}</div>}
+                          {e.fromAddress && e.toAddress && <div>from {addressRoleLabel(e.fromAddress)} to {addressRoleLabel(e.toAddress || "")}</div>}
+                          {(e.fromAddress || e.toAddress) && !(e.fromAddress && e.toAddress) && (e.fromAddress ? `from ${addressRoleLabel(e.fromAddress)}` : `to ${addressRoleLabel(e.toAddress || "")}`)}
                           {!e.fromAddress && !e.toAddress && '—'}
                         </td>
                         <td className="px-3 py-2">
@@ -193,6 +200,12 @@ export default function CustodyOverviewPage() {
                   </tbody>
                 </table>
               </div>
+              <DataPagination
+                currentPage={Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)))}
+                pageSize={PAGE_SIZE}
+                totalItems={filtered.length}
+                onPageChange={handlePageChange}
+              />
         </CardContent>
       </Card>
     </div>

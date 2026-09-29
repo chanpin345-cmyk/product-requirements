@@ -1,6 +1,6 @@
 'use client';
 
-import { getAllReceiptsWithState, type PledgeRecord, type RedemptionRecord, type BurnRecord, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
+import { getAllReceiptsWithState, DEMO_DATA_VERSION, type PledgeRecord, type RedemptionRecord, type BurnRecord, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, getMerchantSharedAddress, CUSTODY_SYSTEM_OPERATOR, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
@@ -68,6 +68,7 @@ export const CUSTODY_EVENT_BADGES: Record<CustodyEventType, string> = {
 };
 
 const LEDGER_KEY = 'starrysea_custody_ledger';
+const LEDGER_VERSION_KEY = 'starrysea_custody_ledger_version';
 const LEDGER_EVENT = 'starrysea-custody-ledger-changed';
 
 function readLedger(): CustodyEvent[] {
@@ -229,10 +230,19 @@ function deriveEvents(): CustodyEvent[] {
 export function loadCustodyEvents(): CustodyEvent[] {
   if (typeof window === 'undefined') return [];
   let ledger = readLedger();
+  // 版本联动守卫：演示数据版本变化（旧版种子缺 tokenContract/chain 等新字段）→ 事件表清空重建
+  const storedVersion = Number(localStorage.getItem(LEDGER_VERSION_KEY) || 0);
+  if (ledger.length > 0 && storedVersion !== DEMO_DATA_VERSION) {
+    localStorage.removeItem(LEDGER_KEY);
+    ledger = [];
+  }
   // 数据一致性守卫：事件表为空但状态机有数据 → 首次落库
   if (ledger.length === 0) {
     ledger = deriveEvents();
-    if (ledger.length > 0) writeLedger(ledger);
+    if (ledger.length > 0) {
+      writeLedger(ledger);
+      localStorage.setItem(LEDGER_VERSION_KEY, String(DEMO_DATA_VERSION));
+    }
   }
   // 演示种子（V8.1）：三种链上执行状态各一条，供直接查看——
   // ① executing（执行中，每次读取保持执行中态供演示）；② failed（失败可重试，重试走 executing→done）；③ done 已上链为默认态
