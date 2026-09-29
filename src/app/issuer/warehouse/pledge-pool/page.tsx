@@ -1202,7 +1202,7 @@ export default function PledgePoolPage() {
                   {/* 在押锁仓品类明细 */}
                   {pledge && pledge.lockedItems.length > 0 && (
                     <div className="rounded-lg border border-amber-100 bg-amber-50/50 p-3">
-                      <div className="text-xs font-medium text-amber-700 mb-2">🔒 在押品类明细（锁仓仅发生在质押期间）</div>
+                      <div className="text-xs font-medium text-amber-700 mb-2">🔒 在押品类明细汇总（锁仓仅发生在质押期间）</div>
                       <div className="flex flex-wrap gap-2">
                         {pledge.lockedItems.map((li) => (
                           <span key={li.itemName} className="text-xs bg-white border border-amber-200 rounded-full px-2.5 py-1 text-gray-700">
