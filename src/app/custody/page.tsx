@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { ExplorerLink } from '@/components/warehouse/explorer-link';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { getMerchantSharedAddress, getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
@@ -141,7 +141,7 @@ export default function CustodyOverviewPage() {
                     <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 text-[10px]"><AlertTriangle className="h-3 w-3 mr-0.5" /> 有在途指令</Badge>
                   )}
                 </div>
-                <CopyableValue value={s.address} label={s.role} className="text-xs" nowrap />
+                <ExplorerLink chain="starrysea" kind="address" value={s.address} label="托管地址" display={s.address} className="text-xs" />
                 <div className="text-[11px] text-gray-400 flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-emerald-600" />
                   合约白名单：已绑定 · 允许转入/转出
@@ -198,6 +198,8 @@ export default function CustodyOverviewPage() {
                       <th className="px-3 py-2 font-medium">时间</th>
                       <th className="px-3 py-2 font-medium">事件</th>
                       <th className="px-3 py-2 font-medium">仓单 / 代币</th>
+                      <th className="px-3 py-2 font-medium">Token 合约</th>
+                      <th className="px-3 py-2 font-medium">链</th>
                       <th className="px-3 py-2 font-medium text-right">数量</th>
                       <th className="px-3 py-2 font-medium">方向</th>
                       <th className="px-3 py-2 font-medium">执行状态</th>
@@ -206,7 +208,7 @@ export default function CustodyOverviewPage() {
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={7} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
+                      <tr><td colSpan={9} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
                     ) : filtered.map((e) => (
                       <tr key={e.id} className="border-b border-gray-50 last:border-0">
                         <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{new Date(e.at).toLocaleString('zh-CN')}</td>
@@ -215,6 +217,8 @@ export default function CustodyOverviewPage() {
                           <div className="font-mono text-xs text-gray-800">{e.receiptNo}</div>
                           <div className="text-[11px] text-gray-400">{e.tokenSymbol} · {e.ownerCompany}</div>
                         </td>
+                        <td className="px-3 py-2">{e.tokenContract ? <ExplorerLink chain={e.chain} kind="token" value={e.tokenContract} label="Token 合约" /> : <span className="text-xs text-gray-300">—</span>}</td>
+                        <td className="px-3 py-2 text-xs text-gray-600">{e.chain || '—'}</td>
                         <td className="px-3 py-2 text-right font-medium text-gray-800">{e.amount} 个</td>
                         <td className="px-3 py-2 text-xs text-gray-600">
                           {e.fromAddress && <div>← {addressRoleLabel(e.fromAddress)}</div>}
@@ -226,7 +230,7 @@ export default function CustodyOverviewPage() {
                           {e.chainStatus === 'failed' && e.failReason && <div className="text-[10px] text-red-500 mt-0.5 max-w-40">{e.failReason}</div>}
                         </td>
                         <td className="px-3 py-2 text-xs">
-                          {e.txHash && <CopyableValue value={e.txHash} label="TxHash" className="text-[11px]" />}
+                          {e.txHash && <ExplorerLink chain={e.chain} kind="tx" value={e.txHash} label="TxHash" />}
                           {/* V8.6：补 refId（关联单号）与 confirmedBy（发起人）——原地址流水/操作日志页独有字段并入 */}
                           <div className="text-[11px] text-gray-400">{e.operator || 'RWA 托管系统'}{e.sourcePortal ? ` · ${e.sourcePortal}` : ''}{e.confirmedBy ? ` · 发起人 ${e.confirmedBy}` : ''}</div>
                           {e.refId && <div className="text-[11px] text-gray-400">关联 {e.refId}</div>}

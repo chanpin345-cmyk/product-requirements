@@ -22,6 +22,10 @@ export interface CustodyEvent {
   /** 归属商家 */
   ownerCompany: string;
   tokenSymbol: string;
+  /** Token 合约地址（V8.7：托管门户各表格展示） */
+  tokenContract?: string;
+  /** 所在链（V8.7：托管门户各表格展示，如 starrysea） */
+  chain?: string;
   /** 代币数量（个） */
   amount: number;
   /** 转出方向地址（销毁时 = 来源地址） */
@@ -103,6 +107,8 @@ function deriveEvents(): CustodyEvent[] {
 
   for (const { receipt, state } of getAllReceiptsWithState()) {
     const tokenSymbol = state.mintDelivery?.tokenSymbol || receipt.receiptNo.replace('WHX-WHR-', 'WHR');
+    const tokenContract = state.mintDelivery?.contractAddress;
+    const chain = state.mintDelivery?.chain || 'starrysea';
 
     if (state.alternativeListingStatus === 'delivered_to_issuer' && state.mintDelivery) {
       events.push({
@@ -113,6 +119,8 @@ function deriveEvents(): CustodyEvent[] {
         receiptNo: receipt.receiptNo,
         ownerCompany: receipt.ownerCompany,
         tokenSymbol,
+        tokenContract,
+        chain,
         amount: state.mintDelivery.mintedAmount,
         toAddress: addressA,
         txHash: state.mintDelivery.mintTxHash,
@@ -132,6 +140,8 @@ function deriveEvents(): CustodyEvent[] {
           receiptNo: receipt.receiptNo,
           ownerCompany: receipt.ownerCompany,
           tokenSymbol,
+        tokenContract,
+        chain,
           amount: p.tokenAmount,
           fromAddress: addressA,
           toAddress: config.rwaReceiveAddress,
@@ -154,6 +164,8 @@ function deriveEvents(): CustodyEvent[] {
           receiptNo: receipt.receiptNo,
           ownerCompany: receipt.ownerCompany,
           tokenSymbol,
+        tokenContract,
+        chain,
           amount: r.redeemedTokenAmount,
           fromAddress: config.rwaReceiveAddress,
           toAddress: addressA,
@@ -175,6 +187,8 @@ function deriveEvents(): CustodyEvent[] {
         receiptNo: receipt.receiptNo,
         ownerCompany: receipt.ownerCompany,
         tokenSymbol,
+        tokenContract,
+        chain,
         amount: state.pledge?.tokenAmount ?? 0,
         fromAddress: config.rwaReceiveAddress,
         toAddress: state.transferredToAddress,
@@ -193,6 +207,8 @@ function deriveEvents(): CustodyEvent[] {
         receiptNo: receipt.receiptNo,
         ownerCompany: receipt.ownerCompany,
         tokenSymbol,
+        tokenContract,
+        chain,
         amount: b.burnedTokenAmount,
         fromAddress: b.burnedBy === 'issuer' ? addressA : config.overdueReceiveAddress,
         txHash: b.burnTxHash,
@@ -301,6 +317,10 @@ export interface ReceiptCustodySplit {
   receiptId: string;
   receiptNo: string;
   tokenSymbol: string;
+  /** Token 合约地址（V8.7：托管门户各表格展示） */
+  tokenContract?: string;
+  /** 所在链（V8.7） */
+  chain?: string;
   /** 归属商家 */
   ownerCompany: string;
   /** A 商家共用地址持仓 */
@@ -330,6 +350,8 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
     receiptId: state.receiptId,
     receiptNo: receipt.receiptNo,
     tokenSymbol: state.mintDelivery?.tokenSymbol || receipt.receiptNo.replace('WHX-WHR-', 'WHR'),
+    tokenContract: state.mintDelivery?.contractAddress,
+    chain: state.mintDelivery?.chain || 'starrysea',
     ownerCompany: receipt.ownerCompany,
     // 已结算解押：代币已实际返还 A（与事件流水同口径）
     amountA: minted - inPool - heldByC - burnedByIssuer - burnedByHuiyin + settledRedeemed,
@@ -380,6 +402,10 @@ export interface CustodyHoldingRow {
   receiptId: string;
   receiptNo: string;
   tokenSymbol: string;
+  /** Token 合约地址（V8.7） */
+  tokenContract?: string;
+  /** 所在链（V8.7） */
+  chain?: string;
   ownerCompany: string;
   /** 该地址下该仓单代币持仓数量（个，round2） */
   amount: number;
@@ -412,7 +438,7 @@ export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
 
   const pick = (address: string, role: string, stat: (typeof stats)[number], get: (h: ReceiptCustodySplit) => number): CustodyAddressHoldings => {
     const rows: CustodyHoldingRow[] = splits
-      .map((h) => ({ receiptId: h.receiptId, receiptNo: h.receiptNo, tokenSymbol: h.tokenSymbol, ownerCompany: h.ownerCompany, amount: round2(get(h)) }))
+      .map((h) => ({ receiptId: h.receiptId, receiptNo: h.receiptNo, tokenSymbol: h.tokenSymbol, tokenContract: h.tokenContract, chain: h.chain, ownerCompany: h.ownerCompany, amount: round2(get(h)) }))
       .filter((r) => r.amount > 0)
       .sort((a, b) => b.amount - a.amount);
     return {
@@ -432,6 +458,16 @@ export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
     pick(config.rwaReceiveAddress, '质押池 RWA 代币接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
     pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归汇银', stats[2], (h) => h.amountC),
   ];
+}
+
+/** 区块浏览器基础地址（演示链 StarrySea；真实环境按链配置） */
+export const EXPLORER_BASE_URL = 'https://explorer.starrysea.io';
+
+/** 区块浏览器跳转地址（V8.7）：kind = tx（交易）/ token（合约）/ address（地址）；value 为空返回空串 */
+export function getExplorerUrl(chain: string | undefined, kind: 'tx' | 'token' | 'address', value: string): string {
+  if (!value) return '';
+  void chain; // 演示数据同属 StarrySea 链；多链时按 chain 切换 base
+  return `${EXPLORER_BASE_URL}/${kind}/${value}`;
 }
 
 /** 指令执行审计条目 */

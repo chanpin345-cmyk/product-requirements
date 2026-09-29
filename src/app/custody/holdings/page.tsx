@@ -5,7 +5,7 @@ import { Search, TableProperties, CheckCircle2, AlertTriangle } from 'lucide-rea
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { ExplorerLink } from '@/components/warehouse/explorer-link';
 import { useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 import { getMerchantSharedAddress, getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { getCustodyAddressHoldings } from '@/lib/custody-ledger';
@@ -89,7 +89,7 @@ export default function CustodyHoldingsPage() {
               <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600 space-y-1">
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-400 shrink-0">地址（{tab.toUpperCase()}）</span>
-                  <CopyableValue value={addressOf(tab)} label={`托管地址（${tab.toUpperCase()}）`} className="justify-end text-right" nowrap />
+                  <ExplorerLink chain="starrysea" kind="address" value={addressOf(tab)} label={`托管地址（${tab.toUpperCase()}）`} display={addressOf(tab)} className="justify-end text-right" />
                 </div>
                 <div className="flex flex-wrap justify-between gap-3 items-center">
                   <span className="text-gray-400 shrink-0">地址余额（状态机口径）</span>
@@ -136,6 +136,8 @@ export default function CustodyHoldingsPage() {
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200 text-left text-xs text-gray-500">
                       <th className="px-3 py-2 font-medium">代币符号</th>
+                      <th className="px-3 py-2 font-medium">Token 合约</th>
+                      <th className="px-3 py-2 font-medium">链</th>
                       <th className="px-3 py-2 font-medium">仓单号</th>
                       <th className="px-3 py-2 font-medium text-right">持仓数量</th>
                       <th className="px-3 py-2 font-medium">归属商家</th>
@@ -145,6 +147,8 @@ export default function CustodyHoldingsPage() {
                     {rows.map((h) => (
                       <tr key={h.receiptId} className="border-b border-gray-50 last:border-0">
                         <td className="px-3 py-2"><Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">{h.tokenSymbol}</Badge></td>
+                        <td className="px-3 py-2">{h.tokenContract ? <ExplorerLink chain={h.chain} kind="token" value={h.tokenContract} label="Token 合约" /> : <span className="text-xs text-gray-300">—</span>}</td>
+                        <td className="px-3 py-2 text-xs text-gray-600">{h.chain || '—'}</td>
                         <td className="px-3 py-2 font-mono text-xs text-gray-700">{h.receiptNo}</td>
                         <td className="px-3 py-2 text-right font-medium text-gray-900">{h.amount} 个</td>
                         <td className="px-3 py-2 text-xs text-gray-600">{h.ownerCompany}</td>
@@ -152,12 +156,12 @@ export default function CustodyHoldingsPage() {
                     ))}
                     {rows.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="text-center text-sm text-gray-400 py-10">暂无持仓明细（该地址下无代币持仓）</td>
+                        <td colSpan={6} className="text-center text-sm text-gray-400 py-10">暂无持仓明细（该地址下无代币持仓）</td>
                       </tr>
                     )}
                     {rows.length > 0 && (
                       <tr className="border-t border-gray-200 bg-gray-50/60">
-                        <td className="px-3 py-2 text-xs font-medium text-gray-500" colSpan={2}>
+                        <td className="px-3 py-2 text-xs font-medium text-gray-500" colSpan={4}>
                           合计 · {rows.length} 笔{q ? '（当前搜索结果）' : ''}
                         </td>
                         <td className="px-3 py-2 text-right font-bold text-indigo-700">{Math.round(sumVisible * 100) / 100} 个</td>
