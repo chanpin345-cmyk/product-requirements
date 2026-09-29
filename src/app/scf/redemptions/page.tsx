@@ -719,7 +719,6 @@ export default function ScfRedemptionsPage() {
                   <span className="text-gray-500 shrink-0">还款来源钱包</span>
                   <span className="font-medium text-xs text-right flex items-center gap-2 justify-end min-w-0">
                     <CopyableValue value={settleSelected.redemption.repayFromWallet || settleSelected.redemption.repayWalletAddress || ''} label="还款来源钱包" className="text-xs" nowrap />
-                    {settleSelected.redemption.walletMatched === true && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">与质押地址一致 ✓</Badge>}
                     {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px] shrink-0">不一致 · 需核实</Badge>}
                   </span>
                 </div>
