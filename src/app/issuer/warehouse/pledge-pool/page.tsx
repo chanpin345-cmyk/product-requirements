@@ -1055,9 +1055,12 @@ export default function PledgePoolPage() {
 
                   {/* 质押审批中（提交即锁仓，不可撤销） */}
                   {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
-                    <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
-                      <Lock className="h-4 w-4 shrink-0" />
-                      <span>质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类，不可撤销</span>
+                    <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                      <Lock className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span className="min-w-0">
+                        质押申请审核中（人工定价）· 提交后仓库已锁仓对应品类，不可撤销
+                        <span className="block text-xs text-amber-600/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
+                      </span>
                     </div>
                   )}
 
@@ -1100,6 +1103,7 @@ export default function PledgePoolPage() {
                         汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
                         {pledge.annualRate !== undefined ? <> · 年化利率 <b>{pledge.annualRate}%</b> · 借款周期 <b>{pledge.loanTermDays ?? pledge.termDays} 天</b></> : null}
                         {pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
+                        <span className="block text-xs text-blue-800/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
                         <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
                           稳定币收款地址（放款接收）：<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币收款地址" className="text-[11px]" />
                         </span>
@@ -1136,9 +1140,12 @@ export default function PledgePoolPage() {
                     return (
                       <div className="space-y-2">
                         {pendingReviews.map((pendingReview) => (
-                          <div key={pendingReview.id} className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
-                            <Loader2 className="h-4 w-4 shrink-0" />
-                            <span>解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'} · 应还本息由汇银管理员核算后通知，审核通过后请在此确认还款</span>
+                          <div key={pendingReview.id} className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                            <Loader2 className="h-4 w-4 shrink-0 mt-0.5" />
+                            <span className="min-w-0">
+                              解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'} · 应还本息由汇银管理员核算后通知，审核通过后请在此确认还款
+                              {pledge && <span className="block text-xs text-amber-600/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>}
+                            </span>
                           </div>
                         ))}
                         {approvedPendings.map((approvedPending) => {
@@ -1166,9 +1173,12 @@ export default function PledgePoolPage() {
                           );
                         })}
                         {repaidPendings.map((repaidPending) => (
-                          <div key={repaidPending.id} className="flex items-center gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
-                            <Landmark className="h-4 w-4 shrink-0" />
-                            <span>本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）</span>
+                          <div key={repaidPending.id} className="flex items-start gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700">
+                            <Landmark className="h-4 w-4 shrink-0 mt-0.5" />
+                            <span className="min-w-0">
+                              本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款（核对无误后将释放被质押代币并同步通知仓库解锁）
+                              {pledge && <span className="block text-xs text-indigo-500/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>}
+                            </span>
                           </div>
                         ))}
                         {rejected && (
