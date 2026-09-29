@@ -100,23 +100,13 @@ export default function CustodyOverviewPage() {
         </div>
       )}
 
-      {/* 三地址卡（V8.1 余额勾稽：状态机口径 vs 事件流水口径） */}
+      {/* 三地址卡 */}
       <div className="grid gap-3 sm:grid-cols-3">
         {stats.map((s) => {
-          // 勾稽三态：一致（净额=余额）/ 在途（余额>净额，差额=已登记待执行的托管指令）/ 异常（净额>余额，真账实不符）
-          const inFlight = Math.abs(s.inFlight) < 0.01 ? 0 : s.inFlight;
-          const balanced = inFlight === 0;
           return (
             <Card key={s.role}>
               <CardContent className="pt-4 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-gray-600 flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-indigo-500" />{s.role}</span>
-                  {balanced ? (
-                    <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 勾稽一致</Badge>
-                  ) : (
-                    <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 text-[10px]"><AlertTriangle className="h-3 w-3 mr-0.5" /> 有在途指令</Badge>
-                  )}
-                </div>
+                <span className="text-xs font-medium text-gray-600 flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5 text-indigo-500" />{s.role}</span>
                 <ExplorerLink chain="starrysea" kind="address" value={s.address} label="托管地址" display={s.address} className="text-xs" />
                 <div className="text-[11px] text-gray-400 flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-emerald-600" />

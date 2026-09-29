@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Search, TableProperties, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Search, TableProperties } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -42,9 +42,6 @@ export default function CustodyHoldingsPage() {
     return current.holdings.filter((h) => h.receiptNo.toLowerCase().includes(q) || h.tokenSymbol.toLowerCase().includes(q));
   }, [current, q]);
 
-  const sumVisible = rows.reduce((t, r) => t + r.amount, 0);
-  const balanceMatches = current ? Math.abs(current.sumRaw - current.balance) < 0.01 : true;
-  const hasInFlight = current ? Math.abs(current.inFlight) > 0.01 : false;
 
   const TABS: { key: 'a' | 'b' | 'c'; label: string; tone: string }[] = [
     { key: 'a', label: '商家共用地址（A）', tone: 'bg-indigo-600' },
@@ -91,37 +88,11 @@ export default function CustodyHoldingsPage() {
                   <span className="text-gray-400 shrink-0">地址（{tab.toUpperCase()}）</span>
                   <ExplorerLink chain="starrysea" kind="address" value={addressOf(tab)} label={`托管地址（${tab.toUpperCase()}）`} display={addressOf(tab)} className="justify-end text-right" />
                 </div>
-                <div className="flex flex-wrap justify-between gap-3 items-center">
-                  <span className="text-gray-400 shrink-0">地址余额（状态机口径）</span>
-                  <span className="font-medium text-gray-900">{Math.round(current.balance * 100) / 100} 个 · {current.role}</span>
-                </div>
                 <div className="text-[11px] text-gray-400">
                   {tab === 'a' && '所有商家铸造自己仓单的 RWA 代币统一铸造进入；已结算解押的代币返还至此。'}
                   {tab === 'b' && '专门用于质押、解质押流程中仓单 RWA 代币的接收与转出。'}
                   {tab === 'c' && '质押期限届满未赎回处置后，被质押的 RWA 代币归汇银并转移至此（销毁亦在此地址执行）。'}
                 </div>
-              </div>
-
-              {/* 勾稽提示条 */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {balanceMatches ? (
-                  <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">
-                    <CheckCircle2 className="h-3 w-3 mr-0.5" />
-                    明细合计 {current.sumShown} 个 = 地址余额 {Math.round(current.balance * 100) / 100} 个 · 勾稽一致
-                  </Badge>
-                ) : (
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 text-[10px]">
-                    <AlertTriangle className="h-3 w-3 mr-0.5" />
-                    勾稽差异：明细原始合计 {current.sumRaw} 个 vs 地址余额 {current.balance} 个
-                  </Badge>
-                )}
-                {hasInFlight ? (
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 text-[10px]">
-                    在途指令 |{current.inFlight}| 个（已登记待执行）
-                  </Badge>
-                ) : (
-                  <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">事件流水净额勾稽一致</Badge>
-                )}
               </div>
 
               {/* 搜索 */}
@@ -161,11 +132,9 @@ export default function CustodyHoldingsPage() {
                     )}
                     {rows.length > 0 && (
                       <tr className="border-t border-gray-200 bg-gray-50/60">
-                        <td className="px-3 py-2 text-xs font-medium text-gray-500" colSpan={4}>
+                        <td className="px-3 py-2 text-xs font-medium text-gray-500" colSpan={6}>
                           合计 · {rows.length} 笔{q ? '（当前搜索结果）' : ''}
                         </td>
-                        <td className="px-3 py-2 text-right font-bold text-indigo-700">{Math.round(sumVisible * 100) / 100} 个</td>
-                        <td className="px-3 py-2 text-xs text-gray-400">{q ? `全部合计 ${current.sumShown} 个` : ''}</td>
                       </tr>
                     )}
                   </tbody>
