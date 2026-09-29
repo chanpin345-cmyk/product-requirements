@@ -197,7 +197,6 @@ export default function CustodyOverviewPage() {
                           {e.txHash && <ExplorerLink chain={e.chain} kind="tx" value={e.txHash} label="TxHash" />}
                           {/* V8.7 修订十：执行方固定为 RWA 托管系统 */}
                           <div className="text-[11px] text-gray-400">RWA 托管系统</div>
-                          {e.refId && <div className="text-[11px] text-gray-400">关联 {e.refId}</div>}
                         </td>
                       </tr>
                     ))}
