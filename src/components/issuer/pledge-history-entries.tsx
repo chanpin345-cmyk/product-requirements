@@ -58,40 +58,6 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           <div><div className="text-[11px] text-gray-400">借款利息（全周期）</div><div className="font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</div></div>
         </div>
       )}
-      {/* 质押状态链：该笔记录在 审核→锁仓→入池→放款 各环节的状态（由记录字段推导） */}
-      {(() => {
-        const lockFailed = p.lockStatus === 'failed';
-        const review = lockFailed ? { text: '未进入审核（锁仓失败）', cls: 'text-gray-400' }
-          : p.approvalStatus === 'pending' ? { text: '审核中（人工定价）', cls: 'text-amber-700' }
-          : p.approvalStatus === 'approved' ? { text: '审核通过 ✓', cls: 'text-emerald-700' }
-          : { text: `已驳回${p.rejectReason ? ' · 可修改重提' : ''}`, cls: 'text-red-600' };
-        const lock = lockFailed ? { text: '锁仓失败 ✕ · 货物已解锁', cls: 'text-red-600' }
-          : p.approvalStatus === 'rejected' ? { text: '仓库已解锁（审核未通过）', cls: 'text-gray-400' }
-          : { text: '仓库锁仓成功 ✓', cls: 'text-emerald-700' };
-        const pool = p.tokenTransferredAt ? { text: `代币已入池 ✓${p.tokenTransferredAt ? ` · ${new Date(p.tokenTransferredAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
-          : p.approvalStatus === 'approved' ? { text: '代币待入池（待托管指令）', cls: 'text-amber-700' }
-          : p.approvalStatus === 'pending' ? { text: '待审核通过后入池', cls: 'text-gray-400' }
-          : { text: '—', cls: 'text-gray-300' };
-        const release = p.releasedAt ? { text: `已放款 ✓${p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: 'text-emerald-700' }
-          : p.tokenTransferredAt ? { text: '待放款（汇银核验后托管转账）', cls: 'text-amber-700' }
-          : { text: '—', cls: 'text-gray-300' };
-        const chainSteps = [
-          { name: '① 仓库锁仓', ...lock },
-          { name: '② 质押审核', ...review },
-          { name: '③ 代币入池', ...pool },
-          { name: '④ HKDAP 放款', ...release },
-        ];
-        return (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
-            {chainSteps.map((s) => (
-              <div key={s.name} className="text-[11px] leading-relaxed">
-                <div className="text-gray-400">{s.name}</div>
-                <div className={`font-medium ${s.cls}`}>{s.text}</div>
-              </div>
-            ))}
-          </div>
-        );
-      })()}
       <div className="flex flex-wrap gap-1.5">
         {p.lockedItems.map((li) => (
           <span key={li.itemName} className="text-[11px] bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 text-gray-700">
@@ -180,48 +146,6 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
           </span>
         ))}
       </div>
-      {/* 解押状态链：申请 → 汇银核算审核 → 还款 → 汇银确认回款 → 代币返还 → 仓库解锁（人工审核流） */}
-      {(() => {
-        const stepCls = { done: 'text-emerald-700', doing: 'text-amber-700', failed: 'text-red-600', na: 'text-gray-300' } as const;
-        const apply = { text: `申请已提交 ✓${r.redeemedAt ? ` · ${new Date(r.redeemedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
-        const review = r.approvalStatus === 'pending_review' ? { text: '汇银核算审核中', cls: stepCls.doing }
-          : r.approvalStatus === 'approved' ? { text: `审核通过 ✓${r.reviewedAt ? ` · ${new Date(r.reviewedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done }
-          : r.approvalStatus === 'rejected' ? { text: '审核被驳回 · 可修改重提', cls: stepCls.failed }
-          : { text: `审核通过 ✓${r.reviewedAt ? ` · ${new Date(r.reviewedAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
-        const repay = r.approvalStatus === 'pending_review' || r.approvalStatus === 'rejected' ? { text: r.approvalStatus === 'rejected' ? '驳回后需重新申请' : '待审核通过后还款', cls: stepCls.na }
-          : r.approvalStatus === 'approved' ? { text: `待还款（最晚 ${r.latestRepayDate || '—'}）`, cls: stepCls.doing }
-          : { text: `已还款 ✓${r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
-        const settle = r.approvalStatus === 'pending_review' || r.approvalStatus === 'approved' || r.approvalStatus === 'rejected' ? { text: '待还款后汇银确认', cls: stepCls.na }
-          : r.approvalStatus === 'cancelled' ? { text: '异常冻结 · 需风控核实', cls: stepCls.failed }
-          : r.approvalStatus === 'repaid' ? { text: '汇银人工核对回款中', cls: stepCls.doing }
-          : { text: `回款确认 ✓${r.settledAt ? ` · ${new Date(r.settledAt).toLocaleDateString('zh-CN')}` : ''}`, cls: stepCls.done };
-        const tokenBack = r.approvalStatus !== 'settled' ? { text: '待确认回款后释放', cls: stepCls.na }
-          : r.instructionPlatform === 'done' ? { text: '代币已返还 ✓', cls: stepCls.done }
-          : r.instructionPlatform === 'failed' ? { text: '返还指令失败 · 可重试', cls: stepCls.failed }
-          : { text: '返还执行中…', cls: stepCls.doing };
-        const unlock = r.approvalStatus !== 'settled' ? { text: '待确认回款后解锁', cls: stepCls.na }
-          : r.instructionWarehouse === 'done' ? { text: '仓库已解锁 ✓', cls: stepCls.done }
-          : r.instructionWarehouse === 'failed' ? { text: '解锁指令失败 · 可重试', cls: stepCls.failed }
-          : { text: '解锁执行中…', cls: stepCls.doing };
-        const chainSteps = [
-          { name: '① 提交解押申请', ...apply },
-          { name: '② 汇银核算审核', ...review },
-          { name: '③ 还款本息', ...repay },
-          { name: '④ 回款确认', ...settle },
-          { name: '⑤ 代币释放', ...tokenBack },
-          { name: '⑥ 仓库解锁', ...unlock },
-        ];
-        return (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-2 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5">
-            {chainSteps.map((s) => (
-              <div key={s.name} className="text-[11px] leading-relaxed">
-                <div className="text-gray-400">{s.name}</div>
-                <div className={`font-medium ${s.cls}`}>{s.text}</div>
-              </div>
-            ))}
-          </div>
-        );
-      })()}
       {/* 链上记录 · 还款凭证：第三方托管钱包系统还款（线下）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
       {(r.repayCustodyRefNo || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
