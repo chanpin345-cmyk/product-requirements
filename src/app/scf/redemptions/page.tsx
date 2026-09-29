@@ -99,8 +99,8 @@ export default function ScfRedemptionsPage() {
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
-    return records.filter(({ redemption }) => {
-      const matchQ = !q || redemption.receiptNo.toLowerCase().includes(q) || redemption.receiptName.toLowerCase().includes(q);
+    return records.filter(({ receipt, redemption }) => {
+      const matchQ = !q || redemption.receiptNo.toLowerCase().includes(q) || redemption.receiptName.toLowerCase().includes(q) || redemption.id.toLowerCase().includes(q) || receipt.ownerCompany.toLowerCase().includes(q);
       if (!matchQ) return false;
       if (statusFilter === 'all') return true;
       const a = redemption.approvalStatus;
@@ -293,7 +293,7 @@ export default function ScfRedemptionsPage() {
                 <Input
                   value={receiptFilter}
                   onChange={(e) => setReceiptFilter(e.target.value)}
-                  placeholder="按仓单筛选：仓单号 / 仓单名称"
+                  placeholder="按仓单筛选：仓单号 / 质押单号 / 商家名称"
                   className="h-9 text-sm pl-9"
                 />
                 {receiptFilter && (

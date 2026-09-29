@@ -87,8 +87,8 @@ export default function ScfPledgesPage() {
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
-    return records.filter(({ pledge }) => {
-      const matchQ = !q || pledge.receiptNo.toLowerCase().includes(q) || pledge.receiptName.toLowerCase().includes(q);
+    return records.filter(({ receipt, pledge }) => {
+      const matchQ = !q || pledge.receiptNo.toLowerCase().includes(q) || pledge.receiptName.toLowerCase().includes(q) || pledge.id.toLowerCase().includes(q) || receipt.ownerCompany.toLowerCase().includes(q);
       if (!matchQ) return false;
       if (statusFilter === 'all') return true;
       const a = pledge.approvalStatus;
@@ -207,7 +207,7 @@ export default function ScfPledgesPage() {
                 <Input
                   value={receiptFilter}
                   onChange={(e) => setReceiptFilter(e.target.value)}
-                  placeholder="按仓单筛选：仓单号 / 仓单名称"
+                  placeholder="按仓单筛选：仓单号 / 质押单号 / 商家名称"
                   className="h-9 text-sm pr-8"
                 />
                 {receiptFilter && (
