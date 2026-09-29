@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck, Loader2, ArrowRight, Download } from 'lucide-react';
+import { Search, Building2, AlertTriangle, CheckCircle2, ShieldCheck, Loader2, ArrowRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ExplorerLink } from '@/components/warehouse/explorer-link';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
-import { getMerchantSharedAddress, getPledgePoolConfig, usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
+import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import {
   loadCustodyEvents, getCustodyAddressStats, CUSTODY_EVENT_LABELS, CUSTODY_EVENT_BADGES, setEventChainStatus,
   type CustodyEventType, type CustodyEvent,
@@ -34,30 +34,6 @@ function ChainStatusBadge({ event, onRetry }: { event: CustodyEvent; onRetry: (i
       <AlertTriangle className="h-3 w-3 mr-0.5" /> 失败 · 点击重试
     </Badge>
   );
-}
-
-/** 导出事件流水 CSV（V8.7 自商家代币台账迁入：按当前筛选结果导出，BOM 头兼容 Excel 中文） */
-function exportEventsCsv(events: CustodyEvent[]) {
-  const roleOf = (addr?: string) => {
-    if (!addr) return '';
-    const config = getPledgePoolConfig();
-    if (addr === getMerchantSharedAddress()) return '商家共用地址（A）';
-    if (addr === config.rwaReceiveAddress) return '质押池接收（B）';
-    if (addr === config.overdueReceiveAddress) return '逾期接收（C）';
-    return '外部地址';
-  };
-  const rows = [
-    ['时间', '事件', '仓单', '代币', '归属商家', '数量', '转出地址', '转入地址', 'TxHash', '执行方'],
-    ...events.map((e) => [e.at, CUSTODY_EVENT_LABELS[e.type], e.receiptNo, e.tokenSymbol, e.ownerCompany, String(e.amount), e.fromAddress ? `${roleOf(e.fromAddress)} ${e.fromAddress}` : '', e.toAddress ? `${roleOf(e.toAddress)} ${e.toAddress}` : '', e.txHash || '', e.operator || '']),
-  ];
-  const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `托管事件流水_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 export default function CustodyOverviewPage() {
@@ -159,18 +135,6 @@ export default function CustodyOverviewPage() {
       {/* 全量事件流水 + 指令审计（V8.6：地址流水/操作日志两页并入总览 Tab） */}
       <Card>
         <CardContent className="pt-4 space-y-3">
-          {/* 头部：导出（V8.7 自商家代币台账迁入：按当前筛选结果导出 CSV） */}
-          <div className="flex items-center justify-end">
-            {filtered.length > 0 && (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-indigo-600 border border-indigo-200 hover:bg-indigo-50 transition-colors"
-                onClick={() => exportEventsCsv(filtered)}
-              >
-                <Download className="h-3.5 w-3.5" /> 导出当前结果（CSV）
-              </button>
-            )}
-          </div>
 
           {/* 搜索 */}
           <div className="relative max-w-md">
@@ -231,8 +195,8 @@ export default function CustodyOverviewPage() {
                         </td>
                         <td className="px-3 py-2 text-xs">
                           {e.txHash && <ExplorerLink chain={e.chain} kind="tx" value={e.txHash} label="TxHash" />}
-                          {/* V8.6：补 refId（关联单号）与 confirmedBy（发起人）——原地址流水/操作日志页独有字段并入 */}
-                          <div className="text-[11px] text-gray-400">{e.operator || 'RWA 托管系统'}{e.sourcePortal ? ` · ${e.sourcePortal}` : ''}{e.confirmedBy ? ` · 发起人 ${e.confirmedBy}` : ''}</div>
+                          {/* V8.7 修订十：执行方固定为 RWA 托管系统 */}
+                          <div className="text-[11px] text-gray-400">RWA 托管系统</div>
                           {e.refId && <div className="text-[11px] text-gray-400">关联 {e.refId}</div>}
                         </td>
                       </tr>
