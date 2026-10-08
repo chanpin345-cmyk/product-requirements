@@ -48,15 +48,20 @@ export default function PledgeHistoryPage() {
     }> = [];
     for (const { receipt, state } of receipts) {
       const tokenSymbol = state.mintDelivery?.tokenSymbol;
-      // V8.10：历史展示全部状态的记录（含进行中），方便演示对照——
-      // 质押：审批中/待入池/待放款/已放款/已驳回/锁仓失败；解押：待核算审核/待还款/待确认回款/已解质押/审核被驳回
+      // V8.11：仅展示已结束状态的记录（修订 V8.10 误放开）——
+      // 质押终态：已放款/已驳回/锁仓失败；解押终态：已解质押/审核被驳回；进行中由仓单卡片实时横幅跟进
       for (const p of state.pledgeHistory) {
         const released = p.releasedHkdap > 0;
+        const rejected = p.approvalStatus === 'rejected';
+        const lockFailed = p.lockStatus === 'failed';
+        if (!released && !rejected && !lockFailed) continue;
         result.push({ key: `p_${p.id}`, receiptNo: receipt.receiptNo, receiptId: receipt.id, receiptName: receipt.name, tokenSymbol, at: released ? (p.releasedAt || p.startedAt) : (p.rejectedAt || p.lockFailedAt || p.startedAt), kind: 'pledge', record: p, walletAddress: state.issuerWalletAddress });
       }
       for (const r of state.redemptionHistory) {
         const settled = r.approvalStatus === 'settled';
-        result.push({ key: `r_${r.id}`, receiptNo: receipt.receiptNo, receiptId: receipt.id, receiptName: receipt.name, tokenSymbol, at: settled ? (r.settledAt || r.redeemedAt) : (r.approvalStatus === 'rejected' ? (r.rejectedAt || r.redeemedAt) : r.redeemedAt), kind: 'redemption', record: r, walletAddress: state.issuerWalletAddress });
+        const rejected = r.approvalStatus === 'rejected';
+        if (!settled && !rejected) continue;
+        result.push({ key: `r_${r.id}`, receiptNo: receipt.receiptNo, receiptId: receipt.id, receiptName: receipt.name, tokenSymbol, at: settled ? (r.settledAt || r.redeemedAt) : (r.rejectedAt || r.redeemedAt), kind: 'redemption', record: r, walletAddress: state.issuerWalletAddress });
       }
     }
     const filtered = result
@@ -91,7 +96,7 @@ export default function PledgeHistoryPage() {
             <h1 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
               <History className="h-5 w-5 text-emerald-700" /> 质押 / 解押历史记录
             </h1>
-            <p className="text-xs text-gray-500 mt-0.5">质押、解质押全流程各状态记录（含进行中与已结束）· 从「我的质押」卡片历史入口跳转</p>
+            <p className="text-xs text-gray-500 mt-0.5">质押、解质押流程中所有已结束状态的历史数据（质押：已放款 / 已驳回 / 锁仓失败 · 解押：已解质押 / 审核被驳回）· 从「我的质押」卡片历史入口跳转</p>
           </div>
           <div className="flex items-center gap-2">
             {focusReceiptId && (
