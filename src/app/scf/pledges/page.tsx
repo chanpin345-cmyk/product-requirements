@@ -558,9 +558,6 @@ export default function ScfPledgesPage() {
                   />
                 </div>
               </div>
-              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">
-                放款转账在<b>第三方托管钱包系统</b>中线下操作（本系统外）：操作员将核定金额 HKDAP 转账至上述接收钱包地址后，将转账流水号回填至下方并标记已放款——发行方门户将同步显示「已放款（计息中）」。
-              </div>
               <div className="space-y-1.5">
                 <Label>托管转账流水号 <span className="text-red-500">*</span></Label>
                 <Input

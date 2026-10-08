@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Flame, Loader2, Coins, Building2 } from 'lucide-react';
+import { Flame, Loader2, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,7 +113,7 @@ export default function TokenBurnPage() {
         confirmedBy: '无锡仓商户',
       });
       toast.success('代币销毁完成（链上已生效）', {
-        description: `销毁 ${formatTokenAmount(amount)} 个代币 · 无需审批 · 不触发仓库动作 · TxHash ${txHash.slice(0, 14)}…`,
+        description: `销毁 ${formatTokenAmount(amount)} 个代币 · TxHash ${txHash.slice(0, 14)}…`,
       });
       setBurnDialogOpen(false);
     } finally {
@@ -249,13 +249,6 @@ export default function TokenBurnPage() {
                   value={burnAmount}
                   onChange={(e) => setBurnAmount(e.target.value)}
                 />
-                <p className="text-xs text-gray-400">
-                  支持小数（如 0.23 个）；销毁不可撤销，代币永久消失、退出流通（生态内循环）
-                </p>
-              </div>
-              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600 flex items-start gap-2">
-                <Coins className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                销毁不触发仓库动作（货权已在解质押时释放或归属发行方）；销毁记录含数量与 TxHash，全量留痕可审计。
               </div>
             </div>
           )}

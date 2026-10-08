@@ -67,10 +67,7 @@ export default function ScfBurnsPage() {
           <Flame className="h-6 w-6 text-red-600" />
           销毁信息
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          全部销毁记录 · 链上留痕可审计
-        </p>
-      </div>
+              </div>
 
       {!mounted ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>

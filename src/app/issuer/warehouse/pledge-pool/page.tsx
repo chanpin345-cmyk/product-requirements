@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, TableProperties,
-  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CalendarClock,
+  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -1308,16 +1308,6 @@ export default function PledgePoolPage() {
                   placeholder="如 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4"
                   className="h-10 font-mono"
                 />
-                <p className="text-xs text-gray-400">
-                  汇银放款时经第三方托管钱包系统将核定金额 HKDAP 转账至该地址，请务必核对准确；默认预填铸币交付钱包地址，可修改。
-                </p>
-              </div>
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
-                🔒 锁仓仅发生在质押期间——仓库仅锁定勾选品类及数量，未勾选品类随时可提走。
-              </div>
-              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 flex items-start gap-1.5">
-                <CalendarClock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <span><b>质押期限 {getPledgePoolConfig().termDays} 天</b>：审批通过并放款后开始计息；期限届满未赎回，货权/代币将归汇银处置。</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 flex-wrap">
@@ -1466,13 +1456,6 @@ export default function PledgePoolPage() {
                   placeholder="如 0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4"
                   className="h-10 font-mono"
                 />
-                <p className="text-xs text-gray-400">
-                  审核通过后，将由第三方托管钱包系统从该地址将核定本息 HKDAP 转账至质押池；默认预填质押申请登记的接收钱包，可修改。汇银确认回款时会核对还款来源与该地址的一致性。
-                </p>
-              </div>
-              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800 space-y-1">
-                <p><b>流程说明</b>：申请提交后由<b>汇银业务管理员核算审核</b>——根据实际放款本金与计息口径，核定应还本息合计金额与最晚还款日期（弹窗展示按汇银核定利率自动计算的参考本息，最终以汇银业务管理员核算审核核定为准）。</p>
-                <p>审核结果将通过消息中心通知；你在仓单卡片「查看审核结果 · 确认还款」按核定金额完成还款，汇银收到还款后人工审核确认回款，确认无误后释放被质押的 RWA 代币并同步通知仓库解锁。</p>
               </div>
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setRedeemStep(2)}>← 重新选择质押单</Button>

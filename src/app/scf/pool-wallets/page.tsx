@@ -76,10 +76,7 @@ export default function ScfPoolWalletsPage() {
           <Landmark className="h-6 w-6 text-indigo-600" />
           质押池钱包地址
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          质押池三个接收地址的配置与维护（财务管理员专用 · 变更留痕）
-        </p>
-      </div>
+              </div>
 
       {!mounted || !poolConfig ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
@@ -99,7 +96,6 @@ export default function ScfPoolWalletsPage() {
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
-                <p className="text-[11px] text-gray-400 flex-1">商户发起质押、发起托管指令转币入池时，RWA 代币转账至该地址由质押池托管。</p>
               </div>
               {/* ② 商户解质押还款接收地址（HKDAP · 手输） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
@@ -109,7 +105,6 @@ export default function ScfPoolWalletsPage() {
                 ) : (
                   <p className="text-sm text-amber-600">未配置 — 点击「修改」填写</p>
                 )}
-                <p className="text-[11px] text-gray-400 flex-1">商户解押还款时，本息 HKDAP 经第三方托管钱包系统转入该地址；汇银确认回款时人工核对到账。</p>
                 {canEdit && (
                   <Button size="sm" variant="outline" className="h-7 text-xs self-start" onClick={() => openEditDialog('hkdap')}>修改</Button>
                 )}
@@ -118,12 +113,8 @@ export default function ScfPoolWalletsPage() {
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Landmark className="h-3.5 w-3.5" />逾期仓单（RWA 代币）接收地址<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.overdueReceiveAddress} label="逾期仓单接收地址" className="text-sm" />
-                <p className="text-[11px] text-gray-400 flex-1">质押期限届满未赎回执行处置后，被质押的 RWA 代币归汇银并转移至该地址。</p>
               </div>
             </div>
-            <p className="text-[11px] text-gray-400">
-              RWA 代币接收地址与逾期仓单（RWA 代币）接收地址由 RWA 代币托管钱包系统统一分配与管理（只读展示）；HKDAP 接收地址由汇银财务管理员配置并留痕，修改后实时同步发行方门户。
-            </p>
           </CardContent>
         </Card>
       )}

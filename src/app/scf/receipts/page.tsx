@@ -329,11 +329,6 @@ export default function ScfReceiptsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
               </div>
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 space-y-1">
-                <p>处置链（2026-08-21 会议确认顺序）：</p>
-                <p>① 到期通知（宽限期提醒）→ ② <b>货权/代币归汇银（质押池）</b> → ③ 汇银解押释放货权（销毁与否自定）→ ④ 仓库向汇银放货（按项目×数量解锁出库）</p>
-                <p>处置全程留痕可审计，非发行方签名。</p>
-              </div>
             </div>
           )}
           <DialogFooter>
@@ -363,10 +358,8 @@ export default function ScfReceiptsPage() {
                 <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个 · 货权已归汇银）</span></div>
               </div>
               {/* V8.0：销毁指令由 RWA 代币托管钱包系统在逾期接收地址执行 */}
-              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1.5">
-                <p><b>托管指令</b>：确认后由 RWA 代币托管钱包系统在「逾期仓单（RWA 代币）接收地址」执行链上销毁：</p>
+              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
                 <div className="font-mono text-gray-700 whitespace-nowrap overflow-x-auto bg-white border border-emerald-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
-                <p className="text-emerald-600/80">无需连接插件钱包 / WalletConnect，执行后生成销毁 TxHash 并全量留痕（记录同步销毁信息页）。</p>
               </div>
             </div>
           )}

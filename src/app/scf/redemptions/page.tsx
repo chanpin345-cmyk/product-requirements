@@ -491,7 +491,6 @@ export default function ScfRedemptionsPage() {
                         {redemption.approvalStatus === 'settled' && redemption.instructionPlatform === 'done' && (
                           <button type="button" className="text-[10px] text-gray-400 hover:text-gray-600 underline" onClick={() => handleSimulateFail(receipt.id, redemption.id, 'platform')}>模拟失败（演示重试）</button>
                         )}
-                        <span className="basis-full text-[10px] text-gray-400">一致性说明：真实环境为跨系统异步执行（仓库系统按回执解锁商品；链上按签名释放代币）。指令失败可重试直至成功，以两步均确认为完成条件。</span>
                       </div>
                       {/* 解锁明细 */}
                       <div className="px-4 pb-4">
@@ -752,14 +751,6 @@ export default function ScfRedemptionsPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-gray-400">确认后：指令① 同步通知仓库系统解锁对应商品品类及数量；指令② 质押池释放被质押的 RWA 代币转账回用户钱包 → 完成解质押</p>
-            </div>
-          )}
-          {/* V8.0：确认后指令② 由 RWA 代币托管钱包系统执行（无需调起钱包签名） */}
-          {settleSelected && (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
-              <p><b>托管指令</b>：确认后由 RWA 代币托管钱包系统从质押池 RWA 代币接收地址释放 {formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押代币，转账回用户返还钱包（<span className="font-mono whitespace-nowrap">{settleSelected.state.issuerWalletAddress || '返还钱包'}</span>）；仓库解锁指令随确认后自动执行。</p>
-              <p className="text-emerald-600/80">无需连接插件钱包 / WalletConnect，执行后生成 TxHash 并全量留痕。</p>
             </div>
           )}
           <DialogFooter>

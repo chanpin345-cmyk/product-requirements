@@ -88,15 +88,10 @@ export default function CustodyHoldingsPage() {
           <Card>
             <CardContent className="pt-4 space-y-3">
               {/* 地址行 */}
-              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600 space-y-1">
+              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600">
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-400 shrink-0">地址（{tab.toUpperCase()}）</span>
                   <ExplorerLink chain="starrysea" kind="address" value={addressOf(tab)} label={`托管地址（${tab.toUpperCase()}）`} display={addressOf(tab)} className="justify-end text-right" />
-                </div>
-                <div className="text-[11px] text-gray-400">
-                  {tab === 'a' && '所有商家铸造自己仓单的 RWA 代币统一铸造进入；已结算解押的代币返还至此。'}
-                  {tab === 'b' && '专门用于质押、解质押流程中仓单 RWA 代币的接收与转出。'}
-                  {tab === 'c' && '质押期限届满未赎回处置后，被质押的 RWA 代币归汇银并转移至此（销毁亦在此地址执行）。'}
                 </div>
               </div>
 
