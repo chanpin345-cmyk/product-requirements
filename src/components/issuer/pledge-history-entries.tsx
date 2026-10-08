@@ -116,16 +116,18 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
         <Badge className={statusBadge.cls}>{statusBadge.text}</Badge>
         <span className="text-xs text-gray-400 ml-auto">
-          {r.settledAt ? `解质押完成 ${new Date(r.settledAt).toLocaleString('zh-CN')}` : `申请 ${new Date(r.redeemedAt).toLocaleString('zh-CN')}`}
+          {r.settledAt ? `解质押完成 ${new Date(r.settledAt).toLocaleString('zh-CN')}` : r.approvalStatus === 'rejected' && r.rejectedAt ? `驳回 ${new Date(r.rejectedAt).toLocaleString('zh-CN')}` : `申请 ${new Date(r.redeemedAt).toLocaleString('zh-CN')}`}
         </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-4 text-sm">
         <div><div className="text-[11px] text-gray-400">解押代币数量</div><div className="font-medium text-gray-800">{formatTokenAmount(r.redeemedTokenAmount)} 个</div></div>
         <div><div className="text-[11px] text-gray-400">价值占比</div><div className="font-medium text-gray-800">{r.redeemedValueShare.toFixed(4)}%</div></div>
         <div><div className="text-[11px] text-gray-400">{due.isApproved ? '核定应还本息（汇银核算）' : '应还本息'}</div><div className="font-medium text-blue-700">
-          {due.isApproved
-            ? <>{formatReceiptValue(due.total)}<span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）</span></>
-            : <span className="text-gray-500 font-normal">待汇银业务管理员核算审核</span>}
+          {r.approvalStatus === 'rejected'
+            ? <span className="text-red-600 font-normal">审核驳回 · 未核定本息</span>
+            : due.isApproved
+              ? <>{formatReceiptValue(due.total)}<span className="text-[10px] text-gray-400 font-normal">（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）</span></>
+              : <span className="text-gray-500 font-normal">待汇银业务管理员核算审核</span>}
         </div></div>
         <div><div className="text-[11px] text-gray-400">双指令</div><div className="font-medium text-emerald-700">
           {r.instructionWarehouse === 'done' && r.instructionPlatform === 'done' ? '仓库解锁 ✓ 返还代币 ✓' : '仓库解锁 … 返还代币 …'}

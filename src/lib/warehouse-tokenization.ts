@@ -303,7 +303,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 19;
+export const DEMO_DATA_VERSION = 20;
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -633,6 +633,29 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionPlatform: 'pending',
           unlockedItems: seed1RedeemItems,
           redeemedAt: daysAgo(6),
+        },
+        {
+          // V8.9：解押驳回终态演示——汇银核算审核驳回（历史记录页「解押 · 审核被驳回」状态来源）
+          id: 'rdm_seed_001g',
+          receiptId: 'whr_001',
+          receiptNo: receipt1.receiptNo,
+          receiptName: receipt1.name,
+          redeemedTokenAmount: 0.1,
+          redeemedValueShare: 10,
+          principalAmount: 2520,
+          interestAmount: 12.60,
+          repaidAmount: 2532.60,
+          requestedRepayDate: daysAgo(1).slice(0, 10),
+          repayWalletAddress: MERCHANT_SHARED_ADDRESS,
+          approvalStatus: 'rejected',
+          reviewedAt: daysAgo(2),
+          reviewedBy: '汇银质押池风控岗',
+          rejectReason: '解押占比超出当前可解押额度，请降低解押数量后重新提交',
+          rejectedAt: daysAgo(2),
+          instructionWarehouse: 'pending',
+          instructionPlatform: 'pending',
+          unlockedItems: seed1RedeemItems,
+          redeemedAt: daysAgo(3),
         },
       ],
       burnHistory: [],
