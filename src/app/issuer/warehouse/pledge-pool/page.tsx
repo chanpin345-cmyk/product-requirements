@@ -300,7 +300,7 @@ function PledgeRecordPicker({
                 </Badge>
               </div>
               <div className="text-xs text-gray-500 mt-0.5">
-                在押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 核定 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)} · 期限 {pledge.termDays} 天{pledge.annualRate !== undefined ? ` · 年化 ${pledge.annualRate}% · 借款周期 ${pledge.loanTermDays ?? pledge.termDays} 天` : ''}
+                在押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 核定 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)}{pledge.annualRate !== undefined ? ` · 年化 ${pledge.annualRate}% · 借款周期 ${pledge.loanTermDays ?? pledge.termDays} 天` : ''}
               </div>
               {/* 质押商品信息（V8.2）：锁仓明细的品类与数量，解押对象一目了然 */}
               {pledge.lockedItems.length > 0 && (
