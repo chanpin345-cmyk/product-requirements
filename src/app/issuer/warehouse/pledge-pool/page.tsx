@@ -542,9 +542,10 @@ export default function PledgePoolPage() {
 
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
-  /** 可发起解质押：在押（审批中/计息中）且无进行中的解押申请（待审核/待还款/待确认回款均在途） */
+  /** 可发起解质押：仅已放款（商户已收到 HKDAP，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款均在途）（V8.13） */
   const redeemable = tokenized.filter(({ state }) =>
-    ['pledged', 'accruing'].includes(state.pledgeStatus)
+    state.pledgeStatus === 'accruing'
+    && (state.pledge?.releasedHkdap ?? 0) > 0
     && !state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus)),
   );
 
@@ -554,7 +555,7 @@ export default function PledgePoolPage() {
    */
   const redeemablePledges = useMemo(() =>
     redeemable
-      .filter(({ state }) => state.pledge)
+      .filter(({ state }) => (state.pledge?.releasedHkdap ?? 0) > 0)
       .map(({ receipt, state }) => ({ receipt, state, pledge: state.pledge! })),
   [redeemable]);
   /** 第 2 步质押单列表：第 1 步已选仓单下的可解押质押单（通常 1 笔；再质押历史可多笔） */
