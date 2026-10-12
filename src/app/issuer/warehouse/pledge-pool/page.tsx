@@ -228,20 +228,18 @@ function ReceiptPicker({
   selectedId,
   onSelect,
   emptyText,
-  extraInfo,
 }: {
   entries: { receipt: WarehouseReceipt; state: { pledgeStatus: PledgeStatus; pledge?: PledgeRecord } }[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   emptyText: string;
-  extraInfo?: (entry: { receipt: WarehouseReceipt; state: { pledgeStatus: PledgeStatus; pledge?: PledgeRecord } }) => string;
 }) {
   if (entries.length === 0) {
     return <p className="text-center text-sm text-gray-400 py-8">{emptyText}</p>;
   }
   return (
     <div className="space-y-2">
-      {entries.map(({ receipt, state }) => (
+      {entries.map(({ receipt }) => (
         <button
           key={receipt.id}
           type="button"
@@ -255,7 +253,6 @@ function ReceiptPicker({
               </div>
               <div className="text-xs text-gray-500 mt-0.5">
                 仓单价值 {formatReceiptValue(receipt.totalValue)} · {receipt.items.length} 个品类（含效期）
-                {extraInfo ? ` · ${extraInfo({ receipt, state })}` : ''}
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -1277,7 +1274,6 @@ export default function PledgePoolPage() {
                 selectedId={selectedPledgeReceiptId}
                 onSelect={setSelectedPledgeReceiptId}
                 emptyText="暂无可质押的仓单（需先完成铸币并交付；已全额在押的仓单不可重复质押）"
-                extraInfo={({ state }) => PLEDGE_STATUS_LABELS[state.pledgeStatus]}
               />
               <div className="flex items-center justify-between pt-2">
                 <p className="text-xs text-gray-400">共 {pledgeable.length} 张可质押仓单</p>
@@ -1375,7 +1371,6 @@ export default function PledgePoolPage() {
                 selectedId={selectedRedeemReceiptId}
                 onSelect={setSelectedRedeemReceiptId}
                 emptyText="暂无可解押的仓单（在押状态：质押审批中 / 计息中，且无进行中的解押申请）"
-                extraInfo={({ state }) => PLEDGE_STATUS_LABELS[state.pledgeStatus]}
               />
               <div className="flex items-center justify-between pt-2">
                 <p className="text-xs text-gray-400">共 {redeemable.length} 张可解押仓单</p>
