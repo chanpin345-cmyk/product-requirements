@@ -252,7 +252,7 @@ function ReceiptPicker({
                 <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
               </div>
               <div className="text-xs text-gray-500 mt-0.5">
-                仓单价值 {formatReceiptValue(receipt.totalValue)} · {receipt.items.length} 个品类（含效期）
+                仓单价值 {formatReceiptValue(receipt.totalValue)} · {receipt.items.length} 个品类
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
