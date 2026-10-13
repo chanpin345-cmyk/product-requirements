@@ -1211,13 +1211,10 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 该仓单的质押/解押历史（V7.11 入口跳转 · V8.11 计数与历史页同口径：仅已结束状态记录） */}
+                  {/* 该仓单的质押/解押历史（V7.11 入口跳转 · 仅在有历史记录时显示） */}
                   {(() => {
-                    // 终态筛选：质押（已放款/已驳回/锁仓失败）+ 解押（settled/rejected）
-                    const settledPledges = state.pledgeHistory.filter((p) => p.releasedHkdap > 0 || p.approvalStatus === 'rejected' || p.lockStatus === 'failed');
-                    const settledRedemptions = state.redemptionHistory.filter((r) => r.approvalStatus === 'settled' || r.approvalStatus === 'rejected');
-                    const entryCount = settledPledges.length + settledRedemptions.length;
-                    if (entryCount === 0) return null;
+                    const hasHistory = state.pledgeHistory.length > 0 || state.redemptionHistory.length > 0;
+                    if (!hasHistory) return null;
                     return (
                       <div className="flex justify-end">
                         <button
@@ -1226,7 +1223,7 @@ export default function PledgePoolPage() {
                           onClick={() => router.push(`/issuer/warehouse/pledge-history?receipt=${receipt.id}`)}
                         >
                           <History className="h-3.5 w-3.5" />
-                          质押 / 解押历史（{entryCount} 条）· 质押 {settledPledges.length} · 解押 {settledRedemptions.length}
+                          质押 / 解押历史
                           <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       </div>
