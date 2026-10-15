@@ -96,16 +96,6 @@ export function WalletDashboard({ account, accountLabel }: {
               </div>
             </div>
           </div>
-          {/* 各资产行 */}
-          {walletAccount.assets.length > 1 && (
-            <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
-              {walletAccount.assets.map((a) => (
-                <Badge key={a.symbol} variant="outline" className="text-[11px] font-normal">
-                  {a.symbol} · {a.balance.toLocaleString()}
-                </Badge>
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
 
