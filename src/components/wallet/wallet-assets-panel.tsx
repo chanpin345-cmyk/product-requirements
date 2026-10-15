@@ -62,7 +62,6 @@ export function WalletAssetsPanel({ account, onAssetClick }: { account: WalletAc
                   <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">{a.symbol}</Badge>
                   <span className="text-xs text-gray-500">链 {a.chain}</span>
                 </div>
-                <div className="text-[11px] text-gray-400 font-mono mt-1 break-all">{a.contractAddress}</div>
               </div>
               <div className="text-right shrink-0">
                 <div className="font-bold text-gray-900">{a.balance.toLocaleString()}</div>
