@@ -60,7 +60,6 @@ export function WalletDashboard({ account, accountLabel }: {
     toast.error('复制失败，请手动选择复制');
   };
 
-  const hkdapBalance = walletAccount.assets.find((a) => a.symbol === 'HKDAP')?.balance ?? 0;
   const totalInHkdap = getWalletTotalInHkdap(account);
   const detailAsset = detailSymbol ? walletAccount.assets.find((a) => a.symbol === detailSymbol) : null;
 
@@ -94,7 +93,6 @@ export function WalletDashboard({ account, accountLabel }: {
               <div className="text-right">
                 <div className="text-[11px] text-gray-400">资产总额（约等于）</div>
                 <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} HKDAP</div>
-                <div className="text-[11px] text-gray-400 mt-0.5">HKDAP 余额 {hkdapBalance.toLocaleString()}</div>
               </div>
             </div>
           </div>
