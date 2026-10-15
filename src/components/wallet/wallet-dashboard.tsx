@@ -90,7 +90,7 @@ export function WalletDashboard({ account, accountLabel }: {
                   </button>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right sm:pl-10">
                 <div className="text-[11px] text-gray-400">资产总额（约等于）</div>
                 <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} HKDAP</div>
               </div>
