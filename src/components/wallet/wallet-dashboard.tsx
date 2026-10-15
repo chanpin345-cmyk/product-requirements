@@ -15,7 +15,7 @@ import { WalletContactsPanel } from './wallet-contacts-panel';
 import { WalletSecurityPanel } from './wallet-security-panel';
 
 /**
- * MPC 钱包仪表盘（共享壳组件，商户/汇银双账户复用 · V9.3 借鉴 BTCking 交互）：
+ * 钱包仪表盘（共享壳组件，商户/汇银双账户复用 · V9.3 借鉴 BTCking 交互）：
  * 未激活 → 激活向导；已激活 → 资产汇总卡 + 六功能 Tab。
  * 资产 Tab 资产行可点击 → 进入「资产详情」内嵌视图（大字余额 + 收款/转账双大按钮 + 该资产流水）。
  */
@@ -54,9 +54,9 @@ export function WalletDashboard({ account, accountLabel }: {
               <div>
                 <div className="font-semibold text-gray-900 flex items-center gap-2">
                   {accountLabel}
-                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">MPC · 已激活</Badge>
+                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">已激活</Badge>
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5">MPC 地址：<span className="font-mono">{walletAccount.mpcAddress}</span></div>
+                <div className="text-xs text-gray-500 mt-0.5">钱包地址：<span className="font-mono">{walletAccount.mpcAddress}</span></div>
               </div>
               <div className="text-right">
                 <div className="text-[11px] text-gray-400">HKDAP 余额</div>

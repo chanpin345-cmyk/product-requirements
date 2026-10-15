@@ -86,7 +86,7 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-gray-500">账户</span><span className="font-medium">{accountLabel}</span></div>
             <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">绑定邮箱</span><span className="font-medium text-xs text-right break-all">{acct.email}</span></div>
-            <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">MPC 地址</span><CopyableValue value={acct.mpcAddress} label="MPC 地址" className="justify-end text-right text-xs" nowrap /></div>
+            <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">钱包地址</span><CopyableValue value={acct.mpcAddress} label="钱包地址" className="justify-end text-right text-xs" nowrap /></div>
             <div className="flex justify-between"><span className="text-gray-500">激活时间</span><span className="text-xs">{new Date(acct.activatedAt).toLocaleString('zh-CN')}</span></div>
           </div>
           <div className="flex flex-wrap gap-2">

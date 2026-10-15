@@ -647,10 +647,10 @@ export default function PledgePoolPage() {
       });
       return;
     }
-    // 拦截（V9.0）：未激活用户钱包（MPC）不可发起质押——放款需转入钱包地址
+    // 拦截（V9.0）：未激活用户钱包不可发起质押——放款需转入钱包地址
     if (!isWalletActivated('merchant')) {
       toast.warning('请先激活用户钱包', {
-        description: '质押借款的放款将转入你的 MPC 钱包地址——请先在「用户钱包」完成激活',
+        description: '质押借款的放款将转入你的钱包地址——请先在「用户钱包」完成激活',
       });
       router.push('/issuer/warehouse/wallet');
       return;
@@ -727,10 +727,10 @@ export default function PledgePoolPage() {
       });
       return;
     }
-    // 拦截（V9.0）：未激活用户钱包（MPC）不可发起解质押——还款需自钱包转出
+    // 拦截（V9.0）：未激活用户钱包不可发起解质押——还款需自钱包转出
     if (!isWalletActivated('merchant')) {
       toast.warning('请先激活用户钱包', {
-        description: '解押还款将由你的 MPC 钱包自动转出本息——请先在「用户钱包」完成激活',
+        description: '解押还款将由你的钱包自动转出本息——请先在「用户钱包」完成激活',
       });
       router.push('/issuer/warehouse/wallet');
       return;
@@ -815,12 +815,12 @@ export default function PledgePoolPage() {
       if (resubmitRedemptionId) {
         resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate });
         toast.success('解质押申请已重新提交，等待汇银核算审核', {
-          description: `修改后 ${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户 MPC 钱包转出 · 应还本息以汇银核算结果为准`,
+          description: `修改后 ${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户钱包转出 · 应还本息以汇银核算结果为准`,
         });
       } else {
         redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate });
         toast.success('解质押申请已提交，等待汇银管理员核算审核', {
-          description: `${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户 MPC 钱包转出 · 应还本息以汇银核算结果为准，审核通过后请按核定金额还款`,
+          description: `${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户钱包转出 · 应还本息以汇银核算结果为准，审核通过后请按核定金额还款`,
         });
       }
       setRedeemDialogOpen(false);
@@ -829,7 +829,7 @@ export default function PledgePoolPage() {
     }
   };
 
-  /** 审核通过后（V9.0）：确认还款信息 + 商户钱包凭据（邮箱验证码 + 支付密码）→ 自 MPC 钱包转出本息 → 待汇银人工确认回款 */
+  /** 审核通过后（V9.0）：确认还款信息 + 商户钱包凭据（邮箱验证码 + 支付密码）→ 自钱包转出本息 → 待汇银人工确认回款 */
   const handleRepayTransfer = async () => {
     if (!repayTarget || !repayDue) return;
     if (!repayEmailCode.trim()) {
@@ -849,7 +849,7 @@ export default function PledgePoolPage() {
         return;
       }
       toast.success('还款完成 · 等待汇银确认回款', {
-        description: `本息 ${formatReceiptValue(repayDue.total)} 已自商户 MPC 钱包转出至汇银收款地址 · 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
+        description: `本息 ${formatReceiptValue(repayDue.total)} 已自商户钱包转出至汇银收款地址 · 汇银风控岗人工核对到账无误后将释放被质押代币并通知仓库解锁`,
       });
       setRepayDialogReceiptId(null);
       setRepayDialogRedemptionId(null);
@@ -1302,9 +1302,9 @@ export default function PledgePoolPage() {
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
               {/* 稳定币接收钱包地址：汇银放款时经第三方托管钱包系统转账至该地址 */}
-              {/* V9.0：稳定币接收钱包地址由商户 MPC 钱包自动提供（只读展示） */}
+              {/* V9.0：稳定币接收钱包地址由商户钱包自动提供（只读展示） */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
-                <div className="font-medium">稳定币接收钱包地址（商户 MPC 钱包 · 自动）</div>
+                <div className="font-medium">稳定币接收钱包地址（商户钱包 · 自动）</div>
                 <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="稳定币接收钱包地址" className="text-sm" />
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -1442,9 +1442,9 @@ export default function PledgePoolPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                {/* V9.0：还款钱包地址由商户 MPC 钱包自动提供（只读展示） */}
+                {/* V9.0：还款钱包地址由商户钱包自动提供（只读展示） */}
                 <div className="space-y-1.5">
-                  <Label>还款钱包地址（商户 MPC 钱包 · 自动）</Label>
+                  <Label>还款钱包地址（商户钱包 · 自动）</Label>
                   <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="还款钱包地址" className="text-sm" />
                 </div>
               </div>
@@ -1518,12 +1518,12 @@ export default function PledgePoolPage() {
                   />
                 </div>
                 <div className="text-[11px] text-gray-500">
-                  本息 HKDAP 将由商户 MPC 钱包自动转出至汇银收款地址；汇银确认回款时会人工核对到账与来源地址的一致性。
+                  本息 HKDAP 将由商户钱包自动转出至汇银收款地址；汇银确认回款时会人工核对到账与来源地址的一致性。
                 </div>
               </div>
               {/* V9.0：商户钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-2.5">
-                <div className="text-xs font-medium text-emerald-800">商户钱包凭据验证（自 MPC 钱包转出本息）</div>
+                <div className="text-xs font-medium text-emerald-800">商户钱包凭据验证（自钱包转出本息）</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
                   <span>绑定邮箱：</span>
                   <span className="font-mono">{getMpcWalletAccount('merchant')?.email || '—'}</span>
@@ -1547,7 +1547,7 @@ export default function PledgePoolPage() {
                   <Input type="password" maxLength={6} inputMode="numeric" value={repayPayPassword} onChange={(e) => setRepayPayPassword(e.target.value.replace(/\D/g, ''))} placeholder="支付密码（6 位数字）" className="h-9 font-mono tracking-widest" />
                 </div>
               </div>
-              <p className="text-xs text-gray-400">确认后：本息自商户 MPC 钱包转出至汇银收款地址 → 汇银风控岗人工核对到账 → 确认回款无误后释放被质押的 RWA 代币到你的钱包并通知仓库解锁</p>
+              <p className="text-xs text-gray-400">确认后：本息自商户钱包转出至汇银收款地址 → 汇银风控岗人工核对到账 → 确认回款无误后释放被质押的 RWA 代币到你的钱包并通知仓库解锁</p>
             </div>
           )}
           <DialogFooter>

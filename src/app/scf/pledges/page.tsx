@@ -182,7 +182,7 @@ export default function ScfPledgesPage() {
         return;
       }
       toast.success('放款完成 · 质押流程完成', {
-        description: `${formatReceiptValue(selected.pledge.approvedAmount)} 已由汇银 MPC 钱包转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 计息开始`,
+        description: `${formatReceiptValue(selected.pledge.approvedAmount)} 已由汇银钱包转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 计息开始`,
       });
       setReleaseDialogOpen(false);
     } finally {
@@ -571,7 +571,7 @@ export default function ScfPledgesPage() {
               </div>
               {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
-                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证（放款自 MPC 钱包转出）</div>
+                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证（放款自钱包转出）</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
                   <span>绑定邮箱：</span>
                   <span className="font-mono">{getMpcWalletAccount('huiyin')?.email || '（未激活——请先在「用户钱包」激活汇银钱包）'}</span>

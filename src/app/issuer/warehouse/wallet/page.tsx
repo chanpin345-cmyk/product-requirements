@@ -6,7 +6,7 @@ import { useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletDashboard } from '@/components/wallet/wallet-dashboard';
 
 /**
- * 用户钱包（MPC）· 发行方门户
+ * 用户钱包 · 发行方门户
  * 未激活 → 激活向导（邮箱 → 验证码 → 支付密码）；已激活 → 资产/转账/收款/记录/联系人/安全。
  */
 export default function IssuerWalletPage() {

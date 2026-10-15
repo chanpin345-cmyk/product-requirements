@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { isValidPaymentPassword, requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, activateWallet, DEMO_INITIAL_DEPOSIT, DEMO_STABLECOIN_BALANCE, type WalletAccountKind } from '@/lib/mpc-wallet';
 
 /**
- * MPC 钱包激活向导（共享组件，商户/汇银双账户复用）：
+ * 钱包激活向导（共享组件，商户/汇银双账户复用）：
  * 3 步——① 邮箱 → ② 邮箱验证码 → ③ 支付密码（6 位纯数字）×2 → 成功态。
  * 交互范式照 email-code-register-form（发送验证码 + 演示环境回显绿框）。
  */
@@ -108,7 +108,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated }: {
           <Wallet className="h-8 w-8 text-emerald-600" />
         </div>
         <CardTitle className="text-xl">{accountLabel} · 激活</CardTitle>
-        <p className="text-sm text-gray-500">三步完成 MPC 钱包激活：邮箱 → 验证码 → 支付密码</p>
+        <p className="text-sm text-gray-500">三步完成钱包激活：邮箱 → 验证码 → 支付密码</p>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">

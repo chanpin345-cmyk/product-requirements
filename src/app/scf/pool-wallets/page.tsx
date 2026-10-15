@@ -16,7 +16,7 @@ import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
  * 质押池钱包地址（汇银供应链金融后台 · 独立配置页）
  * 展示质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、HKDAP 接收地址（商户解押还款收款）、
  * 逾期仓单（RWA 代币）接收地址（到期处置后归汇银的代币转移地址）。
- * V9.1：HKDAP 接收地址自动联动汇银管理员钱包 MPC 地址（只读展示，不再手输；未激活显示激活引导）；
+ * V9.1：HKDAP 接收地址自动联动汇银管理员钱包地址（只读展示，不再手输；未激活显示激活引导）；
  * B/C 地址由托管系统分配（只读）。
  */
 export default function ScfPoolWalletsPage() {
@@ -32,7 +32,7 @@ export default function ScfPoolWalletsPage() {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted]);
 
-  /** V9.1：HKDAP 接收地址自动联动汇银管理员钱包 MPC 地址（未激活返回 null → 引导激活） */
+  /** V9.1：HKDAP 接收地址自动联动汇银管理员钱包地址（未激活返回 null → 引导激活） */
   const hkdapAddress = mounted ? getHkdapReceiveAddress() : null;
 
   const canEdit = can('pledge.release');

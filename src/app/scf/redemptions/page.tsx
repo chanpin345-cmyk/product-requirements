@@ -716,7 +716,7 @@ export default function ScfRedemptionsPage() {
                     <CopyableValue value={settleSelected.redemption.repayCustodyRefNo} label="托管还款流水号" className="justify-end text-right text-xs" nowrap />
                   </div>
                 ) : (
-                  <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款方式</span><span className="font-medium text-xs">商户 MPC 钱包转账</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款方式</span><span className="font-medium text-xs">商户钱包转账</span></div>
                 )}
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">还款来源钱包</span>
