@@ -12,9 +12,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { addWalletAsset, getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
 
 /**
- * 资产面板（共享组件）：资产列表 + 添加代币资产弹窗。
+ * 资产面板（共享组件）：资产列表（V9.3 资产行可点击进详情）+ 添加代币资产弹窗。
  */
-export function WalletAssetsPanel({ account }: { account: WalletAccountKind }) {
+export function WalletAssetsPanel({ account, onAssetClick }: { account: WalletAccountKind; onAssetClick?: (symbol: string) => void }) {
   useMpcWalletSignal();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -51,7 +51,12 @@ export function WalletAssetsPanel({ account }: { account: WalletAccountKind }) {
         </CardHeader>
         <CardContent className="space-y-2">
           {acct.assets.map((a) => (
-            <div key={a.symbol} className="border border-gray-200 rounded-lg p-3 flex items-center justify-between gap-3">
+            <button
+              key={a.symbol}
+              type="button"
+              className={`w-full text-left border rounded-lg p-3 flex items-center justify-between gap-3 transition-colors ${onAssetClick ? 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/50 cursor-pointer' : 'border-gray-200'}`}
+              onClick={onAssetClick ? () => onAssetClick(a.symbol) : undefined}
+            >
               <div>
                 <div className="flex items-center gap-2">
                   <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">{a.symbol}</Badge>
@@ -63,7 +68,7 @@ export function WalletAssetsPanel({ account }: { account: WalletAccountKind }) {
                 <div className="font-bold text-gray-900">{a.balance.toLocaleString()}</div>
                 <div className="text-[11px] text-gray-400">添加于 {new Date(a.addedAt).toLocaleDateString('zh-CN')}</div>
               </div>
-            </div>
+            </button>
           ))}
         </CardContent>
       </Card>

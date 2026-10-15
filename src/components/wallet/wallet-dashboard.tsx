@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ShieldCheck } from 'lucide-react';
+import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ShieldCheck, ArrowLeft, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind, type WalletTransferRecord } from '@/lib/mpc-wallet';
 import { WalletActivationPanel } from './wallet-activation-panel';
 import { WalletTransferPanel } from './wallet-transfer-panel';
 import { WalletRecordsPanel } from './wallet-records-panel';
@@ -14,8 +15,9 @@ import { WalletContactsPanel } from './wallet-contacts-panel';
 import { WalletSecurityPanel } from './wallet-security-panel';
 
 /**
- * MPC 钱包仪表盘（共享壳组件，商户/汇银双账户复用）：
+ * MPC 钱包仪表盘（共享壳组件，商户/汇银双账户复用 · V9.3 借鉴 BTCking 交互）：
  * 未激活 → 激活向导；已激活 → 资产汇总卡 + 六功能 Tab。
+ * 资产 Tab 资产行可点击 → 进入「资产详情」内嵌视图（大字余额 + 收款/转账双大按钮 + 该资产流水）。
  */
 export function WalletDashboard({ account, accountLabel }: {
   account: WalletAccountKind;
@@ -25,12 +27,19 @@ export function WalletDashboard({ account, accountLabel }: {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const walletAccount = mounted ? getMpcWalletAccount(account) : null;
+  /** 资产详情视图当前展示的代币符号（null = 不在详情视图） */
+  const [detailSymbol, setDetailSymbol] = useState<string | null>(null);
+  /** Tab 联动控制（资产详情的收款/转账大按钮切 Tab） */
+  const [activeTab, setActiveTab] = useState('assets');
+  /** 转账面板预选资产（从资产详情「转账」按钮进入时） */
+  const [transferPreselect, setTransferPreselect] = useState<string | null>(null);
 
   if (!walletAccount) {
     return <WalletActivationPanel account={account} accountLabel={accountLabel} />;
   }
 
   const totalHkdap = walletAccount.assets.find((a) => a.symbol === 'HKDAP')?.balance ?? 0;
+  const detailAsset = detailSymbol ? walletAccount.assets.find((a) => a.symbol === detailSymbol) : null;
 
   return (
     <div className="space-y-4">
@@ -68,23 +77,114 @@ export function WalletDashboard({ account, accountLabel }: {
         </CardContent>
       </Card>
 
-      {/* 六功能 Tab */}
-      <Tabs defaultValue="assets" className="w-full">
-        <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="assets" className="gap-1 text-xs"><Coins className="h-3.5 w-3.5" />资产</TabsTrigger>
-          <TabsTrigger value="transfer" className="gap-1 text-xs"><ArrowLeftRight className="h-3.5 w-3.5" />转账</TabsTrigger>
-          <TabsTrigger value="receive" className="gap-1 text-xs"><Download className="h-3.5 w-3.5" />收款</TabsTrigger>
-          <TabsTrigger value="records" className="gap-1 text-xs"><History className="h-3.5 w-3.5" />记录</TabsTrigger>
-          <TabsTrigger value="contacts" className="gap-1 text-xs"><Users className="h-3.5 w-3.5" />联系人</TabsTrigger>
-          <TabsTrigger value="security" className="gap-1 text-xs"><ShieldCheck className="h-3.5 w-3.5" />安全</TabsTrigger>
-        </TabsList>
-        <TabsContent value="assets"><WalletAssetsPanel account={account} /></TabsContent>
-        <TabsContent value="transfer"><WalletTransferPanel account={account} /></TabsContent>
-        <TabsContent value="receive"><WalletTransferPanel account={account} mode="receive" /></TabsContent>
-        <TabsContent value="records"><WalletRecordsPanel account={account} /></TabsContent>
-        <TabsContent value="contacts"><WalletContactsPanel account={account} /></TabsContent>
-        <TabsContent value="security"><WalletSecurityPanel account={account} accountLabel={accountLabel} /></TabsContent>
-      </Tabs>
+      {/* 资产详情内嵌视图（点资产行进入，取代 Tab 区） */}
+      {detailAsset ? (
+        <WalletAssetDetail
+          account={account}
+          symbol={detailAsset.symbol}
+          onBack={() => setDetailSymbol(null)}
+          onReceive={() => { setDetailSymbol(null); setActiveTab('receive'); }}
+          onTransfer={() => { setTransferPreselect(detailAsset.symbol); setDetailSymbol(null); setActiveTab('transfer'); }}
+        />
+      ) : (
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="flex-wrap h-auto">
+            <TabsTrigger value="assets" className="gap-1 text-xs"><Coins className="h-3.5 w-3.5" />资产</TabsTrigger>
+            <TabsTrigger value="transfer" className="gap-1 text-xs"><ArrowLeftRight className="h-3.5 w-3.5" />转账</TabsTrigger>
+            <TabsTrigger value="receive" className="gap-1 text-xs"><Download className="h-3.5 w-3.5" />收款</TabsTrigger>
+            <TabsTrigger value="records" className="gap-1 text-xs"><History className="h-3.5 w-3.5" />记录</TabsTrigger>
+            <TabsTrigger value="contacts" className="gap-1 text-xs"><Users className="h-3.5 w-3.5" />联系人</TabsTrigger>
+            <TabsTrigger value="security" className="gap-1 text-xs"><ShieldCheck className="h-3.5 w-3.5" />安全</TabsTrigger>
+          </TabsList>
+          <TabsContent value="assets"><WalletAssetsPanel account={account} onAssetClick={(symbol) => setDetailSymbol(symbol)} /></TabsContent>
+          <TabsContent value="transfer"><WalletTransferPanel account={account} preselectSymbol={transferPreselect} /></TabsContent>
+          <TabsContent value="receive"><WalletTransferPanel account={account} mode="receive" /></TabsContent>
+          <TabsContent value="records"><WalletRecordsPanel account={account} /></TabsContent>
+          <TabsContent value="contacts"><WalletContactsPanel account={account} /></TabsContent>
+          <TabsContent value="security"><WalletSecurityPanel account={account} accountLabel={accountLabel} /></TabsContent>
+        </Tabs>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 资产详情内嵌视图（V9.3 借鉴 BTCking 资产详情）：
+ * 大字余额 + 合约地址 + 绿「收款」/蓝「转账」双大按钮 + 该资产最近交易记录。
+ */
+function WalletAssetDetail({ account, symbol, onBack, onReceive, onTransfer }: {
+  account: WalletAccountKind;
+  symbol: string;
+  onBack: () => void;
+  onReceive: () => void;
+  onTransfer: () => void;
+}) {
+  const walletAccount = getMpcWalletAccount(account);
+  if (!walletAccount) return null;
+  const asset = walletAccount.assets.find((a) => a.symbol === symbol);
+  if (!asset) return null;
+  const records = walletAccount.transfers.filter((r) => r.symbol === symbol).slice(0, 10);
+
+  return (
+    <div className="space-y-3">
+      {/* 顶栏：返回 + 资产标题 */}
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="ghost" className="h-7 text-xs text-gray-500 hover:text-gray-800" onClick={onBack}>
+          <ArrowLeft className="h-3.5 w-3.5 mr-0.5" /> 返回
+        </Button>
+        <span className="text-sm font-semibold text-gray-900">{symbol}</span>
+        <Badge variant="outline" className="text-[10px] font-normal">链 {asset.chain}</Badge>
+      </div>
+
+      {/* 大字余额 + 合约地址 + 双大按钮 */}
+      <Card>
+        <CardContent className="pt-4 pb-5 space-y-4">
+          <div className="text-center space-y-1.5 py-2">
+            <div className="text-3xl font-bold text-gray-900">{asset.balance.toLocaleString()}</div>
+            <div className="text-xs text-gray-400">{symbol} 余额</div>
+            <div className="text-[11px] text-gray-400 font-mono break-all px-6">{asset.contractAddress}</div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
+            <Button className="h-11 bg-emerald-500 hover:bg-emerald-600 text-white" onClick={onReceive}>
+              <Download className="h-4 w-4 mr-1.5" /> 收款
+            </Button>
+            <Button className="h-11 bg-sky-500 hover:bg-sky-600 text-white" onClick={onTransfer}>
+              <ArrowUpRight className="h-4 w-4 mr-1.5" /> 转账
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 该资产最近交易记录 */}
+      <Card>
+        <CardContent className="pt-4 space-y-2">
+          <div className="text-xs font-medium text-gray-500">最近交易记录</div>
+          {records.length === 0 ? (
+            <p className="text-center text-sm text-gray-400 py-8">暂无交易记录</p>
+          ) : (
+            records.map((r) => <AssetDetailRecordRow key={r.id} record={r} />)
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** 资产详情流水行（方向图标/对方地址截断/金额 ±着色/时间/交易成功状态） */
+function AssetDetailRecordRow({ record: r }: { record: WalletTransferRecord }) {
+  const isIn = r.direction === 'in';
+  return (
+    <div className="flex items-center gap-3 border-b border-gray-50 pb-2.5 last:border-0 last:pb-0">
+      <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${isIn ? 'bg-emerald-100 text-emerald-600' : 'bg-sky-100 text-sky-600'}`}>
+        {isIn ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm text-gray-800 font-mono truncate">{r.counterpartyLabel || r.counterpartyAddress}</div>
+        <div className="text-[11px] text-gray-400">{new Date(r.at).toLocaleString('zh-CN')} · <span className="text-emerald-600">交易成功</span></div>
+      </div>
+      <div className={`text-sm font-semibold shrink-0 ${isIn ? 'text-emerald-600' : 'text-gray-800'}`}>
+        {isIn ? '+' : '-'}{r.amount.toLocaleString()} {r.symbol}
+      </div>
     </div>
   );
 }
