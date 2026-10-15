@@ -1,18 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, Loader2, Send, Users, Wallet } from 'lucide-react';
+import { Copy, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getMpcWalletAccount, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
 
 /**
- * 转账 + 收款面板（共享组件 · V9.3 借鉴 BTCking 交互）：
- * mode=transfer：双入口卡（转到联系人/转到钱包地址）+ 表单（全部转账/粘贴按钮 + 联系人快选）；
+ * 转账 + 收款面板（共享组件 · V9.4）：
+ * mode=transfer：收款地址（「选择联系人」超链接弹框选人自动填入 + 粘贴按钮）+ gas 费区块（自定义 gas / 代付方选择）；
  * mode=receive：收款地址全文 + 复制大按钮 + 二维码（种子伪 QR SVG，复用 2FA 设置页模式）。
  */
 export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbol }: {
@@ -30,10 +31,12 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** 联系人快选区高亮（转到联系人入口触发） */
-  const [contactsHighlight, setContactsHighlight] = useState(false);
+  /** V9.4：gas 费（自定义数值）与代付方（self=本钱包 / sponsored=对方代付） */
+  const [gasFee, setGasFee] = useState('0.0001');
+  const [gasSponsor, setGasSponsor] = useState<'self' | 'sponsored'>('self');
+  /** V9.4：联系人选择弹框 */
+  const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
-  const contactsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (preselectSymbol) setAssetSymbol(preselectSymbol);
@@ -49,12 +52,16 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note });
+      const gasNum = Number(gasFee);
+      if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
+      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note, gasFee: gasNum, gasSponsor });
       if (!result.success) { setError(result.message || '转账失败'); return; }
       toast.success(`转账成功 · TxHash ${result.account?.transfers[0]?.txHash.slice(0, 14)}…`);
       setToAddress('');
       setAmount('');
       setNote('');
+      setGasFee('0.0001');
+      setGasSponsor('self');
     } finally {
       setSubmitting(false);
     }
@@ -85,19 +92,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     } catch {
       toast.warning('剪贴板不可用，请手动输入地址');
     }
-  };
-
-  /** 转到联系人：滚动并高亮联系人快选区 */
-  const handleGoContacts = () => {
-    contactsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setContactsHighlight(true);
-    setTimeout(() => setContactsHighlight(false), 2000);
-  };
-
-  /** 转到钱包地址：聚焦地址输入框 */
-  const handleGoAddress = () => {
-    addressInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    addressInputRef.current?.focus();
   };
 
   if (mode === 'receive') {
@@ -146,29 +140,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         </CardHeader>
         <CardContent className="space-y-3">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
-          {/* 双入口卡（借鉴 BTCking 转账入口；V9.3 无扫码） */}
-          <div className="grid grid-cols-2 gap-3 max-w-md">
-            <button
-              type="button"
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-4 hover:border-amber-300 hover:bg-amber-100/70 transition-colors"
-              onClick={handleGoContacts}
-            >
-              <div className="h-10 w-10 rounded-full bg-amber-400 text-white flex items-center justify-center">
-                <Users className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium text-gray-800">转到联系人</span>
-            </button>
-            <button
-              type="button"
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 p-4 hover:border-sky-300 hover:bg-sky-100/70 transition-colors"
-              onClick={handleGoAddress}
-            >
-              <div className="h-10 w-10 rounded-full bg-sky-400 text-white flex items-center justify-center">
-                <Wallet className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-medium text-gray-800">转到钱包地址</span>
-            </button>
-          </div>
           {/* 转出资产 chips */}
           <div className="space-y-1.5">
             <Label>转出资产</Label>
@@ -193,16 +164,13 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               <Button variant="outline" className="h-9 px-3 text-xs shrink-0" onClick={handlePaste}>粘贴</Button>
             </div>
             {acct.contacts.length > 0 && (
-              <div ref={contactsRef} className={`flex flex-wrap items-center gap-1.5 rounded-md p-1.5 -m-1.5 transition-colors ${contactsHighlight ? 'bg-amber-50 ring-1 ring-amber-200' : ''}`}>
-                <span className="text-[11px] text-gray-400">联系人快选：</span>
-                {acct.contacts.map((c) => (
-                  <button key={c.id} type="button" className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 hover:bg-amber-100 text-gray-600" onClick={() => setToAddress(c.address)}>
-                    {c.name}
-                    {c.system && <Badge className="ml-1 bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] px-1 py-0">默认</Badge>}
-                  </button>
-                ))}
-                <ArrowRight className="h-3 w-3 text-gray-300" />
-              </div>
+              <button
+                type="button"
+                className="text-xs text-sky-600 hover:text-sky-700 hover:underline underline-offset-2 w-fit"
+                onClick={() => setContactPickerOpen(true)}
+              >
+                选择联系人
+              </button>
             )}
           </div>
           <div className="space-y-1.5">
@@ -211,6 +179,40 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               <button type="button" className="text-xs text-sky-600 hover:text-sky-700 font-medium" onClick={handleTransferAll}>全部转账</button>
             </div>
             <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+          </div>
+          {/* V9.4：gas 费区块（自定义 gas + 代付方选择） */}
+          <div className="space-y-1.5">
+            <Label>Gas 费</Label>
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                min={0}
+                step="0.0001"
+                value={gasFee}
+                onChange={(e) => setGasFee(e.target.value)}
+                className="h-9 font-mono"
+                placeholder="0.0001"
+              />
+              <div className="flex items-center rounded-md border border-gray-200 overflow-hidden shrink-0">
+                <button
+                  type="button"
+                  className={`px-3 h-9 text-xs transition-colors ${gasSponsor === 'self' ? 'bg-emerald-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                  onClick={() => setGasSponsor('self')}
+                >
+                  本钱包支付
+                </button>
+                <button
+                  type="button"
+                  className={`px-3 h-9 text-xs transition-colors ${gasSponsor === 'sponsored' ? 'bg-sky-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                  onClick={() => setGasSponsor('sponsored')}
+                >
+                  对方代付
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-gray-400">
+              以 {assetSymbol} 计价；{gasSponsor === 'self' ? '本钱包支付——余额需覆盖转账金额 + gas 费' : '对方代付——gas 费由收款方承担，本钱包仅扣转账金额'}
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label>备注（选填）</Label>
@@ -222,6 +224,38 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
           </Button>
         </CardContent>
       </Card>
+
+      {/* V9.4：联系人选择弹框（选择后自动填入收款地址） */}
+      <Dialog open={contactPickerOpen} onOpenChange={setContactPickerOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>选择联系人</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {acct.contacts.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="w-full text-left border border-gray-200 rounded-lg p-3 hover:border-sky-300 hover:bg-sky-50/50 transition-colors"
+                onClick={() => {
+                  setToAddress(c.address);
+                  setContactPickerOpen(false);
+                  toast.success(`已填入联系人「${c.name}」的收款地址`);
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-gray-800">{c.name}</span>
+                  {c.system && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px]">默认</Badge>}
+                </div>
+                <div className="text-[11px] text-gray-400 font-mono mt-1 break-all">{c.address}</div>
+              </button>
+            ))}
+            {acct.contacts.length === 0 && (
+              <p className="text-center text-sm text-gray-400 py-6">暂无联系人——可在「联系人」Tab 添加</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

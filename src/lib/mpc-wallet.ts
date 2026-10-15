@@ -36,6 +36,10 @@ export interface WalletTransferRecord {
   at: string;
   /** 业务关联备注（如 质押放款 · WHX-WHR-2026-001） */
   note?: string;
+  /** V9.4：gas 费（以转出代币符号计价，默认 0.0001） */
+  gasFee?: number;
+  /** V9.4：gas 代付方（self=本钱包支付 / sponsored=对方代付） */
+  gasSponsor?: 'self' | 'sponsored';
 }
 
 export interface WalletContact {
@@ -391,15 +395,22 @@ function updateAccount(kind: WalletAccountKind, mutate: (account: MpcWalletAccou
 /** 钱包转账：余额校验 → 扣减 + out 记录 */
 export function walletTransfer(
   kind: WalletAccountKind,
-  input: { toAddress: string; toLabel?: string; symbol: string; amount: number; note?: string },
+  input: { toAddress: string; toLabel?: string; symbol: string; amount: number; note?: string; gasFee?: number; gasSponsor?: 'self' | 'sponsored' },
 ): { success: boolean; message?: string; account?: MpcWalletAccount } {
   if (!input.toAddress?.trim()) return { success: false, message: '请输入收款地址' };
   if (!input.amount || input.amount <= 0) return { success: false, message: '请输入有效的转账金额' };
+  const gasFee = input.gasFee !== undefined && input.gasFee >= 0 ? input.gasFee : 0.0001;
+  const gasSponsor: 'self' | 'sponsored' = input.gasSponsor === 'sponsored' ? 'sponsored' : 'self';
+  // V9.4：本钱包支付 gas 时需余额覆盖（金额 + gas）；对方代付时仅校验金额
   const result = updateAccount(kind, (account) => {
     const asset = account.assets.find((a) => a.symbol === input.symbol);
     if (!asset) return null;
-    if (asset.balance < input.amount) return null;
+    if (gasSponsor === 'self' && asset.balance < input.amount + gasFee) return null;
+    if (gasSponsor === 'sponsored' && asset.balance < input.amount) return null;
     asset.balance -= input.amount;
+    if (gasSponsor === 'self') {
+      asset.balance -= gasFee;
+    }
     const record: WalletTransferRecord = {
       id: genId('wt'),
       direction: 'out',
@@ -410,11 +421,13 @@ export function walletTransfer(
       txHash: genTxHash(),
       at: new Date().toISOString(),
       note: input.note,
+      gasFee,
+      gasSponsor,
     };
     account.transfers.unshift(record);
     return account;
   });
-  if (!result) return { success: false, message: '转账失败：资产不存在或余额不足' };
+  if (!result) return { success: false, message: gasSponsor === 'self' ? '转账失败：资产不存在或余额不足（需覆盖金额 + gas 费）' : '转账失败：资产不存在或余额不足' };
   return { success: true, account: result };
 }
 
