@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind, type WalletTransferRecord } from '@/lib/mpc-wallet';
+import { getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
+import { ExplorerLink } from '@/components/warehouse/explorer-link';
 
 /**
  * 转账/收款记录面板（共享组件）：双 Tab 列表 + 行点击详情弹窗。
@@ -83,22 +85,74 @@ export function WalletRecordsPanel({ account }: { account: WalletAccountKind }) 
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">记录详情</DialogTitle>
           </DialogHeader>
-          {detail && (
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">方向</span><span className="font-medium">{detail.direction === 'in' ? '收款（转入）' : '转账（转出）'}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">金额</span><span className="font-medium">{detail.symbol} {detail.amount.toLocaleString()}</span></div>
-              <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 shrink-0">对方地址</span><CopyableValue value={detail.counterpartyAddress} label="对方地址" className="justify-end text-right text-xs" nowrap /></div>
-              {detail.counterpartyLabel && <div className="flex justify-between"><span className="text-gray-500">对方名称</span><span className="font-medium text-xs">{detail.counterpartyLabel}</span></div>}
-              <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 shrink-0">TxHash</span><CopyableValue value={detail.txHash} label="TxHash" className="justify-end text-right text-xs" nowrap /></div>
-              <div className="flex justify-between"><span className="text-gray-500">时间</span><span className="text-xs">{new Date(detail.at).toLocaleString('zh-CN')}</span></div>
-              {detail.note && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">备注</span><span className="text-xs text-right">{detail.note}</span></div>}
-            </div>
-          )}
+          {detail && <WalletTransferDetailBody record={detail} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDetail(null)}>关闭</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/**
+ * V9.8：交易详情弹窗内容（「记录」Tab 与资产详情共用同一字段口径）——
+ * 方向/金额/对方地址/对方名称/时间/备注/gas + 业务关联（质押/解质押仓单关系）+ TxHash 区块浏览器跳转。
+ */
+export function WalletTransferDetailBody({ record: detail }: { record: WalletTransferRecord }) {
+  const isIn = detail.direction === 'in';
+  // 业务关联：note 形如「质押放款 · WHX-WHR-2026-001」
+  let bizLabel: string | null = null;
+  let bizReceiptNo: string | null = null;
+  const sepIdx = (detail.note || '').indexOf(' · ');
+  if (sepIdx > 0) {
+    bizLabel = (detail.note || '').slice(0, sepIdx);
+    bizReceiptNo = (detail.note || '').slice(sepIdx + 3).trim();
+  }
+  let bizRelation: string | null = null;
+  if (bizReceiptNo) {
+    const entry = getAllReceiptsWithState().find((e) => e.receipt.receiptNo === bizReceiptNo);
+    const state = entry?.state;
+    if (state) {
+      const bizType = bizLabel || '';
+      const pledgeHit = state.pledgeHistory.find((p) => p.receiptNo === bizReceiptNo && Math.abs((p.releasedHkdap || 0) - detail.amount) < 0.01 && detail.symbol === 'HKDAP' && isIn);
+      const redemptionHit = state.redemptionHistory.find((r) => r.receiptNo === bizReceiptNo && Math.abs(r.repaidAmount - detail.amount) < 0.01 && detail.symbol === 'HKDAP' && !isIn);
+      const returnHit = state.redemptionHistory.find((r) => r.receiptNo === bizReceiptNo && Math.abs(r.redeemedTokenAmount - detail.amount) < 0.0001 && detail.symbol !== 'HKDAP' && isIn);
+      if (bizType.includes('放款') && pledgeHit) {
+        bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} HKDAP · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
+      } else if (bizType.includes('还款') && redemptionHit) {
+        bizRelation = `该笔还款对应解押申请 ${redemptionHit.id}（解押 ${redemptionHit.redeemedTokenAmount} 个代币 · 核定本息 ${redemptionHit.approvedTotalAmount?.toLocaleString() ?? '—'} HKDAP · 最晚还款日期 ${redemptionHit.latestRepayDate || '—'}）——对应仓单当前状态「${state.pledgeStatus}」`;
+      } else if (bizType.includes('返还') && returnHit) {
+        bizRelation = `该笔返还对应解押申请 ${returnHit.id}（解押 ${returnHit.redeemedTokenAmount} 个代币 · 仓库解锁 ${returnHit.instructionWarehouse === 'done' ? '✓' : '…'} / 代币返还 ${returnHit.instructionPlatform === 'done' ? '✓' : '…'}）——对应仓单当前状态「${state.pledgeStatus === 'partially_redeemed' ? '部分解押' : state.pledgeStatus === 'redeemed' ? '已解押（赎回）' : state.pledgeStatus}」`;
+      } else {
+        bizRelation = `关联仓单 ${bizReceiptNo}（当前状态「${state.pledgeStatus}」）`;
+      }
+    } else {
+      bizRelation = `关联仓单 ${bizReceiptNo}`;
+    }
+  }
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="flex justify-between"><span className="text-gray-500">方向</span><span className="font-medium">{isIn ? '收款（转入）' : '转账（转出）'}</span></div>
+      <div className="flex justify-between"><span className="text-gray-500">金额</span><span className="font-medium">{detail.symbol} {detail.amount.toLocaleString()}</span></div>
+      <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 shrink-0">对方地址</span><CopyableValue value={detail.counterpartyAddress} label="对方地址" className="justify-end text-right text-xs" nowrap /></div>
+      {detail.counterpartyLabel && <div className="flex justify-between"><span className="text-gray-500">对方名称</span><span className="font-medium text-xs">{detail.counterpartyLabel}</span></div>}
+      <div className="flex justify-between"><span className="text-gray-500">时间</span><span className="text-xs">{new Date(detail.at).toLocaleString('zh-CN')}</span></div>
+      {detail.gasFee !== undefined && (
+        <div className="flex justify-between"><span className="text-gray-500">Gas 费</span><span className="text-xs font-mono">{detail.gasFee} {detail.symbol}</span></div>
+      )}
+      {detail.note && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">备注</span><span className="text-xs text-right">{detail.note}</span></div>}
+      {bizRelation && (
+        <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 p-2.5 space-y-1">
+          <div className="text-[11px] font-medium text-emerald-700">业务关联</div>
+          <div className="text-[11px] text-gray-600 leading-relaxed">{bizRelation}</div>
+          {bizReceiptNo && <div className="text-[11px] text-gray-500">仓单号：<span className="font-mono">{bizReceiptNo}</span></div>}
+        </div>
+      )}
+      <div className="flex justify-between gap-3 items-center">
+        <span className="text-gray-500 shrink-0">TxHash</span>
+        <ExplorerLink chain="starrysea" kind="tx" value={detail.txHash} label="TxHash" className="justify-end text-right" />
+      </div>
     </div>
   );
 }
