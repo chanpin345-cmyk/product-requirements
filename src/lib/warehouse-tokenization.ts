@@ -8,6 +8,7 @@ import {
   WarehouseReceiptStatus,
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
+import { getWalletMpcAddress, getMpcWalletAccount, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer } from '@/lib/mpc-wallet';
 
 /**
  * 仓单代币化跨门户状态层
@@ -1857,12 +1858,15 @@ export function completeMintDelivery(
 export function submitPledge(
   receiptId: string,
   selections: ItemSelection[],
-  opts: { stablecoinWalletAddress: string; simulateLockFail?: boolean },
+  opts: { simulateLockFail?: boolean },
   operator = '无锡仓商户',
 ) {
   const config = getPledgePoolConfig();
   const receipt = getReceiptById(receiptId);
   if (!receipt) return null;
+  // V9.0：稳定币接收钱包地址由商户 MPC 钱包自动注入（未激活拦截在页面层，此处兜底）
+  const walletAddress = getWalletMpcAddress('merchant');
+  if (!walletAddress) return null;
   const state = getWarehouseTokenizationState(receiptId);
   const existing = state?.pledge && state.pledge.approvalStatus === 'rejected' ? state.pledge : null;
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
@@ -1885,8 +1889,8 @@ export function submitPledge(
     approvalStatus: 'pending',
     lockedItems: selections,
     termDays: config.termDays,
-    // 稳定币（HKDAP）接收钱包地址：汇银审批放款时经第三方托管钱包系统转账至该地址
-    stablecoinWalletAddress: opts.stablecoinWalletAddress.trim(),
+    // 稳定币（HKDAP）接收钱包地址（V9.0：自动取商户 MPC 钱包地址，无需用户录入）
+    stablecoinWalletAddress: walletAddress,
     startedAt: existing?.startedAt || now,
     // 重新提交：清除驳回与上一轮审批残留
     approvedAt: undefined,
@@ -2035,16 +2039,20 @@ export function recordTokenTransferred(
  */
 export function releasePledgeHkdap(
   receiptId: string,
-  opts: { custodyRefNo: string },
+  opts: { emailCode: string; paymentPassword: string },
   operator = '汇银质押池风控岗',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
+  // V9.0：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 支付密码三重校验
+  const huiyinWallet = getMpcWalletAccount('huiyin');
+  if (!huiyinWallet) return null;
+  if (!validateWalletVerificationCode('huiyin', huiyinWallet.email, opts.emailCode).valid) return null;
+  if (!verifyWalletPaymentPassword('huiyin', opts.paymentPassword)) return null;
   const pledge: PledgeRecord = {
     ...state.pledge,
     releasedHkdap: state.pledge.approvedAmount,
     releasedAt: nowIso(),
-    custodyReleaseRefNo: opts.custodyRefNo.trim(),
     releasedBy: operator,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
@@ -2055,6 +2063,13 @@ export function releasePledgeHkdap(
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
+  // V9.0 联动记账：放款入商户 MPC 钱包（HKDAP 本金）
+  walletDeposit('merchant', {
+    fromLabel: '汇银质押池（HKDAP 放款）',
+    symbol: 'HKDAP',
+    amount: state.pledge.approvedAmount,
+    note: `质押放款 · ${state.pledge.receiptNo}`,
+  });
   return next;
 }
 
@@ -2067,12 +2082,15 @@ export function redeemPledge(
   receiptId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string; repayWalletAddress: string },
+  opts: { requestedRepayDate: string },
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
   if (!receipt || !state) return null;
+  // V9.0：还款钱包地址由商户 MPC 钱包自动注入（未激活拦截在页面层，此处兜底）
+  const walletAddress = getWalletMpcAddress('merchant');
+  if (!walletAddress) return null;
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const now = nowIso();
   const record: RedemptionRecord = {
@@ -2086,8 +2104,8 @@ export function redeemPledge(
     interestAmount: amounts.interest,
     repaidAmount: amounts.total,
     requestedRepayDate: opts.requestedRepayDate,
-    // 还款钱包地址：汇银核算审核展示、第三方托管钱包系统从该地址转账还款
-    repayWalletAddress: opts.repayWalletAddress.trim(),
+    // 还款钱包地址（V9.0：自动取商户 MPC 钱包地址，无需用户录入）
+    repayWalletAddress: walletAddress,
     // 提交申请即「待汇银核算审核」——本息合计与最晚还款日期由汇银管理员核算后确定
     approvalStatus: 'pending_review',
     instructionWarehouse: 'pending',
@@ -2109,11 +2127,14 @@ export function resubmitRedemption(
   redemptionId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string; repayWalletAddress: string },
+  opts: { requestedRepayDate: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
+  // V9.0：还款钱包地址自动取商户 MPC 钱包地址
+  const walletAddress = getWalletMpcAddress('merchant');
+  if (!walletAddress) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'rejected');
   if (!target) return null;
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
@@ -2125,7 +2146,7 @@ export function resubmitRedemption(
     interestAmount: amounts.interest,
     repaidAmount: amounts.total,
     requestedRepayDate: opts.requestedRepayDate,
-    repayWalletAddress: opts.repayWalletAddress.trim(),
+    repayWalletAddress: walletAddress,
     approvalStatus: 'pending_review',
     // 重新提交：清除上一轮审核与还款残留
     reviewedAt: undefined,
@@ -2209,22 +2230,35 @@ export function reviewRedemption(
 export function confirmRedemptionRepayment(
   receiptId: string,
   redemptionId: string,
-  opts: { custodyRefNo: string },
+  opts: { emailCode: string; paymentPassword: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
   if (!target) return null;
-  // 还款由第三方托管钱包系统从用户申请时登记的还款钱包地址线下转账至质押池——本系统只标记已还款；
-  // 地址一致性预校验（供汇银确认回款时人工核对）
-  const walletMatched = Boolean(state.issuerWalletAddress) && target.repayWalletAddress === state.issuerWalletAddress;
+  // V9.0：还款凭据验证（商户钱包）——激活态 + 邮箱验证码 + 支付密码三重校验
+  const merchantWallet = getMpcWalletAccount('merchant');
+  if (!merchantWallet) return null;
+  if (!validateWalletVerificationCode('merchant', merchantWallet.email, opts.emailCode).valid) return null;
+  if (!verifyWalletPaymentPassword('merchant', opts.paymentPassword)) return null;
+  // V9.0 联动记账：本息自商户 MPC 钱包转出至汇银 HKDAP 收款地址（余额不足整体失败）
+  const due = getRedemptionDueAmounts(target);
+  const transferResult = walletTransfer('merchant', {
+    toAddress: getPledgePoolConfig().hkdapReceiveAddress,
+    toLabel: '汇银质押池（HKDAP 收款）',
+    symbol: 'HKDAP',
+    amount: due.total,
+    note: `解押还款 · ${target.receiptNo}`,
+  });
+  if (!transferResult.success) return null;
+  // 新流程商户必用自己 MPC 地址还款，地址一致性恒一致（字段保留兼容历史种子）
+  const walletMatched = true;
   const record: RedemptionRecord = {
     ...target,
     approvalStatus: 'repaid',
     repaidAt: nowIso(),
-    repayCustodyRefNo: opts.custodyRefNo.trim(),
-    repayFromWallet: target.repayWalletAddress,
+    repayFromWallet: merchantWallet.mpcAddress,
     walletMatched,
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
@@ -2267,6 +2301,13 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
+  // V9.0 联动记账：被质押 RWA 代币解押返还入商户 MPC 钱包（资产不存在自动添加）
+  walletDeposit('merchant', {
+    fromLabel: '汇银质押池（解押返还）',
+    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+    amount: target.redeemedTokenAmount,
+    note: `解押返还 · ${target.receiptNo}`,
+  });
   return next;
 }
 

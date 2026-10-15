@@ -710,10 +710,14 @@ export default function ScfRedemptionsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-medium">{settleSelected.redemption.latestRepayDate || '—'}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">用户还款时间</span><span className="font-medium">{settleSelected.redemption.repaidAt ? new Date(settleSelected.redemption.repaidAt).toLocaleString('zh-CN') : '—'}</span></div>
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} </span></div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">托管还款流水号</span>
-                  <CopyableValue value={settleSelected.redemption.repayCustodyRefNo || ''} label="托管还款流水号" className="justify-end text-right text-xs" nowrap />
-                </div>
+                {settleSelected.redemption.repayCustodyRefNo ? (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-gray-500 shrink-0">托管还款流水号</span>
+                    <CopyableValue value={settleSelected.redemption.repayCustodyRefNo} label="托管还款流水号" className="justify-end text-right text-xs" nowrap />
+                  </div>
+                ) : (
+                  <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款方式</span><span className="font-medium text-xs">商户 MPC 钱包转账</span></div>
+                )}
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">还款来源钱包</span>
                   <span className="font-medium text-xs text-right flex items-center gap-2 justify-end min-w-0">

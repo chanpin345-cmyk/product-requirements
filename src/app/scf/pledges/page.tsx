@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { getMpcWalletAccount, requestWalletVerificationCode } from '@/lib/mpc-wallet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,8 +46,10 @@ export default function ScfPledgesPage() {
   const [rejectReason, setRejectReason] = useState('');
   // HKDAP 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
-  /** 第三方托管钱包系统放款转账流水号（线下操作完成后回填） */
-  const [custodyRefNo, setCustodyRefNo] = useState('');
+  /** V9.0：放款凭据（汇银管理员钱包——邮箱验证码 + 支付密码）替代托管流水号录入 */
+  const [releaseEmailCode, setReleaseEmailCode] = useState('');
+  const [releaseIssuedCode, setReleaseIssuedCode] = useState('');
+  const [releasePayPassword, setReleasePayPassword] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<PreviewableFile | null>(null);
   const [previewRows, setPreviewRows] = useState<[string, string][]>([]);
@@ -159,19 +162,27 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** HKDAP 放款标记：核验用户代币入池凭证无误 → 放款转账由第三方托管钱包系统线下完成 → 后台录入托管流水号标记已放款 → 计息开始 */
+  /** HKDAP 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 支付密码）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
-    if (!custodyRefNo.trim()) {
-      toast.error('请录入第三方托管钱包系统放款转账流水号');
+    if (!releaseEmailCode.trim()) {
+      toast.error('请输入邮箱验证码');
+      return;
+    }
+    if (!releasePayPassword.trim()) {
+      toast.error('请输入支付密码');
       return;
     }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      releasePledgeHkdap(selectedReceiptId, { custodyRefNo: custodyRefNo.trim() });
-      toast.success('已标记放款完成 · 质押流程完成', {
-        description: `${formatReceiptValue(selected.pledge.approvedAmount)}  已由第三方托管钱包系统转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 托管流水号 ${custodyRefNo.trim()} · 计息开始`,
+      const result = releasePledgeHkdap(selectedReceiptId, { emailCode: releaseEmailCode.trim(), paymentPassword: releasePayPassword.trim() });
+      if (!result) {
+        toast.error('放款验证失败', { description: '邮箱验证码或支付密码不正确（汇银管理员钱包凭据）' });
+        return;
+      }
+      toast.success('放款完成 · 质押流程完成', {
+        description: `${formatReceiptValue(selected.pledge.approvedAmount)} 已由汇银 MPC 钱包转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 计息开始`,
       });
       setReleaseDialogOpen(false);
     } finally {
@@ -330,7 +341,7 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setCustodyRefNo('');
+                            setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleasePayPassword('');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -558,15 +569,29 @@ export default function ScfPledgesPage() {
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>托管转账流水号 <span className="text-red-500">*</span></Label>
-                <Input
-                  value={custodyRefNo}
-                  onChange={(e) => setCustodyRefNo(e.target.value)}
-                  placeholder="如 CUST-0128456-HYSC"
-                  className="h-11 font-mono"
-                />
-                <p className="text-xs text-gray-400">第三方托管钱包系统放款转账完成后生成的流水号（线下操作凭证，标记已放款必填）</p>
+              {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
+              <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
+                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证（放款自 MPC 钱包转出）</div>
+                <div className="flex items-center gap-2 text-xs text-gray-600">
+                  <span>绑定邮箱：</span>
+                  <span className="font-mono">{getMpcWalletAccount('huiyin')?.email || '（未激活——请先在「用户钱包」激活汇银钱包）'}</span>
+                </div>
+                <div className="space-y-1">
+                  <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
+                    <Input value={releaseEmailCode} onChange={(e) => setReleaseEmailCode(e.target.value)} placeholder="输入6位验证码" className="h-9 font-mono" />
+                    <Button variant="outline" className="h-9 text-xs" onClick={async () => {
+                      const email = getMpcWalletAccount('huiyin')?.email || '';
+                      const r = requestWalletVerificationCode('huiyin', email);
+                      if (r.success) setReleaseIssuedCode(r.code || '');
+                    }}>
+                      发送验证码
+                    </Button>
+                  </div>
+                  {releaseIssuedCode && (
+                    <p className="text-xs text-indigo-700 bg-white border border-indigo-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{releaseIssuedCode}</span>（演示环境回显）</p>
+                  )}
+                </div>
+                <Input type="password" maxLength={6} inputMode="numeric" value={releasePayPassword} onChange={(e) => setReleasePayPassword(e.target.value.replace(/\D/g, ''))} placeholder="支付密码（6 位数字）" className="h-9 font-mono tracking-widest" />
               </div>
             </div>
           )}

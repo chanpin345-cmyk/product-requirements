@@ -1,0 +1,462 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { getPledgePoolConfig, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
+
+/**
+ * 仓单代币化 · MPC 钱包数据层（V9.0）
+ * 双账户设计：merchant（发行方商户钱包）/ huiyin（汇银管理员钱包），数据独立存储、同 key 分账户读写。
+ * 激活流程：邮箱 + 验证码 + 支付密码（6 位纯数字）；激活时生成模拟 MPC 地址并完成初始入金。
+ * 仿 warehouse-issuer-profile 模式：localStorage 持久化 + 自定义事件跨页广播 + signal hook。
+ * 依赖约束：本文件禁止 import warehouse-tokenization（防循环依赖）；联动记账由 tokenization 单向调用 walletDeposit/walletTransfer。
+ */
+
+export type WalletAccountKind = 'merchant' | 'huiyin';
+
+export interface WalletAsset {
+  /** 代币符号（HKDAP / WHR001 / …） */
+  symbol: string;
+  /** 合约地址（模拟） */
+  contractAddress: string;
+  chain: string;
+  balance: number;
+  addedAt: string;
+}
+
+export interface WalletTransferRecord {
+  id: string;
+  /** in=收款 / out=转账 */
+  direction: 'in' | 'out';
+  counterpartyAddress: string;
+  /** 对方名称（业务标签，如「汇银质押池（HKDAP 放款）」） */
+  counterpartyLabel?: string;
+  symbol: string;
+  amount: number;
+  txHash: string;
+  at: string;
+  /** 业务关联备注（如 质押放款 · WHX-WHR-2026-001） */
+  note?: string;
+}
+
+export interface WalletContact {
+  id: string;
+  name: string;
+  address: string;
+  /** 默认联系人（激活时写入，不可删除） */
+  system?: boolean;
+  createdAt: string;
+}
+
+export interface MpcWalletAccount {
+  kind: WalletAccountKind;
+  activated: boolean;
+  /** 激活/换绑邮箱 */
+  email: string;
+  /** MPC 托管地址（激活时生成，模拟 0x 42 位） */
+  mpcAddress: string;
+  /** 支付密码（6 位纯数字 · 仅演示明文存储，真实环境为哈希） */
+  paymentPassword: string;
+  activatedAt: string;
+  assets: WalletAsset[];
+  transfers: WalletTransferRecord[];
+  contacts: WalletContact[];
+}
+
+interface WalletStore {
+  version: number;
+  accounts: Partial<Record<WalletAccountKind, MpcWalletAccount>>;
+  updatedAt: string;
+}
+
+const STORAGE_KEY = 'starrysea_mpc_wallets';
+const EVENT = 'starrysea-mpc-wallet-changed';
+const VERIFICATION_KEY = 'starrysea_mpc_wallet_verifications';
+const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
+const WALLET_VERSION = 1;
+const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
+/** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
+export const DEMO_INITIAL_DEPOSIT = 100_000;
+/** HKDAP 演示合约地址 */
+export const HKDAP_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
+
+export const WALLET_ACCOUNT_LABELS: Record<WalletAccountKind, string> = {
+  merchant: '商户钱包',
+  huiyin: '汇银管理员钱包',
+};
+
+/** 模拟生成 MPC 托管地址（0x + 40 位字母数字，与演示种子地址风格一致） */
+function generateMpcAddress(): string {
+  const chars = '0123456789abcdefABCDEF';
+  let body = '';
+  for (let i = 0; i < 40; i += 1) {
+    body += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `0x${body}`;
+}
+
+function genId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** 模拟 TxHash（0x + 40 位，照 settleRedemption 种子格式） */
+function genTxHash(): string {
+  const chars = '0123456789abcdef';
+  let body = '';
+  for (let i = 0; i < 40; i += 1) {
+    body += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `0x${body}`;
+}
+
+function readStore(): WalletStore {
+  if (typeof window === 'undefined') return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
+    const parsed = JSON.parse(raw) as WalletStore;
+    if (!parsed || typeof parsed !== 'object' || !parsed.accounts) {
+      return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
+    }
+    return parsed;
+  } catch {
+    return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
+  }
+}
+
+function writeStore(store: WalletStore) {
+  if (typeof window === 'undefined') return;
+  store.updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  localStorage.setItem(WALLET_VERSION_KEY, String(WALLET_VERSION));
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: store.updatedAt } }));
+}
+
+/** 读取指定账户（未激活返回 null） */
+export function getMpcWalletAccount(kind: WalletAccountKind): MpcWalletAccount | null {
+  const store = readStore();
+  const account = store.accounts[kind];
+  return account && account.activated ? account : null;
+}
+
+/** 钱包是否已激活 */
+export function isWalletActivated(kind: WalletAccountKind): boolean {
+  return getMpcWalletAccount(kind) !== null;
+}
+
+/** 钱包 MPC 地址（未激活返回 null） */
+export function getWalletMpcAddress(kind: WalletAccountKind): string | null {
+  return getMpcWalletAccount(kind)?.mpcAddress ?? null;
+}
+
+/** 支付密码规则：6 位纯数字 */
+export function isValidPaymentPassword(pw: string): boolean {
+  return /^\d{6}$/.test(pw.trim());
+}
+
+/** 校验支付密码 */
+export function verifyWalletPaymentPassword(kind: WalletAccountKind, pw: string): boolean {
+  const account = getMpcWalletAccount(kind);
+  return Boolean(account && account.paymentPassword === pw.trim());
+}
+
+/** 修改支付密码 */
+export function updateWalletPaymentPassword(kind: WalletAccountKind, oldPw: string, newPw: string): { success: boolean; message?: string } {
+  const account = getMpcWalletAccount(kind);
+  if (!account) return { success: false, message: '钱包未激活' };
+  if (!verifyWalletPaymentPassword(kind, oldPw)) return { success: false, message: '当前支付密码不正确' };
+  if (!isValidPaymentPassword(newPw)) return { success: false, message: '新支付密码需为 6 位纯数字' };
+  if (oldPw.trim() === newPw.trim()) return { success: false, message: '新支付密码不能与当前密码相同' };
+  const store = readStore();
+  const next = store.accounts[kind];
+  if (!next) return { success: false, message: '钱包未激活' };
+  next.paymentPassword = newPw.trim();
+  writeStore(store);
+  return { success: true };
+}
+
+/** 更换绑定邮箱（验证码校验通过后调用） */
+export function updateWalletEmail(kind: WalletAccountKind, newEmail: string): MpcWalletAccount | null {
+  const account = getMpcWalletAccount(kind);
+  if (!account) return null;
+  const store = readStore();
+  const next = store.accounts[kind];
+  if (!next) return null;
+  next.email = newEmail.trim();
+  writeStore(store);
+  return next;
+}
+
+// ── 钱包验证码（独立于平台注册验证码，按账户类型隔离） ──
+
+interface WalletVerificationRecord {
+  kind: WalletAccountKind;
+  email: string;
+  code: string;
+  issuedAt: string;
+  expiresAt: string;
+}
+
+function readVerifications(): WalletVerificationRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(VERIFICATION_KEY) || '[]') as WalletVerificationRecord[];
+  } catch {
+    return [];
+  }
+}
+
+function saveVerifications(records: WalletVerificationRecord[]) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(VERIFICATION_KEY, JSON.stringify(records));
+}
+
+/** 发送钱包邮箱验证码（演示环境回显验证码） */
+export function requestWalletVerificationCode(kind: WalletAccountKind, email: string): { success: boolean; message: string; code?: string } {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    return { success: false, message: '请输入有效的邮箱地址。', code: undefined };
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const records = readVerifications().filter(
+    (r) => !(r.kind === kind && r.email.trim().toLowerCase() === normalized),
+  );
+  records.push({
+    kind,
+    email: normalized,
+    code,
+    issuedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + VERIFICATION_EXPIRY_MS).toISOString(),
+  });
+  saveVerifications(records);
+  return { success: true, message: `验证码已发送至 ${normalized}。演示环境已在页面显示验证码。`, code };
+}
+
+/** 校验钱包邮箱验证码 */
+export function validateWalletVerificationCode(kind: WalletAccountKind, email: string, code: string): { valid: boolean; message: string } {
+  const normalized = email.trim().toLowerCase();
+  const normalizedCode = code.trim();
+  if (!normalizedCode) {
+    return { valid: false, message: '请输入邮箱验证码。' };
+  }
+  const matched = readVerifications().find(
+    (r) => r.kind === kind && r.email.trim().toLowerCase() === normalized && r.code === normalizedCode,
+  );
+  if (!matched) {
+    return { valid: false, message: '邮箱验证码不正确，请重新输入或重新获取。' };
+  }
+  if (new Date(matched.expiresAt).getTime() < Date.now()) {
+    return { valid: false, message: '邮箱验证码已过期，请重新获取。' };
+  }
+  return { valid: true, message: '' };
+}
+
+// ── 账户操作 ──
+
+function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
+  const now = new Date().toISOString();
+  const list: WalletContact[] = [];
+  if (kind === 'merchant') {
+    // 商户钱包默认联系人：汇银质押池 HKDAP 收款地址（还款收款账户）
+    const addr = getPledgePoolConfig().hkdapReceiveAddress;
+    if (addr) {
+      list.push({ id: genId('wc'), name: '汇银质押池（HKDAP 收款）', address: addr, system: true, createdAt: now });
+    }
+  } else {
+    // 汇银钱包默认联系人：商户共享托管地址（A）
+    if (MERCHANT_SHARED_ADDRESS) {
+      list.push({ id: genId('wc'), name: '商户共享托管地址（A）', address: MERCHANT_SHARED_ADDRESS, system: true, createdAt: now });
+    }
+  }
+  return list;
+}
+
+/** 激活钱包：生成 MPC 地址 + 初始 HKDAP 资产与入金 + 默认联系人 */
+export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount {
+  const now = new Date().toISOString();
+  const account: MpcWalletAccount = {
+    kind,
+    activated: true,
+    email: input.email.trim().toLowerCase(),
+    mpcAddress: generateMpcAddress(),
+    paymentPassword: input.paymentPassword.trim(),
+    activatedAt: now,
+    assets: [
+      {
+        symbol: 'HKDAP',
+        contractAddress: HKDAP_DEMO_CONTRACT,
+        chain: 'starrysea',
+        balance: DEMO_INITIAL_DEPOSIT,
+        addedAt: now,
+      },
+    ],
+    transfers: [
+      {
+        id: genId('wt'),
+        direction: 'in',
+        counterpartyAddress: 'MPC 托管系统',
+        counterpartyLabel: 'MPC 托管入金（演示初始资金）',
+        symbol: 'HKDAP',
+        amount: DEMO_INITIAL_DEPOSIT,
+        txHash: genTxHash(),
+        at: now,
+        note: '钱包激活初始入金',
+      },
+    ],
+    contacts: buildDefaultContacts(kind),
+  };
+  const store = readStore();
+  store.accounts[kind] = account;
+  writeStore(store);
+  return account;
+}
+
+function updateAccount(kind: WalletAccountKind, mutate: (account: MpcWalletAccount) => MpcWalletAccount | null): MpcWalletAccount | null {
+  const store = readStore();
+  const account = store.accounts[kind];
+  if (!account || !account.activated) return null;
+  const next = mutate(account);
+  if (!next) return null;
+  store.accounts[kind] = next;
+  writeStore(store);
+  return next;
+}
+
+/** 钱包转账：余额校验 → 扣减 + out 记录 */
+export function walletTransfer(
+  kind: WalletAccountKind,
+  input: { toAddress: string; toLabel?: string; symbol: string; amount: number; note?: string },
+): { success: boolean; message?: string; account?: MpcWalletAccount } {
+  if (!input.toAddress?.trim()) return { success: false, message: '请输入收款地址' };
+  if (!input.amount || input.amount <= 0) return { success: false, message: '请输入有效的转账金额' };
+  const result = updateAccount(kind, (account) => {
+    const asset = account.assets.find((a) => a.symbol === input.symbol);
+    if (!asset) return null;
+    if (asset.balance < input.amount) return null;
+    asset.balance -= input.amount;
+    const record: WalletTransferRecord = {
+      id: genId('wt'),
+      direction: 'out',
+      counterpartyAddress: input.toAddress.trim(),
+      counterpartyLabel: input.toLabel,
+      symbol: input.symbol,
+      amount: input.amount,
+      txHash: genTxHash(),
+      at: new Date().toISOString(),
+      note: input.note,
+    };
+    account.transfers.unshift(record);
+    return account;
+  });
+  if (!result) return { success: false, message: '转账失败：资产不存在或余额不足' };
+  return { success: true, account: result };
+}
+
+/** 钱包入账：资产不存在自动添加 + 入账 + in 记录（供 tokenization 联动调用） */
+export function walletDeposit(
+  kind: WalletAccountKind,
+  input: { fromAddress?: string; fromLabel?: string; symbol: string; contractAddress?: string; chain?: string; amount: number; note?: string },
+): MpcWalletAccount | null {
+  if (!input.amount || input.amount <= 0) return null;
+  return updateAccount(kind, (account) => {
+    let asset = account.assets.find((a) => a.symbol === input.symbol);
+    if (!asset) {
+      asset = {
+        symbol: input.symbol,
+        contractAddress: input.contractAddress || genTxHash(),
+        chain: input.chain || 'starrysea',
+        balance: 0,
+        addedAt: new Date().toISOString(),
+      };
+      account.assets.push(asset);
+    }
+    asset.balance += input.amount;
+    const record: WalletTransferRecord = {
+      id: genId('wt'),
+      direction: 'in',
+      counterpartyAddress: input.fromAddress || 'MPC 托管系统',
+      counterpartyLabel: input.fromLabel,
+      symbol: input.symbol,
+      amount: input.amount,
+      txHash: genTxHash(),
+      at: new Date().toISOString(),
+      note: input.note,
+    };
+    account.transfers.unshift(record);
+    return account;
+  });
+}
+
+/** 添加代币资产 */
+export function addWalletAsset(
+  kind: WalletAccountKind,
+  input: { symbol: string; contractAddress: string; chain?: string },
+): { success: boolean; message?: string } {
+  const symbol = input.symbol.trim().toUpperCase();
+  if (!symbol) return { success: false, message: '请输入代币符号' };
+  if (!input.contractAddress.trim()) return { success: false, message: '请输入代币合约地址' };
+  const result = updateAccount(kind, (account) => {
+    if (account.assets.some((a) => a.symbol === symbol)) return null;
+    account.assets.push({
+      symbol,
+      contractAddress: input.contractAddress.trim(),
+      chain: input.chain?.trim() || 'starrysea',
+      balance: 0,
+      addedAt: new Date().toISOString(),
+    });
+    return account;
+  });
+  if (!result) return { success: false, message: '添加失败：该代币资产已存在' };
+  return { success: true };
+}
+
+/** 添加转账联系人 */
+export function addWalletContact(kind: WalletAccountKind, input: { name: string; address: string }): { success: boolean; message?: string; contact?: WalletContact } {
+  const name = input.name.trim();
+  const address = input.address.trim();
+  if (!name) return { success: false, message: '请输入联系人名称' };
+  if (!address) return { success: false, message: '请输入钱包地址' };
+  const account = getMpcWalletAccount(kind);
+  if (!account) return { success: false, message: '钱包未激活' };
+  const contact: WalletContact = { id: genId('wc'), name, address, createdAt: new Date().toISOString() };
+  return updateAccount(kind, (acc) => {
+    acc.contacts.push(contact);
+    return acc;
+  }) ? { success: true, contact } : { success: false, message: '添加失败' };
+}
+
+/** 删除联系人（默认联系人不可删） */
+export function removeWalletContact(kind: WalletAccountKind, id: string): { success: boolean; message?: string } {
+  const account = getMpcWalletAccount(kind);
+  if (!account) return { success: false, message: '钱包未激活' };
+  const target = account.contacts.find((c) => c.id === id);
+  if (!target) return { success: false, message: '联系人不存在' };
+  if (target.system) return { success: false, message: '默认联系人不可删除' };
+  return updateAccount(kind, (acc) => {
+    acc.contacts = acc.contacts.filter((c) => c.id !== id);
+    return acc;
+  }) ? { success: true } : { success: false, message: '删除失败' };
+}
+
+/** 清空钱包数据（演示重置用） */
+export function resetMpcWallets() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(WALLET_VERSION_KEY);
+  localStorage.removeItem(VERIFICATION_KEY);
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
+}
+
+/** 跨页面信号 hook：钱包数据变化时触发重渲染 */
+export function useMpcWalletSignal(): number {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const handle = () => setVersion((v) => v + 1);
+    window.addEventListener(EVENT, handle);
+    window.addEventListener('storage', handle);
+    return () => {
+      window.removeEventListener(EVENT, handle);
+      window.removeEventListener('storage', handle);
+    };
+  }, []);
+  return version;
+}

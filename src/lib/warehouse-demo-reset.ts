@@ -6,7 +6,7 @@
  * 各 lib 在 key 缺失时会自动重建种子（getWarehouseTokenizationState / getPledgePoolConfig 等读取路径兜底）。
  */
 
-/** 仓单代币化专项涉及的存储 key（状态机 / 质押池配置 / 铸币任务派发 / 合约工作台记录 / 企业信息） */
+/** 仓单代币化专项涉及的存储 key（状态机 / 质押池配置 / 铸币任务派发 / 合约工作台记录 / 企业信息 / MPC 钱包 V9.0） */
 const WAREHOUSE_DEMO_KEYS = [
   'starrysea_warehouse_tokenization',
   'starrysea_pledge_pool_config',
@@ -14,6 +14,8 @@ const WAREHOUSE_DEMO_KEYS = [
   'rwa_platform_intermediary_assignments',
   'starrysea_contract_records',
   'starrysea_warehouse_issuer_profile',
+  'starrysea_mpc_wallets',
+  'starrysea_mpc_wallet_verifications',
 ];
 
 export interface DemoResetResult {
@@ -38,8 +40,9 @@ export function resetWarehouseDemoData(): DemoResetResult {
     localStorage.removeItem('starrysea_custody_ledger');
     localStorage.removeItem('starrysea_custody_instructions');
   }
-  // 广播两个状态事件：仓单状态机 + 质押池配置（四门户页面监听后即时刷新为种子态）
+  // 广播状态事件：仓单状态机 + 质押池配置 + MPC 钱包（各门户页面监听后即时刷新为种子态）
   window.dispatchEvent(new CustomEvent('starrysea-warehouse-tokenization-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   window.dispatchEvent(new CustomEvent('starrysea-pledge-pool-config-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
+  window.dispatchEvent(new CustomEvent('starrysea-mpc-wallet-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   return { clearedKeys, clearedCount: clearedKeys.length };
 }

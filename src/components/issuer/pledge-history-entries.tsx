@@ -65,8 +65,8 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           </span>
         ))}
       </div>
-      {/* 链上记录：用户钱包 → 质押池（RWA 代币入池）+ 质押池 → 用户钱包（HKDAP 放款） */}
-      {(p.transferTxHash || p.custodyReleaseRefNo) && (
+      {/* 链上记录：用户钱包 → 质押池（RWA 代币入池）+ 质押池 → 用户钱包（HKDAP 放款 · V9.0 新记录由汇银 MPC 钱包转账） */}
+      {(p.transferTxHash || p.releasedHkdap > 0) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
             <Landmark className="h-3 w-3" /> 链上记录 · 放款凭证
@@ -80,12 +80,16 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
               <CopyableValue value={p.transferTxHash} label="入池 TxHash" className="text-gray-400 text-[11px]" />
             </div>
           )}
-          {p.custodyReleaseRefNo && p.releasedHkdap > 0 && (
+          {p.releasedHkdap > 0 && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② HKDAP 放款</b>：第三方托管钱包系统（汇银线下操作）→ 你的稳定币接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="稳定币接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
+              <b className="text-gray-800">② HKDAP 放款</b>：{p.custodyReleaseRefNo ? '第三方托管钱包系统（汇银线下操作）' : '汇银 MPC 钱包转账'} → 你的稳定币接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="稳定币接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
               {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleString('zh-CN')}` : ''}
-              <span className="text-gray-400"> · 托管流水号 </span>
-              <CopyableValue value={p.custodyReleaseRefNo} label="托管转账流水号" className="text-gray-400 text-[11px]" />
+              {p.custodyReleaseRefNo && (
+                <>
+                  <span className="text-gray-400"> · 托管流水号 </span>
+                  <CopyableValue value={p.custodyReleaseRefNo} label="托管转账流水号" className="text-gray-400 text-[11px]" />
+                </>
+              )}
             </div>
           )}
         </div>
@@ -148,20 +152,24 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
           </span>
         ))}
       </div>
-      {/* 链上记录 · 还款凭证：第三方托管钱包系统还款（线下）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
-      {(r.repayCustodyRefNo || r.returnTxHash) && (
+      {/* 链上记录 · 还款凭证（V9.0 新记录由商户 MPC 钱包转账）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
+      {(r.repaidAt || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
             <Landmark className="h-3 w-3" /> 还款凭证 · 链上记录
           </div>
-          {r.repayCustodyRefNo && (
+          {(r.repayCustodyRefNo || r.repaidAt) && (
             <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
-              <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：第三方托管钱包系统（线下操作）· 还款钱包
+              <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：{r.repayCustodyRefNo ? '第三方托管钱包系统（线下操作）' : '商户 MPC 钱包转账'} · 还款钱包
               <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
               → 汇银质押池（{poolConfig?.hkdapReceiveAddress || '—'}）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
-              <span className="text-gray-400"> · 托管流水号 </span>
-              <CopyableValue value={r.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" />
+              {r.repayCustodyRefNo && (
+                <>
+                  <span className="text-gray-400"> · 托管流水号 </span>
+                  <CopyableValue value={r.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" />
+                </>
+              )}
             </div>
           )}
           {r.returnTxHash && (
