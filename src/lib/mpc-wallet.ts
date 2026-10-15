@@ -88,6 +88,28 @@ export const USDC_DEMO_CONTRACT = '0xB7c2E9d4A1f68C3b5E0a7D2f4C9b1E6d3A8f5C2b';
 export const USDT_DEMO_CONTRACT = '0xC8d3F0e5B2a79D4c6F1b8E3a5D0c2F7e4B9a6D3c';
 /** 稳定币初始入金（演示余额） */
 export const DEMO_STABLECOIN_BALANCE = 10_000;
+/**
+ * V9.7：各代币对 HKDAP 的演示汇率（稳定币 1:1；RWA 代币按铸造时仓单价值锚定，
+ * 演示统一取 1 代币 ≈ 30,000 HKDAP 的中位口径）。
+ */
+export const DEMO_HKDAP_RATES: Record<string, number> = {
+  HKDAP: 1,
+  USDC: 1,
+  USDT: 1,
+};
+const DEMO_RWA_TOKEN_RATE = 30_000;
+
+/** 未知代币的 HKDAP 折算汇率（稳定币 1:1，其余按 RWA 中位口径） */
+export function getHkdapRate(symbol: string): number {
+  return DEMO_HKDAP_RATES[symbol] ?? DEMO_RWA_TOKEN_RATE;
+}
+
+/** 钱包资产总额（HKDAP 计价，约等于） */
+export function getWalletTotalInHkdap(kind: WalletAccountKind): number {
+  const account = getMpcWalletAccount(kind);
+  if (!account) return 0;
+  return account.assets.reduce((sum, a) => sum + a.balance * getHkdapRate(a.symbol), 0);
+}
 
 export const WALLET_ACCOUNT_LABELS: Record<WalletAccountKind, string> = {
   merchant: '商户钱包',

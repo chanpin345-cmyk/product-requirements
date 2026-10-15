@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ShieldCheck, ArrowLeft, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ShieldCheck, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind, type WalletTransferRecord } from '@/lib/mpc-wallet';
+import { getMpcWalletAccount, getWalletTotalInHkdap, useMpcWalletSignal, type WalletAccountKind, type WalletTransferRecord } from '@/lib/mpc-wallet';
 import { WalletActivationPanel } from './wallet-activation-panel';
 import { WalletTransferPanel } from './wallet-transfer-panel';
 import { WalletRecordsPanel } from './wallet-records-panel';
@@ -38,7 +39,29 @@ export function WalletDashboard({ account, accountLabel }: {
     return <WalletActivationPanel account={account} accountLabel={accountLabel} />;
   }
 
-  const totalHkdap = walletAccount.assets.find((a) => a.symbol === 'HKDAP')?.balance ?? 0;
+  const handleCopyAddress = async () => {
+    const value = walletAccount.mpcAddress;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success('钱包地址已复制');
+      return;
+    } catch { /* 回退 execCommand */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) { toast.success('钱包地址已复制'); return; }
+    } catch { /* fallthrough */ }
+    toast.error('复制失败，请手动选择复制');
+  };
+
+  const hkdapBalance = walletAccount.assets.find((a) => a.symbol === 'HKDAP')?.balance ?? 0;
+  const totalInHkdap = getWalletTotalInHkdap(account);
   const detailAsset = detailSymbol ? walletAccount.assets.find((a) => a.symbol === detailSymbol) : null;
 
   return (
@@ -56,11 +79,22 @@ export function WalletDashboard({ account, accountLabel }: {
                   {accountLabel}
                   <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">已激活</Badge>
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5">钱包地址：<span className="font-mono">{walletAccount.mpcAddress}</span></div>
+                <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                  <span>钱包地址：</span>
+                  <span className="font-mono">{walletAccount.mpcAddress}</span>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-0.5 text-[11px] text-emerald-600 hover:text-emerald-700 hover:underline underline-offset-2 ml-0.5"
+                    onClick={handleCopyAddress}
+                  >
+                    <Copy className="h-3 w-3" /> 复制
+                  </button>
+                </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-gray-400">HKDAP 余额</div>
-                <div className="text-xl font-bold text-emerald-700">{totalHkdap.toLocaleString()}</div>
+                <div className="text-[11px] text-gray-400">资产总额（约等于）</div>
+                <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} HKDAP</div>
+                <div className="text-[11px] text-gray-400 mt-0.5">HKDAP 余额 {hkdapBalance.toLocaleString()}</div>
               </div>
             </div>
           </div>
