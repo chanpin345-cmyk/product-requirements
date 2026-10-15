@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Loader2, Send } from 'lucide-react';
+import { Check, Copy, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,9 +31,9 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** V9.4：gas 费（自定义数值）与代付方（self=本钱包 / sponsored=对方代付） */
+  /** V9.5：gas 档位（slow/recommended/fast，对应不同费率）与自定义费额 */
+  const [gasTier, setGasTier] = useState<'slow' | 'recommended' | 'fast'>('recommended');
   const [gasFee, setGasFee] = useState('0.0001');
-  const [gasSponsor, setGasSponsor] = useState<'self' | 'sponsored'>('self');
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
@@ -54,14 +54,14 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       await new Promise((r) => setTimeout(r, 600));
       const gasNum = Number(gasFee);
       if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
-      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note, gasFee: gasNum, gasSponsor });
+      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note, gasFee: gasNum });
       if (!result.success) { setError(result.message || '转账失败'); return; }
       toast.success(`转账成功 · TxHash ${result.account?.transfers[0]?.txHash.slice(0, 14)}…`);
       setToAddress('');
       setAmount('');
       setNote('');
+      setGasTier('recommended');
       setGasFee('0.0001');
-      setGasSponsor('self');
     } finally {
       setSubmitting(false);
     }
@@ -180,39 +180,45 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
             </div>
             <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
           </div>
-          {/* V9.4：gas 费区块（自定义 gas + 代付方选择） */}
+          {/* V9.5：gas 费区块（借鉴 BTCking——三档速度 + 矿工费换算，去掉代付） */}
           <div className="space-y-1.5">
             <Label>Gas 费</Label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-3 gap-2">
+              {GAS_TIERS.map((tier) => {
+                const tierFee = Number((GAS_BASE_FEE * tier.multiplier).toFixed(4));
+                const active = gasTier === tier.key;
+                return (
+                  <button
+                    key={tier.key}
+                    type="button"
+                    className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-2 py-2.5 transition-colors ${active ? 'border-sky-400 bg-sky-50/60' : 'border-gray-200 bg-gray-50/60 hover:border-gray-300'}`}
+                    onClick={() => { setGasTier(tier.key); setGasFee(String(tierFee)); }}
+                  >
+                    {active && (
+                      <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-sky-400 text-white flex items-center justify-center">
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                    <span className={`text-sm font-medium ${active ? 'text-sky-700' : 'text-gray-500'}`}>{tier.label}</span>
+                    <span className={`text-[11px] ${active ? 'text-sky-600' : 'text-gray-400'}`}>{tierFee} {assetSymbol}/B</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-gray-500">
+              <span>矿工费</span>
               <Input
                 type="number"
                 min={0}
                 step="0.0001"
                 value={gasFee}
                 onChange={(e) => setGasFee(e.target.value)}
-                className="h-9 font-mono"
+                className="h-7 w-24 font-mono text-xs"
                 placeholder="0.0001"
               />
-              <div className="flex items-center rounded-md border border-gray-200 overflow-hidden shrink-0">
-                <button
-                  type="button"
-                  className={`px-3 h-9 text-xs transition-colors ${gasSponsor === 'self' ? 'bg-emerald-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
-                  onClick={() => setGasSponsor('self')}
-                >
-                  本钱包支付
-                </button>
-                <button
-                  type="button"
-                  className={`px-3 h-9 text-xs transition-colors ${gasSponsor === 'sponsored' ? 'bg-sky-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
-                  onClick={() => setGasSponsor('sponsored')}
-                >
-                  对方代付
-                </button>
-              </div>
+              <span>{assetSymbol}</span>
+              <span className="text-gray-400">（可自定义，档位点击自动填充）</span>
             </div>
-            <p className="text-xs text-gray-400">
-              以 {assetSymbol} 计价；{gasSponsor === 'self' ? '本钱包支付——余额需覆盖转账金额 + gas 费' : '对方代付——gas 费由收款方承担，本钱包仅扣转账金额'}
-            </p>
           </div>
           <div className="space-y-1.5">
             <Label>备注（选填）</Label>
@@ -259,6 +265,14 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     </div>
   );
 }
+
+/** V9.5：gas 档位定义（费率以转出代币计价；slow 0.5x / recommended 1x / fast 2x 基准费率） */
+const GAS_TIERS: Array<{ key: 'slow' | 'recommended' | 'fast'; label: string; multiplier: number }> = [
+  { key: 'slow', label: '慢', multiplier: 0.5 },
+  { key: 'recommended', label: '推荐', multiplier: 1 },
+  { key: 'fast', label: '快', multiplier: 2 },
+];
+const GAS_BASE_FEE = 0.0001;
 
 /** 种子伪 QR SVG（模式照 two-factor-auth-settings.tsx，seed=mpcAddress） */
 function WalletQrCode({ value }: { value: string }) {
