@@ -45,9 +45,9 @@ export function WalletDashboard({ account, accountLabel }: {
               <div>
                 <div className="font-semibold text-gray-900 flex items-center gap-2">
                   {accountLabel}
-                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">MPC 托管 · 已激活</Badge>
+                  <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">MPC · 已激活</Badge>
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5">MPC 托管地址：<span className="font-mono">{walletAccount.mpcAddress}</span></div>
+                <div className="text-xs text-gray-500 mt-0.5">MPC 地址：<span className="font-mono">{walletAccount.mpcAddress}</span></div>
               </div>
               <div className="text-right">
                 <div className="text-[11px] text-gray-400">HKDAP 余额</div>

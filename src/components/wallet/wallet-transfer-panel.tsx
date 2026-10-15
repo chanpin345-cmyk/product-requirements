@@ -60,11 +60,11 @@ export function WalletTransferPanel({ account, mode = 'transfer' }: {
       <div className="space-y-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">收款地址（MPC 托管）</CardTitle>
+            <CardTitle className="text-base">收款地址</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 space-y-2">
-              <div className="text-xs text-gray-600">你的 MPC 托管地址（转出方扫描或复制使用）：</div>
+              <div className="text-xs text-gray-600">你的钱包地址（转出方扫描或复制使用）：</div>
               <CopyableValue value={acct.mpcAddress} label="收款地址" className="text-sm" />
               <p className="text-xs text-gray-500">向对方出示该地址即可收款；入账后「记录」页可查。</p>
             </div>

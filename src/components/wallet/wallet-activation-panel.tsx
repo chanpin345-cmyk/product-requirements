@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { isValidPaymentPassword, requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, activateWallet, DEMO_INITIAL_DEPOSIT, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { isValidPaymentPassword, requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, activateWallet, DEMO_INITIAL_DEPOSIT, DEMO_STABLECOIN_BALANCE, type WalletAccountKind } from '@/lib/mpc-wallet';
 
 /**
  * MPC 钱包激活向导（共享组件，商户/汇银双账户复用）：
@@ -177,7 +177,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated }: {
           <div className="text-center space-y-3 py-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
             <div className="text-lg font-semibold text-gray-900">钱包激活成功</div>
-            <p className="text-sm text-gray-500">MPC 托管地址已生成，初始 HKDAP {DEMO_INITIAL_DEPOSIT.toLocaleString()} 已入账</p>
+            <p className="text-sm text-gray-500">钱包地址已生成，初始资产（HKDAP {DEMO_INITIAL_DEPOSIT.toLocaleString()} / USDC / USDT 各 {DEMO_STABLECOIN_BALANCE.toLocaleString()}）已入账</p>
             <p className="text-xs text-gray-400 font-mono break-all">{getWalletMpcAddress(account) || '—'}</p>
           </div>
         )}

@@ -52,7 +52,7 @@ export interface MpcWalletAccount {
   activated: boolean;
   /** 激活/换绑邮箱 */
   email: string;
-  /** MPC 托管地址（激活时生成，模拟 0x 42 位） */
+  /** MPC 地址（激活时生成，模拟 0x 42 位） */
   mpcAddress: string;
   /** 支付密码（6 位纯数字 · 仅演示明文存储，真实环境为哈希） */
   paymentPassword: string;
@@ -78,13 +78,19 @@ const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 export const DEMO_INITIAL_DEPOSIT = 100_000;
 /** HKDAP 演示合约地址 */
 export const HKDAP_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
+/** USDC 演示合约地址 */
+export const USDC_DEMO_CONTRACT = '0xB7c2E9d4A1f68C3b5E0a7D2f4C9b1E6d3A8f5C2b';
+/** USDT 演示合约地址 */
+export const USDT_DEMO_CONTRACT = '0xC8d3F0e5B2a79D4c6F1b8E3a5D0c2F7e4B9a6D3c';
+/** 稳定币初始入金（演示余额） */
+export const DEMO_STABLECOIN_BALANCE = 10_000;
 
 export const WALLET_ACCOUNT_LABELS: Record<WalletAccountKind, string> = {
   merchant: '商户钱包',
   huiyin: '汇银管理员钱包',
 };
 
-/** 模拟生成 MPC 托管地址（0x + 40 位字母数字，与演示种子地址风格一致） */
+/** 模拟生成 MPC 地址（0x + 40 位字母数字，与演示种子地址风格一致） */
 function generateMpcAddress(): string {
   const chars = '0123456789abcdefABCDEF';
   let body = '';
@@ -291,7 +297,7 @@ function ensureHuiyinDefaultContact() {
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 初始 HKDAP 资产与入金 + 默认联系人 */
+/** 激活钱包：生成 MPC 地址 + 初始资产（HKDAP/USDC/USDT）与入金 + 默认联系人 */
 export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
@@ -309,15 +315,51 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
         balance: DEMO_INITIAL_DEPOSIT,
         addedAt: now,
       },
+      {
+        symbol: 'USDC',
+        contractAddress: USDC_DEMO_CONTRACT,
+        chain: 'starrysea',
+        balance: DEMO_STABLECOIN_BALANCE,
+        addedAt: now,
+      },
+      {
+        symbol: 'USDT',
+        contractAddress: USDT_DEMO_CONTRACT,
+        chain: 'starrysea',
+        balance: DEMO_STABLECOIN_BALANCE,
+        addedAt: now,
+      },
     ],
     transfers: [
       {
         id: genId('wt'),
         direction: 'in',
-        counterpartyAddress: 'MPC 托管系统',
-        counterpartyLabel: 'MPC 托管入金（演示初始资金）',
+        counterpartyAddress: 'MPC 系统',
+        counterpartyLabel: '激活初始入金（演示初始资金）',
         symbol: 'HKDAP',
         amount: DEMO_INITIAL_DEPOSIT,
+        txHash: genTxHash(),
+        at: now,
+        note: '钱包激活初始入金',
+      },
+      {
+        id: genId('wt'),
+        direction: 'in',
+        counterpartyAddress: 'MPC 系统',
+        counterpartyLabel: '激活初始入金（演示初始资金）',
+        symbol: 'USDC',
+        amount: DEMO_STABLECOIN_BALANCE,
+        txHash: genTxHash(),
+        at: now,
+        note: '钱包激活初始入金',
+      },
+      {
+        id: genId('wt'),
+        direction: 'in',
+        counterpartyAddress: 'MPC 系统',
+        counterpartyLabel: '激活初始入金（演示初始资金）',
+        symbol: 'USDT',
+        amount: DEMO_STABLECOIN_BALANCE,
         txHash: genTxHash(),
         at: now,
         note: '钱包激活初始入金',
@@ -398,7 +440,7 @@ export function walletDeposit(
     const record: WalletTransferRecord = {
       id: genId('wt'),
       direction: 'in',
-      counterpartyAddress: input.fromAddress || 'MPC 托管系统',
+      counterpartyAddress: input.fromAddress || 'MPC 系统',
       counterpartyLabel: input.fromLabel,
       symbol: input.symbol,
       amount: input.amount,
