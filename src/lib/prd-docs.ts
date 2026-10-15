@@ -366,7 +366,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '本金到账 · 开始计息', lane: '商户钱包地址', detail: 'HKDAP 到账即放款完成，借款按日计提利息：利息 = 借款本金 × 年化利率 × 用款天数 ÷ 365（放款日起算，封顶借款周期；年化利率为汇银审批人工录入）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '提交解押申请（还款预约）', lane: '商户钱包地址', detail: '商户发起解质押：选品类/数量 + 期望还款日期 + 登记「还款钱包地址」（repayWalletAddress，默认预填质押接收钱包）；系统按计息口径展示自动计算参考本息，以汇银核算核定为准。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '核算审核 · 核定本息', lane: '汇银 SCF（资金账户）', detail: '业务管理员核算审核：核定应还本金 / 利息 / 本息合计 + 最晚还款日期（可调整，附审核备注；驳回可重提）；核定金额为还款转账的唯一依据。', prototypeHref: '/scf/redemptions' },
-          { title: '执行还款转账（本息）', lane: '第三方托管钱包系统', detail: '商户确认还款后，由第三方托管钱包系统从登记的还款钱包地址将核定本息 HKDAP 线下转账至质押池 HKDAP 接收地址（hkdapReceiveAddress，汇银财务管理员配置）；回填托管还款流水号（repayCustodyRefNo）标记已还款。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '执行还款转账（本息）', lane: 'MPC 钱包（V9.0）', detail: '商户确认还款后，本息自动自商户 MPC 钱包转出至质押池 HKDAP 接收地址（V9.1：联动汇银管理员钱包 MPC 地址，getHkdapReceiveAddress 动态解析）；无需回填托管流水号（凭据验证替代）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '确认回款 · 双指令解锁', lane: '汇银 SCF（资金账户）', detail: '风控岗人工核对到账本息、托管流水号与还款来源钱包一致性（与质押登记地址比对，一致 ✓ / 不一致需核实）→ 确认回款：释放被质押 RWA 代币（质押池 B 地址 → 商户）+ 通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
           { title: '资金闭环对照', lane: '第三方托管钱包系统', detail: '资金流对照代币流：放款出金与还款回金均经第三方托管钱包系统线下执行（凭证留痕）；RWA 代币侧同步走 A 商家共用地址 → B 质押池地址（入池/释放）、逾期归 C 地址（见 5.7 托管门户台账）。', prototypeHref: '/custody' },
         ],

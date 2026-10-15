@@ -134,7 +134,7 @@ export default function PledgeHistoryPage() {
               ) : (
                 entries.map((e) => e.kind === 'pledge'
                   ? <PledgeHistoryEntry key={e.key} receiptNo={e.receiptNo} pledge={e.record as PledgeRecord} walletAddress={e.walletAddress} poolConfig={poolConfig} />
-                  : <RedemptionHistoryEntry key={e.key} receiptNo={e.receiptNo} redemption={e.record as RedemptionRecord} walletAddress={e.walletAddress} tokenSymbol={e.tokenSymbol} poolConfig={poolConfig} />)
+                  : <RedemptionHistoryEntry key={e.key} receiptNo={e.receiptNo} redemption={e.record as RedemptionRecord} walletAddress={e.walletAddress} tokenSymbol={e.tokenSymbol} />)
               )}
             </div>
           </CardContent>

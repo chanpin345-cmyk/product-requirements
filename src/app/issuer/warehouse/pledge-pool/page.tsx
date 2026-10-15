@@ -27,12 +27,12 @@ import {
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
-import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
+import { usePledgePoolConfigSignal, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
-import { getMpcWalletAccount, getWalletMpcAddress, isWalletActivated, requestWalletVerificationCode } from '@/lib/mpc-wallet';
+import { getHkdapReceiveAddress, getMpcWalletAccount, getWalletMpcAddress, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
@@ -405,9 +405,9 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
 export default function PledgePoolPage() {
   // 池钱包地址（V5.6）：RWA 代币接收地址（托管）与 HKDAP 接收地址（还款收款）——汇银财务管理员配置，此处只读展示
   usePledgePoolConfigSignal();
-  const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   const warehouseSignal = useWarehouseTokenizationSignal();
   const profileSignal = useWarehouseIssuerProfileSignal();
+  useMpcWalletSignal();
   const [mounted, setMounted] = useState(false);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
@@ -461,7 +461,6 @@ export default function PledgePoolPage() {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted, warehouseSignal]);
   // 企业信息完善状态（同工作台口径：未完善拦截质押/解质押等融资操作）
   useEffect(() => {
@@ -1482,7 +1481,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ""} label="汇银收款地址（HKDAP 接收）" className="justify-end text-right text-xs" nowrap /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址（HKDAP 接收）" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>

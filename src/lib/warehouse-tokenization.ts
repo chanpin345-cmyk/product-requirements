@@ -8,7 +8,7 @@ import {
   WarehouseReceiptStatus,
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
-import { getWalletMpcAddress, getMpcWalletAccount, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer } from '@/lib/mpc-wallet';
+import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer } from '@/lib/mpc-wallet';
 
 /**
  * 仓单代币化跨门户状态层
@@ -2242,10 +2242,12 @@ export function confirmRedemptionRepayment(
   if (!merchantWallet) return null;
   if (!validateWalletVerificationCode('merchant', merchantWallet.email, opts.emailCode).valid) return null;
   if (!verifyWalletPaymentPassword('merchant', opts.paymentPassword)) return null;
-  // V9.0 联动记账：本息自商户 MPC 钱包转出至汇银 HKDAP 收款地址（余额不足整体失败）
+  // V9.1 联动记账：本息自商户 MPC 钱包转出至汇银 HKDAP 收款地址（= 汇银管理员钱包 MPC 地址；未激活整体失败）
+  const hkdapReceiveAddress = getHkdapReceiveAddress();
+  if (!hkdapReceiveAddress) return null;
   const due = getRedemptionDueAmounts(target);
   const transferResult = walletTransfer('merchant', {
-    toAddress: getPledgePoolConfig().hkdapReceiveAddress,
+    toAddress: hkdapReceiveAddress,
     toLabel: '汇银质押池（HKDAP 收款）',
     symbol: 'HKDAP',
     amount: due.total,

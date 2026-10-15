@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getPledgePoolConfig, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
+import { MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
 
 /**
  * 仓单代币化 · MPC 钱包数据层（V9.0）
@@ -148,6 +148,14 @@ export function getWalletMpcAddress(kind: WalletAccountKind): string | null {
   return getMpcWalletAccount(kind)?.mpcAddress ?? null;
 }
 
+/**
+ * V9.1：质押池 HKDAP 接收地址 resolver——自动联动汇银管理员钱包 MPC 地址。
+ * 汇银钱包已激活 → 返回其 MPC 地址；未激活 → 返回 null（不回退池配置，消费点显示引导文案）。
+ */
+export function getHkdapReceiveAddress(): string | null {
+  return getMpcWalletAccount('huiyin')?.mpcAddress ?? null;
+}
+
 /** 支付密码规则：6 位纯数字 */
 export function isValidPaymentPassword(pw: string): boolean {
   return /^\d{6}$/.test(pw.trim());
@@ -256,8 +264,8 @@ function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
   const now = new Date().toISOString();
   const list: WalletContact[] = [];
   if (kind === 'merchant') {
-    // 商户钱包默认联系人：汇银质押池 HKDAP 收款地址（还款收款账户）
-    const addr = getPledgePoolConfig().hkdapReceiveAddress;
+    // 商户钱包默认联系人（V9.1）：汇银质押池 HKDAP 收款地址 = 汇银管理员钱包 MPC 地址（未激活则跳过，activateWallet 时由 ensureHuiyinDefaultContact 补写）
+    const addr = getHkdapReceiveAddress();
     if (addr) {
       list.push({ id: genId('wc'), name: '汇银质押池（HKDAP 收款）', address: addr, system: true, createdAt: now });
     }
@@ -268,6 +276,19 @@ function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
     }
   }
   return list;
+}
+
+/** V9.1：商户钱包缺「汇银质押池」默认联系人时补写（汇银钱包激活晚于商户时由 activateWallet('huiyin') 调用） */
+function ensureHuiyinDefaultContact() {
+  const merchant = getMpcWalletAccount('merchant');
+  if (!merchant) return;
+  if (merchant.contacts.some((c) => c.name === '汇银质押池（HKDAP 收款）')) return;
+  const addr = getHkdapReceiveAddress();
+  if (!addr) return;
+  updateAccount('merchant', (acc) => {
+    acc.contacts.push({ id: genId('wc'), name: '汇银质押池（HKDAP 收款）', address: addr, system: true, createdAt: new Date().toISOString() });
+    return acc;
+  });
 }
 
 /** 激活钱包：生成 MPC 地址 + 初始 HKDAP 资产与入金 + 默认联系人 */
@@ -307,6 +328,10 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
   const store = readStore();
   store.accounts[kind] = account;
   writeStore(store);
+  // V9.1：汇银钱包激活时补写商户钱包的「汇银质押池」默认联系人（覆盖先商户后汇银的激活顺序）
+  if (kind === 'huiyin') {
+    ensureHuiyinDefaultContact();
+  }
   return account;
 }
 

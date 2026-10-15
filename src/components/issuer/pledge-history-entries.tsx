@@ -9,6 +9,7 @@ import {
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import type { PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { getHkdapReceiveAddress } from '@/lib/mpc-wallet';
 
 /**
  * 质押 / 解押历史记录展示组件（V7.11 由 pledge-pool 页内渲染函数提取共享）：
@@ -98,12 +99,11 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
   );
 }
 
-export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, tokenSymbol, poolConfig }: {
+export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, tokenSymbol }: {
   receiptNo: string;
   redemption: RedemptionRecord;
   walletAddress?: string;
   tokenSymbol?: string;
-  poolConfig: PledgePoolConfig | null;
 }) {
   const r = redemption;
   const due = getRedemptionDueAmounts(r);
@@ -162,7 +162,7 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
             <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
               <b className="text-gray-800">① 本息 HKDAP 还款转入质押池</b>：{r.repayCustodyRefNo ? '第三方托管钱包系统（线下操作）' : '商户 MPC 钱包转账'} · 还款钱包
               <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
-              → 汇银质押池（{poolConfig?.hkdapReceiveAddress || '—'}）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
+              → 汇银质押池（{getHkdapReceiveAddress() || '—'}）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
               {r.repayCustodyRefNo && (
                 <>

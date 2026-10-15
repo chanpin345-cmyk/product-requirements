@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useScfPermission } from '@/lib/scf-roles';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
-import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
+import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -46,7 +47,7 @@ export default function ScfRedemptionsPage() {
   const { can } = useScfPermission();
   // 池钱包地址（V5.6）：确认回款弹窗展示 HKDAP 接收地址等
   usePledgePoolConfigSignal();
-  const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
+  useMpcWalletSignal();
   const [settleSigning, setSettleSigning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -77,7 +78,6 @@ export default function ScfRedemptionsPage() {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted, warehouseSignal]);
 
   const records = useMemo(() => {
@@ -726,7 +726,7 @@ export default function ScfRedemptionsPage() {
                   </span>
                 </div>
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" nowrap /></div>
-                                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={poolConfig?.hkdapReceiveAddress || ''} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
+                                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>

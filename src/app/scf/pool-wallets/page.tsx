@@ -1,37 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
-import { Landmark, Wallet, CircleDollarSign, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Landmark, Wallet, CircleDollarSign, Loader2, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
-  getPledgePoolConfig, updatePledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
+  getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig,
 } from '@/lib/pledge-pool-config';
 import { useScfPermission } from '@/lib/scf-roles';
-import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
+import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
 
 /**
  * 质押池钱包地址（汇银供应链金融后台 · 独立配置页）
- * 配置质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、HKDAP 接收地址（商户解押还款收款）、
+ * 展示质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、HKDAP 接收地址（商户解押还款收款）、
  * 逾期仓单（RWA 代币）接收地址（到期处置后归汇银的代币转移地址）。
- * 财务管理员可修改（0x 42 位格式校验，变更留痕，实时同步发行方门户）；业务管理员只读（显示「财务专用」）；演示直进全权限。
- * V6.8 起本页仅承载地址配置——地址代币资产明细与操作已合并至「逾期待处置 · 归属汇银仓单」。
+ * V9.1：HKDAP 接收地址自动联动汇银管理员钱包 MPC 地址（只读展示，不再手输；未激活显示激活引导）；
+ * B/C 地址由托管系统分配（只读）。
  */
 export default function ScfPoolWalletsPage() {
   usePledgePoolConfigSignal();
+  useMpcWalletSignal();
   const { can } = useScfPermission();
   const [mounted, setMounted] = useState(false);
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
-  /** 单地址编辑弹窗（V7.1/V8.0）：仅 HKDAP 地址可编辑——B/C 地址由托管系统分配（只读） */
-  const [editingField, setEditingField] = useState<'hkdap' | null>(null);
-  const [addrInput, setAddrInput] = useState('');
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
@@ -39,33 +32,8 @@ export default function ScfPoolWalletsPage() {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted]);
 
-  /** 打开单地址编辑弹窗（预填当前值；仅 HKDAP） */
-  const openEditDialog = (field: 'hkdap') => {
-    if (!poolConfig) return;
-    setAddrInput(poolConfig.hkdapReceiveAddress);
-    setEditingField(field);
-  };
-
-  /** 保存单地址：校验 0x 42 位格式后写入配置并留痕 */
-  const handleSave = async () => {
-    if (!editingField) return;
-    const addrRe = /^0x[a-fA-F0-9]{40}$/;
-    if (!addrRe.test(addrInput.trim())) {
-      toast.error('地址格式不正确：需为 0x 开头的 42 位十六进制地址');
-      return;
-    }
-    setSaving(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      const patch = { hkdapReceiveAddress: addrInput.trim() };
-      updatePledgePoolConfig(patch, '汇银财务管理员', 'HKDAP 接收地址调整');
-      setPoolConfig(getPledgePoolConfig());
-      setEditingField(null);
-      toast.success('池钱包地址已更新', { description: '发行方门户质押/解押流程的收款地址已同步（变更留痕）' });
-    } finally {
-      setSaving(false);
-    }
-  };
+  /** V9.1：HKDAP 接收地址自动联动汇银管理员钱包 MPC 地址（未激活返回 null → 引导激活） */
+  const hkdapAddress = mounted ? getHkdapReceiveAddress() : null;
 
   const canEdit = can('pledge.release');
 
@@ -97,16 +65,18 @@ export default function ScfPoolWalletsPage() {
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
               </div>
-              {/* ② 商户解质押还款接收地址（HKDAP · 手输） */}
+              {/* ② 商户解质押还款接收地址（V9.1：HKDAP 联动汇银管理员钱包 · 自动） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
-                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（HKDAP 接收地址）</div>
-                {poolConfig.hkdapReceiveAddress ? (
-                  <CopyableValue value={poolConfig.hkdapReceiveAddress} label="HKDAP 接收地址" className="text-sm" />
+                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（HKDAP 接收地址）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动汇银钱包 · 自动</span></div>
+                {hkdapAddress ? (
+                  <CopyableValue value={hkdapAddress} label="HKDAP 接收地址" className="text-sm" />
                 ) : (
-                  <p className="text-sm text-amber-600">未配置 — 点击「修改」填写</p>
-                )}
-                {canEdit && (
-                  <Button size="sm" variant="outline" className="h-7 text-xs self-start" onClick={() => openEditDialog('hkdap')}>修改</Button>
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800 space-y-1.5">
+                    <div className="flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />汇银钱包未激活——请先在「用户钱包」完成激活</div>
+                    <Button size="sm" className="h-7 text-xs bg-amber-600 hover:bg-amber-700" asChild>
+                      <Link href="/scf/wallet">去激活</Link>
+                    </Button>
+                  </div>
                 )}
               </div>
               {/* ③ 逾期仓单（RWA 代币）接收地址（V8.0：托管系统分配 · 只读） */}
@@ -119,27 +89,6 @@ export default function ScfPoolWalletsPage() {
         </Card>
       )}
 
-      {/* 单地址修改弹窗（V7.1）：每个地址卡独立「修改」按钮打开 */}
-      <Dialog open={editingField !== null} onOpenChange={(open) => !open && setEditingField(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>修改商户解质押还款接收地址（HKDAP 接收地址）</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>HKDAP 接收地址</Label>
-              <Input value={addrInput} onChange={(e) => setAddrInput(e.target.value)} className="h-10 font-mono text-xs" placeholder="0x..." />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingField(null)}>取消</Button>
-            <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSave} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              保存地址
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
