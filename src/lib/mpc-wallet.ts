@@ -539,6 +539,16 @@ export function removeWalletContact(kind: WalletAccountKind, id: string): { succ
   }) ? { success: true } : { success: false, message: '删除失败' };
 }
 
+/**
+ * V9.12：恢复钱包（已有钱包，换设备/清缓存后）——
+ * 演示口径：邮箱验证码校验 + 支付密码校验通过后，按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
+ */
+export function recoverWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount | null {
+  // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验支付密码规则
+  if (!isValidPaymentPassword(input.paymentPassword)) return null;
+  return activateWallet(kind, input);
+}
+
 /** 清空钱包数据（演示重置用） */
 export function resetMpcWallets() {
   if (typeof window === 'undefined') return;

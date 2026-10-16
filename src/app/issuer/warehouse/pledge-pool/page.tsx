@@ -32,6 +32,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { getHkdapReceiveAddress, getMpcWalletAccount, getWalletMpcAddress, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
@@ -639,19 +640,15 @@ export default function PledgePoolPage() {
 
   /* ============ 质押流程 ============ */
   const openPledgeDialog = (preselectReceiptId?: string) => {
-    // 拦截：未完善企业信息（名称/编码/证照）不可发起质押
-    if (!hasWarehouseIssuerProfile()) {
-      setProfileDialogOpen(true);
-      toast.warning('请先完善企业信息', {
-        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起质押',
-      });
-      return;
-    }
-    // 拦截（V9.0）：未激活用户钱包不可发起质押——放款需转入钱包地址
-    if (!isWalletActivated('merchant')) {
-      toast.warning('请先激活用户钱包', {
-        description: '质押借款的放款将转入你的钱包地址——请先在「用户钱包」完成激活',
-      });
+    // 拦截（V9.12 统一守卫）：企业信息 → 钱包激活 双前置
+    const guard = checkIssuerActionGuard();
+    if (!guard.ok) {
+      if (guard.blocker === 'profile') {
+        setProfileDialogOpen(true);
+        toast.warning(guard.title, { description: `${guard.description}——方可发起质押` });
+        return;
+      }
+      toast.warning(guard.title, { description: `${guard.description}（质押借款的放款将转入你的钱包地址）` });
       router.push('/issuer/warehouse/wallet');
       return;
     }
@@ -719,19 +716,15 @@ export default function PledgePoolPage() {
 
   /* ============ 解质押流程（申请 → 汇银核算审核 → 确认还款 → 汇银确认回款） ============ */
   const openRedeemDialog = (preselectReceiptId?: string) => {
-    // 拦截：未完善企业信息（名称/编码/证照）不可发起解质押
-    if (!hasWarehouseIssuerProfile()) {
-      setProfileDialogOpen(true);
-      toast.warning('请先完善企业信息', {
-        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起解质押',
-      });
-      return;
-    }
-    // 拦截（V9.0）：未激活用户钱包不可发起解质押——还款需自钱包转出
-    if (!isWalletActivated('merchant')) {
-      toast.warning('请先激活用户钱包', {
-        description: '解押还款将由你的钱包自动转出本息——请先在「用户钱包」完成激活',
-      });
+    // 拦截（V9.12 统一守卫）：企业信息 → 钱包激活 双前置
+    const guard = checkIssuerActionGuard();
+    if (!guard.ok) {
+      if (guard.blocker === 'profile') {
+        setProfileDialogOpen(true);
+        toast.warning(guard.title, { description: `${guard.description}——方可发起解质押` });
+        return;
+      }
+      toast.warning(guard.title, { description: `${guard.description}（解押还款将由你的钱包自动转出本息）` });
       router.push('/issuer/warehouse/wallet');
       return;
     }
@@ -1117,9 +1110,10 @@ export default function PledgePoolPage() {
                         <span className="block text-xs text-gray-400 mt-0.5">请发起托管指令，由 RWA 代币托管钱包系统将对应 RWA 代币转入汇银质押池；汇银核验凭证后将经第三方托管钱包系统按核定金额放款至上述地址</span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
-                        if (!hasWarehouseIssuerProfile()) {
-                          setProfileDialogOpen(true);
-                          toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可发起转币入池指令' });
+                        const guardT = checkIssuerActionGuard();
+                        if (!guardT.ok) {
+                          if (guardT.blocker === 'profile') { setProfileDialogOpen(true); toast.warning(guardT.title, { description: '完善企业名称 / 企业编码 / 企业证照后，方可发起转币入池指令' }); }
+                          else { toast.warning(guardT.title, { description: guardT.description }); router.push('/issuer/warehouse/wallet'); }
                           return;
                         }
                         setTransferDialogReceiptId(receipt.id);
@@ -1167,9 +1161,10 @@ export default function PledgePoolPage() {
                                 <span className="block text-xs text-blue-600/80 mt-0.5">请确认核定结果后，经第三方托管钱包系统从上述还款钱包地址按核定金额转账还款；逾期未还款申请将作废并按协议处置</span>
                               </div>
                               <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
-                                if (!hasWarehouseIssuerProfile()) {
-                                  setProfileDialogOpen(true);
-                                  toast.warning('请先完善企业信息', { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' });
+                                const guardR = checkIssuerActionGuard();
+                                if (!guardR.ok) {
+                                  if (guardR.blocker === 'profile') { setProfileDialogOpen(true); toast.warning(guardR.title, { description: '完善企业名称 / 企业编码 / 企业证照后，方可确认还款' }); }
+                                  else { toast.warning(guardR.title, { description: guardR.description }); router.push('/issuer/warehouse/wallet'); }
                                   return;
                                 }
                                 setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepayEmailCode(''); setRepayIssuedCode(''); setRepayPayPassword('');

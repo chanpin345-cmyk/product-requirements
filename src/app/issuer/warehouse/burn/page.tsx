@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Flame, Loader2, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +19,7 @@ import {
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /**
@@ -26,6 +28,7 @@ import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issu
  * 所有未质押的代币均可销毁（含从未质押与已解押）· 无需审批 · 不触发仓库动作
  */
 export default function TokenBurnPage() {
+  const router = useRouter();
   useWarehouseTokenizationSignal();
   const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
@@ -75,11 +78,15 @@ export default function TokenBurnPage() {
 
   const openBurnDialog = (receiptId: string) => {
     // 拦截：未完善企业信息（名称/编码/证照）不可销毁代币
-    if (!hasWarehouseIssuerProfile()) {
-      setProfileDialogOpen(true);
-      toast.warning('请先完善企业信息', {
-        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可销毁代币',
-      });
+    const guard = checkIssuerActionGuard();
+    if (!guard.ok) {
+      if (guard.blocker === 'profile') {
+        setProfileDialogOpen(true);
+        toast.warning(guard.title, { description: `${guard.description}——方可销毁代币` });
+        return;
+      }
+      toast.warning(guard.title, { description: guard.description });
+      router.push('/issuer/warehouse/wallet');
       return;
     }
     setSelectedReceiptId(receiptId);

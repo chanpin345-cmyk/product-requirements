@@ -23,6 +23,7 @@ import {
   useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
+import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
@@ -104,13 +105,17 @@ export default function WarehouseTokenizationPage() {
   const isHuiyinMerchant = user?.email === 'wuxi-merchant@huiyin-warehouse.com';
 
   const handleOpenDialog = (receiptId: string) => {
-    // 拦截：联合登录后未完善企业信息（名称/编码/证照）不可发起铸币申请
-    if (!hasWarehouseIssuerProfile()) {
+    // 拦截（V9.12 统一守卫）：企业信息 → 钱包激活 双前置
+    const guard = checkIssuerActionGuard();
+    if (!guard.ok) {
       setSelectedReceiptId(receiptId);
-      setProfileDialogOpen(true);
-      toast.warning('请先完善企业信息', {
-        description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可发起铸币申请',
-      });
+      if (guard.blocker === 'profile') {
+        setProfileDialogOpen(true);
+        toast.warning(guard.title, { description: `${guard.description}——方可发起铸币申请` });
+        return;
+      }
+      toast.warning(guard.title, { description: guard.description });
+      router.push('/issuer/warehouse/wallet');
       return;
     }
     setSelectedReceiptId(receiptId);
