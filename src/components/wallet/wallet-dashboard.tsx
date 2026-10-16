@@ -252,9 +252,9 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
     const state: WarehouseTokenizationState | undefined = entry?.state;
     if (state) {
       const bizType = bizLabel || '';
-      const pledgeHit = state.pledgeHistory.find((p) => p.receiptNo === bizReceiptNo && Math.abs((p.releasedHkdap || 0) - record.amount) < 0.01 && record.symbol === 'HKDAP' && isIn);
-      const redemptionHit = state.redemptionHistory.find((r) => r.receiptNo === bizReceiptNo && Math.abs(r.repaidAmount - record.amount) < 0.01 && record.symbol === 'HKDAP' && !isIn);
-      const returnHit = state.redemptionHistory.find((r) => r.receiptNo === bizReceiptNo && Math.abs(r.redeemedTokenAmount - record.amount) < 0.0001 && record.symbol !== 'HKDAP' && isIn);
+      const pledgeHit = state.pledgeHistory.filter((p) => p.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
+      const redemptionHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
+      const returnHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
       if (bizType.includes('放款') && pledgeHit) {
         bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} HKDAP · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
         bizItems = pledgeHit.lockedItems;

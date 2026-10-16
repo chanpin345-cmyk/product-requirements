@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getMpcWalletAccount, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getHkdapReceiveAddress, getMpcWalletAccount, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 
 /**
  * 转账 + 收款面板（共享组件 · V9.4）：
@@ -37,10 +38,36 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
+  /**
+   * V9.10：转账自动关联业务——收款地址 = 汇银 HKDAP 收款地址（getHkdapReceiveAddress）
+   * 且存在「待还款」解押申请（approved）时，提示用户该笔转账将作为解押还款关联仓单；
+   * 确认转账后 note 自动写入「解押还款 · 仓单号」，详情弹窗即展示业务关联。
+   */
+  const [pendingRedemption, setPendingRedemption] = useState<{ redemptionId: string; receiptNo: string; dueTotal: number } | null>(null);
 
   useEffect(() => {
     if (preselectSymbol) setAssetSymbol(preselectSymbol);
   }, [preselectSymbol]);
+
+  // V9.10：收款地址 = 汇银 HKDAP 收款地址时，自动检测该商户「待还款」解押申请（approved）
+  useEffect(() => {
+    if (account !== 'merchant' || mode !== 'transfer') return;
+    const hkdapAddr = getHkdapReceiveAddress();
+    if (!hkdapAddr || toAddress.trim() !== hkdapAddr) {
+      setPendingRedemption(null);
+      return;
+    }
+    const entries = getAllReceiptsWithState();
+    for (const { receipt, state } of entries) {
+      const pending = state.redemptionHistory.find((r) => r.approvalStatus === 'approved');
+      if (pending) {
+        const approvedTotal = pending.approvedTotalAmount ?? pending.repaidAmount;
+        setPendingRedemption({ redemptionId: pending.id, receiptNo: receipt.receiptNo, dueTotal: approvedTotal });
+        return;
+      }
+    }
+    setPendingRedemption(null);
+  }, [account, mode, toAddress]);
 
   if (!acct) return <p className="text-center text-sm text-gray-400 py-10">钱包未激活</p>;
 
@@ -54,7 +81,11 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       await new Promise((r) => setTimeout(r, 600));
       const gasNum = Number(gasFee);
       if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
-      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note, gasFee: gasNum });
+      // V9.10：自动关联解押还款——note 写入业务备注（用户已填 note 时保留并追加仓单号）
+      const finalNote = pendingRedemption
+        ? (note.trim() ? `${note.trim()}（解押还款 · ${pendingRedemption.receiptNo}）` : `解押还款 · ${pendingRedemption.receiptNo}`)
+        : note;
+      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note: finalNote, gasFee: gasNum });
       if (!result.success) { setError(result.message || '转账失败'); return; }
       toast.success(`转账成功 · TxHash ${result.account?.transfers[0]?.txHash.slice(0, 14)}…`);
       setToAddress('');
@@ -140,6 +171,13 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         </CardHeader>
         <CardContent className="space-y-3">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
+          {/* V9.10：解押还款自动关联提示（收款地址 = 汇银收款地址 + 存在待还款申请时显示） */}
+          {pendingRedemption && (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 space-y-0.5">
+              <div className="font-medium">检测到待还款解押申请——本笔转账将自动关联该笔解押</div>
+              <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} HKDAP</b> · 关联后交易详情将展示仓单/商品信息</div>
+            </div>
+          )}
           {/* 转出资产 chips */}
           <div className="space-y-1.5">
             <Label>转出资产</Label>
