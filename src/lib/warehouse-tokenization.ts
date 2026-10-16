@@ -2065,6 +2065,7 @@ export function releasePledgeHkdap(
   syncReceiptStatus(receiptId);
   // V9.0 联动记账：放款入商户 MPC 钱包（HKDAP 本金）
   walletDeposit('merchant', {
+    fromAddress: getPledgePoolConfig().rwaReceiveAddress,
     fromLabel: '汇银质押池（HKDAP 放款）',
     symbol: 'HKDAP',
     amount: state.pledge.approvedAmount,
@@ -2305,6 +2306,7 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
   syncReceiptStatus(receiptId);
   // V9.0 联动记账：被质押 RWA 代币解押返还入商户 MPC 钱包（资产不存在自动添加）
   walletDeposit('merchant', {
+    fromAddress: getPledgePoolConfig().rwaReceiveAddress,
     fromLabel: '汇银质押池（解押返还）',
     symbol: state.mintDelivery?.tokenSymbol || 'RWA',
     amount: target.redeemedTokenAmount,
