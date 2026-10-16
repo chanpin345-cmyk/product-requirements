@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Loader2, Send } from 'lucide-react';
+import { Check, Copy, KeyRound, Loader2, Mail, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getHkdapReceiveAddress, getMpcWalletAccount, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getHkdapReceiveAddress, getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
 import { getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 
 /**
@@ -38,6 +38,11 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
+  /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 支付密码 → 验证后完成转账） */
+  const [credDialogOpen, setCredDialogOpen] = useState(false);
+  const [credEmailCode, setCredEmailCode] = useState('');
+  const [credIssuedCode, setCredIssuedCode] = useState('');
+  const [credPayPassword, setCredPayPassword] = useState('');
   /**
    * V9.10：转账自动关联业务——收款地址 = 汇银 HKDAP 收款地址（getHkdapReceiveAddress）
    * 且存在「待还款」解押申请（approved）时，提示用户该笔转账将作为解押还款关联仓单；
@@ -71,16 +76,36 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
 
   if (!acct) return <p className="text-center text-sm text-gray-400 py-10">钱包未激活</p>;
 
-  const handleTransfer = async () => {
+  /** V9.11 第一步：表单校验通过 → 打开凭据确认弹窗（发送验证码） */
+  const handleConfirmTransfer = async () => {
     setError(null);
     if (!toAddress.trim()) { setError('请输入收款地址'); return; }
     const amountNum = Number(amount);
     if (!amountNum || amountNum <= 0) { setError('请输入有效的转账金额'); return; }
+    setCredEmailCode('');
+    setCredIssuedCode('');
+    setCredPayPassword('');
+    setCredDialogOpen(true);
+    // 弹窗打开即发送验证码（演示环境回显）
+    await new Promise((r) => setTimeout(r, 300));
+    const result = requestWalletVerificationCode(account, acct.email);
+    if (result.success) setCredIssuedCode(result.code || '');
+  };
+
+  /** V9.11 第二步：凭据校验（数据层复验）→ 执行转账 */
+  const handleTransferWithCredential = async () => {
+    setError(null);
+    if (!credEmailCode.trim()) { setError('请输入邮箱验证码'); return; }
+    if (!credPayPassword.trim()) { setError('请输入支付密码'); return; }
+    const amountNum = Number(amount);
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
       const gasNum = Number(gasFee);
       if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
+      const codeCheck = validateWalletVerificationCode(account, acct.email, credEmailCode);
+      if (!codeCheck.valid) { setError(codeCheck.message); return; }
+      if (!verifyWalletPaymentPassword(account, credPayPassword)) { setError('支付密码不正确'); return; }
       // V9.10：自动关联解押还款——note 写入业务备注（用户已填 note 时保留并追加仓单号）
       const finalNote = pendingRedemption
         ? (note.trim() ? `${note.trim()}（解押还款 · ${pendingRedemption.receiptNo}）` : `解押还款 · ${pendingRedemption.receiptNo}`)
@@ -88,6 +113,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note: finalNote, gasFee: gasNum });
       if (!result.success) { setError(result.message || '转账失败'); return; }
       toast.success(`转账成功 · TxHash ${result.account?.transfers[0]?.txHash.slice(0, 14)}…`);
+      setCredDialogOpen(false);
       setToAddress('');
       setAmount('');
       setNote('');
@@ -262,12 +288,60 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
             <Label>备注（选填）</Label>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="备注（选填）" />
           </div>
-          <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleTransfer} disabled={submitting}>
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
+          <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleConfirmTransfer} disabled={submitting}>
+            <Send className="h-4 w-4 mr-1" />
             确认转账
           </Button>
         </CardContent>
       </Card>
+
+      {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 支付密码） */}
+      <Dialog open={credDialogOpen} onOpenChange={(open) => !open && setCredDialogOpen(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>转账安全验证</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
+            <div className="rounded-lg bg-gray-50 border border-gray-200 p-2.5 space-y-1 text-xs">
+              <div className="flex justify-between"><span className="text-gray-500">转出资产</span><span className="font-medium">{assetSymbol} {Number(amount || 0).toLocaleString()}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址</span><span className="font-mono text-right break-all">{toAddress || '—'}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Gas 费</span><span className="font-mono">{gasFee} {assetSymbol}</span></div>
+              {pendingRedemption && <div className="flex justify-between"><span className="text-gray-500">业务关联</span><span className="text-[11px] text-emerald-700">解押还款 · {pendingRedemption.receiptNo}</span></div>}
+            </div>
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />邮箱验证码</Label>
+              <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
+                <Input value={credEmailCode} onChange={(e) => setCredEmailCode(e.target.value)} placeholder="输入6位验证码" className="h-9 font-mono" />
+                <Button
+                  variant="outline"
+                  className="h-9 text-xs"
+                  onClick={async () => {
+                    const result = requestWalletVerificationCode(account, acct.email);
+                    if (result.success) setCredIssuedCode(result.code || '');
+                  }}
+                >
+                  发送验证码
+                </Button>
+              </div>
+              {credIssuedCode && (
+                <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{credIssuedCode}</span>（演示环境回显）</p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1"><KeyRound className="h-3.5 w-3.5" />支付密码（6 位数字）</Label>
+              <Input type="password" maxLength={6} inputMode="numeric" value={credPayPassword} onChange={(e) => setCredPayPassword(e.target.value.replace(/\D/g, ''))} className="h-9 font-mono tracking-widest" placeholder="6 位数字" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCredDialogOpen(false)}>取消</Button>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleTransferWithCredential} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
+              确认并转账
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* V9.4：联系人选择弹框（选择后自动填入收款地址） */}
       <Dialog open={contactPickerOpen} onOpenChange={setContactPickerOpen}>
