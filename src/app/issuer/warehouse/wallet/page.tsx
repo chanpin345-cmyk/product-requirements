@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletDashboard } from '@/components/wallet/wallet-dashboard';
+import { useAuth } from '@/contexts/auth-context';
 
 /**
  * 用户钱包 · 发行方门户
@@ -11,6 +12,7 @@ import { WalletDashboard } from '@/components/wallet/wallet-dashboard';
  */
 export default function IssuerWalletPage() {
   useMpcWalletSignal();
+  const { user } = useAuth();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -20,7 +22,7 @@ export default function IssuerWalletPage() {
         <Wallet className="h-6 w-6 text-emerald-600" />
         用户钱包
       </h1>
-      {mounted && <WalletDashboard account="merchant" accountLabel="商户钱包" />}
+      {mounted && <WalletDashboard account="merchant" accountLabel="商户钱包" boundEmail={user?.email || 'wuxi-merchant@huiyin-warehouse.com'} />}
     </div>
   );
 }

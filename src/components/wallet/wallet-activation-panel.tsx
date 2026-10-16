@@ -13,11 +13,13 @@ import { isValidPaymentPassword, requestWalletVerificationCode, validateWalletVe
  * 3 步——① 邮箱 → ② 邮箱验证码 → ③ 支付密码（6 位纯数字）×2 → 成功态。
  * 交互范式照 email-code-register-form（发送验证码 + 演示环境回显绿框）。
  */
-export function WalletActivationPanel({ account, accountLabel, onActivated }: {
+export function WalletActivationPanel({ account, accountLabel, onActivated, boundEmail }: {
   account: WalletAccountKind;
   accountLabel: string;
   /** 激活成功回调（弹窗内嵌场景用于切回表单） */
   onActivated?: () => void;
+  /** V9.12：登录态绑定邮箱——恢复流程默认展示（只读），无需用户输入 */
+  boundEmail?: string;
 }) {
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
@@ -171,8 +173,17 @@ export function WalletActivationPanel({ account, accountLabel, onActivated }: {
         {recoverMode && step === 1 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="wallet-email-recover">钱包绑定邮箱</Label>
-              <Input id="wallet-email-recover" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="如 merchant@company.com" />
+              <Label htmlFor="wallet-email-recover">钱包绑定邮箱（MPC 系统登记 · 自动展示）</Label>
+              <Input
+                id="wallet-email-recover"
+                type="email"
+                value={email}
+                readOnly={Boolean(boundEmail)}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="如 merchant@company.com"
+                className={boundEmail ? 'bg-gray-50 text-gray-600' : ''}
+              />
+              {boundEmail && <p className="text-[11px] text-gray-400">恢复流程无需输入邮箱——系统已按登录账号自动关联</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wallet-code-recover">邮箱验证码</Label>
@@ -227,7 +238,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated }: {
             <button
               type="button"
               className="w-full flex items-center justify-center gap-1.5 text-xs text-gray-500 hover:text-emerald-700 transition-colors py-1"
-              onClick={() => { setRecoverMode(true); setRecoverStep(1); setError(null); }}
+              onClick={() => { setRecoverMode(true); setRecoverStep(1); setError(null); setEmail(boundEmail || email); }}
             >
               <History className="h-3.5 w-3.5" /> 已有钱包，恢复
             </button>

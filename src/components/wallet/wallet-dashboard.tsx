@@ -24,9 +24,11 @@ import { WalletSecurityPanel } from './wallet-security-panel';
  * 未激活 → 激活向导；已激活 → 资产汇总卡 + 六功能 Tab。
  * 资产 Tab 资产行可点击 → 进入「资产详情」内嵌视图（大字余额 + 收款/转账双大按钮 + 该资产流水）。
  */
-export function WalletDashboard({ account, accountLabel }: {
+export function WalletDashboard({ account, accountLabel, boundEmail }: {
   account: WalletAccountKind;
   accountLabel: string;
+  /** 登录态绑定邮箱（恢复流程默认展示，无需用户输入） */
+  boundEmail?: string;
 }) {
   useMpcWalletSignal();
   const [mounted, setMounted] = useState(false);
@@ -40,7 +42,7 @@ export function WalletDashboard({ account, accountLabel }: {
   const [transferPreselect, setTransferPreselect] = useState<string | null>(null);
 
   if (!walletAccount) {
-    return <WalletActivationPanel account={account} accountLabel={accountLabel} />;
+    return <WalletActivationPanel account={account} accountLabel={accountLabel} boundEmail={boundEmail} />;
   }
 
   const handleCopyAddress = async () => {

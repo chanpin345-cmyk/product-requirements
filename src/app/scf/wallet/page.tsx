@@ -20,7 +20,7 @@ export default function ScfWalletPage() {
         <Wallet className="h-6 w-6 text-indigo-600" />
         用户钱包
       </h1>
-      {mounted && <WalletDashboard account="huiyin" accountLabel="汇银管理员钱包" />}
+      {mounted && <WalletDashboard account="huiyin" accountLabel="汇银管理员钱包" boundEmail="scf@huiyin-warehouse.com" />}
     </div>
   );
 }
