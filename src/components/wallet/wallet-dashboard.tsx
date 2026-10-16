@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { ExplorerLink } from '@/components/warehouse/explorer-link';
-import { getAllReceiptsWithState, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
+import { getAllReceiptsWithState, type ItemSelection, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -245,6 +245,8 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
   }
   // 仓单关系信息：按仓单号查状态机，推导该笔交易对应的业务节点
   let bizRelation: string | null = null;
+  /** V9.9：该笔交易对应的商品明细（质押单锁仓明细 / 解押申请解锁明细） */
+  let bizItems: ItemSelection[] | null = null;
   if (bizReceiptNo) {
     const entry = getAllReceiptsWithState().find((e) => e.receipt.receiptNo === bizReceiptNo);
     const state: WarehouseTokenizationState | undefined = entry?.state;
@@ -255,10 +257,13 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
       const returnHit = state.redemptionHistory.find((r) => r.receiptNo === bizReceiptNo && Math.abs(r.redeemedTokenAmount - record.amount) < 0.0001 && record.symbol !== 'HKDAP' && isIn);
       if (bizType.includes('放款') && pledgeHit) {
         bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} HKDAP · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
+        bizItems = pledgeHit.lockedItems;
       } else if (bizType.includes('还款') && redemptionHit) {
         bizRelation = `该笔还款对应解押申请 ${redemptionHit.id}（解押 ${redemptionHit.redeemedTokenAmount} 个代币 · 核定本息 ${redemptionHit.approvedTotalAmount?.toLocaleString() ?? '—'} HKDAP · 最晚还款日期 ${redemptionHit.latestRepayDate || '—'}）——对应仓单当前状态「${state.pledgeStatus}」`;
+        bizItems = redemptionHit.unlockedItems;
       } else if (bizType.includes('返还') && returnHit) {
         bizRelation = `该笔返还对应解押申请 ${returnHit.id}（解押 ${returnHit.redeemedTokenAmount} 个代币 · 仓库解锁 ${returnHit.instructionWarehouse === 'done' ? '✓' : '…'} / 代币返还 ${returnHit.instructionPlatform === 'done' ? '✓' : '…'}）——对应仓单当前状态「${state.pledgeStatus === 'partially_redeemed' ? '部分解押' : state.pledgeStatus === 'redeemed' ? '已解押（赎回）' : state.pledgeStatus}」`;
+        bizItems = returnHit.unlockedItems;
       } else {
         bizRelation = `关联仓单 ${bizReceiptNo}（当前状态「${state.pledgeStatus}」）`;
       }
@@ -284,10 +289,22 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
           {record.note && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">备注</span><span className="text-xs text-right">{record.note}</span></div>}
           {/* V9.8：业务关联信息（质押/解质押仓单关系） */}
           {bizRelation && (
-            <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 p-2.5 space-y-1">
+            <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 p-2.5 space-y-1.5">
               <div className="text-[11px] font-medium text-emerald-700">业务关联</div>
               <div className="text-[11px] text-gray-600 leading-relaxed">{bizRelation}</div>
               {bizReceiptNo && <div className="text-[11px] text-gray-500">仓单号：<span className="font-mono">{bizReceiptNo}</span></div>}
+              {bizItems && bizItems.length > 0 && (
+                <div className="pt-0.5">
+                  <div className="text-[11px] text-emerald-700 font-medium mb-1">{bizLabel?.includes('放款') ? '质押商品（锁仓明细）' : '解押商品（解锁明细）'}</div>
+                  <div className="flex flex-wrap gap-1">
+                    {bizItems.map((item, i) => (
+                      <span key={`${item.itemName}-${i}`} className="text-[10px] bg-white border border-emerald-200 rounded-full px-1.5 py-0.5 text-gray-700">
+                        {item.itemName}（{item.batchNo || '无批次'}） × {item.quantity}{item.unit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {/* TxHash：复制按钮改为区块浏览器跳转按钮（V9.8） */}
