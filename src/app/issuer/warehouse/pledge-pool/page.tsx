@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -45,6 +45,12 @@ const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
   available: 'bg-emerald-600 text-white font-medium',
   finished: 'bg-gray-500 text-white font-medium',
 };
+
+/** 深链高亮（V9.13）：消息中心跳转后定位的仓单卡片 DOM id 前缀与高亮样式 */
+const PLEDGE_CARD_ID_PREFIX = 'pledge-card-';
+function pledgeCardClassName(highlighted: boolean): string {
+  return `border border-gray-200 rounded-xl p-4 space-y-3 transition-all${highlighted ? ' ring-2 ring-emerald-400 shadow-lg' : ''}`;
+}
 
 /** 解押核算参考利率（演示快照；实际利率由资方线下磋商人工定价，申请阶段不向用户展示金额口径） */
 
@@ -410,6 +416,10 @@ export default function PledgePoolPage() {
   const profileSignal = useWarehouseIssuerProfileSignal();
   useMpcWalletSignal();
   const [mounted, setMounted] = useState(false);
+  /** 深链高亮仓单（V9.13）：消息中心 ?receipt= 跳转后短暂高亮定位的仓单卡片 */
+  const [highlightReceiptId, setHighlightReceiptId] = useState<string | null>(null);
+  /** 深链定时器（滚动/高亮清除），卸载时统一清理 */
+  const timersRef = useRef<number[]>([]);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
@@ -460,6 +470,9 @@ export default function PledgePoolPage() {
   const [pledgeStatusFilter, setPledgeStatusFilter] = useState('all');
 
   useEffect(() => setMounted(true), []);
+  // 深链定时器清理（滚动/高亮）：卸载时统一释放
+  useEffect(() => () => { timersRef.current.forEach((t) => window.clearTimeout(t)); }, []);
+
 
   useEffect(() => {
   }, [mounted, warehouseSignal]);
@@ -781,6 +794,68 @@ export default function PledgePoolPage() {
     setRedeemDialogOpen(true);
   };
 
+  /* ============ 深链落地（V9.13）：?receipt=<仓单ID>&filter=<状态筛选>&action=<repay|transfer|resubmit> ============
+   * 发行方消息中心「仓单系统」消息跳转口径：自动应用状态筛选 + 定位高亮对应仓单卡片；需操作消息自动打开对应弹窗。
+   * 复用 pledge-history 页 ?receipt= 深链先例；消息②文案已同步修正为真实待还款仓单 WHR109。 */
+  const deepLinkAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!mounted || deepLinkAppliedRef.current) return;
+    deepLinkAppliedRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const receiptId = params.get('receipt');
+    if (!receiptId) return;
+    const entry = tokenized.find((r) => r.receipt.id === receiptId);
+    if (!entry) return;
+
+    // ① 状态筛选：参数合法且目标仓单匹配该筛选时应用，否则保持「全部」（防御：不落到空列表）
+    const filter = params.get('filter');
+    if (filter && matchPledgeStatusFilter(entry.state, filter)) {
+      setPledgeStatusFilter(filter);
+    }
+
+    // ② 定位：搜索收窄到目标仓单号 → 350ms 后滚动到卡片并高亮 2.5s
+    setPledgeSearchQuery(entry.receipt.receiptNo);
+    const cardId = `pledge-card-${receiptId}`;
+    const scrollTimer = window.setTimeout(() => {
+      document.getElementById(cardId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 350);
+    setHighlightReceiptId(receiptId);
+    const clearTimer = window.setTimeout(() => setHighlightReceiptId(null), 2500);
+    timersRef.current.push(scrollTimer, clearTimer);
+
+    // ③ 弹窗动作（先过统一双前置守卫，与页面内操作同等拦截口径）
+    const action = params.get('action');
+    if (action) {
+      const guard = checkIssuerActionGuard();
+      if (!guard.ok) {
+        if (guard.blocker === 'profile') {
+          setProfileDialogOpen(true);
+          toast.warning(guard.title, { description: guard.description });
+        } else {
+          toast.warning(guard.title, { description: guard.description });
+        }
+        return;
+      }
+      if (action === 'repay') {
+        const approvedRedemption = entry.state.redemptionHistory.find((r) => r.approvalStatus === 'approved');
+        if (approvedRedemption) {
+          setRepayDialogReceiptId(receiptId);
+          setRepayDialogRedemptionId(approvedRedemption.id);
+          setRepayEmailCode('');
+          setRepayIssuedCode('');
+          setRepayPayPassword('');
+        }
+      } else if (action === 'transfer') {
+        if (entry.state.pledgeStatus === 'approved') {
+          setTransferDialogReceiptId(receiptId);
+        }
+      } else if (action === 'resubmit') {
+        reopenRejectedPledge(receiptId);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 深链仅首次落地（ref 守卫），依赖动态函数/数据会重复触发
+  }, [mounted]);
+
   /** 第 3 步：提交解质押申请（应还本息由汇银业务管理员核算审核后确定，申请阶段展示自动计算参考本息） */
   const handleRedeem = async () => {
     if (!selectedRedeemReceiptId || !selectedRedeem) return;
@@ -987,7 +1062,7 @@ export default function PledgePoolPage() {
               const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
               const loanTotalsForEntry = getReceiptLoanTotals(state);
               return (
-                <div key={receipt.id} className="border border-gray-200 rounded-xl p-4 space-y-3">
+                <div key={receipt.id} id={PLEDGE_CARD_ID_PREFIX + receipt.id} className={pledgeCardClassName(highlightReceiptId === receipt.id)}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">

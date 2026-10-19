@@ -1,0 +1,61 @@
+# 2026-10-19 · feat · 仓单消息深链交互闭环（发行方消息中心 → 质押池定位）
+
+## 一、变更概要
+
+发行方门户消息中心的 6 条「仓单系统」消息从"只跳页面"升级为深链交互闭环：点击消息后跳转质押池页，自动应用状态筛选、搜索收窄定位到对应仓单卡片、滚动高亮，需操作的消息自动打开对应弹窗（还款确认 / 转币入池 / 修改重提），操作前统一过发行方双前置守卫。同时修正消息②文案指向真实在途待还款仓单（WHR109），消除"点去还款找不到对应横幅"的演示断链；消息中心全页新增「仓单系统」来源筛选。
+
+## 二、需求详情
+
+### 背景
+
+- 铃铛弹窗与消息中心全页的 6 条「仓单系统」消息，`actionUrl` 均为裸 `/issuer/warehouse/pledge-pool`，用户点击后落在页面顶部，需自行翻找对应仓单与横幅。
+- 消息②「解押申请审核通过，请确认还款」文案写的是「文具办公仓单 · HKDAP 28,051.78 · 最晚还款 2026-09-10」——该数据实际来自已完结的解押历史（whr_013 服装辅料仓单的种子复用文案），文具办公仓单并无在途待还款解押单，演示链路断裂。
+
+### 交互口径（深链协议）
+
+URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛选>&action=<动作>`
+
+| 消息 | 仓单（种子状态） | filter | action | 落地行为 |
+| --- | --- | --- | --- | --- |
+| ① HKDAP 放款到账 | whr_107 健身器材（accruing） | pledge_ongoing | — | 筛选+定位高亮 |
+| ② 解押审核通过请还款 | whr_109 半导体元器件（approved） | redeem_ongoing | repay | 筛选+定位+还款弹窗 |
+| ③ 审批通过待转币入池 | whr_008 家纺床品（approved） | pledge_ongoing | transfer | 筛选+定位+转币弹窗 |
+| ④ 质押期限即将届满 | whr_107 健身器材（accruing） | pledge_ongoing | — | 筛选+定位高亮 |
+| ⑤ 仓库锁仓失败 | whr_105 进口红酒（lockStatus=failed） | todo | resubmit | 筛选+定位+质押弹窗第2步预填 |
+| ⑥ 质押申请审核中 | whr_102 汽车零部件（pledged） | pledge_ongoing | — | 筛选+定位高亮 |
+
+- 深链落地 effect（ref 守卫仅首次执行）：filter 参数合法性防御（仓单不匹配该筛选时保持「全部」）；搜索收窄至目标仓单号；350ms 后 `scrollIntoView` 居中 + 高亮 2.5s；action 前统一过 `checkIssuerActionGuard`（企业信息 → 钱包激活），拦截口径与页面内操作一致。
+- 消息②文案修正：「半导体元器件仓单（WHR109）· 核定本息 HKDAP 186,460.68 · 最晚还款日期 2026-10-24」，与解押种子 `rdm_seed_109_approved` 勾稽一致（186,200 本金 + 260.68 利息）。
+- 消息中心全页（issuer / scf 两个 portal）筛选新增「仓单系统」chip。
+
+### 产品决策（已确认）
+
+- 交互深度：深交互（筛选+定位高亮+自动开弹窗）。
+- 消息②数据对齐：修正为真实待还款仓单 WHR109。
+
+## 三、文件清单
+
+| 文件 | 变更 |
+| --- | --- |
+| `src/components/common/notification-center.tsx` | 6 条仓单消息 actionUrl 改带参深链；消息②文案修正（WHR109 / 186,460.68 / 2026-10-24） |
+| `src/components/common/notification-center-page.tsx` | 同上同步；`filterOptions` 新增「仓单系统」chip（issuer / scf） |
+| `src/app/issuer/warehouse/pledge-pool/page.tsx` | 深链落地：`highlightReceiptId` 状态 + 深链 effect（筛选/搜索/滚动/高亮/弹窗动作 + 守卫）；卡片根 div 加 `pledge-card-<id>` DOM id 与高亮 ring 样式；卸载清理定时器 |
+| `public/prd/warehouse-tokenization-prd.md` | §5.3 消息通知联动补深链交互说明 + 消息②样例更新；修订记录追加 V9.13 |
+
+## 四、测试要点
+
+已在浏览器实测通过（dev server 5001）：
+
+- [x] 铃铛弹窗点「去还款」→ 跳转 `?receipt=whr_109&filter=redeem_ongoing&action=repay`，筛选切「解押进行中」、搜索收窄 WHR109、还款弹窗自动打开且显示核定本息 HKDAP 186,460.68、最晚还款 2026-10-24。
+- [x] 点「去发起指令」（WHR008）→ 托管指令·转币入池弹窗自动打开，显示核定 HKDAP 70,000。
+- [x] 点「去重新提交」（WHR105）→ 质押弹窗第 2 步预填打开，筛选切「⏱ 待我处理」。
+- [x] 点「查看质押」（WHR107）→ 仅筛选+定位，无弹窗。
+- [x] 消息中心全页「仓单系统」chip 过滤出 6 条消息，消息②文案已更新。
+- [x] 未激活钱包时深链 action 被守卫拦截并 toast 提示（正确行为）。
+- [x] `pnpm lint`：13 problems（5 errors + 8 warnings）与改动前基线完全一致，零新增。
+- [ ] 回归建议：消息中心全页逐条点击 6 条深链；清 localStorage 后先完善企业信息再点操作类消息验证守卫引导。
+
+## 五、PRD 同步说明
+
+- `public/prd/warehouse-tokenization-prd.md` §5.3「消息通知联动」段：补深链交互闭环说明（三参数协议、落地行为、守卫口径）+ 消息②样例更新为 WHR109；修订记录表追加 V9.13（2026-10-19）。
+- 消息中心弹层与全页 mock 数据保持一致（两文件同步修改）。
