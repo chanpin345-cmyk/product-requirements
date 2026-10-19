@@ -88,3 +88,12 @@ URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛
 - 桌面「钱包业务流程图」文件夹的 5 张流程图（总览脑图 + 创建/恢复/改密/换邮箱）以 Mermaid 源码嵌入
   `public/prd/warehouse-tokenization-prd.md` §5.8（功能清单与业务联动之间），围栏风格随 admin-prd.md 惯例（单反引号）。
 - 修订记录追加 V9.14。
+
+---
+
+## 追加需求（同日）：移除钱包「添加代币资产」入口
+
+- `wallet-assets-panel.tsx` 移除「添加代币资产」按钮 + 添加弹窗 + handleAdd + 相关 state/导入
+  （V9.3 引入的手动添加能力下线；资产行点击进详情保留）。
+- 数据层 `addWalletAsset` 无其他调用方，函数保留（后续可能有程序化添加场景）。
+- 商户钱包与汇银钱包共用该组件，双门户同时生效。
