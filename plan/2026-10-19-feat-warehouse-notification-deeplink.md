@@ -80,3 +80,11 @@ URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛
 - [x] 关闭后重复点击同一条消息 → nonce 1→2，弹窗重新打开。
 - [x] 切换点「去发起指令」（WHR008）→ 转币入池弹窗打开，nonce 3。
 - [x] `pnpm lint` 13 problems 与基线一致；tsc 改动文件无错误。
+
+---
+
+## 追加需求（同日）：钱包流程图同步进 PRD
+
+- 桌面「钱包业务流程图」文件夹的 5 张流程图（总览脑图 + 创建/恢复/改密/换邮箱）以 Mermaid 源码嵌入
+  `public/prd/warehouse-tokenization-prd.md` §5.8（功能清单与业务联动之间），围栏风格随 admin-prd.md 惯例（单反引号）。
+- 修订记录追加 V9.14。
