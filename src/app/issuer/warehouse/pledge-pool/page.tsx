@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, TableProperties,
@@ -797,13 +797,18 @@ export default function PledgePoolPage() {
   /* ============ 深链落地（V9.13）：?receipt=<仓单ID>&filter=<状态筛选>&action=<repay|transfer|resubmit> ============
    * 发行方消息中心「仓单系统」消息跳转口径：自动应用状态筛选 + 定位高亮对应仓单卡片；需操作消息自动打开对应弹窗。
    * 复用 pledge-history 页 ?receipt= 深链先例；消息②文案已同步修正为真实待还款仓单 WHR109。 */
-  const deepLinkAppliedRef = useRef(false);
+  const deepLinkSigRef = useRef<string | null>(null);
+  const deepLinkSearchParams = useSearchParams();
+  const deepLinkSig = deepLinkSearchParams?.toString() || '';
   useEffect(() => {
-    if (!mounted || deepLinkAppliedRef.current) return;
-    deepLinkAppliedRef.current = true;
-    const params = new URLSearchParams(window.location.search);
+    if (!mounted || !deepLinkSig) return;
+    const params = new URLSearchParams(deepLinkSig);
     const receiptId = params.get('receipt');
     if (!receiptId) return;
+    // 按链接参数签名去重：同签名不重放；签名变化（含 nonce 递增）即重放——
+    // 修复「已在质押池页面时点消息无效果，手动刷新才生效」（客户端路由复用组件不重挂载）
+    if (deepLinkSigRef.current === deepLinkSig) return;
+    deepLinkSigRef.current = deepLinkSig;
     const entry = tokenized.find((r) => r.receipt.id === receiptId);
     if (!entry) return;
 
@@ -853,8 +858,8 @@ export default function PledgePoolPage() {
         reopenRejectedPledge(receiptId);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 深链仅首次落地（ref 守卫），依赖动态函数/数据会重复触发
-  }, [mounted]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 按 URL 签名（deepLinkSig）变化重放，不依赖动态函数/数据
+  }, [mounted, deepLinkSig]);
 
   /** 第 3 步：提交解质押申请（应还本息由汇银业务管理员核算审核后确定，申请阶段展示自动计算参考本息） */
   const handleRedeem = async () => {

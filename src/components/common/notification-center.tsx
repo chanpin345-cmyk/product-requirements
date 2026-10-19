@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -136,6 +136,8 @@ export function NotificationCenter() {
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
+  /** 深链 nonce（V9.13）：点击消息时递增附加到 actionUrl，保证重复点击同签名链接也能触发质押池重放 */
+  const deepLinkNonceRef = useRef(0);
 
   const intermediaryType = useMemo<IntermediaryType | null>(() => {
     if (!isIntermediaryPortal) return null;
@@ -532,7 +534,10 @@ export function NotificationCenter() {
   const openNotification = (notification: Notification) => {
     markRead(notification.id);
     if (notification.actionUrl) {
-      router.push(notification.actionUrl);
+      // V9.13 修订：附加递增 nonce——重复点击同一条消息也触发质押池深链重放（同签名不重放）
+      deepLinkNonceRef.current += 1;
+      const sep = notification.actionUrl.includes('?') ? '&' : '?';
+      router.push(`${notification.actionUrl}${sep}n=${deepLinkNonceRef.current}`);
       setIsOpen(false);
     }
   };

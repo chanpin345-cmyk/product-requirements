@@ -59,3 +59,24 @@ URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛
 
 - `public/prd/warehouse-tokenization-prd.md` §5.3「消息通知联动」段：补深链交互闭环说明（三参数协议、落地行为、守卫口径）+ 消息②样例更新为 WHR109；修订记录表追加 V9.13（2026-10-19）。
 - 消息中心弹层与全页 mock 数据保持一致（两文件同步修改）。
+
+---
+
+## 补丁（同日）：已在质押池页面时点消息无效果，手动刷新才生效
+
+### 根因
+
+深链 effect 原实现为「仅首次挂载执行」（ref 守卫 + `[mounted]` 依赖）。当用户已经在 `/issuer/warehouse/pledge-pool` 页面上点击消息，Next.js 客户端路由只更新 query、组件不重新挂载，effect 不重跑——必须手动刷新才生效。
+
+### 修复
+
+- **质押池页**：effect 改为按 URL 参数签名（`useSearchParams().toString()`）变化重放——签名与上次相同则跳过，变化（含 nonce）即重放；依赖 `[mounted, deepLinkSig]`。
+- **消息侧（弹层 + 全页）**：`openNotification` 点击时附加递增 nonce `?n=<k>`，保证重复点击同一条消息也产生新签名触发重放。
+
+### 测试（浏览器实测通过）
+
+- [x] 在 /issuer/assets 点「去还款」→ 跳转 + 还款弹窗打开（无页面重载，navigation entry 仍是初始 URL）。
+- [x] 在质押池页面点「去还款」→ 弹窗打开（客户端路由，bug 场景复现验证修复）。
+- [x] 关闭后重复点击同一条消息 → nonce 1→2，弹窗重新打开。
+- [x] 切换点「去发起指令」（WHR008）→ 转币入池弹窗打开，nonce 3。
+- [x] `pnpm lint` 13 problems 与基线一致；tsc 改动文件无错误。
