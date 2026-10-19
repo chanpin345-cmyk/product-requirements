@@ -97,3 +97,14 @@ URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛
   （V9.3 引入的手动添加能力下线；资产行点击进详情保留）。
 - 数据层 `addWalletAsset` 无其他调用方，函数保留（后续可能有程序化添加场景）。
 - 商户钱包与汇银钱包共用该组件，双门户同时生效。
+
+---
+
+## 追加需求（同日）：钱包代币收敛为 USDC + 链统一 eth
+
+- 钱包初始资产去掉 USDT（保留 HKDAP 平台币 + USDC 各 10,000 → HKDAP 100,000 + USDC 10,000）；
+  激活入金流水同步去 USDT；USDT_DEMO_CONTRACT 常量与 DEMO_HKDAP_RATES.USDT 删除。
+- 链统一 eth：激活资产/联动入账默认链/添加资产默认链由 starrysea 改 eth；
+  钱包 TxHash 浏览器跳转 ExplorerLink chain 改 eth（getExplorerUrl 演示链单链，跳转地址不变）。
+- WALLET_VERSION 1→2 + readStore 版本守卫：旧存档（含 USDT 资产）自动重置回未激活态。
+- 激活成功文案改「HKDAP 100,000 / USDC 10,000」。

@@ -76,7 +76,7 @@ const STORAGE_KEY = 'starrysea_mpc_wallets';
 const EVENT = 'starrysea-mpc-wallet-changed';
 const VERIFICATION_KEY = 'starrysea_mpc_wallet_verifications';
 const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
-const WALLET_VERSION = 1;
+const WALLET_VERSION = 2; // V9.16：初始资产去 USDT + 链统一 eth——版本变更触发旧存档自动重置
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
 export const DEMO_INITIAL_DEPOSIT = 100_000;
@@ -84,8 +84,6 @@ export const DEMO_INITIAL_DEPOSIT = 100_000;
 export const HKDAP_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
 /** USDC 演示合约地址 */
 export const USDC_DEMO_CONTRACT = '0xB7c2E9d4A1f68C3b5E0a7D2f4C9b1E6d3A8f5C2b';
-/** USDT 演示合约地址 */
-export const USDT_DEMO_CONTRACT = '0xC8d3F0e5B2a79D4c6F1b8E3a5D0c2F7e4B9a6D3c';
 /** 稳定币初始入金（演示余额） */
 export const DEMO_STABLECOIN_BALANCE = 10_000;
 /**
@@ -95,7 +93,6 @@ export const DEMO_STABLECOIN_BALANCE = 10_000;
 export const DEMO_HKDAP_RATES: Record<string, number> = {
   HKDAP: 1,
   USDC: 1,
-  USDT: 1,
 };
 const DEMO_RWA_TOKEN_RATE = 30_000;
 
@@ -147,6 +144,10 @@ function readStore(): WalletStore {
     if (!raw) return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
     const parsed = JSON.parse(raw) as WalletStore;
     if (!parsed || typeof parsed !== 'object' || !parsed.accounts) {
+      return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
+    }
+    // 版本守卫：存档版本与当前不一致（如 V9.16 去 USDT + 链改 eth）→ 旧存档自动重置
+    if (parsed.version !== WALLET_VERSION) {
       return { version: WALLET_VERSION, accounts: {}, updatedAt: '' };
     }
     return parsed;
@@ -323,7 +324,7 @@ function ensureHuiyinDefaultContact() {
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 初始资产（HKDAP/USDC/USDT）与入金 + 默认联系人 */
+/** 激活钱包：生成 MPC 地址 + 初始资产（HKDAP/USDC，链 eth）与入金 + 默认联系人 */
 export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
@@ -337,21 +338,14 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
       {
         symbol: 'HKDAP',
         contractAddress: HKDAP_DEMO_CONTRACT,
-        chain: 'starrysea',
+        chain: 'eth',
         balance: DEMO_INITIAL_DEPOSIT,
         addedAt: now,
       },
       {
         symbol: 'USDC',
         contractAddress: USDC_DEMO_CONTRACT,
-        chain: 'starrysea',
-        balance: DEMO_STABLECOIN_BALANCE,
-        addedAt: now,
-      },
-      {
-        symbol: 'USDT',
-        contractAddress: USDT_DEMO_CONTRACT,
-        chain: 'starrysea',
+        chain: 'eth',
         balance: DEMO_STABLECOIN_BALANCE,
         addedAt: now,
       },
@@ -374,17 +368,6 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
         counterpartyAddress: 'MPC 系统',
         counterpartyLabel: '激活初始入金（演示初始资金）',
         symbol: 'USDC',
-        amount: DEMO_STABLECOIN_BALANCE,
-        txHash: genTxHash(),
-        at: now,
-        note: '钱包激活初始入金',
-      },
-      {
-        id: genId('wt'),
-        direction: 'in',
-        counterpartyAddress: 'MPC 系统',
-        counterpartyLabel: '激活初始入金（演示初始资金）',
-        symbol: 'USDT',
         amount: DEMO_STABLECOIN_BALANCE,
         txHash: genTxHash(),
         at: now,
@@ -465,7 +448,7 @@ export function walletDeposit(
       asset = {
         symbol: input.symbol,
         contractAddress: input.contractAddress || genTxHash(),
-        chain: input.chain || 'starrysea',
+        chain: input.chain || 'eth',
         balance: 0,
         addedAt: new Date().toISOString(),
       };
@@ -501,7 +484,7 @@ export function addWalletAsset(
     account.assets.push({
       symbol,
       contractAddress: input.contractAddress.trim(),
-      chain: input.chain?.trim() || 'starrysea',
+      chain: input.chain?.trim() || 'eth',
       balance: 0,
       addedAt: new Date().toISOString(),
     });

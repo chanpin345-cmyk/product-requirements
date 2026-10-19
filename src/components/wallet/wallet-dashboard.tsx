@@ -312,7 +312,7 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
           {/* TxHash：复制按钮改为区块浏览器跳转按钮（V9.8） */}
           <div className="flex justify-between gap-3 items-center">
             <span className="text-gray-500 shrink-0">TxHash</span>
-            <ExplorerLink chain="starrysea" kind="tx" value={record.txHash} label="TxHash" className="justify-end text-right" />
+            <ExplorerLink chain="eth" kind="tx" value={record.txHash} label="TxHash" className="justify-end text-right" />
           </div>
         </div>
       </DialogContent>
