@@ -410,7 +410,7 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
  * 下方支持查看自己的全部质押 / 解质押历史记录。
  */
 export default function PledgePoolPage() {
-  // 池钱包地址（V5.6）：RWA 代币接收地址（托管）与 HKDAP 接收地址（还款收款）——汇银财务管理员配置，此处只读展示
+  // 池钱包地址（V5.6）：RWA 代币接收地址（托管）与 USDC 接收地址（还款收款）——汇银财务管理员配置，此处只读展示
   usePledgePoolConfigSignal();
   const warehouseSignal = useWarehouseTokenizationSignal();
   const profileSignal = useWarehouseIssuerProfileSignal();
@@ -432,7 +432,7 @@ export default function PledgePoolPage() {
   const [pledgeStep, setPledgeStep] = useState<1 | 2>(1);
   const [selectedPledgeReceiptId, setSelectedPledgeReceiptId] = useState<string | null>(null);
   const [pledgeDrafts, setPledgeDrafts] = useState<SelectionDraft[]>([]);
-  /** 稳定币（HKDAP）接收钱包地址：放款时由第三方托管钱包系统转账至该地址 */
+  /** 稳定币（USDC）接收钱包地址：放款时由第三方托管钱包系统转账至该地址 */
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -447,7 +447,7 @@ export default function PledgePoolPage() {
     const d = new Date(Date.now() + 7 * 86400000);
     return d.toISOString().slice(0, 10);
   });
-  /** 还款钱包地址（本息 HKDAP 由第三方托管钱包系统从该地址线下转账至质押池） */
+  /** 还款钱包地址（本息 USDC 由第三方托管钱包系统从该地址线下转账至质押池） */
   /** 被驳回申请「修改并重新提交」的记录 id（复用解质押弹窗第 2 步，提交走 resubmitRedemption） */
   const [resubmitRedemptionId, setResubmitRedemptionId] = useState<string | null>(null);
   /** 审核结果弹窗（展示汇银核定本息与最晚还款日期 → 用户确认后进入还款） */
@@ -556,7 +556,7 @@ export default function PledgePoolPage() {
 
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
-  /** 可发起解质押：仅已放款（商户已收到 HKDAP，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款均在途）（V8.13） */
+  /** 可发起解质押：仅已放款（商户已收到 USDC，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款均在途）（V8.13） */
   const redeemable = tokenized.filter(({ state }) =>
     state.pledgeStatus === 'accruing'
     && (state.pledge?.releasedHkdap ?? 0) > 0
@@ -640,7 +640,7 @@ export default function PledgePoolPage() {
         confirmedBy: '无锡仓商户',
       });
       toast.success('指令已确认 · 托管系统已将代币转入质押池', {
-        description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已由 RWA 托管系统从商家共用地址转入汇银质押池 · TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 HKDAP`,
+        description: `${formatTokenAmount(pledgeForTransfer.tokenAmount)} 个代币已由 RWA 托管系统从商家共用地址转入汇银质押池 · TxHash ${txHash.slice(0, 14)}… · 汇银核验入池凭证后将按核定金额 ${formatReceiptValue(pledgeForTransfer.approvedAmount)} 放款 USDC`,
       });
       setTransferDialogReceiptId(null);
     } finally {
@@ -918,7 +918,7 @@ export default function PledgePoolPage() {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const result = confirmRedemptionRepayment(repayTarget.receipt.id, repayTarget.redemption.id, { emailCode: repayEmailCode.trim(), paymentPassword: repayPayPassword.trim() });
       if (!result) {
-        toast.error('还款验证失败', { description: '邮箱验证码或支付密码不正确，或钱包 HKDAP 余额不足' });
+        toast.error('还款验证失败', { description: '邮箱验证码或支付密码不正确，或钱包 USDC 余额不足' });
         return;
       }
       toast.success('还款完成 · 等待汇银确认回款', {
@@ -1207,7 +1207,7 @@ export default function PledgePoolPage() {
                   {state.pledgeStatus === 'transferred' && pledge && (
                     <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700 flex items-center gap-2">
                       <Landmark className="h-4 w-4 shrink-0" />
-                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经第三方托管钱包系统放款 HKDAP 至你登记的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
+                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经第三方托管钱包系统放款 USDC 至你登记的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
                     </div>
                   )}
 
@@ -1499,7 +1499,7 @@ export default function PledgePoolPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>应还本息（HKDAP · 自动计算）</Label>
+                  <Label>应还本息（USDC · 自动计算）</Label>
                   {redeemLoanReleased ? (
                     <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 space-y-0.5">
                       <div className="text-base font-bold text-blue-700">{formatReceiptValue(redeemTotal)}</div>
@@ -1556,7 +1556,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址（HKDAP 接收）" className="justify-end text-right text-xs" nowrap /></div>
+                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址（USDC 接收）" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
@@ -1593,7 +1593,7 @@ export default function PledgePoolPage() {
                   />
                 </div>
                 <div className="text-[11px] text-gray-500">
-                  本息 HKDAP 将由商户钱包自动转出至汇银收款地址；汇银确认回款时会人工核对到账与来源地址的一致性。
+                  本息 USDC 将由商户钱包自动转出至汇银收款地址；汇银确认回款时会人工核对到账与来源地址的一致性。
                 </div>
               </div>
               {/* V9.0：商户钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}

@@ -32,7 +32,7 @@ export interface PrdEntityFlow {
   from: string;
   /** 终点角色框（lane 值） */
   to: string;
-  /** 箭头标签（如「HKDAP 放款」「发货」） */
+  /** 箭头标签（如「USDC 放款」「发货」） */
   label: string;
   /** 箭头类型：money=资金流（默认）/ goods=货流 */
   kind?: 'money' | 'goods';
@@ -330,13 +330,13 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '汇银无锡仓联合登录', lane: '发行方（无锡仓商户）', detail: '发行方登录页跳转仓库系统授权，授权成功后以「无锡仓商户」身份登录发行方门户，直达仓单代币化工作台。', prototypeHref: '/auth/huiyin/authorize' },
           { title: '发起铸币申请', lane: '发行方（无锡仓商户）', detail: '选仓单 + 钱包地址（整仓代币化 · 1 仓单 = 1 代币 · 铸币不锁仓），自动派发铸币任务。', prototypeHref: '/issuer/warehouse' },
           { title: '铸币交付（合约/链/符号/TxHash）', lane: '合约技术服务机构（Starry）', detail: '任务中心收到「仓单代币化铸币」任务，填写交付信息完成铸币，状态推进至「代币已交付发行方」。', prototypeHref: '/intermediary/workbench?role=contract-tech' },
-          { title: '发起质押（申请即锁仓）', lane: '发行方（无锡仓商户）', detail: '按品类/数量发起质押并录入稳定币（HKDAP）接收钱包地址，仓库同步锁仓对应品类，状态「质押中·审批中」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '发起质押（申请即锁仓）', lane: '发行方（无锡仓商户）', detail: '按品类/数量发起质押并录入稳定币（USDC）接收钱包地址，仓库同步锁仓对应品类，状态「质押中·审批中」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '质押审批（人工定价）', lane: '汇银 SCF', detail: '人工核定金额 + 合同编号 + 合同文件上传；驳回则仓库解锁（V2.2 驳回即解锁）。通过后状态「已审批·待代币入池」。', prototypeHref: '/scf/pledges' },
           { title: '钱包签名转币入池', lane: '发行方（无锡仓商户）', detail: '插件钱包 / WalletConnect 签名将 RWA 代币转入质押池托管地址，状态「代币已入池·待放款」。', prototypeHref: '/issuer/warehouse/pledge-pool' },
-          { title: '核验入池凭证 · 标记已放款', lane: '汇银 SCF', detail: '风控岗核验签名钱包/TxHash/入池时间无误后，经第三方托管钱包系统线下转账核定金额 HKDAP 至用户登记的稳定币接收钱包，回填托管流水号标记已放款。', prototypeHref: '/scf/pledges' },
+          { title: '核验入池凭证 · 标记已放款', lane: '汇银 SCF', detail: '风控岗核验签名钱包/TxHash/入池时间无误后，经第三方托管钱包系统线下转账核定金额 USDC 至用户登记的稳定币接收钱包，回填托管流水号标记已放款。', prototypeHref: '/scf/pledges' },
           { title: '提交解押申请（品类+还款日期+还款钱包）', lane: '发行方（无锡仓商户）', detail: '选品类/数量、期望还款日期与还款钱包地址提交解押申请，系统预估本息仅供参考，最终以汇银核算核定为准。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '汇银核算审核（核定本息）', lane: '汇银 SCF', detail: '人工核定应还本息合计金额与最晚还款日期（可调整、附审核备注），或驳回（发行方修改后重新提交）。', prototypeHref: '/scf/redemptions' },
-          { title: '确认还款（第三方托管转账）', lane: '发行方（无锡仓商户）', detail: '查看审核结果，经第三方托管钱包系统从申请登记的还款钱包地址线下转账核定本息 HKDAP 至质押池，回填托管流水号标记已还款。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '确认还款（第三方托管转账）', lane: '发行方（无锡仓商户）', detail: '查看审核结果，经第三方托管钱包系统从申请登记的还款钱包地址线下转账核定本息 USDC 至质押池，回填托管流水号标记已还款。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '确认回款（释放+解锁）', lane: '汇银 SCF', detail: '人工核对到账金额、还款 TxHash 与来源钱包地址（与质押登记地址一致）无误后确认：释放被质押 RWA 代币回用户钱包 + 同步通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
           { title: '代币处置（再质押 / 销毁）', lane: '发行方（无锡仓商户）', detail: '解押后的代币可再次质押或销毁（独立销毁页，无需审批）；90 天到期未赎回则货权归汇银处置。', prototypeHref: '/issuer/warehouse/burn' },
         ],
@@ -347,9 +347,9 @@ export const PRD_DOCS: PrdDocMeta[] = [
         description: 'SCF 登录 → 总览监控 → 审批放款 → 参数调整 → 到期处置 → 销毁审计；泳道展示汇银 SCF 各岗位（池管理员/风控岗）与发行方的交互。',
         nodes: [
           { title: 'SCF 登录', lane: '汇银 SCF（池管理员）', detail: '账户入口第五卡片 → SCF 登录页（内部邮箱 + 密码）→ 总览；支持演示直进兼容。', prototypeHref: '/auth/scf/login' },
-          { title: '业务总览监控', lane: '汇银 SCF（池管理员）', detail: '指标卡（在押仓单/质押核定总额/HKDAP 已放款/期限）+ 待审批提醒 + 四大信息块入口 + 最新动态。', prototypeHref: '/scf/dashboard' },
+          { title: '业务总览监控', lane: '汇银 SCF（池管理员）', detail: '指标卡（在押仓单/质押核定总额/USDC 已放款/期限）+ 待审批提醒 + 四大信息块入口 + 最新动态。', prototypeHref: '/scf/dashboard' },
           { title: '质押审批', lane: '汇银 SCF（风控岗）', detail: '质押信息页「审批」：人工核定金额 + 合同编号 + 合同文件（可预览）；驳回附理由即解锁货权。', prototypeHref: '/scf/pledges' },
-          { title: '核验入池凭证并标记已放款', lane: '汇银 SCF（风控岗）', detail: '「放款」弹窗核验签名钱包/TxHash/入池时间 → 放款转账由第三方托管钱包系统线下完成（HKDAP 至用户登记的稳定币接收钱包）→ 回填托管流水号标记已放款。', prototypeHref: '/scf/pledges' },
+          { title: '核验入池凭证并标记已放款', lane: '汇银 SCF（风控岗）', detail: '「放款」弹窗核验签名钱包/TxHash/入池时间 → 放款转账由第三方托管钱包系统线下完成（USDC 至用户登记的稳定币接收钱包）→ 回填托管流水号标记已放款。', prototypeHref: '/scf/pledges' },
           { title: '解押申请核算审核 + 回款人工确认', lane: '汇银 SCF（风控岗）', detail: '解质押信息页「核算审核」核定本息合计与最晚还款日期（可驳回）；用户还款后「确认回款」核对到账金额与来源地址，确认后释放代币并通知仓库解锁（双指令失败可重试）。', prototypeHref: '/scf/redemptions' },
           { title: '质押池参数调整（留痕）', lane: '汇银 SCF（池管理员）', detail: '质押率/利率/期限/审批时限/放款上限/宽限期调整，填写原因全量留痕，实时广播发行方门户。', prototypeHref: '/scf/pledge-pool' },
           { title: '到期处置（货权归汇银）', lane: '汇银 SCF（池管理员）', detail: '期限届满未赎回（宽限期 7 天）→ 货权/代币归汇银 → 解押释放货权 → 仓库放货；逾期待处置页可自行销毁。', prototypeHref: '/scf/receipts' },
@@ -357,16 +357,16 @@ export const PRD_DOCS: PrdDocMeta[] = [
         ],
       },
       {
-        title: '旅程 C · HKDAP（港元稳定币）资金流转图（角色泳道图）',
+        title: '旅程 C · USDC（港元稳定币）资金流转图（角色泳道图）',
         variant: 'swimlane',
         description: '与旅程 A 业务节点一一对应的资金视角视图：泳道按资金参与方划分（汇银资金账户 / 第三方托管钱包系统 / 商户钱包地址），覆盖放款出金、计息、还款回金三条资金主线；与 RWA 代币侧 A/B/C 三托管地址（见 5.7）对照阅读，一张图同时交代「代币流」与「资金流」。',
         nodes: [
-          { title: '放款出金（核定本金）', lane: '汇银 SCF（资金账户）', detail: '风控岗核验入池凭证后发起放款：核定金额 HKDAP 由汇银资金账户划出，交由第三方托管钱包系统执行线下转账；回填托管放款流水号（custodyReleaseRefNo）标记已放款。', prototypeHref: '/scf/pledges' },
-          { title: '执行放款转账', lane: '第三方托管钱包系统', detail: '从汇银资金侧将核定金额 HKDAP 转账至商户质押时登记的「稳定币接收钱包地址」（stablecoinWalletAddress，申请时录入可修改）；转账在系统外线下完成，系统内落托管流水号凭证。', prototypeHref: '/custody' },
-          { title: '本金到账 · 开始计息', lane: '商户钱包地址', detail: 'HKDAP 到账即放款完成，借款按日计提利息：利息 = 借款本金 × 年化利率 × 用款天数 ÷ 365（放款日起算，封顶借款周期；年化利率为汇银审批人工录入）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '放款出金（核定本金）', lane: '汇银 SCF（资金账户）', detail: '风控岗核验入池凭证后发起放款：核定金额 USDC 由汇银资金账户划出，交由第三方托管钱包系统执行线下转账；回填托管放款流水号（custodyReleaseRefNo）标记已放款。', prototypeHref: '/scf/pledges' },
+          { title: '执行放款转账', lane: '第三方托管钱包系统', detail: '从汇银资金侧将核定金额 USDC 转账至商户质押时登记的「稳定币接收钱包地址」（stablecoinWalletAddress，申请时录入可修改）；转账在系统外线下完成，系统内落托管流水号凭证。', prototypeHref: '/custody' },
+          { title: '本金到账 · 开始计息', lane: '商户钱包地址', detail: 'USDC 到账即放款完成，借款按日计提利息：利息 = 借款本金 × 年化利率 × 用款天数 ÷ 365（放款日起算，封顶借款周期；年化利率为汇银审批人工录入）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '提交解押申请（还款预约）', lane: '商户钱包地址', detail: '商户发起解质押：选品类/数量 + 期望还款日期 + 登记「还款钱包地址」（repayWalletAddress，默认预填质押接收钱包）；系统按计息口径展示自动计算参考本息，以汇银核算核定为准。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '核算审核 · 核定本息', lane: '汇银 SCF（资金账户）', detail: '业务管理员核算审核：核定应还本金 / 利息 / 本息合计 + 最晚还款日期（可调整，附审核备注；驳回可重提）；核定金额为还款转账的唯一依据。', prototypeHref: '/scf/redemptions' },
-          { title: '执行还款转账（本息）', lane: 'MPC 钱包（V9.0）', detail: '商户确认还款后，本息自动自商户 MPC 钱包转出至质押池 HKDAP 接收地址（V9.1：联动汇银管理员钱包 MPC 地址，getHkdapReceiveAddress 动态解析）；无需回填托管流水号（凭据验证替代）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '执行还款转账（本息）', lane: 'MPC 钱包（V9.0）', detail: '商户确认还款后，本息自动自商户 MPC 钱包转出至质押池 USDC 接收地址（V9.1：联动汇银管理员钱包 MPC 地址，getHkdapReceiveAddress 动态解析）；无需回填托管流水号（凭据验证替代）。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '确认回款 · 双指令解锁', lane: '汇银 SCF（资金账户）', detail: '风控岗人工核对到账本息、托管流水号与还款来源钱包一致性（与质押登记地址比对，一致 ✓ / 不一致需核实）→ 确认回款：释放被质押 RWA 代币（质押池 B 地址 → 商户）+ 通知仓库解锁（双指令，失败可重试）。', prototypeHref: '/scf/redemptions' },
           { title: '资金闭环对照', lane: '第三方托管钱包系统', detail: '资金流对照代币流：放款出金与还款回金均经第三方托管钱包系统线下执行（凭证留痕）；RWA 代币侧同步走 A 商家共用地址 → B 质押池地址（入池/释放）、逾期归 C 地址（见 5.7 托管门户台账）。', prototypeHref: '/custody' },
         ],
@@ -378,7 +378,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
         flows: [
           { from: '国内 · 商家', to: '海外 · 保税仓', label: '① 质押仓单货物' },
           { from: '海外 · 保税仓', to: '海外 · 汇银', label: '② 确认质押' },
-          { from: '海外 · 汇银', to: '国内 · 商家', label: '③ 放款 HKDAP' },
+          { from: '海外 · 汇银', to: '国内 · 商家', label: '③ 放款 USDC' },
           { from: '国内 · 商家', to: '海外 · 供货商', label: '④ 打款拿货' },
           { from: '海外 · 供货商', to: '海外 · 保税仓', label: '⑤ 发货入仓' },
         ],
@@ -426,7 +426,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
           { title: '质押中 · 审批中（pledged）', detail: '提交申请即仓库锁仓（品类价值占比映射代币数量）；SCF 人工定价审核。', prototypeHref: '/scf/pledges' },
           { title: '已审批 · 待代币入池（approved）', detail: '核定金额 + 合同归档；等待发行方钱包签名转币入池。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '已入池 · 待放款（transferred）', detail: '代币入池托管；风控核验凭证后经第三方托管钱包系统线下转账放款，后台标记已放款。', prototypeHref: '/scf/pledges' },
-          { title: '已放款 · 计息中（accruing）', detail: 'HKDAP 到账开始按日计提利息；可随时发起解质押。', prototypeHref: '/issuer/warehouse/pledge-pool' },
+          { title: '已放款 · 计息中（accruing）', detail: 'USDC 到账开始按日计提利息；可随时发起解质押。', prototypeHref: '/issuer/warehouse/pledge-pool' },
           { title: '已解押（redeemed / partially_redeemed）', detail: '汇银确认回款后解押：释放被质押代币回用户钱包 + 通知仓库解锁；部分解押按占比推进。', prototypeHref: '/scf/redemptions' },
           { title: '货权归汇银（held_by_huiyin）', kind: 'terminal', detail: '90 天届满未赎回处置终态：解押释放货权 → 仓库放货；汇银可自行销毁（burned）。', prototypeHref: '/scf/receipts' },
         ],

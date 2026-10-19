@@ -24,7 +24,7 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 
 /**
  * 质押信息（汇银供应链金融后台）
- * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 HKDAP 放款（钱包签名转账）
+ * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USDC 放款（钱包签名转账）
  */
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
@@ -44,7 +44,7 @@ export default function ScfPledgesPage() {
   const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // HKDAP 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
+  // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   /** V9.0：放款凭据（汇银管理员钱包——邮箱验证码 + 支付密码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
@@ -110,7 +110,7 @@ export default function ScfPledgesPage() {
     if (!selectedReceiptId || !selected) return;
     const amount = Number(amountInput);
     if (!amount || amount <= 0) {
-      toast.error('请输入人工核定金额（HKDAP）');
+      toast.error('请输入人工核定金额（USDC）');
       return;
     }
     const rate = Number(rateInput);
@@ -162,7 +162,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** HKDAP 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 支付密码）→ 完成放款 → 计息开始 */
+  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 支付密码）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!releaseEmailCode.trim()) {
@@ -297,7 +297,7 @@ export default function ScfPledgesPage() {
                         <div className="font-bold text-gray-800">{formatReceiptValue(pledge.approvedAmount)}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">已放款 HKDAP</div>
+                        <div className="text-[11px] text-gray-400">已放款 USDC</div>
                         <div className="font-bold text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                       </div>
                       {isPending && isActive && can('pledge.approve') && (
@@ -413,7 +413,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 HKDAP 后计息开始）</span>
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 USDC 后计息开始）</span>
                         )}
                       </div>
                     </div>
@@ -473,7 +473,7 @@ export default function ScfPledgesPage() {
                   <FileText className="h-3.5 w-3.5" /> 用户申请时提交的信息
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">稳定币收款地址（HKDAP 接收钱包）</span>
+                  <span className="text-gray-500 shrink-0">稳定币收款地址（USDC 接收钱包）</span>
                   <CopyableValue
                     value={selected.pledge.stablecoinWalletAddress || ''}
                     display={selected.pledge.stablecoinWalletAddress || '—'}
@@ -483,11 +483,11 @@ export default function ScfPledgesPage() {
                   />
                 </div>
                 <div className="text-[11px] text-gray-500">
-                  放款时经第三方托管钱包系统将核定金额 HKDAP 转账至上述地址，请人工核对地址准确性
+                  放款时经第三方托管钱包系统将核定金额 USDC 转账至上述地址，请人工核对地址准确性
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>人工核定放款金额（HKDAP）</Label>
+                <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
                 <p className="text-xs text-gray-400">防虚报价格——审批依据线下磋商核定结果，放款时按此金额直接释放</p>
               </div>
@@ -537,13 +537,13 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* HKDAP 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
+      {/* USDC 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              HKDAP 放款 · 核验凭证并标记已放款
+              USDC 放款 · 核验凭证并标记已放款
             </DialogTitle>
           </DialogHeader>
           {selected && (

@@ -14,9 +14,9 @@ import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
 
 /**
  * 质押池钱包地址（汇银供应链金融后台 · 独立配置页）
- * 展示质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、HKDAP 接收地址（商户解押还款收款）、
+ * 展示质押池的三个接收地址：RWA 代币接收地址（商户质押转币入池托管）、USDC 接收地址（商户解押还款收款）、
  * 逾期仓单（RWA 代币）接收地址（到期处置后归汇银的代币转移地址）。
- * V9.1：HKDAP 接收地址自动联动汇银管理员钱包地址（只读展示，不再手输；未激活显示激活引导）；
+ * V9.1：USDC 接收地址自动联动汇银管理员钱包地址（只读展示，不再手输；未激活显示激活引导）；
  * B/C 地址由托管系统分配（只读）。
  */
 export default function ScfPoolWalletsPage() {
@@ -32,7 +32,7 @@ export default function ScfPoolWalletsPage() {
     if (mounted) setPoolConfig(getPledgePoolConfig());
   }, [mounted]);
 
-  /** V9.1：HKDAP 接收地址自动联动汇银管理员钱包地址（未激活返回 null → 引导激活） */
+  /** V9.1：USDC 接收地址自动联动汇银管理员钱包地址（未激活返回 null → 引导激活） */
   const hkdapAddress = mounted ? getHkdapReceiveAddress() : null;
 
   const canEdit = can('pledge.release');
@@ -65,11 +65,11 @@ export default function ScfPoolWalletsPage() {
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
               </div>
-              {/* ② 商户解质押还款接收地址（V9.1：HKDAP 联动汇银管理员钱包 · 自动） */}
+              {/* ② 商户解质押还款接收地址（V9.1：USDC 联动汇银管理员钱包 · 自动） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
-                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（HKDAP 接收地址）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动汇银钱包 · 自动</span></div>
+                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（USDC 接收地址）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动汇银钱包 · 自动</span></div>
                 {hkdapAddress ? (
-                  <CopyableValue value={hkdapAddress} label="HKDAP 接收地址" className="text-sm" />
+                  <CopyableValue value={hkdapAddress} label="USDC 接收地址" className="text-sm" />
                 ) : (
                   <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800 space-y-1.5">
                     <div className="flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />汇银钱包未激活——请先在「用户钱包」完成激活</div>

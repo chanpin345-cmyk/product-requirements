@@ -167,14 +167,14 @@ export default function ScfLoginPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-gray-400 leading-relaxed">
-                    审批与放款分离（双人制衡）：业务管理员负责质押审批/解押核算/池参数，财务管理员负责 HKDAP 放款/确认回款/代币销毁。
+                    审批与放款分离（双人制衡）：业务管理员负责质押审批/解押核算/池参数，财务管理员负责 USDC 放款/确认回款/代币销毁。
                   </p>
                 </div>
 
                 <div className="flex items-start gap-2 bg-emerald-50/60 border border-emerald-100 rounded-lg p-3">
                   <Building2 className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    仓单代币化质押融资池运营端：质押池参数配置、质押审批与 HKDAP 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
+                    仓单代币化质押融资池运营端：质押池参数配置、质押审批与 USDC 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
                   </p>
                 </div>
 

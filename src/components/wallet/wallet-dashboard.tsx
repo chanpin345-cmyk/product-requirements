@@ -98,7 +98,7 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
               </div>
               <div className="text-right sm:pl-10">
                 <div className="text-[11px] text-gray-400">资产总额（约等于）</div>
-                <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} HKDAP</div>
+                <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC</div>
               </div>
             </div>
           </div>
@@ -258,10 +258,10 @@ function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransfe
       const redemptionHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
       const returnHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
       if (bizType.includes('放款') && pledgeHit) {
-        bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} HKDAP · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
+        bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} USDC · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
         bizItems = pledgeHit.lockedItems;
       } else if (bizType.includes('还款') && redemptionHit) {
-        bizRelation = `该笔还款对应解押申请 ${redemptionHit.id}（解押 ${redemptionHit.redeemedTokenAmount} 个代币 · 核定本息 ${redemptionHit.approvedTotalAmount?.toLocaleString() ?? '—'} HKDAP · 最晚还款日期 ${redemptionHit.latestRepayDate || '—'}）——对应仓单当前状态「${state.pledgeStatus}」`;
+        bizRelation = `该笔还款对应解押申请 ${redemptionHit.id}（解押 ${redemptionHit.redeemedTokenAmount} 个代币 · 核定本息 ${redemptionHit.approvedTotalAmount?.toLocaleString() ?? '—'} USDC · 最晚还款日期 ${redemptionHit.latestRepayDate || '—'}）——对应仓单当前状态「${state.pledgeStatus}」`;
         bizItems = redemptionHit.unlockedItems;
       } else if (bizType.includes('返还') && returnHit) {
         bizRelation = `该笔返还对应解押申请 ${returnHit.id}（解押 ${returnHit.redeemedTokenAmount} 个代币 · 仓库解锁 ${returnHit.instructionWarehouse === 'done' ? '✓' : '…'} / 代币返还 ${returnHit.instructionPlatform === 'done' ? '✓' : '…'}）——对应仓单当前状态「${state.pledgeStatus === 'partially_redeemed' ? '部分解押' : state.pledgeStatus === 'redeemed' ? '已解押（赎回）' : state.pledgeStatus}」`;

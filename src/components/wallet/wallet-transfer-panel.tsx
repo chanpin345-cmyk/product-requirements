@@ -26,7 +26,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const acct = mounted ? getMpcWalletAccount(account) : null;
-  const [assetSymbol, setAssetSymbol] = useState(preselectSymbol || 'HKDAP');
+  const [assetSymbol, setAssetSymbol] = useState(preselectSymbol || 'USDC');
   const [toAddress, setToAddress] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -44,7 +44,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [credIssuedCode, setCredIssuedCode] = useState('');
   const [credPayPassword, setCredPayPassword] = useState('');
   /**
-   * V9.10：转账自动关联业务——收款地址 = 汇银 HKDAP 收款地址（getHkdapReceiveAddress）
+   * V9.10：转账自动关联业务——收款地址 = 汇银 USDC 收款地址（getHkdapReceiveAddress）
    * 且存在「待还款」解押申请（approved）时，提示用户该笔转账将作为解押还款关联仓单；
    * 确认转账后 note 自动写入「解押还款 · 仓单号」，详情弹窗即展示业务关联。
    */
@@ -54,7 +54,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     if (preselectSymbol) setAssetSymbol(preselectSymbol);
   }, [preselectSymbol]);
 
-  // V9.10：收款地址 = 汇银 HKDAP 收款地址时，自动检测该商户「待还款」解押申请（approved）
+  // V9.10：收款地址 = 汇银 USDC 收款地址时，自动检测该商户「待还款」解押申请（approved）
   useEffect(() => {
     if (account !== 'merchant' || mode !== 'transfer') return;
     const hkdapAddr = getHkdapReceiveAddress();
@@ -201,7 +201,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
           {pendingRedemption && (
             <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 space-y-0.5">
               <div className="font-medium">检测到待还款解押申请——本笔转账将自动关联该笔解押</div>
-              <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} HKDAP</b> · 关联后交易详情将展示仓单/商品信息</div>
+              <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} USDC</b> · 关联后交易详情将展示仓单/商品信息</div>
             </div>
           )}
           {/* 转出资产 chips */}

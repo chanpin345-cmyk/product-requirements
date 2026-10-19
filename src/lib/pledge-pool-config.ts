@@ -17,13 +17,13 @@ export interface PledgePoolConfig {
   termDays: number;
   /** 审批时限（T+N 天） */
   approvalSlaDays: number;
-  /** HKDAP 单仓单放款上限（HKDAP 计价） */
+  /** USDC 单仓单放款上限（USDC 计价） */
   hkdapCap: number;
   /** 宽限期（天） */
   graceDays: number;
   /** 汇银质押池 · RWA 代币接收地址（接收商户质押转入的 RWA 代币托管） */
   rwaReceiveAddress: string;
-  /** 汇银质押池 · HKDAP 接收地址（接收商户解质押还款的本息 HKDAP） */
+  /** 汇银质押池 · USDC 接收地址（接收商户解质押还款的本息 USDC） */
   hkdapReceiveAddress: string;
   /** 汇银质押池 · 逾期仓单（RWA 代币）接收地址（到期未赎回处置后，被质押代币归汇银时转移至此） */
   overdueReceiveAddress: string;
@@ -75,7 +75,7 @@ const DEFAULT_CONFIG: PledgePoolConfig = {
   approvalSlaDays: 1,
   hkdapCap: 500000,
   graceDays: 7,
-  // B/C 地址由 RWA 代币托管钱包系统统一分配并管理（只读展示）；HKDAP 地址由财务管理员手输配置
+  // B/C 地址由 RWA 代币托管钱包系统统一分配并管理（只读展示）；USDC 地址由财务管理员手输配置
   rwaReceiveAddress: POOL_RWA_RECEIVE_ADDRESS,
   hkdapReceiveAddress: '',
   overdueReceiveAddress: POOL_OVERDUE_RECEIVE_ADDRESS,
@@ -88,10 +88,10 @@ const FIELD_LABELS: Record<keyof Omit<PledgePoolConfig, 'lastUpdatedBy' | 'lastU
   annualRate: '年化利率',
   termDays: '质押期限',
   approvalSlaDays: '审批时限',
-  hkdapCap: 'HKDAP 放款上限',
+  hkdapCap: 'USDC 放款上限',
   graceDays: '宽限期',
   rwaReceiveAddress: 'RWA 代币接收地址（质押池托管）',
-  hkdapReceiveAddress: 'HKDAP 接收地址（还款收款）',
+  hkdapReceiveAddress: 'USDC 接收地址（还款收款）',
   overdueReceiveAddress: '逾期仓单（RWA 代币）接收地址',
 };
 

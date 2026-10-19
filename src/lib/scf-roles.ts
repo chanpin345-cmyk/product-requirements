@@ -48,7 +48,7 @@ export function clearScfLogin() {
 /** 权限判断：can(权限点) —— 演示直进（both）全放行 */
 export type ScfPermission =
   | 'pledge.approve'      // 质押审批（核定金额/合同/驳回）→ 业务
-  | 'pledge.release'      // HKDAP 放款（托管转账/流水号登记）→ 财务
+  | 'pledge.release'      // USDC 放款（托管转账/流水号登记）→ 财务
   | 'redemption.review'   // 解押核算审核（核定本息/最晚还款日/驳回）→ 业务
   | 'redemption.confirm'  // 确认回款（核对到账→释放代币）→ 财务
   | 'receipt.mature'      // 到期处置决策（货权归汇银/解押释放）→ 业务

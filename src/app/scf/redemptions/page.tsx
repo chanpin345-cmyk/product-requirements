@@ -45,7 +45,7 @@ export default function ScfRedemptionsPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   // 角色权限（核算与回款分离）：核算审核/驳回→业务管理员；确认回款→财务管理员；演示直进全放行
   const { can } = useScfPermission();
-  // 池钱包地址（V5.6）：确认回款弹窗展示 HKDAP 接收地址等
+  // 池钱包地址（V5.6）：确认回款弹窗展示 USDC 接收地址等
   usePledgePoolConfigSignal();
   useMpcWalletSignal();
   const [settleSigning, setSettleSigning] = useState(false);
@@ -624,11 +624,11 @@ export default function ScfRedemptionsPage() {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label>核定本金（HKDAP）</Label>
+                    <Label>核定本金（USDC）</Label>
                     <Input type="number" min={0} value={reviewPrincipal} onChange={(e) => setReviewPrincipal(e.target.value)} className="h-10" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>核定利息（HKDAP）</Label>
+                    <Label>核定利息（USDC）</Label>
                     <Input type="number" min={0} value={reviewInterest} onChange={(e) => setReviewInterest(e.target.value)} className="h-10" />
                   </div>
                   <div className="space-y-1.5">

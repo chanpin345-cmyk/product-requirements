@@ -108,3 +108,20 @@ URL 格式：`/issuer/warehouse/pledge-pool?receipt=<仓单ID>&filter=<状态筛
   钱包 TxHash 浏览器跳转 ExplorerLink chain 改 eth（getExplorerUrl 演示链单链，跳转地址不变）。
 - WALLET_VERSION 1→2 + readStore 版本守卫：旧存档（含 USDT 资产）自动重置回未激活态。
 - 激活成功文案改「HKDAP 100,000 / USDC 10,000」。
+
+---
+
+## 追加需求（同日）：仓单代币化全线计价单位 HKDAP 统一更名为 USDC
+
+- 范围：src 用户可见文案 124 处 + PRD 62 处，全部 HKDAP → USDC
+  （formatReceiptValue 前缀、SCF/发行方页面标签、通知文案、SCF 角色权限描述、
+  prd-docs 旅程图/泳道图、消息中心、登录页介绍、质押池/收款地址标签等）。
+- 代码内部标识符不改（releasedHkdap/hkdapCap/getHkdapRate/getHkdapReceiveAddress
+  等 67 处）：localStorage 持久化字段名与内部 API 名，非用户可见字样。
+- 钱包模块语义收敛：原「HKDAP 100,000 + USDC 10,000」双资产合并为单一
+  USDC 100,000（合约常量去重、汇率表去重、激活入金流水合一、激活成功文案
+  改「初始资产 USDC 100,000 已入账」）；WALLET_VERSION 2→3 旧存档重置。
+- 演示种子版本 bump DEMO_DATA_VERSION 20→21（种子联动标签含 HKDAP 字样）。
+- 教训记录：全局字符串替换先按文件统计影响面，对常量名类（HKDAP_DEMO_
+  CONTRACT）与资产符号类（'HKDAP' symbol）需先排除再替换——本次替换后
+  tsc 捕获重复声明并即时修复。

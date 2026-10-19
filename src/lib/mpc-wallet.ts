@@ -14,7 +14,7 @@ import { MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
 export type WalletAccountKind = 'merchant' | 'huiyin';
 
 export interface WalletAsset {
-  /** 代币符号（HKDAP / WHR001 / …） */
+  /** 代币符号（USDC / WHR001 / …） */
   symbol: string;
   /** 合约地址（模拟） */
   contractAddress: string;
@@ -28,7 +28,7 @@ export interface WalletTransferRecord {
   /** in=收款 / out=转账 */
   direction: 'in' | 'out';
   counterpartyAddress: string;
-  /** 对方名称（业务标签，如「汇银质押池（HKDAP 放款）」） */
+  /** 对方名称（业务标签，如「汇银质押池（USDC 放款）」） */
   counterpartyLabel?: string;
   symbol: string;
   amount: number;
@@ -76,32 +76,29 @@ const STORAGE_KEY = 'starrysea_mpc_wallets';
 const EVENT = 'starrysea-mpc-wallet-changed';
 const VERIFICATION_KEY = 'starrysea_mpc_wallet_verifications';
 const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
-const WALLET_VERSION = 2; // V9.16：初始资产去 USDT + 链统一 eth——版本变更触发旧存档自动重置
+const WALLET_VERSION = 3; // V9.17：计价单位统一 USDC（单稳定币资产）——版本变更触发旧存档自动重置
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
 export const DEMO_INITIAL_DEPOSIT = 100_000;
-/** HKDAP 演示合约地址 */
-export const HKDAP_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
-/** USDC 演示合约地址 */
-export const USDC_DEMO_CONTRACT = '0xB7c2E9d4A1f68C3b5E0a7D2f4C9b1E6d3A8f5C2b';
+/** USDC 演示合约地址（V9.17：全线计价单位统一 USDC，原 HKDAP 合约地址沿用为主稳定币合约） */
+export const USDC_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
 /** 稳定币初始入金（演示余额） */
 export const DEMO_STABLECOIN_BALANCE = 10_000;
 /**
- * V9.7：各代币对 HKDAP 的演示汇率（稳定币 1:1；RWA 代币按铸造时仓单价值锚定，
- * 演示统一取 1 代币 ≈ 30,000 HKDAP 的中位口径）。
+ * V9.7：各代币对 USDC 的演示汇率（稳定币 1:1；RWA 代币按铸造时仓单价值锚定，
+ * 演示统一取 1 代币 ≈ 30,000 USDC 的中位口径）。
  */
-export const DEMO_HKDAP_RATES: Record<string, number> = {
-  HKDAP: 1,
+export const DEMO_USDC_RATES: Record<string, number> = {
   USDC: 1,
 };
 const DEMO_RWA_TOKEN_RATE = 30_000;
 
-/** 未知代币的 HKDAP 折算汇率（稳定币 1:1，其余按 RWA 中位口径） */
+/** 未知代币的 USDC 折算汇率（稳定币 1:1，其余按 RWA 中位口径） */
 export function getHkdapRate(symbol: string): number {
-  return DEMO_HKDAP_RATES[symbol] ?? DEMO_RWA_TOKEN_RATE;
+  return DEMO_USDC_RATES[symbol] ?? DEMO_RWA_TOKEN_RATE;
 }
 
-/** 钱包资产总额（HKDAP 计价，约等于） */
+/** 钱包资产总额（USDC 计价，约等于） */
 export function getWalletTotalInHkdap(kind: WalletAccountKind): number {
   const account = getMpcWalletAccount(kind);
   if (!account) return 0;
@@ -182,7 +179,7 @@ export function getWalletMpcAddress(kind: WalletAccountKind): string | null {
 }
 
 /**
- * V9.1：质押池 HKDAP 接收地址 resolver——自动联动汇银管理员钱包 MPC 地址。
+ * V9.1：质押池 USDC 接收地址 resolver——自动联动汇银管理员钱包 MPC 地址。
  * 汇银钱包已激活 → 返回其 MPC 地址；未激活 → 返回 null（不回退池配置，消费点显示引导文案）。
  */
 export function getHkdapReceiveAddress(): string | null {
@@ -297,10 +294,10 @@ function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
   const now = new Date().toISOString();
   const list: WalletContact[] = [];
   if (kind === 'merchant') {
-    // 商户钱包默认联系人（V9.1）：汇银质押池 HKDAP 收款地址 = 汇银管理员钱包 MPC 地址（未激活则跳过，activateWallet 时由 ensureHuiyinDefaultContact 补写）
+    // 商户钱包默认联系人（V9.1）：汇银质押池 USDC 收款地址 = 汇银管理员钱包 MPC 地址（未激活则跳过，activateWallet 时由 ensureHuiyinDefaultContact 补写）
     const addr = getHkdapReceiveAddress();
     if (addr) {
-      list.push({ id: genId('wc'), name: '汇银质押池（HKDAP 收款）', address: addr, system: true, createdAt: now });
+      list.push({ id: genId('wc'), name: '汇银质押池（USDC 收款）', address: addr, system: true, createdAt: now });
     }
   } else {
     // 汇银钱包默认联系人：商户共享托管地址（A）
@@ -315,16 +312,16 @@ function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
 function ensureHuiyinDefaultContact() {
   const merchant = getMpcWalletAccount('merchant');
   if (!merchant) return;
-  if (merchant.contacts.some((c) => c.name === '汇银质押池（HKDAP 收款）')) return;
+  if (merchant.contacts.some((c) => c.name === '汇银质押池（USDC 收款）')) return;
   const addr = getHkdapReceiveAddress();
   if (!addr) return;
   updateAccount('merchant', (acc) => {
-    acc.contacts.push({ id: genId('wc'), name: '汇银质押池（HKDAP 收款）', address: addr, system: true, createdAt: new Date().toISOString() });
+    acc.contacts.push({ id: genId('wc'), name: '汇银质押池（USDC 收款）', address: addr, system: true, createdAt: new Date().toISOString() });
     return acc;
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 初始资产（HKDAP/USDC，链 eth）与入金 + 默认联系人 */
+/** 激活钱包：生成 MPC 地址 + 初始资产（USDC/USDC，链 eth）与入金 + 默认联系人 */
 export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
@@ -336,17 +333,10 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
     activatedAt: now,
     assets: [
       {
-        symbol: 'HKDAP',
-        contractAddress: HKDAP_DEMO_CONTRACT,
-        chain: 'eth',
-        balance: DEMO_INITIAL_DEPOSIT,
-        addedAt: now,
-      },
-      {
         symbol: 'USDC',
         contractAddress: USDC_DEMO_CONTRACT,
         chain: 'eth',
-        balance: DEMO_STABLECOIN_BALANCE,
+        balance: DEMO_INITIAL_DEPOSIT,
         addedAt: now,
       },
     ],
@@ -356,19 +346,8 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
         direction: 'in',
         counterpartyAddress: 'MPC 系统',
         counterpartyLabel: '激活初始入金（演示初始资金）',
-        symbol: 'HKDAP',
-        amount: DEMO_INITIAL_DEPOSIT,
-        txHash: genTxHash(),
-        at: now,
-        note: '钱包激活初始入金',
-      },
-      {
-        id: genId('wt'),
-        direction: 'in',
-        counterpartyAddress: 'MPC 系统',
-        counterpartyLabel: '激活初始入金（演示初始资金）',
         symbol: 'USDC',
-        amount: DEMO_STABLECOIN_BALANCE,
+        amount: DEMO_INITIAL_DEPOSIT,
         txHash: genTxHash(),
         at: now,
         note: '钱包激活初始入金',

@@ -62,7 +62,7 @@ export interface ItemSelection {
   expiryDate: string;
   quantity: number;
   unit: string;
-  /** 报关单价（HKDAP 计价） */
+  /** 报关单价（USDC 计价） */
   unitPrice: number;
   /** 该品类单件价值占比（%·铸币时核定不变） */
   unitValueShare: number;
@@ -85,7 +85,7 @@ export interface PledgeRecord {
   approvedAmount: number;
   /** 系统核定参考金额（提交时按仓单价值×占比×质押率计算，仅作审批预填参考，不冒充人工核定结果） */
   referenceAmount?: number;
-  /** 已释放 HKDAP */
+  /** 已释放 USDC */
   releasedHkdap: number;
   /** 质押审批状态（仅质押需审批）：pending=待审批；approved=通过；rejected=驳回（可修改重新提交） */
   approvalStatus: 'pending' | 'approved' | 'rejected';
@@ -97,7 +97,7 @@ export interface PledgeRecord {
   annualRate?: number;
   /** 借款周期（天 · 汇银审批时人工录入，预填申请的质押期限可修改；undefined 回退 termDays） */
   loanTermDays?: number;
-  /** 发行方提交质押申请时录入的稳定币（HKDAP）接收钱包地址——汇银放款时经第三方托管钱包系统转账至该地址 */
+  /** 发行方提交质押申请时录入的稳定币（USDC）接收钱包地址——汇银放款时经第三方托管钱包系统转账至该地址 */
   stablecoinWalletAddress?: string;
   startedAt: string;
   approvedAt?: string;
@@ -143,7 +143,7 @@ export interface RedemptionRecord {
   redeemedTokenAmount: number;
   /** 解押价值占比合计（%） */
   redeemedValueShare: number;
-  /** 申请时系统预估本金（按解押占比折算已放款 HKDAP · 仅供参考，以汇银核定为准） */
+  /** 申请时系统预估本金（按解押占比折算已放款 USDC · 仅供参考，以汇银核定为准） */
   principalAmount: number;
   /** 申请时系统预估利息（年化利率按日计提 · 仅供参考） */
   interestAmount: number;
@@ -151,14 +151,14 @@ export interface RedemptionRecord {
   repaidAmount: number;
   /** 用户申请时期望的还款日期（ISO date · YYYY-MM-DD） */
   requestedRepayDate?: string;
-  /** 用户申请时录入的还款钱包地址（本息 HKDAP 由第三方托管钱包系统从该地址转账至质押池） */
+  /** 用户申请时录入的还款钱包地址（本息 USDC 由第三方托管钱包系统从该地址转账至质押池） */
   repayWalletAddress?: string;
   /**
    * 人工审核流状态：
    * pending_review=用户已提交解质押申请，待汇银管理员核算审核；
    * approved=汇银核算审核通过（核定本息合计 + 最晚还款日期），待用户确认还款；
    * rejected=汇银驳回（附理由，可修改重新提交）；
-   * repaid=用户已确认还款（本息 HKDAP 已签名转入质押池），待汇银人工确认回款；
+   * repaid=用户已确认还款（本息 USDC 已签名转入质押池），待汇银人工确认回款；
    * settled=汇银确认回款无误，已释放被质押 RWA 代币并同步通知仓库解锁（终态）；
    * cancelled=异常冻结（风控核实中，正常流程不出现）
    */
@@ -304,7 +304,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 20;
+export const DEMO_DATA_VERSION = 21; // V9.17：计价单位字样 HKDAP→USDC，种子内联动标签同步，旧存档自动重置
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -362,7 +362,7 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
  * 演示种子数据：localStorage 无数据时展示（首次进页即有全生命周期各状态的仓单，
  * 方便给开发同事讲解；用户任意操作后会写入真实数据并覆盖种子）。
  * - whr_001 服装仓单：走完全流程 → 已部分解质押（含质押/解押历史，余额可销毁演示）
- * - whr_002 百货仓单：进行中 → 质押计息中（在押，HKDAP 已放款）
+ * - whr_002 百货仓单：进行中 → 质押计息中（在押，USDC 已放款）
  * - whr_004 食品仓单：180 天到期未赎回 → 货权归汇银（含汇银自行销毁记录，SCF 处置演示）
  * - whr_005 纺织仓单：铸币申请已提交 → 待部署（配套中介后台铸币任务，演示 Starry 接单）
  * - whr_007 服装辅料仓单：可代币化起点（未申请铸币，演示发行方发起全流程）
@@ -438,7 +438,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     tokenAmount: 1,
     valueShare: 100,
     pledgeRate: 70,
-    // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
+    // 稳定币（USDC）接收钱包地址（演示种子：与铸币交付钱包一致）
     stablecoinWalletAddress: MERCHANT_SHARED_ADDRESS,
     approvedAmount: opts.approved ? opts.approvedAmount : 0,
     referenceAmount: opts.approvedAmount,
@@ -477,7 +477,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     loanTermDays: 90,
     lockedItems: itemsOf(receipt8),
     termDays: 90,
-    // 稳定币（HKDAP）接收钱包地址（演示种子：与铸币交付钱包一致）
+    // 稳定币（USDC）接收钱包地址（演示种子：与铸币交付钱包一致）
     stablecoinWalletAddress: MERCHANT_SHARED_ADDRESS,
     startedAt: daysAgo(3),
     approvedAt: daysAgo(1),
@@ -1141,7 +1141,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     {
       receiptId: 'whr_021',
       alternativeListingStatus: 'delivered_to_issuer',
-      // 演示「代币已入池 · 待汇银放款」中间态（SCF 质押信息「放款」按钮入口：钱包签名转账 HKDAP）
+      // 演示「代币已入池 · 待汇银放款」中间态（SCF 质押信息「放款」按钮入口：钱包签名转账 USDC）
       pledgeStatus: 'transferred',
       ownership: 'issuer',
       issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
@@ -1889,7 +1889,7 @@ export function submitPledge(
     approvalStatus: 'pending',
     lockedItems: selections,
     termDays: config.termDays,
-    // 稳定币（HKDAP）接收钱包地址（V9.0：自动取商户 MPC 钱包地址，无需用户录入）
+    // 稳定币（USDC）接收钱包地址（V9.0：自动取商户 MPC 钱包地址，无需用户录入）
     stablecoinWalletAddress: walletAddress,
     startedAt: existing?.startedAt || now,
     // 重新提交：清除驳回与上一轮审批残留
@@ -2002,7 +2002,7 @@ function setRedemptionInstruction(
   return next;
 }
 
-/** 发行方钱包签名确认 → RWA 代币转账入汇银质押池；质押池收到代币后【自动】按审批核定金额放款 HKDAP（进入计息） */
+/** 发行方钱包签名确认 → RWA 代币转账入汇银质押池；质押池收到代币后【自动】按审批核定金额放款 USDC（进入计息） */
 export function recordTokenTransferred(
   receiptId: string,
   opts: { signerWallet: string; txHash: string },
@@ -2030,11 +2030,11 @@ export function recordTokenTransferred(
 
 /**
  * 汇银后台标记已放款：核验用户已质押代币入池凭证后，放款转账由第三方托管钱包系统线下完成
- * （核定金额 HKDAP 转账至用户登记的稳定币接收钱包地址），回填托管流水号 → 计息开始，完成质押流程。
+ * （核定金额 USDC 转账至用户登记的稳定币接收钱包地址），回填托管流水号 → 计息开始，完成质押流程。
  */
 /**
  * 汇银后台标记已放款（放款转账由第三方托管钱包系统在线下完成，本系统只做凭证核验与状态标记）：
- * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，经第三方托管钱包系统将核定金额 HKDAP
+ * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，经第三方托管钱包系统将核定金额 USDC
  * 转账至发行方质押申请时登记的稳定币接收钱包地址 → 在后台录入托管转账流水号并标记「已放款」→ 计息开始。
  */
 export function releasePledgeHkdap(
@@ -2063,11 +2063,11 @@ export function releasePledgeHkdap(
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
-  // V9.0 联动记账：放款入商户 MPC 钱包（HKDAP 本金）
+  // V9.0 联动记账：放款入商户 MPC 钱包（USDC 本金）
   walletDeposit('merchant', {
     fromAddress: getPledgePoolConfig().rwaReceiveAddress,
-    fromLabel: '汇银质押池（HKDAP 放款）',
-    symbol: 'HKDAP',
+    fromLabel: '汇银质押池（USDC 放款）',
+    symbol: 'USDC',
     amount: state.pledge.approvedAmount,
     note: `质押放款 · ${state.pledge.receiptNo}`,
   });
@@ -2225,7 +2225,7 @@ export function reviewRedemption(
 
 /**
  * 用户确认还款（人工审核流第三步 · 需审核通过后进行）：
- * 用户连接钱包（须与质押申请钱包一致）签名将汇银核定的本息 HKDAP 一次性转至质押池
+ * 用户连接钱包（须与质押申请钱包一致）签名将汇银核定的本息 USDC 一次性转至质押池
  * → 落还款记录（TxHash）→ 状态「已还款 · 待汇银确认回款」。
  */
 export function confirmRedemptionRepayment(
@@ -2243,14 +2243,14 @@ export function confirmRedemptionRepayment(
   if (!merchantWallet) return null;
   if (!validateWalletVerificationCode('merchant', merchantWallet.email, opts.emailCode).valid) return null;
   if (!verifyWalletPaymentPassword('merchant', opts.paymentPassword)) return null;
-  // V9.1 联动记账：本息自商户 MPC 钱包转出至汇银 HKDAP 收款地址（= 汇银管理员钱包 MPC 地址；未激活整体失败）
+  // V9.1 联动记账：本息自商户 MPC 钱包转出至汇银 USDC 收款地址（= 汇银管理员钱包 MPC 地址；未激活整体失败）
   const hkdapReceiveAddress = getHkdapReceiveAddress();
   if (!hkdapReceiveAddress) return null;
   const due = getRedemptionDueAmounts(target);
   const transferResult = walletTransfer('merchant', {
     toAddress: hkdapReceiveAddress,
-    toLabel: '汇银质押池（HKDAP 收款）',
-    symbol: 'HKDAP',
+    toLabel: '汇银质押池（USDC 收款）',
+    symbol: 'USDC',
     amount: due.total,
     note: `解押还款 · ${target.receiptNo}`,
   });
