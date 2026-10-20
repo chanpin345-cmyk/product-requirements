@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, Loader2, Wallet, ShieldCheck, History, KeyRound, Upload, FileDown, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   /** 恢复模式（V9.12）：已有钱包，换设备/清缓存后凭据恢复 */
   const [recoverMode, setRecoverMode] = useState(false);
   const [recoverStep, setRecoverStep] = useState(1);
+  /** V9.18 修订：恢复成功自动放行标记——点亮「完成」后 1.6s 自动进入钱包主界面 */
+  const [recoverDone, setRecoverDone] = useState(false);
   const [recoverPassword, setRecoverPassword] = useState('');
   const [recoverShowPw, setRecoverShowPw] = useState(false);
   /** V9.18：恢复口令校验方式——manual 手动输入 / file 上传口令文件（二选一） */
@@ -122,11 +124,25 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         setError('恢复失败：支付密码或钱包口令不正确，请核对凭据（口令可上传口令文件自动填入）');
         return;
       }
-      setStep(4);
+      // V9.18 修订：恢复成功 → recoverStep=3 点亮「完成」→ 成功态 1.6s 后自动进入钱包主界面
+      setRecoverStep(3);
+      setRecoverDone(true);
     } finally {
       setSubmitting(false);
     }
   };
+
+  /** V9.18 修订：恢复成功自动放行 effect——点亮「完成」展示成功卡 1.6s，随后解除 gate 并进入钱包主界面 */
+  useEffect(() => {
+    if (!recoverDone) return;
+    const t = window.setTimeout(() => {
+      // 恢复场景口令文件已持有（口令校验即凭据证明）——置下载标记解除 dashboard gate 后放行
+      markPassphraseFileDownloaded(account);
+      onActivated?.();
+      setRecoverDone(false);
+    }, 1600);
+    return () => window.clearTimeout(t);
+  }, [recoverDone, onActivated, account]);
 
   /* ============ 激活流程（三步校验 + 强制下载） ============ */
 
@@ -244,7 +260,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
             <span className="text-gray-300 text-[10px]">→</span>
             <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>2. 支付密码与口令</span>
             <span className="text-gray-300 text-[10px]">→</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">完成</span>
+            <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 3 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>完成</span>
           </div>
         ) : (
           <div className="flex items-center justify-center gap-1.5 flex-wrap">
@@ -299,7 +315,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           </div>
         )}
 
-        {recoverMode && recoverStep === 2 && (
+        {recoverMode && recoverStep === 2 && !recoverDone && (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>支付密码（恢复钱包凭据 · 6 位数字）</Label>
@@ -492,11 +508,11 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           </div>
         )}
 
-        {/* 恢复成功态（复用 step 4 成功视觉，无需强制下载——口令文件应已持有） */}
-        {recoverMode && step === 4 && (
+        {/* V9.18 修订：恢复成功态——仅渲染成功卡（隐藏表单），1.6s 后自动进入钱包主界面 */}
+        {recoverMode && recoverDone && (
           <div className="text-center space-y-3 py-6">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
-            <div className="text-lg font-semibold text-gray-900">钱包恢复成功</div>
+            <div className="text-lg font-lg font-semibold text-gray-900">钱包恢复成功</div>
             <p className="text-sm text-gray-500">初始资产 USDC {DEMO_INITIAL_DEPOSIT.toLocaleString()} 已按恢复口径重建入账</p>
             <p className="text-xs text-gray-400 font-mono break-all px-2">{getWalletMpcAddress(account) || '—'}</p>
           </div>
