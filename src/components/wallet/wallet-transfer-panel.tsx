@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getHkdapReceiveAddress, getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getHkdapReceiveAddress, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { WalletPaymentPasswordLockNotice, usePaymentPasswordLock } from '@/components/wallet/wallet-payment-password-lock-notice';
 import { getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 
 /**
@@ -26,6 +27,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const acct = mounted ? getMpcWalletAccount(account) : null;
+  /** V9.23：支付密码锁定态——锁定期内禁用转账确认 */
+  const { locked: payPasswordLocked, message: payPasswordLockMessage } = usePaymentPasswordLock(account);
   const [assetSymbol, setAssetSymbol] = useState(preselectSymbol || 'USDC');
   const [toAddress, setToAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -105,7 +108,10 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
       const codeCheck = validateWalletVerificationCode(account, acct.email, credEmailCode);
       if (!codeCheck.valid) { setError(codeCheck.message); return; }
-      if (!verifyWalletPaymentPassword(account, credPayPassword)) { setError('支付密码不正确'); return; }
+      if (!verifyWalletPaymentPassword(account, credPayPassword)) {
+        setError(getPaymentPasswordLockMessage(account) || `支付密码不正确（剩余 ${getPaymentPasswordLockState(account).remainingAttempts} 次尝试）`);
+        return;
+      }
       // V9.10：自动关联解押还款——note 写入业务备注（用户已填 note 时保留并追加仓单号）
       const finalNote = pendingRedemption
         ? (note.trim() ? `${note.trim()}（解押还款 · ${pendingRedemption.receiptNo}）` : `解押还款 · ${pendingRedemption.receiptNo}`)
@@ -332,10 +338,12 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               <Label className="flex items-center gap-1"><KeyRound className="h-3.5 w-3.5" />支付密码（6 位数字）</Label>
               <Input type="password" maxLength={6} inputMode="numeric" value={credPayPassword} onChange={(e) => setCredPayPassword(e.target.value.replace(/\D/g, ''))} className="h-9 font-mono tracking-widest" placeholder="6 位数字" />
             </div>
+            {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
+            <WalletPaymentPasswordLockNotice message={payPasswordLockMessage} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCredDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleTransferWithCredential} disabled={submitting}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleTransferWithCredential} disabled={submitting || payPasswordLocked} title={payPasswordLocked ? payPasswordLockMessage || undefined : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
               确认并转账
             </Button>

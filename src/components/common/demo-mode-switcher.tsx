@@ -61,6 +61,7 @@ export function DemoModeSwitcher() {
     }
     if (role === 'scf_huiyin') return '/scf/dashboard';
     if (role === 'custody_system') return '/custody';
+    if (role === 'wallet_console') return '/wallet';
     if (role === 'admin') return '/admin';
     return '/';
   };
@@ -90,6 +91,8 @@ export function DemoModeSwitcher() {
         return Landmark;
       case 'custody_system':
         return Lock;
+      case 'wallet_console':
+        return Wallet;
       case 'admin':
         return Shield;
       default:

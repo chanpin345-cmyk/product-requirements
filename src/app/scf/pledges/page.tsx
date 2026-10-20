@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { formatWalletAmount, getMpcWalletAccount, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { WalletPaymentPasswordLockNotice } from '@/components/wallet/wallet-payment-password-lock-notice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,6 +101,10 @@ export default function ScfPledgesPage() {
     return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
+  /** V9.23：汇银管理员钱包支付密码锁定态——锁定期内禁用放款确认 */
+  const releasePayPasswordLockMessage = getPaymentPasswordLockMessage('huiyin');
+  const releasePayPasswordLocked = getPaymentPasswordLockState('huiyin').locked;
+
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
     return records.filter(({ receipt, pledge }) => {
@@ -186,6 +191,11 @@ export default function ScfPledgesPage() {
       toast.error('请输入邮箱验证码');
       return;
     }
+    // V9.23：支付密码锁定期内直接拒绝（按钮已置灰，此处兜底）
+    if (releasePayPasswordLocked) {
+      toast.error('支付密码已锁定', { description: releasePayPasswordLockMessage || undefined });
+      return;
+    }
     if (!releasePayPassword.trim()) {
       toast.error('请输入支付密码');
       return;
@@ -195,7 +205,11 @@ export default function ScfPledgesPage() {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const result = releasePledgeHkdap(selectedReceiptId, { emailCode: releaseEmailCode.trim(), paymentPassword: releasePayPassword.trim() });
       if (!result) {
-        toast.error('放款验证失败', { description: '邮箱验证码或支付密码不正确（汇银管理员钱包凭据）' });
+        // V9.23：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
+        const lockMessage = getPaymentPasswordLockMessage('huiyin');
+        toast.error(lockMessage ? '支付密码已锁定' : '放款验证失败', {
+          description: lockMessage || `邮箱验证码或支付密码不正确（剩余 ${getPaymentPasswordLockState('huiyin').remainingAttempts} 次尝试）`,
+        });
         return;
       }
       toast.success('放款完成 · 质押流程完成', {
@@ -656,12 +670,14 @@ export default function ScfPledgesPage() {
                   )}
                 </div>
                 <Input type="password" maxLength={6} inputMode="numeric" value={releasePayPassword} onChange={(e) => setReleasePayPassword(e.target.value.replace(/\D/g, ''))} placeholder="支付密码（6 位数字）" className="h-9 font-mono tracking-widest" />
+                {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
+                <WalletPaymentPasswordLockNotice message={releasePayPasswordLockMessage} />
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releasePayPasswordLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releasePayPasswordLocked ? releasePayPasswordLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               核验无误 · 标记已放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
             </Button>

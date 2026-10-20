@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { getMpcWalletAccount, updateWalletPaymentPassword, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { WalletPaymentPasswordLockNotice, usePaymentPasswordLock } from '@/components/wallet/wallet-payment-password-lock-notice';
 
 /**
  * 安全面板（共享组件）：修改支付密码 + 账户信息展示。
@@ -26,6 +27,8 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
   const [confirmPw, setConfirmPw] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** V9.23：支付密码锁定态——锁定期内禁用修改（旧密码校验同样计入失败次数） */
+  const { locked: payPasswordLocked, message: payPasswordLockMessage } = usePaymentPasswordLock(account);
 
   if (!acct) return <p className="text-center text-sm text-gray-400 py-10">钱包未激活</p>;
 
@@ -87,10 +90,12 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
               <Label>确认新支付密码</Label>
               <Input type="password" maxLength={6} inputMode="numeric" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value.replace(/\D/g, ''))} className="font-mono tracking-widest" placeholder="再次输入 6 位数字" />
             </div>
+            {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
+            <WalletPaymentPasswordLockNotice message={payPasswordLockMessage} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleUpdatePw}>确认修改</Button>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleUpdatePw} disabled={payPasswordLocked} title={payPasswordLocked ? payPasswordLockMessage || undefined : undefined}>确认修改</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

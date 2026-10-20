@@ -9,14 +9,16 @@ import { Label } from '@/components/ui/label';
 import {
   isValidPaymentPassword, requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, getMpcWalletAccount,
   activateWallet, recoverWallet, isValidPassphrase, buildPassphraseFile, parsePassphraseFile, markPassphraseFileDownloaded,
-  DEMO_INITIAL_DEPOSIT, type WalletAccountKind,
+  verifyRecoveryPassphrase,
+  DEMO_INITIAL_DEPOSIT, WALLET_PROVISIONING_MS, WALLET_ACCOUNT_LABELS, type WalletAccountKind,
 } from '@/lib/mpc-wallet';
 
 /**
- * 钱包激活向导（共享组件，商户/汇银双账户复用）：
+ * 钱包激活向导（共享组件，商户/汇银/平台三账户复用）：
  * 3 步（V9.19 邮箱与验证码合并同屏）——① 邮箱 + 邮箱验证码 → ② 支付密码 + 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
  * V9.18：新增钱包口令（字母+数字组合 ≥8 位；提示该口令用于钱包丢失后找回，需妥善保存；
  * 创建成功强制下载口令文件后方可进入钱包）。
+ * V9.23：提交后先进入「钱包创建中 / 钱包恢复中」加载态（约 15s，模拟 MPC 密钥分片生成与链上开户），完成才落库并进入下一步。
  * 恢复模式：绑定邮箱自动展示（只读）→ 验证码（步骤 1）→ 支付密码 + 口令校验（步骤 2，
  * 手动输入或上传口令文件二选一，口令与原钱包不符整体失败）。
  */
@@ -43,6 +45,10 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** V9.23：创建 / 恢复进行中加载态（'create' | 'recover' | null） */
+  const [provisioning, setProvisioning] = useState<'create' | 'recover' | null>(null);
+  const [provisionProgress, setProvisionProgress] = useState(0);
+  const provisioningTimerRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** V9.18：口令文件已下载标记（第 4 步强制下载后才能「进入钱包」） */
   const [passphraseFileDownloaded, setPassphraseFileDownloaded] = useState(false);
@@ -61,6 +67,39 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   /** 上传 input ref */
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /* ============ 创建 / 恢复进行中加载态（V9.23） ============ */
+
+  /** 卸载时清理进度定时器 */
+  useEffect(() => () => {
+    if (provisioningTimerRef.current !== null) window.clearInterval(provisioningTimerRef.current);
+  }, []);
+
+  /**
+   * V9.23：模拟 MPC 密钥分片生成 + 链上开户耗时（WALLET_PROVISIONING_MS，约 15s）。
+   * 期间展示「钱包创建中 / 钱包恢复中」与分段进度，结束后由调用方落库再进入下一步。
+   */
+  const runProvisioning = (mode: 'create' | 'recover') =>
+    new Promise<void>((resolve) => {
+      setProvisioning(mode);
+      setProvisionProgress(0);
+      const startedAt = Date.now();
+      provisioningTimerRef.current = window.setInterval(() => {
+        const pct = Math.min(100, Math.round(((Date.now() - startedAt) / WALLET_PROVISIONING_MS) * 100));
+        setProvisionProgress(pct);
+        if (pct >= 100) {
+          if (provisioningTimerRef.current !== null) window.clearInterval(provisioningTimerRef.current);
+          provisioningTimerRef.current = null;
+          resolve();
+        }
+      }, 120);
+    });
+
+  /** 加载态分段提示（按进度递进） */
+  const provisioningSteps = provisioning === 'recover'
+    ? ['正在核验找回凭据…', '正在重建钱包密钥分片…', '正在重新分配 MPC 地址…', '正在同步初始资产与联系人…']
+    : ['正在生成 MPC 密钥分片…', '正在派生钱包地址…', '正在链上开户并写入初始资产…', '正在同步凭据与默认联系人…'];
+  const provisioningPhase = provisioningSteps[Math.min(provisioningSteps.length - 1, Math.floor(provisionProgress / 25))];
 
   /* ============ 恢复流程（两步 + 口令校验） ============ */
 
@@ -86,7 +125,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         return;
       }
       if (parsed.accountKind && parsed.accountKind !== account) {
-        setError(`口令文件对应「${parsed.accountKind === 'merchant' ? '商户钱包' : '汇银管理员钱包'}」，与当前账户不符`);
+        setError(`口令文件对应「${WALLET_ACCOUNT_LABELS[parsed.accountKind as WalletAccountKind] || parsed.accountKind}」，与当前账户不符`);
         return;
       }
       setUploadedPassphrase(parsed.passphrase);
@@ -115,9 +154,14 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setError('钱包口令需为字母+数字组合且不少于 8 位。');
       return;
     }
+    // V9.23：口令预校验——先快速失败，再进入「钱包恢复中」耗时，避免用户等满加载时长才发现口令错误
+    if (!verifyRecoveryPassphrase(account, passphraseValue)) {
+      setError('恢复失败：钱包口令与原钱包不一致，请核对凭据（口令可上传口令文件自动填入）');
+      return;
+    }
     setSubmitting(true);
     try {
-      await new Promise((r) => setTimeout(r, 500));
+      await runProvisioning('recover');
       // V9.18：口令比对在数据层与「口令保管库」（模拟服务端留存）核对——本地存档被清后仍可校验
       const result = recoverWallet(account, { email: email.trim().toLowerCase(), paymentPassword: recoverPassword, passphrase: passphraseValue });
       if (!result) {
@@ -128,6 +172,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setRecoverStep(3);
       setRecoverDone(true);
     } finally {
+      setProvisioning(null);
       setSubmitting(false);
     }
   };
@@ -205,11 +250,12 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     }
     setSubmitting(true);
     try {
-      await new Promise((r) => setTimeout(r, 500));
+      await runProvisioning('create');
       activateWallet(account, { email: normalized, paymentPassword: password, passphrase: passphrase.trim() });
       setStep(3);
       // V9.18：不立即放行——第 4 步强制下载口令文件后点「进入钱包」才回调 onActivated
     } finally {
+      setProvisioning(null);
       setSubmitting(false);
     }
   };
@@ -238,6 +284,40 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   };
 
   const steps = ['邮箱与验证码', '支付密码与口令', '下载口令文件'];
+
+  // V9.23：创建 / 恢复进行中——整卡替换为加载态（约 15s），完成后再进入下一步
+  if (provisioning) {
+    const isRecover = provisioning === 'recover';
+    return (
+      <Card className="max-w-md mx-auto">
+        <CardContent className="py-12 space-y-6 text-center">
+          <div className="mx-auto p-3 bg-emerald-100 rounded-full w-fit">
+            <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-lg font-semibold text-gray-900">{isRecover ? '钱包恢复中' : '钱包创建中'}</div>
+            <p className="text-sm text-gray-500">
+              {isRecover
+                ? '正在按找回凭据重建你的 MPC 钱包，请勿关闭页面'
+                : '正在为你创建 MPC 钱包，请勿关闭页面'}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
+              <div className="h-full bg-emerald-500 transition-all duration-150" style={{ width: `${provisionProgress}%` }} />
+            </div>
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              <span>{provisioningPhase}</span>
+              <span className="font-mono">{provisionProgress}%</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            预计约 {Math.round(WALLET_PROVISIONING_MS / 1000)} 秒 · 请保持页面开启，完成后自动进入下一步
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="max-w-md mx-auto">

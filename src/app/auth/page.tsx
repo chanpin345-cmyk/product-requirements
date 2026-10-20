@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, Shield, Building2, BriefcaseBusiness, Warehouse, Vault } from 'lucide-react';
+import { Users, Shield, Building2, BriefcaseBusiness, Warehouse, Vault, Wallet } from 'lucide-react';
 
 const portalItems = [
   { title: '投资者入口', href: '/auth/investor/login', desc: '登录、注册、找回密码、KYC/KYB 与升级认证', icon: Users },
@@ -10,6 +10,7 @@ const portalItems = [
   { title: '管理后台入口', href: '/auth/admin/login', desc: '平台管理员登录、审核与配置入口', icon: Building2 },
   { title: '汇银供应链金融后台入口', href: '/auth/scf/login', desc: '汇银内部池管理员登录：质押池配置、质押审批与放款', icon: Warehouse, accent: 'emerald' as const },
   { title: 'RWA 代币托管钱包系统入口', href: '/auth/custody/login', desc: '托管系统登录：三类托管地址管理、商家代币台账、质押池与逾期地址流水', icon: Vault, accent: 'indigo' as const },
+  { title: 'Starrysea 钱包后台入口', href: '/auth/wallet/login', desc: '独立钱包后台登录：纯钱包模块（激活/恢复 MPC 钱包、资产、转账、记录、安全），不开放自助注册', icon: Wallet, accent: 'sky' as const },
 ];
 
 export default function AuthRootPage() {
@@ -25,12 +26,16 @@ export default function AuthRootPage() {
             const Icon = item.icon;
             const isEmerald = 'accent' in item && item.accent === 'emerald';
             const isIndigo = 'accent' in item && item.accent === 'indigo';
+            const isSky = 'accent' in item && item.accent === 'sky';
+            const iconBg = isEmerald ? 'bg-emerald-100' : isIndigo ? 'bg-indigo-100' : isSky ? 'bg-sky-100' : 'bg-blue-100';
+            const iconColor = isEmerald ? 'text-emerald-600' : isIndigo ? 'text-indigo-600' : isSky ? 'text-sky-600' : 'text-blue-600';
+            const btnClass = isEmerald ? 'bg-emerald-600 hover:bg-emerald-700' : isIndigo ? 'bg-indigo-600 hover:bg-indigo-700' : isSky ? 'bg-sky-600 hover:bg-sky-700' : 'bg-blue-600 hover:bg-blue-700';
             return (
               <Card key={item.href} className="border-0 shadow-lg">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${isEmerald ? 'bg-emerald-100' : isIndigo ? 'bg-indigo-100' : 'bg-blue-100'}`}>
-                      <Icon className={`h-5 w-5 ${isEmerald ? 'text-emerald-600' : isIndigo ? 'text-indigo-600' : 'text-blue-600'}`} />
+                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
+                      <Icon className={`h-5 w-5 ${iconColor}`} />
                     </div>
                     <div>
                       <CardTitle className="text-lg">{item.title}</CardTitle>
@@ -39,7 +44,7 @@ export default function AuthRootPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Button asChild className={`w-full ${isEmerald ? 'bg-emerald-600 hover:bg-emerald-700' : isIndigo ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-blue-600 hover:bg-blue-700'}`}>
+                  <Button asChild className={`w-full ${btnClass}`}>
                     <Link href={item.href}>进入 {item.title}</Link>
                   </Button>
                 </CardContent>

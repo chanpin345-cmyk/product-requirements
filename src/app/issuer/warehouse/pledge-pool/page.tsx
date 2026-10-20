@@ -33,7 +33,8 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
-import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getReservedWalletChains, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getReservedWalletChains, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { WalletPaymentPasswordLockNotice } from '@/components/wallet/wallet-payment-password-lock-notice';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
@@ -603,6 +604,9 @@ export default function PledgePoolPage() {
    * 余额不足（含 Gas）时弹窗置灰确认按钮并展示拦截文案；数据层 walletTransfer 同口径兜底。
    */
   const repayQuote = repayDue ? getWalletTransferQuote('merchant', { symbol: 'USDC', amount: repayDue.total }) : null;
+  /** V9.23：商户钱包支付密码锁定态——锁定期内禁用还款确认 */
+  const repayPayPasswordLockMessage = getPaymentPasswordLockMessage('merchant');
+  const repayPayPasswordLocked = getPaymentPasswordLockState('merchant').locked;
 
   /** 解质押自动计算：应还本金 + 按日计提利息 = 应还合计（还款金额无需手工录入） */
   const redeemSelections = selectedRedeem ? buildSelections(selectedRedeem.receipt, redeemDrafts) : [];
@@ -919,6 +923,11 @@ export default function PledgePoolPage() {
       toast.error('请输入邮箱验证码');
       return;
     }
+    // V9.23：支付密码锁定期内直接拒绝（按钮已置灰，此处兜底）
+    if (repayPayPasswordLocked) {
+      toast.error('支付密码已锁定', { description: repayPayPasswordLockMessage || undefined });
+      return;
+    }
     if (!repayPayPassword.trim()) {
       toast.error('请输入支付密码');
       return;
@@ -928,7 +937,11 @@ export default function PledgePoolPage() {
       await new Promise((resolve) => setTimeout(resolve, 900));
       const result = confirmRedemptionRepayment(repayTarget.receipt.id, repayTarget.redemption.id, { emailCode: repayEmailCode.trim(), paymentPassword: repayPayPassword.trim() });
       if (!result) {
-        toast.error('还款验证失败', { description: '邮箱验证码或支付密码不正确，或钱包 USDC 余额不足' });
+        // V9.23：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
+        const lockMessage = getPaymentPasswordLockMessage('merchant');
+        toast.error(lockMessage ? '支付密码已锁定' : '还款验证失败', {
+          description: lockMessage || `邮箱验证码或支付密码不正确（剩余 ${getPaymentPasswordLockState('merchant').remainingAttempts} 次尝试），或钱包 USDC 余额不足`,
+        });
         return;
       }
       toast.success('还款完成 · 等待汇银确认回款', {
@@ -1672,13 +1685,15 @@ export default function PledgePoolPage() {
                 <div className="space-y-1">
                   <Input type="password" maxLength={6} inputMode="numeric" value={repayPayPassword} onChange={(e) => setRepayPayPassword(e.target.value.replace(/\D/g, ''))} placeholder="支付密码（6 位数字）" className="h-9 font-mono tracking-widest" />
                 </div>
+                {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
+                <WalletPaymentPasswordLockNotice message={repayPayPasswordLockMessage} />
               </div>
               <p className="text-xs text-gray-400">确认后：本息自商户钱包转出至汇银收款地址 → 汇银风控岗人工核对到账 → 确认回款无误后释放被质押的 RWA 代币到你的钱包并通知仓库解锁</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting || (repayQuote !== null && !repayQuote.sufficient)} title={repayQuote && !repayQuote.sufficient ? repayQuote.blockMessage : undefined}>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting || repayPayPasswordLocked || (repayQuote !== null && !repayQuote.sufficient)} title={repayPayPasswordLocked ? repayPayPasswordLockMessage || undefined : repayQuote && !repayQuote.sufficient ? repayQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
               核对无误 · 确认还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
             </Button>

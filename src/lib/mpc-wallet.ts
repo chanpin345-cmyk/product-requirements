@@ -11,7 +11,7 @@ import { MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
  * 依赖约束：本文件禁止 import warehouse-tokenization（防循环依赖）；联动记账由 tokenization 单向调用 walletDeposit/walletTransfer。
  */
 
-export type WalletAccountKind = 'merchant' | 'huiyin';
+export type WalletAccountKind = 'merchant' | 'huiyin' | 'starrysea';
 
 export interface WalletAsset {
   /** 代币符号（USDC / WHR001 / …） */
@@ -60,6 +60,13 @@ export interface MpcWalletAccount {
   mpcAddress: string;
   /** 支付密码（6 位纯数字 · 仅演示明文存储，真实环境为哈希） */
   paymentPassword: string;
+  /**
+   * V9.23：支付密码连续校验失败次数（校验成功清零）。旧存档缺该字段视为 0，
+   * 因此不触发 WALLET_VERSION 变更、不重置既有钱包。
+   */
+  paymentPasswordFailedAttempts?: number;
+  /** V9.23：支付密码锁定截止时间 ISO（连续失败达上限后写入；到期自动解锁并重置次数） */
+  paymentPasswordLockedUntil?: string;
   /** 钱包口令（V9.18：字母+数字组合 ≥8 位；用户自行妥善保存，用于钱包丢失后找回——恢复流程须校验） */
   passphrase: string;
   /** 口令设置时间 */
@@ -116,7 +123,55 @@ export function getWalletTotalInHkdap(kind: WalletAccountKind): number {
 export const WALLET_ACCOUNT_LABELS: Record<WalletAccountKind, string> = {
   merchant: '商户钱包',
   huiyin: '汇银管理员钱包',
+  starrysea: 'Starrysea 平台钱包',
 };
+
+/** V9.23：创建 / 恢复的「进行中」加载时长（模拟 MPC 密钥分片生成 + 链上开户耗时） */
+export const WALLET_PROVISIONING_MS = 15_000;
+
+/** V9.23：支付密码连续错误上限 */
+export const PAYMENT_PASSWORD_MAX_ATTEMPTS = 3;
+/** V9.23：支付密码锁定时长（30 分钟） */
+export const PAYMENT_PASSWORD_LOCK_MS = 30 * 60 * 1000;
+
+export interface PaymentPasswordLockState {
+  /** 是否处于锁定期 */
+  locked: boolean;
+  /** 解锁剩余毫秒（未锁定为 0） */
+  remainingMs: number;
+  /** 已连续失败次数（锁定已到期按 0 计） */
+  failedAttempts: number;
+  /** 剩余可尝试次数（锁定时为 0） */
+  remainingAttempts: number;
+}
+
+/**
+ * 支付密码锁定状态（V9.23）：连续错误达 PAYMENT_PASSWORD_MAX_ATTEMPTS 次即锁定 PAYMENT_PASSWORD_LOCK_MS，
+ * 锁定期内校验一律拒绝；锁定到期后重置失败次数（重新给满尝试次数）。
+ * 口径与 verifyWalletPaymentPassword 的写入逻辑一致，供各弹窗渲染前拦截与倒计时展示。
+ */
+export function getPaymentPasswordLockState(kind: WalletAccountKind): PaymentPasswordLockState {
+  const account = getMpcWalletAccount(kind);
+  const lockedUntilMs = account?.paymentPasswordLockedUntil ? new Date(account.paymentPasswordLockedUntil).getTime() : 0;
+  const locked = lockedUntilMs > Date.now();
+  // 曾锁定但已到期 → 失败次数按 0 计（与校验函数的重置口径一致）
+  const failedAttempts = !locked && lockedUntilMs > 0 ? 0 : account?.paymentPasswordFailedAttempts ?? 0;
+  return {
+    locked,
+    remainingMs: locked ? lockedUntilMs - Date.now() : 0,
+    failedAttempts,
+    remainingAttempts: locked ? 0 : Math.max(0, PAYMENT_PASSWORD_MAX_ATTEMPTS - failedAttempts),
+  };
+}
+
+/** 锁定提示文案（未锁定返回 null）——含解锁时刻与剩余分钟，供弹窗红条 / toast 复用 */
+export function getPaymentPasswordLockMessage(kind: WalletAccountKind): string | null {
+  const state = getPaymentPasswordLockState(kind);
+  if (!state.locked) return null;
+  const unlockAt = new Date(Date.now() + state.remainingMs);
+  const hhmm = `${String(unlockAt.getHours()).padStart(2, '0')}:${String(unlockAt.getMinutes()).padStart(2, '0')}`;
+  return `支付密码连续输入错误 ${PAYMENT_PASSWORD_MAX_ATTEMPTS} 次，已锁定，请于 ${hhmm} 后重试（约 ${Math.ceil(state.remainingMs / 60_000)} 分钟）`;
+}
 
 /** 模拟生成 MPC 地址（0x + 40 位字母数字，与演示种子地址风格一致） */
 function generateMpcAddress(): string {
@@ -434,16 +489,46 @@ export function parsePassphraseFile(content: string): { passphrase: string; acco
 }
 
 /** 校验支付密码 */
+/**
+ * 校验支付密码（V9.23 起带失败计数与锁定）：连续失败达上限即锁定 30 分钟，锁定期内一律返回 false；
+ * 校验成功清零失败次数。所有消费点（还款 / 放款 / 转账 / 改密）共用本函数，故错误尝试也统一计数。
+ */
 export function verifyWalletPaymentPassword(kind: WalletAccountKind, pw: string): boolean {
   const account = getMpcWalletAccount(kind);
-  return Boolean(account && account.paymentPassword === pw.trim());
+  if (!account) return false;
+  const lockedUntilMs = account.paymentPasswordLockedUntil ? new Date(account.paymentPasswordLockedUntil).getTime() : 0;
+  // 锁定期内直接拒绝（不消耗尝试次数，也不延长锁定时长）
+  if (lockedUntilMs > Date.now()) return false;
+  const matched = account.paymentPassword === pw.trim();
+  updateAccount(kind, (acc) => {
+    if (matched) {
+      acc.paymentPasswordFailedAttempts = 0;
+      acc.paymentPasswordLockedUntil = undefined;
+      return acc;
+    }
+    // 曾锁定但已到期 → 本轮重新计次
+    const expiredLock = acc.paymentPasswordLockedUntil ? new Date(acc.paymentPasswordLockedUntil).getTime() <= Date.now() : false;
+    const attempts = (expiredLock ? 0 : acc.paymentPasswordFailedAttempts ?? 0) + 1;
+    acc.paymentPasswordFailedAttempts = attempts;
+    if (attempts >= PAYMENT_PASSWORD_MAX_ATTEMPTS) {
+      acc.paymentPasswordLockedUntil = new Date(Date.now() + PAYMENT_PASSWORD_LOCK_MS).toISOString();
+    }
+    return acc;
+  });
+  return matched;
 }
 
-/** 修改支付密码 */
+/** 修改支付密码（V9.23：旧密码校验同样计入失败次数，锁定期内拒绝） */
 export function updateWalletPaymentPassword(kind: WalletAccountKind, oldPw: string, newPw: string): { success: boolean; message?: string } {
   const account = getMpcWalletAccount(kind);
   if (!account) return { success: false, message: '钱包未激活' };
-  if (!verifyWalletPaymentPassword(kind, oldPw)) return { success: false, message: '当前支付密码不正确' };
+  const lockMessage = getPaymentPasswordLockMessage(kind);
+  if (lockMessage) return { success: false, message: lockMessage };
+  if (!verifyWalletPaymentPassword(kind, oldPw)) {
+    const afterFailure = getPaymentPasswordLockMessage(kind);
+    if (afterFailure) return { success: false, message: afterFailure };
+    return { success: false, message: `当前支付密码不正确（剩余 ${getPaymentPasswordLockState(kind).remainingAttempts} 次尝试）` };
+  }
   if (!isValidPaymentPassword(newPw)) return { success: false, message: '新支付密码需为 6 位纯数字' };
   if (oldPw.trim() === newPw.trim()) return { success: false, message: '新支付密码不能与当前密码相同' };
   const store = readStore();
@@ -541,12 +626,13 @@ function buildDefaultContacts(kind: WalletAccountKind): WalletContact[] {
     if (addr) {
       list.push({ id: genId('wc'), name: '汇银质押池（USDC 收款）', address: addr, system: true, createdAt: now });
     }
-  } else {
+  } else if (kind === 'huiyin') {
     // 汇银钱包默认联系人：商户共享托管地址（A）
     if (MERCHANT_SHARED_ADDRESS) {
       list.push({ id: genId('wc'), name: '商户共享托管地址（A）', address: MERCHANT_SHARED_ADDRESS, system: true, createdAt: now });
     }
   }
+  // starrysea 平台钱包（V9.23）：无默认联系人（独立后台，无固定对手方）
   return list;
 }
 
@@ -771,12 +857,21 @@ function savePassphraseToVault(kind: WalletAccountKind, passphrase: string) {
  * 演示口径：邮箱验证码校验 + 支付密码校验通过后，按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
  * V9.18：新增钱包口令校验——必须与原钱包口令一致（手动输入或上传口令文件解析），口令不符整体失败。
  */
+/**
+ * V9.23：恢复前的口令预校验（与 recoverWallet 的保管库比对同口径）。
+ * 供激活面板在「钱包恢复中」耗时之前快速失败，避免用户等满加载时长才发现口令错误。
+ */
+export function verifyRecoveryPassphrase(kind: WalletAccountKind, passphrase: string): boolean {
+  const vaultPassphrase = readPassphraseVault()[kind];
+  // 保管库无登记（从未设置口令）直接通过
+  return vaultPassphrase === undefined || vaultPassphrase === passphrase.trim();
+}
+
 export function recoverWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string; passphrase: string }): MpcWalletAccount | null {
   // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验支付密码规则
   if (!isValidPaymentPassword(input.paymentPassword)) return null;
-  // V9.18 口令找回校验：与口令保管库登记口令比对（本地存档被清后仍可校验）；保管库无登记（从未设置）直接通过
-  const vaultPassphrase = readPassphraseVault()[kind];
-  if (vaultPassphrase !== undefined && vaultPassphrase !== input.passphrase.trim()) return null;
+  // V9.18 口令找回校验：与口令保管库登记口令比对（本地存档被清后仍可校验）
+  if (!verifyRecoveryPassphrase(kind, input.passphrase)) return null;
   const restored = activateWallet(kind, input);
   if (restored) savePassphraseToVault(kind, input.passphrase.trim());
   return restored;
