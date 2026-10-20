@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 /**
  * 仓单代币化 · 发行方企业信息数据层
  * 用户经汇银无锡仓第三方联合登录后，需先完善企业信息才能发起铸币申请 / 质押 / 解质押 / 销毁：
- * ① 企业名称 ② 企业编码（统一社会信用代码） ③ 企业证照上传。
+ * ① 企业名称 ② 企业编码（统一社会信用代码） ③ 企业证照上传 ④ 联系邮箱（V9.20，需邮箱验证码验证）。
  * 仿 pledge-pool-config 模式：localStorage 持久化 + 自定义事件跨页面广播。
  */
 
@@ -20,6 +20,8 @@ export interface WarehouseIssuerEnterpriseProfile {
     size?: number;
     uploadedAt: string;
   };
+  /** 联系邮箱（V9.20：企业信息第四项，需邮箱验证码验证后归档） */
+  contactEmail: string;
   /** 提交完善的时间 */
   completedAt: string;
 }
@@ -43,16 +45,17 @@ export function getWarehouseIssuerProfile(): WarehouseIssuerEnterpriseProfile | 
   }
 }
 
-/** 是否已完成企业信息完善（三项齐全） */
+/** 是否已完成企业信息完善（四项齐全——V9.20 起含联系邮箱） */
 export function hasWarehouseIssuerProfile(): boolean {
   const p = getWarehouseIssuerProfile();
-  return Boolean(p && p.companyName.trim() && p.companyCode.trim() && p.certificate?.fileName?.trim());
+  return Boolean(p && p.companyName.trim() && p.companyCode.trim() && p.certificate?.fileName?.trim() && p.contactEmail?.trim());
 }
 
-/** 保存企业信息（三项校验通过后调用） */
+/** 保存企业信息（四项校验通过后调用） */
 export function saveWarehouseIssuerProfile(input: Omit<WarehouseIssuerEnterpriseProfile, 'completedAt'>): WarehouseIssuerEnterpriseProfile {
   const record: WarehouseIssuerEnterpriseProfile = {
     ...input,
+    contactEmail: input.contactEmail.trim().toLowerCase(),
     certificate: { ...input.certificate, uploadedAt: new Date().toISOString() },
     completedAt: new Date().toISOString(),
   };
@@ -86,4 +89,61 @@ export function useWarehouseIssuerProfileSignal(): number {
     };
   }, []);
   return version;
+}
+
+
+// ── 企业联系邮箱验证码（V9.20：独立于钱包/平台验证码体系，演示环境回显） ──
+
+interface IssuerEmailVerificationRecord {
+  email: string;
+  code: string;
+  issuedAt: string;
+  expiresAt: string;
+}
+
+const ISSUER_VERIFICATION_KEY = 'starrysea_warehouse_issuer_email_verifications';
+const ISSUER_VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
+
+function readIssuerVerifications(): IssuerEmailVerificationRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(ISSUER_VERIFICATION_KEY) || '[]') as IssuerEmailVerificationRecord[];
+  } catch {
+    return [];
+  }
+}
+
+/** 发送企业联系邮箱验证码（演示环境回显） */
+export function requestIssuerEmailCode(email: string): { success: boolean; message: string; code?: string } {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    return { success: false, message: '请输入有效的联系邮箱', code: undefined };
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const records = readIssuerVerifications().filter((r) => r.email !== normalized);
+  records.push({
+    email: normalized,
+    code,
+    issuedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + ISSUER_VERIFICATION_EXPIRY_MS).toISOString(),
+  });
+  localStorage.setItem(ISSUER_VERIFICATION_KEY, JSON.stringify(records));
+  return { success: true, message: `验证码已发送至 ${normalized}（演示环境页面回显）`, code };
+}
+
+/** 校验企业联系邮箱验证码 */
+export function validateIssuerEmailCode(email: string, code: string): { valid: boolean; message: string } {
+  const normalized = email.trim().toLowerCase();
+  const normalizedCode = code.trim();
+  if (!normalizedCode) {
+    return { valid: false, message: '请输入邮箱验证码' };
+  }
+  const matched = readIssuerVerifications().find((r) => r.email === normalized && r.code === normalizedCode);
+  if (!matched) {
+    return { valid: false, message: '邮箱验证码不正确，请重新输入或重新获取' };
+  }
+  if (new Date(matched.expiresAt).getTime() < Date.now()) {
+    return { valid: false, message: '邮箱验证码已过期，请重新获取' };
+  }
+  return { valid: true, message: '' };
 }

@@ -13,12 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import {
   getWarehouseIssuerProfile, isValidCompanyCode, saveWarehouseIssuerProfile,
+  requestIssuerEmailCode, validateIssuerEmailCode,
   type WarehouseIssuerEnterpriseProfile,
 } from '@/lib/warehouse-issuer-profile';
 
 /**
  * 仓单代币化 · 发行方企业信息完善弹窗（三个仓单页共用）
- * 联合登录后首次操作前需完善：企业名称 / 企业编码（统一社会信用代码）/ 企业证照上传。
+ * 联合登录后首次操作前需完善：企业名称 / 企业编码（统一社会信用代码）/ 企业证照上传 / 联系邮箱（V9.20，需邮箱验证码验证）。
  * 已完善时打开可查看/更新。
  */
 export function WarehouseIssuerProfileDialog({
@@ -37,6 +38,11 @@ export function WarehouseIssuerProfileDialog({
   const [companyCode, setCompanyCode] = useState('');
   const [certFileName, setCertFileName] = useState('');
   const [certFileSize, setCertFileSize] = useState<number | undefined>(undefined);
+  /** V9.20：联系邮箱 + 验证码 */
+  const [contactEmail, setContactEmail] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [issuedEmailCode, setIssuedEmailCode] = useState('');
+  const [sendingEmailCode, setSendingEmailCode] = useState(false);
   const [savedProfile, setSavedProfile] = useState<WarehouseIssuerEnterpriseProfile | null>(null);
   /** mandatory 模式下：本次会话是否已提交成功（提交成功后才允许关闭弹窗） */
   const [hasSavedThisSession, setHasSavedThisSession] = useState(false);
@@ -54,6 +60,7 @@ export function WarehouseIssuerProfileDialog({
     setCompanyCode(p?.companyCode || '');
     setCertFileName(p?.certificate?.fileName || '');
     setCertFileSize(p?.certificate?.size);
+    setContactEmail(p?.contactEmail || '');
   }, [open, mounted]);
 
   const codeValid = isValidCompanyCode(companyCode);
@@ -84,6 +91,17 @@ export function WarehouseIssuerProfileDialog({
       toast.error('请上传企业证照');
       return;
     }
+    // V9.20：联系邮箱 + 验证码校验
+    const normalizedEmail = contactEmail.trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      toast.error('请录入有效的联系邮箱');
+      return;
+    }
+    const codeCheck = validateIssuerEmailCode(normalizedEmail, emailCode);
+    if (!codeCheck.valid) {
+      toast.error(codeCheck.message);
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 700));
@@ -91,10 +109,11 @@ export function WarehouseIssuerProfileDialog({
         companyName: companyName.trim(),
         companyCode: companyCode.trim().toUpperCase(),
         certificate: { fileName: certFileName.trim(), size: certFileSize, uploadedAt: new Date().toISOString() },
+        contactEmail: normalizedEmail,
       });
       setHasSavedThisSession(true);
       toast.success('企业信息已完善，可以发起铸币申请 / 质押 / 解质押 / 销毁', {
-        description: `${companyName.trim()} · 统一社会信用代码 ${companyCode.trim().toUpperCase()} · 证照 ${certFileName.trim()} 已归档`,
+        description: `${companyName.trim()} · 统一社会信用代码 ${companyCode.trim().toUpperCase()} · 联系邮箱 ${normalizedEmail} 已验证归档`,
       });
       onOpenChange(false);
     } finally {
@@ -112,8 +131,8 @@ export function WarehouseIssuerProfileDialog({
           </DialogTitle>
           <DialogDescription>
             {savedProfile && !prevIncomplete
-              ? '更新企业名称 / 企业编码 / 企业证照后，操作记录将按新信息归档'
-              : '联合登录后首次发起铸币 / 质押 / 解质押 / 销毁前，请先完善以下三项企业信息（一次性，后续自动放行）'}
+              ? '更新企业名称 / 企业编码 / 企业证照 / 联系邮箱后，操作记录将按新信息归档'
+              : '联合登录后首次发起铸币 / 质押 / 解质押 / 销毁前，请先完善以下四项企业信息（一次性，后续自动放行）'}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,6 +169,69 @@ export function WarehouseIssuerProfileDialog({
                 ? '格式不正确：应为 18 位（数字 + 大写字母，不含 I/O/Z/S/V）'
                 : '18 位数字 + 大写字母，与营业执照一致'}
             </p>
+          </div>
+
+          {/* V9.20：联系邮箱 + 验证码 */}
+          <div className="space-y-1.5">
+            <Label htmlFor="wh-issuer-email">
+              联系邮箱 <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="wh-issuer-email"
+              type="email"
+              value={contactEmail}
+              onChange={(e) => { setContactEmail(e.target.value); setIssuedEmailCode(''); }}
+              placeholder="如 finance@company.com（用于业务通知与找回）"
+              className="h-10"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="wh-issuer-email-code">
+              邮箱验证码 <span className="text-red-500">*</span>
+            </Label>
+            <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
+              <Input
+                id="wh-issuer-email-code"
+                value={emailCode}
+                onChange={(e) => setEmailCode(e.target.value)}
+                placeholder="输入 6 位验证码"
+                maxLength={6}
+                className="h-10 font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                disabled={sendingEmailCode}
+                onClick={async () => {
+                  const normalized = contactEmail.trim().toLowerCase();
+                  if (!normalized || !normalized.includes('@')) {
+                    toast.error('请先录入有效的联系邮箱');
+                    return;
+                  }
+                  setSendingEmailCode(true);
+                  try {
+                    await new Promise((r) => setTimeout(r, 400));
+                    const result = requestIssuerEmailCode(normalized);
+                    if (!result.success) {
+                      toast.error(result.message);
+                      return;
+                    }
+                    setIssuedEmailCode(result.code || '');
+                    setEmailCode(result.code || '');
+                  } finally {
+                    setSendingEmailCode(false);
+                  }
+                }}
+              >
+                {sendingEmailCode ? <Loader2 className="h-4 w-4 animate-spin" /> : '发送验证码'}
+              </Button>
+            </div>
+            {issuedEmailCode && (
+              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                验证码：<span className="font-mono font-semibold">{issuedEmailCode}</span>（演示环境回显，10 分钟内有效）
+              </p>
+            )}
           </div>
 
           {/* 企业证照 */}
