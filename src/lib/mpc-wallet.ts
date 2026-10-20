@@ -60,6 +60,12 @@ export interface MpcWalletAccount {
   mpcAddress: string;
   /** 支付密码（6 位纯数字 · 仅演示明文存储，真实环境为哈希） */
   paymentPassword: string;
+  /** 钱包口令（V9.18：字母+数字组合 ≥8 位；用户自行妥善保存，用于钱包丢失后找回——恢复流程须校验） */
+  passphrase: string;
+  /** 口令设置时间 */
+  passphraseSetAt: string;
+  /** 口令文件是否已下载（V9.18：创建成功强制下载——未下载前钱包主界面被 gate 拦截） */
+  passphraseFileDownloaded: boolean;
   activatedAt: string;
   assets: WalletAsset[];
   transfers: WalletTransferRecord[];
@@ -76,7 +82,9 @@ const STORAGE_KEY = 'starrysea_mpc_wallets';
 const EVENT = 'starrysea-mpc-wallet-changed';
 const VERIFICATION_KEY = 'starrysea_mpc_wallet_verifications';
 const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
-const WALLET_VERSION = 3; // V9.17：计价单位统一 USDC（单稳定币资产）——版本变更触发旧存档自动重置
+/** V9.18：口令保管库（模拟服务端留存口令哈希——钱包本地存档被清后仍可凭口令找回） */
+const PASSPHRASE_VAULT_KEY = 'starrysea_mpc_wallet_passphrase_vault';
+const WALLET_VERSION = 4; // V9.18：新增钱包口令 passphrase 字段——版本变更触发旧存档自动重置
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
 export const DEMO_INITIAL_DEPOSIT = 100_000;
@@ -189,6 +197,45 @@ export function getHkdapReceiveAddress(): string | null {
 /** 支付密码规则：6 位纯数字 */
 export function isValidPaymentPassword(pw: string): boolean {
   return /^\d{6}$/.test(pw.trim());
+}
+
+/** 钱包口令规则（V9.18）：字母+数字组合、长度 ≥8（同时含字母与数字） */
+export function isValidPassphrase(pw: string): boolean {
+  const v = pw.trim();
+  return v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v);
+}
+
+/** 生成口令文件内容（JSON：钱包标识 + 口令 + 生成时间——演示环境明文，真实环境应为加密 keystore） */
+export function buildPassphraseFile(kind: WalletAccountKind, email: string, passphrase: string): string {
+  return JSON.stringify({
+    app: 'Starrysea RWA 钱包口令文件',
+    account: WALLET_ACCOUNT_LABELS[kind],
+    accountKind: kind,
+    email,
+    passphrase,
+    exportedAt: new Date().toISOString(),
+    version: WALLET_VERSION,
+    note: '请妥善保存本文件——钱包丢失后需凭口令（手动输入或上传本文件）找回',
+  }, null, 2);
+}
+
+/** V9.18：标记口令文件已下载（gate 放行） */
+export function markPassphraseFileDownloaded(kind: WalletAccountKind): boolean {
+  return Boolean(updateAccount(kind, (acc) => {
+    acc.passphraseFileDownloaded = true;
+    return acc;
+  }));
+}
+
+/** 解析上传的口令文件：取 passphrase 与 accountKind（格式不符返回 null） */
+export function parsePassphraseFile(content: string): { passphrase: string; accountKind?: string; email?: string } | null {
+  try {
+    const parsed = JSON.parse(content) as { app?: string; passphrase?: string; accountKind?: string; email?: string };
+    if (!parsed || typeof parsed.passphrase !== 'string' || !parsed.passphrase.trim()) return null;
+    return { passphrase: parsed.passphrase, accountKind: parsed.accountKind, email: parsed.email };
+  } catch {
+    return null;
+  }
 }
 
 /** 校验支付密码 */
@@ -322,7 +369,7 @@ function ensureHuiyinDefaultContact() {
 }
 
 /** 激活钱包：生成 MPC 地址 + 初始资产（USDC/USDC，链 eth）与入金 + 默认联系人 */
-export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount {
+export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string; passphrase: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
     kind,
@@ -330,6 +377,9 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
     email: input.email.trim().toLowerCase(),
     mpcAddress: generateMpcAddress(),
     paymentPassword: input.paymentPassword.trim(),
+    passphrase: input.passphrase.trim(),
+    passphraseSetAt: now,
+    passphraseFileDownloaded: false,
     activatedAt: now,
     assets: [
       {
@@ -358,6 +408,8 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
   const store = readStore();
   store.accounts[kind] = account;
   writeStore(store);
+  // V9.18：口令同步登记到保管库（模拟服务端留存，钱包丢失后找回的比对依据）
+  savePassphraseToVault(kind, input.passphrase.trim());
   // V9.1：汇银钱包激活时补写商户钱包的「汇银质押池」默认联系人（覆盖先商户后汇银的激活顺序）
   if (kind === 'huiyin') {
     ensureHuiyinDefaultContact();
@@ -501,14 +553,38 @@ export function removeWalletContact(kind: WalletAccountKind, id: string): { succ
   }) ? { success: true } : { success: false, message: '删除失败' };
 }
 
+/** 读取口令保管库（kind → 口令哈希；演示明文存储） */
+function readPassphraseVault(): Partial<Record<WalletAccountKind, string>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem(PASSPHRASE_VAULT_KEY) || '{}') as Partial<Record<WalletAccountKind, string>>;
+  } catch {
+    return {};
+  }
+}
+
+/** 写入口令保管库（激活/恢复成功时同步留存，模拟服务端侧口令登记） */
+function savePassphraseToVault(kind: WalletAccountKind, passphrase: string) {
+  if (typeof window === 'undefined') return;
+  const vault = readPassphraseVault();
+  vault[kind] = passphrase;
+  localStorage.setItem(PASSPHRASE_VAULT_KEY, JSON.stringify(vault));
+}
+
 /**
  * V9.12：恢复钱包（已有钱包，换设备/清缓存后）——
  * 演示口径：邮箱验证码校验 + 支付密码校验通过后，按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
+ * V9.18：新增钱包口令校验——必须与原钱包口令一致（手动输入或上传口令文件解析），口令不符整体失败。
  */
-export function recoverWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string }): MpcWalletAccount | null {
+export function recoverWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string; passphrase: string }): MpcWalletAccount | null {
   // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验支付密码规则
   if (!isValidPaymentPassword(input.paymentPassword)) return null;
-  return activateWallet(kind, input);
+  // V9.18 口令找回校验：与口令保管库登记口令比对（本地存档被清后仍可校验）；保管库无登记（从未设置）直接通过
+  const vaultPassphrase = readPassphraseVault()[kind];
+  if (vaultPassphrase !== undefined && vaultPassphrase !== input.passphrase.trim()) return null;
+  const restored = activateWallet(kind, input);
+  if (restored) savePassphraseToVault(kind, input.passphrase.trim());
+  return restored;
 }
 
 /** 清空钱包数据（演示重置用） */
@@ -517,6 +593,7 @@ export function resetMpcWallets() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(WALLET_VERSION_KEY);
   localStorage.removeItem(VERIFICATION_KEY);
+  localStorage.removeItem(PASSPHRASE_VAULT_KEY);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 

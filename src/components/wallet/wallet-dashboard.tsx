@@ -40,8 +40,10 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
   const [activeTab, setActiveTab] = useState('assets');
   /** 转账面板预选资产（从资产详情「转账」按钮进入时） */
   const [transferPreselect, setTransferPreselect] = useState<string | null>(null);
+  /** V9.18：口令文件强制下载 gate——已激活但口令文件未下载时，保持展示激活面板第 4 步（下载后自动放行） */
+  const passphraseFilePending = mounted && walletAccount !== null && walletAccount.passphraseFileDownloaded === false;
 
-  if (!walletAccount) {
+  if (!walletAccount || passphraseFilePending) {
     return <WalletActivationPanel account={account} accountLabel={accountLabel} boundEmail={boundEmail} />;
   }
 
