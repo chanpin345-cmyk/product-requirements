@@ -2055,6 +2055,17 @@ export function releasePledgeHkdap(
     releasedAt: nowIso(),
     releasedBy: operator,
   };
+  // V9.21 联动记账（放款前置）：放款本金 + gas 自汇银管理员 MPC 钱包转出至用户登记的稳定币接收钱包；
+  // 余额不足（含 gas）在此整体失败——与弹窗侧的置灰拦截同口径，作为数据层兜底。
+  const releaseToAddress = state.pledge.stablecoinWalletAddress || huiyinWallet.mpcAddress;
+  const releaseTransfer = walletTransfer('huiyin', {
+    toAddress: releaseToAddress,
+    toLabel: '商户钱包（USDC 放款）',
+    symbol: 'USDC',
+    amount: state.pledge.approvedAmount,
+    note: `质押放款 · ${state.pledge.receiptNo}`,
+  });
+  if (!releaseTransfer.success) return null;
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus: 'accruing',

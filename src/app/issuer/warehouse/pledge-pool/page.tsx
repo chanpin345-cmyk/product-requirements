@@ -33,7 +33,7 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
-import { getHkdapReceiveAddress, getMpcWalletAccount, getWalletMpcAddress, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { getHkdapReceiveAddress, getMpcWalletAccount, getReservedWalletChains, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
@@ -598,6 +598,11 @@ export default function PledgePoolPage() {
     return { receipt: entry.receipt, state: entry.state, redemption };
   }, [tokenized, repayDialogReceiptId, repayDialogRedemptionId]);
   const repayDue = repayTarget ? getRedemptionDueAmounts(repayTarget.redemption) : null;
+  /**
+   * V9.21：还款转账报价——付款钱包（商户 MPC 钱包）余额 / Gas / 目标链 / 合计扣减，
+   * 余额不足（含 Gas）时弹窗置灰确认按钮并展示拦截文案；数据层 walletTransfer 同口径兜底。
+   */
+  const repayQuote = repayDue ? getWalletTransferQuote('merchant', { symbol: 'USDC', amount: repayDue.total }) : null;
 
   /** 解质押自动计算：应还本金 + 按日计提利息 = 应还合计（还款金额无需手工录入） */
   const redeemSelections = selectedRedeem ? buildSelections(selectedRedeem.receipt, redeemDrafts) : [];
@@ -905,6 +910,11 @@ export default function PledgePoolPage() {
   /** 审核通过后（V9.0）：确认还款信息 + 商户钱包凭据（邮箱验证码 + 支付密码）→ 自钱包转出本息 → 待汇银人工确认回款 */
   const handleRepayTransfer = async () => {
     if (!repayTarget || !repayDue) return;
+    // V9.21 前置拦截：付款钱包余额不足（含 Gas）时按钮已置灰，此处兜底防绕过
+    if (repayQuote && !repayQuote.sufficient) {
+      toast.error('无法发起还款', { description: repayQuote.blockMessage });
+      return;
+    }
     if (!repayEmailCode.trim()) {
       toast.error('请输入邮箱验证码');
       return;
@@ -1556,7 +1566,6 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">核定应还本息合计</span><span className="font-bold text-blue-700 text-base">{formatReceiptValue(repayDue.total)} </span></div>
                 <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="font-bold text-red-600">{repayTarget.redemption.latestRepayDate || '—'}</span></div>
                 {repayTarget.redemption.reviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">审核备注</span><span className="text-xs text-gray-600 text-right">{repayTarget.redemption.reviewNote}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址（USDC 接收）" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（汇银审核通过与申请一致）</div>
@@ -1581,19 +1590,61 @@ export default function PledgePoolPage() {
                   </tbody>
                 </table>
               </div>
-              {/* 还款钱包地址（申请时登记，第三方托管钱包系统从该地址转出） */}
-              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-2">
+              {/* V9.21：转账信息——转账金额 / 付款钱包余额 / Gas 费 / 收款钱包 / 目标链（本期 EVM，预留多链·L2） */}
+              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1.5">
+                <div className="text-xs font-medium text-blue-900">转账信息（本息自商户 MPC 钱包转出至汇银质押池）</div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-gray-500">转账金额</span>
+                  <span className="font-bold text-blue-700 text-base">{repayQuote ? `${repayQuote.symbol} ${repayQuote.amount.toLocaleString()}` : '—'}</span>
+                </div>
                 <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">还款钱包地址（申请时登记）</span>
+                  <span className="text-gray-500 shrink-0">付款钱包</span>
                   <CopyableValue
-                    value={repayTarget.redemption.repayWalletAddress || ''}
-                    label="还款钱包地址"
+                    value={repayQuote?.walletAddress || repayTarget.redemption.repayWalletAddress || ''}
+                    label="付款钱包地址（商户 MPC 钱包）"
                     className="justify-end text-right text-xs"
                     nowrap
                   />
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">账户余额</span>
+                  <span className="font-medium">{repayQuote ? `${repayQuote.symbol} ${repayQuote.balance.toLocaleString()}` : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Gas 费</span>
+                  <span className="font-medium font-mono">
+                    {repayQuote ? `${repayQuote.gasFee} ${repayQuote.symbol}` : '—'}
+                    <span className="text-gray-400 font-normal font-sans ml-1">（{repayQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-blue-100 pt-1.5">
+                  <span className="text-gray-500">合计扣减</span>
+                  <span className="font-medium font-mono">{repayQuote ? `${repayQuote.symbol} ${repayQuote.totalDebit.toLocaleString()}` : '—'}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">目标链</span>
+                  <span className="text-right text-xs text-gray-700">
+                    <span className="font-medium text-gray-900">{repayQuote?.chain.badge || '—'}</span>
+                    {repayQuote ? ` · ${repayQuote.chain.name}` : ''}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-gray-500 shrink-0">收款钱包</span>
+                  <CopyableValue
+                    value={getHkdapReceiveAddress() || ''}
+                    label="汇银质押池收款地址（USDC 接收）"
+                    className="justify-end text-right text-xs"
+                    nowrap
+                  />
+                </div>
+                {repayQuote && !repayQuote.sufficient && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700">
+                    {repayQuote.blockMessage}
+                  </div>
+                )}
                 <div className="text-[11px] text-gray-500">
-                  本息 USDC 将由商户钱包自动转出至汇银收款地址；汇银确认回款时会人工核对到账与来源地址的一致性。
+                  本期仅支持 EVM 主网转账，多链 / L2 扩展已预留（{getReservedWalletChains().map((c) => c.name).join(' / ')}）。
+                  汇银确认回款时会人工核对到账与来源地址的一致性。
                 </div>
               </div>
               {/* V9.0：商户钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
@@ -1627,7 +1678,7 @@ export default function PledgePoolPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting}>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting || (repayQuote !== null && !repayQuote.sufficient)} title={repayQuote && !repayQuote.sufficient ? repayQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
               核对无误 · 确认还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
             </Button>

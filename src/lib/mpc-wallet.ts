@@ -194,6 +194,154 @@ export function getHkdapReceiveAddress(): string | null {
   return getMpcWalletAccount('huiyin')?.mpcAddress ?? null;
 }
 
+// ── V9.21：转账链与 Gas 报价（还款 / 放款确认弹窗共用同一口径） ──
+
+/** 链族：本期仅 EVM 主网，L2 / 多链为预留扩展位 */
+export type WalletChainFamily = 'evm' | 'l2';
+
+export interface WalletChainDescriptor {
+  id: string;
+  name: string;
+  family: WalletChainFamily;
+  /** 展示徽标（如 EVM · eth） */
+  badge: string;
+  /** 是否本期启用；false = 预留扩展位（接入时改 true 并补链参数，弹窗展示自动生效） */
+  enabled: boolean;
+}
+
+/**
+ * 转账目标链登记表（本期 EVM，预留多链 / L2 扩展）。
+ * 弹窗按资产 chain 字段经 getWalletChain 解析展示；新增链只需在此登记并置 enabled。
+ */
+export const WALLET_CHAINS: Record<string, WalletChainDescriptor> = {
+  eth: { id: 'eth', name: 'Ethereum 主网', family: 'evm', badge: 'EVM · eth', enabled: true },
+  base: { id: 'base', name: 'Base', family: 'l2', badge: 'L2 · base', enabled: false },
+  arbitrum: { id: 'arbitrum', name: 'Arbitrum One', family: 'l2', badge: 'L2 · arbitrum', enabled: false },
+  polygon: { id: 'polygon', name: 'Polygon PoS', family: 'l2', badge: 'L2 · polygon', enabled: false },
+};
+
+/** 默认转账链（资产未登记 chain 时回退） */
+export const DEFAULT_WALLET_CHAIN_ID = 'eth';
+
+/** 按资产 chain 字段解析链描述（未知 chain 回退默认链） */
+export function getWalletChain(chainId?: string | null): WalletChainDescriptor {
+  return WALLET_CHAINS[chainId || ''] ?? WALLET_CHAINS[DEFAULT_WALLET_CHAIN_ID];
+}
+
+/** 预留扩展链（本期不启用，仅用于转账信息「多链 / L2 预留」说明） */
+export function getReservedWalletChains(): WalletChainDescriptor[] {
+  return Object.values(WALLET_CHAINS).filter((c) => !c.enabled);
+}
+
+/** 演示 gas 费基准（以转出代币计价，与钱包转账面板「推荐」档一致） */
+export const DEFAULT_WALLET_GAS_FEE = 0.0001;
+
+export type WalletTransferQuoteReason =
+  | 'ok'
+  | 'wallet_not_activated'
+  | 'asset_missing'
+  | 'insufficient_amount'
+  | 'insufficient_gas';
+
+export interface WalletTransferQuote {
+  walletKind: WalletAccountKind;
+  walletLabel: string;
+  /** 付款钱包 MPC 地址（未激活为 null） */
+  walletAddress: string | null;
+  symbol: string;
+  chain: WalletChainDescriptor;
+  amount: number;
+  gasFee: number;
+  gasSponsor: 'self' | 'sponsored';
+  /** 本次自本钱包扣减合计（sponsored 时不含 gas） */
+  totalDebit: number;
+  /** 当前余额（钱包未激活 / 资产缺失为 0） */
+  balance: number;
+  sufficient: boolean;
+  /** 不足差额（足够时为 0） */
+  shortfall: number;
+  reason: WalletTransferQuoteReason;
+  /** 拦截提示文案（sufficient=true 时为空串） */
+  blockMessage: string;
+}
+
+/** 金额比对按 1e-8 收敛，避免浮点尾差误判「余额不足」 */
+function round8(n: number): number {
+  return Math.round(n * 1e8) / 1e8;
+}
+
+/**
+ * 转账前置报价与余额校验（V9.21）：还款 / 放款确认弹窗在渲染期调用，
+ * 一次性给出付款钱包、余额、gas、目标链、扣减合计与是否可放行——余额不足时由弹窗置灰按钮并展示 blockMessage。
+ * 校验口径与 walletTransfer 一致（本钱包付 gas 需覆盖金额 + gas；对方代付仅校验金额）。
+ */
+export function getWalletTransferQuote(
+  kind: WalletAccountKind,
+  input: { symbol: string; amount: number; gasFee?: number; gasSponsor?: 'self' | 'sponsored' },
+): WalletTransferQuote {
+  const gasFee = input.gasFee !== undefined && input.gasFee >= 0 ? input.gasFee : DEFAULT_WALLET_GAS_FEE;
+  const gasSponsor: 'self' | 'sponsored' = input.gasSponsor === 'sponsored' ? 'sponsored' : 'self';
+  const amount = round8(Number(input.amount) || 0);
+  const account = getMpcWalletAccount(kind);
+  const base = {
+    walletKind: kind,
+    walletLabel: WALLET_ACCOUNT_LABELS[kind],
+    walletAddress: account?.mpcAddress ?? null,
+    symbol: input.symbol,
+    chain: getWalletChain(account?.assets.find((a) => a.symbol === input.symbol)?.chain),
+    amount,
+    gasFee,
+    gasSponsor,
+    balance: 0,
+    shortfall: 0,
+  };
+
+  if (!account) {
+    return {
+      ...base,
+      totalDebit: round8(gasSponsor === 'self' ? amount + gasFee : amount),
+      sufficient: false,
+      reason: 'wallet_not_activated',
+      blockMessage: `${WALLET_ACCOUNT_LABELS[kind]}未激活，请先激活钱包后再发起转账`,
+    };
+  }
+
+  const asset = account.assets.find((a) => a.symbol === input.symbol);
+  if (!asset) {
+    return {
+      ...base,
+      totalDebit: round8(gasSponsor === 'self' ? amount + gasFee : amount),
+      sufficient: false,
+      reason: 'asset_missing',
+      blockMessage: `${WALLET_ACCOUNT_LABELS[kind]}内无 ${input.symbol} 资产，无法转账`,
+    };
+  }
+
+  const balance = round8(asset.balance);
+  const totalDebit = round8(gasSponsor === 'self' ? amount + gasFee : amount);
+  const withMeta = { ...base, chain: getWalletChain(asset.chain), balance, totalDebit };
+
+  if (balance < amount) {
+    return {
+      ...withMeta,
+      sufficient: false,
+      shortfall: round8(amount - balance),
+      reason: 'insufficient_amount',
+      blockMessage: `余额不足：可用 ${balance} ${input.symbol}，本次转账需 ${amount} ${input.symbol}`,
+    };
+  }
+  if (gasSponsor === 'self' && balance < totalDebit) {
+    return {
+      ...withMeta,
+      sufficient: false,
+      shortfall: round8(totalDebit - balance),
+      reason: 'insufficient_gas',
+      blockMessage: `余额不足支付 Gas 费：可用 ${balance} ${input.symbol}，需 ${amount} + Gas ${gasFee} = ${totalDebit} ${input.symbol}`,
+    };
+  }
+  return { ...withMeta, sufficient: true, shortfall: 0, reason: 'ok', blockMessage: '' };
+}
+
 /** 支付密码规则：6 位纯数字 */
 export function isValidPaymentPassword(pw: string): boolean {
   return /^\d{6}$/.test(pw.trim());
@@ -435,7 +583,7 @@ export function walletTransfer(
 ): { success: boolean; message?: string; account?: MpcWalletAccount } {
   if (!input.toAddress?.trim()) return { success: false, message: '请输入收款地址' };
   if (!input.amount || input.amount <= 0) return { success: false, message: '请输入有效的转账金额' };
-  const gasFee = input.gasFee !== undefined && input.gasFee >= 0 ? input.gasFee : 0.0001;
+  const gasFee = input.gasFee !== undefined && input.gasFee >= 0 ? input.gasFee : DEFAULT_WALLET_GAS_FEE;
   const gasSponsor: 'self' | 'sponsored' = input.gasSponsor === 'sponsored' ? 'sponsored' : 'self';
   // V9.4：本钱包支付 gas 时需余额覆盖（金额 + gas）；对方代付时仅校验金额
   const result = updateAccount(kind, (account) => {

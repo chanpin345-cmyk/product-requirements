@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { getMpcWalletAccount, requestWalletVerificationCode } from '@/lib/mpc-wallet';
+import { getMpcWalletAccount, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +29,8 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
+  // V9.21：汇银管理员钱包变化（余额 / 激活态）触发重渲染，放款弹窗的余额与 Gas 展示保持实时
+  const walletSignal = useMpcWalletSignal();
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   // 角色权限（审批与放款分离）：审批/驳回→业务管理员；放款→财务管理员；演示直进全放行
   const { can } = useScfPermission();
@@ -87,6 +89,16 @@ export default function ScfPledgesPage() {
   }, [mounted, warehouseSignal]);
 
   const selected = useMemo(() => records.find((r) => r.receipt.id === selectedReceiptId) || null, [records, selectedReceiptId]);
+
+  /**
+   * V9.21：放款转账报价——付款钱包（汇银管理员 MPC 钱包）余额 / Gas / 目标链 / 合计扣减。
+   * 与还款侧同一 getWalletTransferQuote 口径：余额不足（含 Gas）或钱包未激活时置灰放款按钮并展示拦截文案；
+   * 数据层 releasePledgeHkdap 以同一 walletTransfer 校验兜底。
+   */
+  const releaseQuote = useMemo(() => {
+    if (!selected) return null;
+    return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
+  }, [selected, walletSignal]);
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
@@ -165,6 +177,11 @@ export default function ScfPledgesPage() {
   /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 支付密码）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
+    // V9.21 前置拦截：汇银管理员钱包未激活或余额不足（含 Gas）时按钮已置灰，此处兜底防绕过
+    if (releaseQuote && !releaseQuote.sufficient) {
+      toast.error('无法发起放款', { description: releaseQuote.blockMessage });
+      return;
+    }
     if (!releaseEmailCode.trim()) {
       toast.error('请输入邮箱验证码');
       return;
@@ -559,14 +576,61 @@ export default function ScfPledgesPage() {
                   </span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">收款地址（用户登记的稳定币接收钱包）</span>
+              </div>
+              {/* V9.21：转账信息——转账金额 / 付款钱包余额 / Gas 费 / 收款钱包 / 目标链（本期 EVM，预留多链·L2） */}
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
+                <div className="text-xs font-medium text-emerald-900">转账信息（放款本金自汇银管理员 MPC 钱包转出）</div>
+                <div className="flex justify-between items-baseline">
+                  <span className="text-gray-500">转账金额</span>
+                  <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.amount.toLocaleString()}` : '—'}</span>
+                </div>
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-gray-500 shrink-0">付款钱包</span>
                   <CopyableValue
-                    value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
-                    label="收款地址"
+                    value={releaseQuote?.walletAddress || ''}
+                    label="付款钱包地址（汇银管理员 MPC 钱包）"
                     className="justify-end text-right text-xs"
                     nowrap
                   />
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">账户余额</span>
+                  <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.balance.toLocaleString()}` : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Gas 费</span>
+                  <span className="font-medium font-mono">
+                    {releaseQuote ? `${releaseQuote.gasFee} ${releaseQuote.symbol}` : '—'}
+                    <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-emerald-100 pt-1.5">
+                  <span className="text-gray-500">合计扣减</span>
+                  <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.totalDebit.toLocaleString()}` : '—'}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">目标链</span>
+                  <span className="text-right text-xs text-gray-700">
+                    <span className="font-medium text-gray-900">{releaseQuote?.chain.badge || '—'}</span>
+                    {releaseQuote ? ` · ${releaseQuote.chain.name}` : ''}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-gray-500 shrink-0">收款钱包</span>
+                  <CopyableValue
+                    value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
+                    label="收款钱包地址（用户登记的稳定币接收钱包）"
+                    className="justify-end text-right text-xs"
+                    nowrap
+                  />
+                </div>
+                {releaseQuote && !releaseQuote.sufficient && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700">
+                    {releaseQuote.blockMessage}
+                  </div>
+                )}
+                <div className="text-[11px] text-gray-500">
+                  本期仅支持 EVM 主网转账，多链 / L2 扩展已预留（{getReservedWalletChains().map((c) => c.name).join(' / ')}）。
                 </div>
               </div>
               {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
@@ -597,7 +661,7 @@ export default function ScfPledgesPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               核验无误 · 标记已放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
             </Button>
