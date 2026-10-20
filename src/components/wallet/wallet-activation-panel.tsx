@@ -14,7 +14,7 @@ import {
 
 /**
  * 钱包激活向导（共享组件，商户/汇银双账户复用）：
- * 4 步——① 邮箱 → ② 邮箱验证码 → ③ 支付密码 + 钱包口令 → ④ 下载口令文件（强制）→ 成功态。
+ * 3 步（V9.19 邮箱与验证码合并同屏）——① 邮箱 + 邮箱验证码 → ② 支付密码 + 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
  * V9.18：新增钱包口令（字母+数字组合 ≥8 位；提示该口令用于钱包丢失后找回，需妥善保存；
  * 创建成功强制下载口令文件后方可进入钱包）。
  * 恢复模式：绑定邮箱自动展示（只读）→ 验证码（步骤 1）→ 支付密码 + 口令校验（步骤 2，
@@ -30,7 +30,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
 }) {
   /** 钱包已激活但口令文件未下载（gate 刷新场景）：初始直接进入第 4 步补下载 */
   const resumeDownloadStep = Boolean(getMpcWalletAccount(account) && getMpcWalletAccount(account)?.passphraseFileDownloaded === false);
-  const [step, setStep] = useState(resumeDownloadStep ? 4 : 1);
+  const [step, setStep] = useState(resumeDownloadStep ? 3 : 1);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
@@ -144,17 +144,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     return () => window.clearTimeout(t);
   }, [recoverDone, onActivated, account]);
 
-  /* ============ 激活流程（三步校验 + 强制下载） ============ */
-
-  const handleStep1Next = () => {
-    setError(null);
-    const normalized = email.trim().toLowerCase();
-    if (!normalized || !normalized.includes('@')) {
-      setError('请输入有效的邮箱地址。');
-      return;
-    }
-    setStep(2);
-  };
+  /* ============ 激活流程（V9.19 两步校验 + 强制下载：邮箱与验证码同屏） ============ */
 
   const handleSendCode = async () => {
     setError(null);
@@ -185,7 +175,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setError(check.message);
       return;
     }
-    setStep(3);
+    setStep(2);
   };
 
   const handleActivate = async () => {
@@ -217,7 +207,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     try {
       await new Promise((r) => setTimeout(r, 500));
       activateWallet(account, { email: normalized, paymentPassword: password, passphrase: passphrase.trim() });
-      setStep(4);
+      setStep(3);
       // V9.18：不立即放行——第 4 步强制下载口令文件后点「进入钱包」才回调 onActivated
     } finally {
       setSubmitting(false);
@@ -240,7 +230,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     markPassphraseFileDownloaded(account);
   };
 
-  const steps = ['邮箱', '邮箱验证码', '支付密码与口令', '下载口令文件'];
+  const steps = ['邮箱与验证码', '支付密码与口令', '下载口令文件'];
 
   return (
     <Card className="max-w-md mx-auto">
@@ -250,7 +240,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         </div>
         <CardTitle className="text-xl">{accountLabel} · {recoverMode ? '恢复' : '激活'}</CardTitle>
         <p className="text-sm text-gray-500">
-          {recoverMode ? '凭据恢复已有钱包：验证码 → 支付密码与口令校验' : '四步完成钱包激活：邮箱 → 验证码 → 支付密码与口令 → 下载口令文件'}
+          {recoverMode ? '凭据恢复已有钱包：验证码 → 支付密码与口令校验' : '三步完成钱包激活：邮箱与验证码 → 支付密码与口令 → 下载口令文件'}
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -390,27 +380,13 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           </div>
         )}
 
-        {/* ============ 激活模式 ============ */}
+        {/* ============ 激活模式（V9.19：邮箱与验证码合并同屏） ============ */}
         {!recoverMode && step === 1 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="wallet-email">邮箱地址</Label>
               <Input id="wallet-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="如 merchant@company.com" />
             </div>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleStep1Next}>下一步：验证邮箱</Button>
-            {/* V9.12：已有钱包恢复入口 */}
-            <button
-              type="button"
-              className="w-full flex items-center justify-center gap-1.5 text-xs text-gray-500 hover:text-emerald-700 transition-colors py-1"
-              onClick={() => { setRecoverMode(true); setRecoverStep(1); setError(null); setEmail(boundEmail || email); }}
-            >
-              <History className="h-3.5 w-3.5" /> 已有钱包，恢复
-            </button>
-          </div>
-        )}
-
-        {!recoverMode && step === 2 && (
-          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="wallet-code">邮箱验证码</Label>
               <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
@@ -424,10 +400,18 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
               )}
             </div>
             <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={handleStep2Next}>下一步：设置支付密码与口令</Button>
+            {/* V9.12：已有钱包恢复入口 */}
+            <button
+              type="button"
+              className="w-full flex items-center justify-center gap-1.5 text-xs text-gray-500 hover:text-emerald-700 transition-colors py-1"
+              onClick={() => { setRecoverMode(true); setRecoverStep(1); setError(null); setEmail(boundEmail || email); }}
+            >
+              <History className="h-3.5 w-3.5" /> 已有钱包，恢复
+            </button>
           </div>
         )}
 
-        {!recoverMode && step === 3 && (
+        {!recoverMode && step === 2 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>设置支付密码（6 位纯数字）</Label>
@@ -480,8 +464,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           </div>
         )}
 
-        {/* V9.18 第 4 步：强制下载口令文件（未下载不能进入钱包） */}
-        {!recoverMode && step === 4 && (
+        {/* V9.18 第 3 步（V9.19 重编号）：强制下载口令文件（未下载不能进入钱包） */}
+        {!recoverMode && step === 3 && (
           <div className="text-center space-y-4 py-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
             <div className="text-lg font-semibold text-gray-900">钱包激活成功</div>
