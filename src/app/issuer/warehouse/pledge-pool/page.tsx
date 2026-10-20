@@ -33,7 +33,7 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
-import { getHkdapReceiveAddress, getMpcWalletAccount, getReservedWalletChains, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getReservedWalletChains, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
@@ -1595,7 +1595,7 @@ export default function PledgePoolPage() {
                 <div className="text-xs font-medium text-blue-900">转账信息（本息自商户 MPC 钱包转出至汇银质押池）</div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-gray-500">转账金额</span>
-                  <span className="font-bold text-blue-700 text-base">{repayQuote ? `${repayQuote.symbol} ${repayQuote.amount.toLocaleString()}` : '—'}</span>
+                  <span className="font-bold text-blue-700 text-base">{repayQuote ? `${repayQuote.symbol} ${formatWalletAmount(repayQuote.amount)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">付款钱包</span>
@@ -1608,18 +1608,18 @@ export default function PledgePoolPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">账户余额</span>
-                  <span className="font-medium">{repayQuote ? `${repayQuote.symbol} ${repayQuote.balance.toLocaleString()}` : '—'}</span>
+                  <span className="font-medium">{repayQuote ? `${repayQuote.symbol} ${formatWalletAmount(repayQuote.balance)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Gas 费</span>
                   <span className="font-medium font-mono">
-                    {repayQuote ? `${repayQuote.gasFee} ${repayQuote.symbol}` : '—'}
+                    {repayQuote ? `${formatWalletAmount(repayQuote.gasFee)} ${repayQuote.symbol}` : '—'}
                     <span className="text-gray-400 font-normal font-sans ml-1">（{repayQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-blue-100 pt-1.5">
                   <span className="text-gray-500">合计扣减</span>
-                  <span className="font-medium font-mono">{repayQuote ? `${repayQuote.symbol} ${repayQuote.totalDebit.toLocaleString()}` : '—'}</span>
+                  <span className="font-medium font-mono">{repayQuote ? `${repayQuote.symbol} ${formatWalletAmount(repayQuote.totalDebit)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500 shrink-0">目标链</span>
@@ -1631,7 +1631,7 @@ export default function PledgePoolPage() {
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">收款钱包</span>
                   <CopyableValue
-                    value={getHkdapReceiveAddress() || ''}
+                    value={getHkdapReceiveAddress() || '（汇银钱包未激活）'}
                     label="汇银质押池收款地址（USDC 接收）"
                     className="justify-end text-right text-xs"
                     nowrap

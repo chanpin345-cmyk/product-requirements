@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { getMpcWalletAccount, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getMpcWalletAccount, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -582,12 +582,12 @@ export default function ScfPledgesPage() {
                 <div className="text-xs font-medium text-emerald-900">转账信息（放款本金自汇银管理员 MPC 钱包转出）</div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-gray-500">转账金额</span>
-                  <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.amount.toLocaleString()}` : '—'}</span>
+                  <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.amount)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">付款钱包</span>
                   <CopyableValue
-                    value={releaseQuote?.walletAddress || ''}
+                    value={releaseQuote?.walletAddress || '（汇银管理员钱包未激活）'}
                     label="付款钱包地址（汇银管理员 MPC 钱包）"
                     className="justify-end text-right text-xs"
                     nowrap
@@ -595,18 +595,18 @@ export default function ScfPledgesPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">账户余额</span>
-                  <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.balance.toLocaleString()}` : '—'}</span>
+                  <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.balance)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Gas 费</span>
                   <span className="font-medium font-mono">
-                    {releaseQuote ? `${releaseQuote.gasFee} ${releaseQuote.symbol}` : '—'}
+                    {releaseQuote ? `${formatWalletAmount(releaseQuote.gasFee)} ${releaseQuote.symbol}` : '—'}
                     <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-emerald-100 pt-1.5">
                   <span className="text-gray-500">合计扣减</span>
-                  <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${releaseQuote.totalDebit.toLocaleString()}` : '—'}</span>
+                  <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.totalDebit)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500 shrink-0">目标链</span>

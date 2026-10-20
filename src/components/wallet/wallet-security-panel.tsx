@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
-import { getMpcWalletAccount, requestWalletVerificationCode, updateWalletEmail, updateWalletPaymentPassword, useMpcWalletSignal, validateWalletVerificationCode, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getMpcWalletAccount, updateWalletPaymentPassword, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
 
 /**
- * 安全面板（共享组件）：修改支付密码 + 更换邮箱 + 账户信息展示。
+ * 安全面板（共享组件）：修改支付密码 + 账户信息展示。
+ * V9.22：下线「更换邮箱」（绑定邮箱在激活时确定，开通后不再自助改绑）。
  */
 export function WalletSecurityPanel({ account, accountLabel }: { account: WalletAccountKind; accountLabel: string }) {
   useMpcWalletSignal();
@@ -24,11 +25,6 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
-  const [newEmail, setNewEmail] = useState('');
-  const [emailCode, setEmailCode] = useState('');
-  const [issuedCode, setIssuedCode] = useState('');
-  const [sendingCode, setSendingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!acct) return <p className="text-center text-sm text-gray-400 py-10">钱包未激活</p>;
@@ -43,37 +39,6 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
     setOldPw('');
     setNewPw('');
     setConfirmPw('');
-  };
-
-  const handleSendEmailCode = async () => {
-    setError(null);
-    const normalized = newEmail.trim().toLowerCase();
-    if (!normalized || !normalized.includes('@')) { setError('请输入有效的新邮箱地址'); return; }
-    setSendingCode(true);
-    try {
-      await new Promise((r) => setTimeout(r, 400));
-      const result = requestWalletVerificationCode(account, normalized);
-      if (!result.success) { setError(result.message); return; }
-      setIssuedCode(result.code || '');
-      setEmailCode(result.code || '');
-    } finally {
-      setSendingCode(false);
-    }
-  };
-
-  const handleUpdateEmail = () => {
-    setError(null);
-    const normalized = newEmail.trim().toLowerCase();
-    if (!normalized || !normalized.includes('@')) { setError('请输入有效的新邮箱地址'); return; }
-    const check = validateWalletVerificationCode(account, normalized, emailCode);
-    if (!check.valid) { setError(check.message); return; }
-    const result = updateWalletEmail(account, normalized);
-    if (!result) { setError('更换邮箱失败'); return; }
-    toast.success(`绑定邮箱已更换为 ${normalized}`);
-    setEmailOpen(false);
-    setNewEmail('');
-    setEmailCode('');
-    setIssuedCode('');
   };
 
   return (
@@ -92,9 +57,6 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => { setPwOpen(true); setError(null); }}>
               <KeyRound className="h-3.5 w-3.5 mr-1" /> 修改支付密码
-            </Button>
-            <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => { setEmailOpen(true); setError(null); }}>
-              <Mail className="h-3.5 w-3.5 mr-1" /> 更换邮箱
             </Button>
           </div>
         </CardContent>
@@ -129,38 +91,6 @@ export function WalletSecurityPanel({ account, accountLabel }: { account: Wallet
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwOpen(false)}>取消</Button>
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleUpdatePw}>确认修改</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 更换邮箱弹窗 */}
-      <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>更换绑定邮箱</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
-            <div className="space-y-1.5">
-              <Label>新邮箱地址</Label>
-              <Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="如 new@company.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>邮箱验证码</Label>
-              <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
-                <Input value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="输入6位验证码" className="font-mono" />
-                <Button variant="outline" onClick={handleSendEmailCode} disabled={sendingCode}>
-                  {sendingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : '发送验证码'}
-                </Button>
-              </div>
-              {issuedCode && (
-                <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{issuedCode}</span>（演示环境回显）</p>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEmailOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleUpdateEmail}>确认更换</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

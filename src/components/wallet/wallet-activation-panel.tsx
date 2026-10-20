@@ -214,14 +214,21 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     }
   };
 
-  /** 下载口令文件（JSON 演示明文；真实环境应为加密 keystore） */
+  /** 下载口令文件（V9.22：TXT 文本格式，演示明文；真实环境应为加密 keystore） */
   const downloadPassphraseFile = () => {
-    const content = buildPassphraseFile(account, email.trim().toLowerCase() || boundEmail || '', passphrase.trim());
-    const blob = new Blob([content], { type: 'application/json' });
+    // 口令与邮箱以已激活的钱包存档为准——刷新后回到本步时表单状态为空，
+    // 若只取表单值会导出「口令为空」的文件，导致该文件无法用于找回
+    const stored = getMpcWalletAccount(account);
+    const content = buildPassphraseFile(
+      account,
+      email.trim().toLowerCase() || stored?.email || boundEmail || '',
+      passphrase.trim() || stored?.passphrase || '',
+    );
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wallet-passphrase-${account}.json`;
+    a.download = `wallet-passphrase-${account}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -353,7 +360,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".json,application/json"
+                    accept=".txt,text/plain,.json,application/json"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
@@ -362,7 +369,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                     }}
                   />
                   <Button variant="outline" className="w-full h-9 text-xs gap-1.5" onClick={() => fileInputRef.current?.click()}>
-                    <Upload className="h-3.5 w-3.5" /> {uploadedFileName ? `已上传：${uploadedFileName}` : '选择口令文件（.json）'}
+                    <Upload className="h-3.5 w-3.5" /> {uploadedFileName ? `已上传：${uploadedFileName}` : '选择口令文件（.txt）'}
                   </Button>
                   {uploadedPassphrase && (
                     <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
@@ -479,7 +486,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 口令文件包含你的钱包口令（用于钱包丢失后找回）。<b>必须下载后才能进入钱包</b>——请保存至安全位置，不要分享给他人。
               </p>
               <Button className="w-full bg-amber-600 hover:bg-amber-700 gap-1.5" onClick={downloadPassphraseFile}>
-                <FileDown className="h-4 w-4" /> {passphraseFileDownloaded ? '重新下载口令文件' : '下载口令文件（.json）'}
+                <FileDown className="h-4 w-4" /> {passphraseFileDownloaded ? '重新下载口令文件' : '下载口令文件（.txt）'}
               </Button>
             </div>
             <Button

@@ -203,7 +203,7 @@ export interface WalletChainDescriptor {
   id: string;
   name: string;
   family: WalletChainFamily;
-  /** 展示徽标（如 EVM · eth） */
+  /** 链族展示徽标（EVM / L2）——与 name 组合为「EVM · Ethereum 主网」 */
   badge: string;
   /** 是否本期启用；false = 预留扩展位（接入时改 true 并补链参数，弹窗展示自动生效） */
   enabled: boolean;
@@ -214,10 +214,10 @@ export interface WalletChainDescriptor {
  * 弹窗按资产 chain 字段经 getWalletChain 解析展示；新增链只需在此登记并置 enabled。
  */
 export const WALLET_CHAINS: Record<string, WalletChainDescriptor> = {
-  eth: { id: 'eth', name: 'Ethereum 主网', family: 'evm', badge: 'EVM · eth', enabled: true },
-  base: { id: 'base', name: 'Base', family: 'l2', badge: 'L2 · base', enabled: false },
-  arbitrum: { id: 'arbitrum', name: 'Arbitrum One', family: 'l2', badge: 'L2 · arbitrum', enabled: false },
-  polygon: { id: 'polygon', name: 'Polygon PoS', family: 'l2', badge: 'L2 · polygon', enabled: false },
+  eth: { id: 'eth', name: 'Ethereum 主网', family: 'evm', badge: 'EVM', enabled: true },
+  base: { id: 'base', name: 'Base', family: 'l2', badge: 'L2', enabled: false },
+  arbitrum: { id: 'arbitrum', name: 'Arbitrum One', family: 'l2', badge: 'L2', enabled: false },
+  polygon: { id: 'polygon', name: 'Polygon PoS', family: 'l2', badge: 'L2', enabled: false },
 };
 
 /** 默认转账链（资产未登记 chain 时回退） */
@@ -235,6 +235,14 @@ export function getReservedWalletChains(): WalletChainDescriptor[] {
 
 /** 演示 gas 费基准（以转出代币计价，与钱包转账面板「推荐」档一致） */
 export const DEFAULT_WALLET_GAS_FEE = 0.0001;
+
+/**
+ * 转账金额展示（最多 8 位小数、不补尾随零）。
+ * 注意：toLocaleString 默认只保留 3 位小数，会把 gas（0.0001）从「合计扣减」里截掉。
+ */
+export function formatWalletAmount(value: number): string {
+  return value.toLocaleString('zh-CN', { maximumFractionDigits: 8 });
+}
 
 export type WalletTransferQuoteReason =
   | 'ok'
@@ -353,18 +361,32 @@ export function isValidPassphrase(pw: string): boolean {
   return v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v);
 }
 
-/** 生成口令文件内容（JSON：钱包标识 + 口令 + 生成时间——演示环境明文，真实环境应为加密 keystore） */
+/** 口令文件字段标签（TXT 每行「标签：值」；解析时全角 / 半角冒号均可） */
+const PASSPHRASE_FILE_LABELS = {
+  accountKind: '钱包标识',
+  email: '绑定邮箱',
+  passphrase: '钱包口令',
+} as const;
+
+/**
+ * 生成口令文件内容（V9.22：TXT 文本格式——钱包标识 + 绑定邮箱 + 钱包口令 + 生成时间）。
+ * 演示环境明文，真实环境应为加密 keystore。
+ */
 export function buildPassphraseFile(kind: WalletAccountKind, email: string, passphrase: string): string {
-  return JSON.stringify({
-    app: 'Starrysea RWA 钱包口令文件',
-    account: WALLET_ACCOUNT_LABELS[kind],
-    accountKind: kind,
-    email,
-    passphrase,
-    exportedAt: new Date().toISOString(),
-    version: WALLET_VERSION,
-    note: '请妥善保存本文件——钱包丢失后需凭口令（手动输入或上传本文件）找回',
-  }, null, 2);
+  return [
+    'Starrysea RWA 钱包口令文件',
+    '========================================',
+    `${PASSPHRASE_FILE_LABELS.accountKind}：${kind}`,
+    `账户类型：${WALLET_ACCOUNT_LABELS[kind]}`,
+    `${PASSPHRASE_FILE_LABELS.email}：${email}`,
+    `${PASSPHRASE_FILE_LABELS.passphrase}：${passphrase}`,
+    '',
+    `生成时间：${new Date().toISOString()}`,
+    `版本：${WALLET_VERSION}`,
+    '',
+    '请妥善保存本文件——钱包丢失后需凭口令（手动输入或上传本文件）找回。',
+    '',
+  ].join('\n');
 }
 
 /** V9.18：标记口令文件已下载（gate 放行） */
@@ -375,15 +397,40 @@ export function markPassphraseFileDownloaded(kind: WalletAccountKind): boolean {
   }));
 }
 
-/** 解析上传的口令文件：取 passphrase 与 accountKind（格式不符返回 null） */
+/**
+ * 解析上传的口令文件：取口令、钱包标识与绑定邮箱（格式不符返回 null）。
+ * V9.22 起口令文件为 TXT；保留 V9.18 JSON 文件解析，便于恢复早期下载的旧文件。
+ */
 export function parsePassphraseFile(content: string): { passphrase: string; accountKind?: string; email?: string } | null {
-  try {
-    const parsed = JSON.parse(content) as { app?: string; passphrase?: string; accountKind?: string; email?: string };
-    if (!parsed || typeof parsed.passphrase !== 'string' || !parsed.passphrase.trim()) return null;
-    return { passphrase: parsed.passphrase, accountKind: parsed.accountKind, email: parsed.email };
-  } catch {
+  const text = content.trim();
+  if (!text) return null;
+  if (text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text) as { passphrase?: string; accountKind?: string; email?: string };
+      if (typeof parsed?.passphrase === 'string' && parsed.passphrase.trim()) {
+        return { passphrase: parsed.passphrase, accountKind: parsed.accountKind, email: parsed.email };
+      }
+    } catch {
+      return null;
+    }
     return null;
   }
+  const readField = (label: string): string | undefined => {
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line.startsWith(`${label}：`) && !line.startsWith(`${label}:`)) continue;
+      const value = line.slice(label.length + 1).trim();
+      if (value) return value;
+    }
+    return undefined;
+  };
+  const passphrase = readField(PASSPHRASE_FILE_LABELS.passphrase);
+  if (!passphrase) return null;
+  return {
+    passphrase,
+    accountKind: readField(PASSPHRASE_FILE_LABELS.accountKind),
+    email: readField(PASSPHRASE_FILE_LABELS.email),
+  };
 }
 
 /** 校验支付密码 */
@@ -407,7 +454,7 @@ export function updateWalletPaymentPassword(kind: WalletAccountKind, oldPw: stri
   return { success: true };
 }
 
-/** 更换绑定邮箱（验证码校验通过后调用） */
+/** 更换绑定邮箱（验证码校验通过后调用）——V9.22 起安全面板下线该入口，数据层保留备用 */
 export function updateWalletEmail(kind: WalletAccountKind, newEmail: string): MpcWalletAccount | null {
   const account = getMpcWalletAccount(kind);
   if (!account) return null;
