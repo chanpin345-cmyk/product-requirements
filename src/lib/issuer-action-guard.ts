@@ -25,7 +25,7 @@ export function checkIssuerActionGuard(): IssuerActionGuardResult {
       ok: false,
       blocker: 'profile',
       title: '请先完善企业信息',
-      description: '需录入企业名称、企业编码（统一社会信用代码）并上传企业证照后，方可继续操作',
+      description: '需录入企业名称、企业证照编码并上传企业证照后，方可继续操作',
     };
   }
   if (!isWalletActivated('merchant')) {

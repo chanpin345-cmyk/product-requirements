@@ -62,12 +62,12 @@ export default function ScfPoolWalletsPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {/* ① 质押池 RWA 代币接收地址（V8.0：托管系统分配 · 只读） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
-                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址（商户质押转入托管）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
+                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池RWA 代币接收地址<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.rwaReceiveAddress} label="RWA 代币接收地址" className="text-sm" />
               </div>
               {/* ② 商户解质押还款接收地址（V9.1：USDC 联动汇银管理员钱包 · 自动） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
-                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址（USDC 接收地址）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动汇银钱包 · 自动</span></div>
+                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><CircleDollarSign className="h-3.5 w-3.5" />商户解质押还款接收地址<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动汇银钱包 · 自动</span></div>
                 {hkdapAddress ? (
                   <CopyableValue value={hkdapAddress} label="USDC 接收地址" className="text-sm" />
                 ) : (

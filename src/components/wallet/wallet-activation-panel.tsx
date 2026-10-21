@@ -312,7 +312,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
             </div>
           </div>
           <p className="text-[11px] text-gray-400">
-            预计约 {Math.round(WALLET_PROVISIONING_MS / 1000)} 秒 · 请保持页面开启，完成后自动进入下一步
+            预计约 {Math.round(WALLET_PROVISIONING_MS / 1000)} 秒
           </p>
         </CardContent>
       </Card>
@@ -326,9 +326,6 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           <Wallet className="h-8 w-8 text-emerald-600" />
         </div>
         <CardTitle className="text-xl">{accountLabel} · {recoverMode ? '恢复' : '激活'}</CardTitle>
-        <p className="text-sm text-gray-500">
-          {recoverMode ? '凭据恢复已有钱包：验证码 → 支付密码与口令校验' : '三步完成钱包激活：邮箱与验证码 → 支付密码与口令 → 下载口令文件'}
-        </p>
       </CardHeader>
       <CardContent className="space-y-5">
         {recoverMode ? (
@@ -357,7 +354,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         {recoverMode && recoverStep === 1 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="wallet-email-recover">钱包绑定邮箱（MPC 系统登记 · 自动展示）</Label>
+              <Label htmlFor="wallet-email-recover">钱包绑定邮箱</Label>
               <Input
                 id="wallet-email-recover"
                 type="email"
@@ -367,7 +364,6 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 placeholder="如 merchant@company.com"
                 className={boundEmail ? 'bg-gray-50 text-gray-600' : ''}
               />
-              {boundEmail && <p className="text-[11px] text-gray-400">恢复流程无需输入邮箱——系统已按登录账号自动关联</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wallet-code-recover">邮箱验证码</Label>
@@ -395,7 +391,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         {recoverMode && recoverStep === 2 && !recoverDone && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>支付密码（恢复钱包凭据 · 6 位数字）</Label>
+              <Label>支付密码</Label>
               <div className="relative">
                 <Input type={recoverShowPw ? 'text' : 'password'} maxLength={6} inputMode="numeric" value={recoverPassword} onChange={(e) => setRecoverPassword(e.target.value.replace(/\D/g, ''))} className="font-mono tracking-widest" placeholder="6 位数字" />
                 <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" onClick={() => setRecoverShowPw((v) => !v)}>
@@ -406,7 +402,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
             {/* V9.18：钱包口令校验（手动输入 / 上传口令文件 二选一） */}
             <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-                <KeyRound className="h-3.5 w-3.5" /> 钱包口令校验（找回凭据）
+                <KeyRound className="h-3.5 w-3.5" /> 钱包口令校验
               </div>
               <div className="flex gap-1.5">
                 <button
@@ -433,7 +429,6 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                     className="font-mono"
                     placeholder="输入创建钱包时设置的钱包口令"
                   />
-                  <p className="text-[11px] text-gray-400">口令为字母+数字组合（≥8 位）——与原钱包口令一致方可恢复</p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -459,7 +454,6 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 </div>
               )}
             </div>
-            <p className="text-xs text-gray-400">校验通过后钱包在本设备恢复（MPC 系统重新分配地址，初始演示资产同步重建）。</p>
             <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleRecover} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
               恢复钱包
@@ -516,7 +510,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
             {/* V9.18：钱包口令（字母+数字组合；提示找回用途与妥善保存） */}
             <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-                <KeyRound className="h-3.5 w-3.5" /> 设置钱包口令（字母 + 数字组合，≥8 位）
+                <KeyRound className="h-3.5 w-3.5" /> 设置钱包口令
               </div>
               <div className="space-y-1.5">
                 <div className="relative">
@@ -583,7 +577,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         {recoverMode && recoverDone && (
           <div className="text-center space-y-3 py-6">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
-            <div className="text-lg font-lg font-semibold text-gray-900">钱包恢复成功</div>
+            <div className="text-lg font-semibold text-gray-900">钱包恢复成功</div>
             <p className="text-sm text-gray-500">初始资产 USDC {DEMO_INITIAL_DEPOSIT.toLocaleString()} 已按恢复口径重建入账</p>
             <p className="text-xs text-gray-400 font-mono break-all px-2">{getWalletMpcAddress(account) || '—'}</p>
           </div>

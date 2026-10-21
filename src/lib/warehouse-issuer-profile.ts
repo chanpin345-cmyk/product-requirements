@@ -5,14 +5,14 @@ import { useEffect, useState } from 'react';
 /**
  * 仓单代币化 · 发行方企业信息数据层
  * 用户经汇银无锡仓第三方联合登录后，需先完善企业信息才能发起铸币申请 / 质押 / 解质押 / 销毁：
- * ① 企业名称 ② 企业编码（统一社会信用代码） ③ 企业证照上传 ④ 联系邮箱（V9.20，需邮箱验证码验证）。
+ * ① 企业名称 ② 企业证照编码 ③ 企业证照上传 ④ 联系邮箱（V9.20，需邮箱验证码验证）。
  * 仿 pledge-pool-config 模式：localStorage 持久化 + 自定义事件跨页面广播。
  */
 
 export interface WarehouseIssuerEnterpriseProfile {
   /** 企业名称 */
   companyName: string;
-  /** 企业编码（统一社会信用代码，18 位） */
+  /** 企业证照编码 */
   companyCode: string;
   /** 企业证照（模拟上传：文件名 + 大小） */
   certificate: {
@@ -28,9 +28,6 @@ export interface WarehouseIssuerEnterpriseProfile {
 
 const STORAGE_KEY = 'starrysea_warehouse_issuer_profile';
 const EVENT = 'starrysea-warehouse-issuer-profile-changed';
-
-/** 统一社会信用代码格式：18 位（数字 + 大写字母，不含 I/O/Z/S/V） */
-const USCC_REGEX = /^[0-9A-HJ-NPQRTUWXY]{18}$/;
 
 /** 读取当前企业信息（未完善返回 null） */
 export function getWarehouseIssuerProfile(): WarehouseIssuerEnterpriseProfile | null {
@@ -69,11 +66,6 @@ export function resetWarehouseIssuerProfile() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
-}
-
-/** 统一社会信用代码格式校验（18 位 + 校验位规则简化版） */
-export function isValidCompanyCode(code: string): boolean {
-  return USCC_REGEX.test(code.trim().toUpperCase());
 }
 
 /** 跨页面信号 hook：企业信息变化时触发重渲染 */

@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { formatWalletAmount, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getReservedWalletChains, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WalletPaymentPasswordLockNotice } from '@/components/wallet/wallet-payment-password-lock-notice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -212,10 +213,8 @@ export default function ScfPledgesPage() {
         });
         return;
       }
-      toast.success('放款完成 · 质押流程完成', {
-        description: `${formatReceiptValue(selected.pledge.approvedAmount)} 已由汇银钱包转账至用户接收钱包（${selected.pledge.stablecoinWalletAddress || '—'}）· 计息开始`,
-      });
-      setReleaseDialogOpen(false);
+      // V9.24：放款提交后进转账详情页看广播上链进度（转账非即时完成）
+      window.location.href = transferDetailHref(result.transferId);
     } finally {
       setSubmitting(false);
     }
@@ -388,7 +387,7 @@ export default function ScfPledgesPage() {
                       <div className="px-4 py-3">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
                           <FileText className="h-3.5 w-3.5" />
-                          仓单锁仓明细（锁仓仅发生在质押期间 · 只锁定质押选定品类及数量 · 占比映射代币）
+                          仓单锁仓明细
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
@@ -444,7 +443,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款（风控岗钱包签名转账 USDC 后计息开始）</span>
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款</span>
                         )}
                       </div>
                     </div>
@@ -513,25 +512,19 @@ export default function ScfPledgesPage() {
                     nowrap
                   />
                 </div>
-                <div className="text-[11px] text-gray-500">
-                  放款时经第三方托管钱包系统将核定金额 USDC 转账至上述地址，请人工核对地址准确性
-                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
-                <p className="text-xs text-gray-400">防虚报价格——审批依据线下磋商核定结果，放款时按此金额直接释放</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>年化利率（%）<span className="text-red-500">*</span></Label>
                   <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" />
-                  <p className="text-xs text-gray-400">利息 = 放款本金 × 年化利率 × 用款天数 ÷ 365，按日计提</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>借款周期（天）<span className="text-red-500">*</span></Label>
                   <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" />
-                  <p className="text-xs text-gray-400">预填申请的质押期限，可按线下磋商结果修改</p>
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -593,7 +586,7 @@ export default function ScfPledgesPage() {
               </div>
               {/* V9.21：转账信息——转账金额 / 付款钱包余额 / Gas 费 / 收款钱包 / 目标链（本期 EVM，预留多链·L2） */}
               <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
-                <div className="text-xs font-medium text-emerald-900">转账信息（放款本金自汇银管理员 MPC 钱包转出）</div>
+                <div className="text-xs font-medium text-emerald-900">转账信息</div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-gray-500">转账金额</span>
                   <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.amount)}` : '—'}</span>
@@ -643,13 +636,10 @@ export default function ScfPledgesPage() {
                     {releaseQuote.blockMessage}
                   </div>
                 )}
-                <div className="text-[11px] text-gray-500">
-                  本期仅支持 EVM 主网转账，多链 / L2 扩展已预留（{getReservedWalletChains().map((c) => c.name).join(' / ')}）。
-                </div>
               </div>
               {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
-                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证（放款自钱包转出）</div>
+                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
                   <span>绑定邮箱：</span>
                   <span className="font-mono">{getMpcWalletAccount('huiyin')?.email || '（未激活——请先在「用户钱包」激活汇银钱包）'}</span>

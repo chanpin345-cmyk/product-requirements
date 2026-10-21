@@ -14,8 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-} from '@/components/ui/select';
 import { useAuth } from '@/contexts/auth-context';
 import { getMerchantSharedAddress } from '@/lib/pledge-pool-config';
 import {
@@ -182,7 +180,7 @@ export default function WarehouseTokenizationPage() {
             <div>
               <div className="font-semibold text-gray-900">完善企业信息</div>
               <div className="text-xs text-gray-600 mt-0.5">
-                联合登录后需先完善企业名称、企业编码（统一社会信用代码）并上传企业证照——未完善前不能发起铸币申请 / 质押 / 解质押 / 销毁
+                联合登录后需先完善企业名称、企业证照编码并上传企业证照——未完善前不能发起铸币申请 / 质押 / 解质押 / 销毁
               </div>
             </div>
           </div>
@@ -199,7 +197,6 @@ export default function WarehouseTokenizationPage() {
             </div>
             <div>
               <span className="font-medium text-gray-900">企业信息已完善</span>
-              <span className="text-xs text-gray-500 ml-2">发起铸币 / 质押 / 解质押 / 销毁时将按已归档企业信息记录</span>
             </div>
           </div>
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>

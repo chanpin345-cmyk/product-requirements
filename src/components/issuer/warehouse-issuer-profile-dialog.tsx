@@ -9,17 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  getWarehouseIssuerProfile, isValidCompanyCode, saveWarehouseIssuerProfile,
+  getWarehouseIssuerProfile, saveWarehouseIssuerProfile,
   requestIssuerEmailCode, validateIssuerEmailCode,
   type WarehouseIssuerEnterpriseProfile,
 } from '@/lib/warehouse-issuer-profile';
 
 /**
  * 仓单代币化 · 发行方企业信息完善弹窗（三个仓单页共用）
- * 联合登录后首次操作前需完善：企业名称 / 企业编码（统一社会信用代码）/ 企业证照上传 / 联系邮箱（V9.20，需邮箱验证码验证）。
+ * 联合登录后首次操作前需完善：企业名称 / 企业证照编码 / 企业证照上传 / 联系邮箱（V9.20，需邮箱验证码验证）。
  * 已完善时打开可查看/更新。
  */
 export function WarehouseIssuerProfileDialog({
@@ -63,14 +63,12 @@ export function WarehouseIssuerProfileDialog({
     setContactEmail(p?.contactEmail || '');
   }, [open, mounted]);
 
-  const codeValid = isValidCompanyCode(companyCode);
-  const codeTouched = companyCode.trim().length > 0;
   /** 旧数据兼容：已保存但缺证照时仍要求补传 */
   const prevIncomplete = Boolean(savedProfile && !(savedProfile.certificate?.fileName?.trim()));
 
   const handlePickFile = () => {
     // 演示：模拟选择证照文件（真实环境走 input[type=file]）
-    setCertFileName('营业执照_统一社会信用代码_正本.pdf');
+    setCertFileName('营业执照_正本.pdf');
     setCertFileSize(2_411_520);
   };
 
@@ -80,11 +78,7 @@ export function WarehouseIssuerProfileDialog({
       return;
     }
     if (!companyCode.trim()) {
-      toast.error('请录入企业编码（统一社会信用代码）');
-      return;
-    }
-    if (!codeValid) {
-      toast.error('企业编码格式不正确，应为 18 位统一社会信用代码（数字 + 大写字母）');
+      toast.error('请录入企业证照编码');
       return;
     }
     if (!certFileName.trim()) {
@@ -113,7 +107,7 @@ export function WarehouseIssuerProfileDialog({
       });
       setHasSavedThisSession(true);
       toast.success('企业信息已完善，可以发起铸币申请 / 质押 / 解质押 / 销毁', {
-        description: `${companyName.trim()} · 统一社会信用代码 ${companyCode.trim().toUpperCase()} · 联系邮箱 ${normalizedEmail} 已验证归档`,
+        description: `${companyName.trim()} · 企业证照编码 ${companyCode.trim()} · 联系邮箱 ${normalizedEmail} 已验证归档`,
       });
       onOpenChange(false);
     } finally {
@@ -129,11 +123,6 @@ export function WarehouseIssuerProfileDialog({
             <Building2 className="h-5 w-5 text-emerald-600" />
             {savedProfile && !prevIncomplete ? '企业信息（已完善 · 可更新）' : '完善企业信息'}
           </DialogTitle>
-          <DialogDescription>
-            {savedProfile && !prevIncomplete
-              ? '更新企业名称 / 企业编码 / 企业证照 / 联系邮箱后，操作记录将按新信息归档'
-              : '联合登录后首次发起铸币 / 质押 / 解质押 / 销毁前，请先完善以下四项企业信息（一次性，后续自动放行）'}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -151,24 +140,18 @@ export function WarehouseIssuerProfileDialog({
             />
           </div>
 
-          {/* 企业编码 */}
+          {/* 企业证照编码 */}
           <div className="space-y-1.5">
             <Label htmlFor="wh-issuer-code">
-              企业编码（统一社会信用代码） <span className="text-red-500">*</span>
+              企业证照编码 <span className="text-red-500">*</span>
             </Label>
             <Input
               id="wh-issuer-code"
               value={companyCode}
-              onChange={(e) => setCompanyCode(e.target.value.toUpperCase())}
-              placeholder="18 位统一社会信用代码"
-              maxLength={18}
-              className={`h-10 font-mono ${codeTouched && !codeValid ? 'border-red-300 focus-visible:ring-red-200' : ''}`}
+              onChange={(e) => setCompanyCode(e.target.value)}
+              placeholder="请录入企业证照编码"
+              className="h-10"
             />
-            <p className={`text-xs ${codeTouched && !codeValid ? 'text-red-600' : 'text-gray-400'}`}>
-              {codeTouched && !codeValid
-                ? '格式不正确：应为 18 位（数字 + 大写字母，不含 I/O/Z/S/V）'
-                : '18 位数字 + 大写字母，与营业执照一致'}
-            </p>
           </div>
 
           {/* V9.20：联系邮箱 + 验证码 */}
@@ -246,7 +229,7 @@ export function WarehouseIssuerProfileDialog({
                   <div className="min-w-0">
                     <div className="text-sm text-gray-800 truncate">{certFileName}</div>
                     <div className="text-[11px] text-gray-400">
-                      {certFileSize ? `${(certFileSize / 1024 / 1024).toFixed(1)} MB · ` : ''}已上传（单文件 ≤ 200MB）
+                      {certFileSize ? `${(certFileSize / 1024 / 1024).toFixed(1)} MB · ` : ''}已上传
                     </div>
                   </div>
                 </div>
@@ -271,7 +254,7 @@ export function WarehouseIssuerProfileDialog({
           {savedProfile && !prevIncomplete && (
             <div className="flex items-center gap-2 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-500">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-              完善于 {new Date(savedProfile.completedAt).toLocaleString('zh-CN')} · 更新后将按新信息归档
+              完善于 {new Date(savedProfile.completedAt).toLocaleString('zh-CN')}
             </div>
           )}
         </div>

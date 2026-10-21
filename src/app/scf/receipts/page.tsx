@@ -130,13 +130,10 @@ export default function ScfReceiptsPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Clock className="h-4 w-4 text-amber-600" />
-              质押计息中仓单（到期处置监控 · {maturingCandidates.length}）
+              质押计息中仓单（{maturingCandidates.length}）
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className="text-xs text-gray-400">
-              质押期限届满未赎回的，到期前推送提醒（宽限期）→ 货权/代币归汇银 → 解押释放货权 → 仓库向汇银放货。演示环境可随时触发：
-            </p>
             {maturingCandidates.map(({ receipt, state }) => {
               const key = `mature_${receipt.id}`;
               const isOpen = expanded === key;
@@ -170,7 +167,7 @@ export default function ScfReceiptsPage() {
                     <div className="border-t border-amber-200 px-3 pb-3">
                       <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mt-2 mb-1">
                         <FileText className="h-3.5 w-3.5" />
-                        在押商品明细（锁仓仅发生在质押期间）
+                        在押商品明细
                       </div>
                       <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
                         <table className="w-full text-sm">
@@ -218,7 +215,7 @@ export default function ScfReceiptsPage() {
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : held.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-12">
-              暂无归属汇银的仓单——到期未赎回处置后，仓单将归入此处（可随时处置或销毁代币）
+              暂无归属汇银的仓单
             </p>
           ) : (
             held.map(({ receipt, state }) => {
@@ -282,7 +279,7 @@ export default function ScfReceiptsPage() {
                     <div className="border-t border-gray-100 px-4 py-3">
                       <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
                         <FileText className="h-3.5 w-3.5" />
-                        仓单明细（项目目录 / 效期 / 数量 · 汇银线下打包核定）
+                        仓单明细
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
@@ -355,7 +352,7 @@ export default function ScfReceiptsPage() {
               <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between mt-1"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
-                <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个 · 货权已归汇银）</span></div>
+                <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个）</span></div>
               </div>
               {/* V8.0：销毁指令由 RWA 代币托管钱包系统在逾期接收地址执行 */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">

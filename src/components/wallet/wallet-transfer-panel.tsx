@@ -9,9 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getHkdapReceiveAddress, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getHkdapReceiveAddress, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
 import { WalletPaymentPasswordLockNotice, usePaymentPasswordLock } from '@/components/wallet/wallet-payment-password-lock-notice';
-import { getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
+import { getAllReceiptsWithState, PLEDGE_STATUS_LABELS } from '@/lib/warehouse-tokenization';
+import { recordPendingTransfer, transferDetailHref } from '@/lib/wallet-transfer-progress';
 
 /**
  * 转账 + 收款面板（共享组件 · V9.4）：
@@ -95,7 +96,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     if (result.success) setCredIssuedCode(result.code || '');
   };
 
-  /** V9.11 第二步：凭据校验（数据层复验）→ 执行转账 */
+  /** V9.11 第二步：凭据校验（数据层复验）→ 执行转账 → 进入转账详情页看广播上链进度 */
   const handleTransferWithCredential = async () => {
     setError(null);
     if (!credEmailCode.trim()) { setError('请输入邮箱验证码'); return; }
@@ -117,14 +118,42 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         ? (note.trim() ? `${note.trim()}（解押还款 · ${pendingRedemption.receiptNo}）` : `解押还款 · ${pendingRedemption.receiptNo}`)
         : note;
       const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note: finalNote, gasFee: gasNum });
-      if (!result.success) { setError(result.message || '转账失败'); return; }
-      toast.success(`转账成功 · TxHash ${result.account?.transfers[0]?.txHash.slice(0, 14)}…`);
-      setCredDialogOpen(false);
-      setToAddress('');
-      setAmount('');
-      setNote('');
-      setGasTier('recommended');
-      setGasFee('0.0001');
+      if (!result.success || !result.account) { setError(result.message || '转账失败'); return; }
+      // V9.24：转账非即时完成——登记链上进度并跳转转账详情页
+      const record = result.account.transfers[0];
+      const asset = result.account.assets.find((a) => a.symbol === assetSymbol);
+      const receiptEntry = pendingRedemption
+        ? getAllReceiptsWithState().find(({ receipt }) => receipt.receiptNo === pendingRedemption.receiptNo)
+        : undefined;
+      const pending = recordPendingTransfer({
+        walletRecordId: record?.id,
+        txHash: record?.txHash || '',
+        fromAddress: acct.mpcAddress,
+        fromLabel: WALLET_ACCOUNT_LABELS[account],
+        toAddress: toAddress.trim(),
+        toLabel: resolveContactLabel(toAddress) || '外部地址',
+        symbol: assetSymbol,
+        amount: amountNum,
+        gasFee: record?.gasFee ?? gasNum,
+        gasSponsor: record?.gasSponsor ?? 'self',
+        chainId: asset?.chain || 'eth',
+        contractAddress: asset?.contractAddress,
+        note: record?.note,
+        bizType: 'wallet_transfer',
+        bizLabel: pendingRedemption ? `钱包转账 · 自动关联解押还款 ${pendingRedemption.receiptNo}` : `${WALLET_ACCOUNT_LABELS[account]} · 主动转账`,
+        warehouse: receiptEntry ? {
+          receiptNo: receiptEntry.receipt.receiptNo,
+          receiptName: receiptEntry.receipt.name,
+          ownerCompany: receiptEntry.receipt.ownerCompany,
+          location: receiptEntry.receipt.warehouse,
+          tokenSymbol: receiptEntry.state.mintDelivery?.tokenSymbol,
+          pledgeStatusLabel: PLEDGE_STATUS_LABELS[receiptEntry.state.pledgeStatus],
+          approvedAmount: pendingRedemption?.dueTotal,
+        } : undefined,
+        backHref: typeof window !== 'undefined' ? window.location.pathname : '/issuer/warehouse/wallet',
+        backLabel: '返回钱包',
+      });
+      window.location.href = transferDetailHref(pending.id);
     } finally {
       setSubmitting(false);
     }
@@ -186,9 +215,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               <div className="bg-white border border-gray-200 rounded-lg p-2">
                 <WalletQrCode value={acct.mpcAddress} />
               </div>
-              <p className="text-xs text-gray-500">扫码收款（演示环境二维码为样式示意）</p>
             </div>
-            <p className="text-xs text-gray-400">演示环境：入账由质押链路自动触发（放款/解押返还）。</p>
           </CardContent>
         </Card>
       </div>
@@ -207,7 +234,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
           {pendingRedemption && (
             <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 space-y-0.5">
               <div className="font-medium">检测到待还款解押申请——本笔转账将自动关联该笔解押</div>
-              <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} USDC</b> · 关联后交易详情将展示仓单/商品信息</div>
+              <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} USDC</b></div>
             </div>
           )}
           {/* 转出资产 chips */}
@@ -225,7 +252,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-400">转出资产（余额实时显示，转账成功即扣减）</p>
           </div>
           <div className="space-y-1.5">
             <Label>收款地址 <span className="text-red-500">*</span></Label>
@@ -287,7 +313,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
                 placeholder="0.0001"
               />
               <span>{assetSymbol}</span>
-              <span className="text-gray-400">（可自定义，档位点击自动填充）</span>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -377,7 +402,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               </button>
             ))}
             {acct.contacts.length === 0 && (
-              <p className="text-center text-sm text-gray-400 py-6">暂无联系人——可在「联系人」Tab 添加</p>
+              <p className="text-center text-sm text-gray-400 py-6">暂无联系人</p>
             )}
           </div>
         </DialogContent>

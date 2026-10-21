@@ -8,7 +8,8 @@ import {
   WarehouseReceiptStatus,
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
-import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer } from '@/lib/mpc-wallet';
+import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
+import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 
 /**
  * 仓单代币化跨门户状态层
@@ -2082,7 +2083,49 @@ export function releasePledgeHkdap(
     amount: state.pledge.approvedAmount,
     note: `质押放款 · ${state.pledge.receiptNo}`,
   });
-  return next;
+  // V9.24：登记链上进度——放款提交后进转账详情页看广播/出块/确认全过程
+  const releaseNote = `质押放款 · ${pledge.receiptNo}`;
+  const releaseRecord = releaseTransfer.account?.transfers.find((t) => t.txHash && t.note === releaseNote);
+  const releaseReceipt = getReceiptById(receiptId);
+  const pending = recordPendingTransfer({
+    walletRecordId: releaseRecord?.id,
+    txHash: releaseRecord?.txHash || '',
+    fromAddress: huiyinWallet.mpcAddress,
+    fromLabel: '汇银管理员钱包',
+    toAddress: releaseToAddress,
+    toLabel: '商户稳定币接收钱包',
+    symbol: 'USDC',
+    amount: state.pledge.approvedAmount,
+    gasFee: releaseRecord?.gasFee ?? DEFAULT_WALLET_GAS_FEE,
+    gasSponsor: releaseRecord?.gasSponsor ?? 'self',
+    chainId: 'eth',
+    note: releaseRecord?.note,
+    bizType: 'pledge_release',
+    bizLabel: `质押放款 · ${state.pledge.receiptNo}`,
+    warehouse: {
+      receiptNo: state.pledge.receiptNo,
+      receiptName: state.pledge.receiptName,
+      ownerCompany: releaseReceipt?.ownerCompany,
+      location: releaseReceipt?.warehouse,
+      tokenAmount: state.pledge.tokenAmount,
+      valueShare: state.pledge.valueShare,
+      tokenSymbol: state.mintDelivery?.tokenSymbol,
+      pledgeStatusLabel: PLEDGE_STATUS_LABELS.accruing,
+      loanNo: pledge.id,
+      contractNo: pledge.contractNo,
+      approvedAmount: pledge.approvedAmount,
+      annualRate: getPledgeAnnualRate(pledge),
+      loanTermDays: getPledgeLoanTermDays(pledge),
+      items: (pledge.lockedItems || []).map((i) => ({
+        itemName: i.itemName, batchNo: i.batchNo, quantity: i.quantity, unit: i.unit,
+        expiryDate: i.expiryDate, unitPrice: i.unitPrice,
+      })),
+    },
+    followUp: '链上确认后放款本金到账，质押进入「计息中」，按日计提借款利息；还款由商户在「汇银质押池」发起解质押后完成。',
+    backHref: '/scf/pledges',
+    backLabel: '返回质押信息',
+  });
+  return { state: next, transferId: pending.id };
 }
 
 /**
@@ -2281,7 +2324,46 @@ export function confirmRedemptionRepayment(
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
-  return next;
+  // V9.24：登记链上进度——还款提交后进转账详情页看广播/出块/确认全过程
+  const repayRecord = transferResult.account?.transfers.find((t) => t.txHash && t.note === `解押还款 · ${target.receiptNo}`);
+  const repayReceipt = getReceiptById(receiptId);
+  const pending = recordPendingTransfer({
+    walletRecordId: repayRecord?.id,
+    txHash: repayRecord?.txHash || '',
+    fromAddress: merchantWallet.mpcAddress,
+    fromLabel: '商户钱包',
+    toAddress: hkdapReceiveAddress,
+    toLabel: '汇银质押池（USDC 收款）',
+    symbol: 'USDC',
+    amount: due.total,
+    gasFee: repayRecord?.gasFee ?? DEFAULT_WALLET_GAS_FEE,
+    gasSponsor: repayRecord?.gasSponsor ?? 'self',
+    chainId: 'eth',
+    note: repayRecord?.note,
+    bizType: 'redemption_repay',
+    bizLabel: `解押还款 · ${target.receiptNo}`,
+    warehouse: {
+      receiptNo: target.receiptNo,
+      receiptName: target.receiptName,
+      ownerCompany: repayReceipt?.ownerCompany,
+      location: repayReceipt?.warehouse,
+      tokenAmount: target.redeemedTokenAmount,
+      valueShare: target.redeemedValueShare,
+      tokenSymbol: state.mintDelivery?.tokenSymbol,
+      pledgeStatusLabel: PLEDGE_STATUS_LABELS[state.pledgeStatus],
+      loanNo: target.id,
+      approvedAmount: target.approvedTotalAmount,
+      latestRepayDate: target.latestRepayDate,
+      items: (target.unlockedItems || []).map((i) => ({
+        itemName: i.itemName, batchNo: i.batchNo, quantity: i.quantity, unit: i.unit,
+        expiryDate: i.expiryDate, unitPrice: i.unitPrice,
+      })),
+    },
+    followUp: '链上确认后本息到账，等待汇银风控岗人工核对——核对无误将释放被质押代币并通知仓库解锁所选品类。',
+    backHref: '/issuer/warehouse/pledge-pool',
+    backLabel: '返回汇银质押池',
+  });
+  return { state: next, transferId: pending.id };
 }
 
 /**

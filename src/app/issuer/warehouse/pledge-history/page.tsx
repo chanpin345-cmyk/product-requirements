@@ -96,7 +96,6 @@ export default function PledgeHistoryPage() {
             <h1 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
               <History className="h-5 w-5 text-emerald-700" /> 质押 / 解押历史记录
             </h1>
-            <p className="text-xs text-gray-500 mt-0.5">质押、解质押流程中所有已结束状态的历史数据（质押：已放款 / 已驳回 / 锁仓失败 · 解押：已解质押 / 审核被驳回）· 从「我的质押」卡片历史入口跳转</p>
           </div>
           <div className="flex items-center gap-2">
             {focusReceiptId && (

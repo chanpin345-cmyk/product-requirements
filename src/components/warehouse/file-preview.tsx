@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FileText, ShieldCheck } from 'lucide-react';
 
@@ -37,7 +37,6 @@ export function FilePreviewDialog({ open, onOpenChange, title, docLabel, rows, f
             {title}
             {file?.name ? <span className="text-sm font-normal text-gray-400 truncate">{file.name}</span> : null}
           </DialogTitle>
-          <DialogDescription>文件预览 · 模拟环境（演示文件以模拟文档 + 可上传真实文件内嵌渲染）</DialogDescription>
         </DialogHeader>
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 min-h-[40vh] max-h-[62vh] overflow-auto">
           {file?.dataUrl ? (
@@ -49,7 +48,7 @@ export function FilePreviewDialog({ open, onOpenChange, title, docLabel, rows, f
                 <div className="text-base font-semibold text-gray-800 flex items-center justify-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-blue-600" />{docLabel}
                 </div>
-                <div className="text-[11px] text-gray-400 mt-0.5">模拟文档 · {file?.name || '演示文件'}</div>
+                <div className="text-[11px] text-gray-400 mt-0.5">{file?.name || '演示文件'}</div>
               </div>
               <div className="space-y-2">
                 {rows.map(([k, v]) => (
@@ -58,9 +57,6 @@ export function FilePreviewDialog({ open, onOpenChange, title, docLabel, rows, f
                     <span className="font-medium text-gray-800 text-right break-all">{v}</span>
                   </div>
                 ))}
-              </div>
-              <div className="mt-5 pt-3 border-t border-gray-100 text-[11px] text-gray-400 text-center">
-                （演示环境 · 以线下纸质文件及上链存证为准）
               </div>
             </div>
           )}

@@ -277,9 +277,9 @@ export default function ScfRedemptionsPage() {
       {(pendingReviewCount > 0 || pendingSettleCount > 0) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           <ShieldCheck className="h-4 w-4 shrink-0" />
-          {pendingReviewCount > 0 && <span><b>{pendingReviewCount}</b> 笔解押申请待核算审核（需人工核定本息合计与最晚还款日期）</span>}
+          {pendingReviewCount > 0 && <span><b>{pendingReviewCount}</b> 笔解押申请待核算审核</span>}
           {pendingReviewCount > 0 && pendingSettleCount > 0 && <span className="text-amber-400">·</span>}
-          {pendingSettleCount > 0 && <span><b>{pendingSettleCount}</b> 笔还款待人工确认回款（确认后释放代币并通知仓库解锁）</span>}
+          {pendingSettleCount > 0 && <span><b>{pendingSettleCount}</b> 笔还款待人工确认回款</span>}
         </div>
       )}
 
@@ -416,7 +416,7 @@ export default function ScfRedemptionsPage() {
                         <div className="text-xs text-gray-600">
                           <b className="text-gray-800">① 解押申请</b>：{formatTokenAmount(redemption.redeemedTokenAmount)} 个代币（占比 {redemption.redeemedValueShare.toFixed(4)}%）
                           · 期望还款日期 <b className="text-gray-800">{redemption.requestedRepayDate || '—'}</b>
-                          · 核算参考本息（内部） {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
+                          · 核算参考本息 {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
                           {redemption.redeemedAt ? ` · ${new Date(redemption.redeemedAt).toLocaleString('zh-CN')}` : ''}
                         </div>
                         {redemption.approvalStatus !== 'pending_review' && redemption.reviewedAt && (
@@ -431,7 +431,7 @@ export default function ScfRedemptionsPage() {
                         {redemption.repaidAt && (
                           <div className="text-xs text-gray-600 flex flex-wrap items-center gap-x-1">
                             <b className="text-gray-800">③ 用户还款</b>：本息 <b className="text-gray-800">{formatReceiptValue(due.total)}</b> 转入质押池
-                            （第三方托管钱包系统线下转账 · 还款钱包 <CopyableValue value={redemption.repayFromWallet || redemption.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />）
+                            （还款钱包 <CopyableValue value={redemption.repayFromWallet || redemption.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />）
                             {redemption.repaidAt ? ` · ${new Date(redemption.repaidAt).toLocaleString('zh-CN')}` : ''}
                             {redemption.repayCustodyRefNo && <><span className="text-gray-400"> · 托管流水号 </span><CopyableValue value={redemption.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" /></>}
                           </div>
@@ -496,7 +496,7 @@ export default function ScfRedemptionsPage() {
                       <div className="px-4 pb-4">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
                           <FileText className="h-3.5 w-3.5" />
-                          仓单解锁明细（按品类 × 数量解锁出库 · 占比映射代币）
+                          仓单解锁明细
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
@@ -522,7 +522,7 @@ export default function ScfRedemptionsPage() {
                             </tbody>
                           </table>
                           <div className="text-xs text-gray-500 pt-2 pb-1">
-                            解押代币合计：<b className="text-blue-700">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>（占比 {redemption.redeemedValueShare.toFixed(4)}%，系统按品类价值占比自动计算）
+                            解押代币合计：<b className="text-blue-700">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>（占比 {redemption.redeemedValueShare.toFixed(4)}%）
                           </div>
                         </div>
                       </div>
@@ -564,7 +564,6 @@ export default function ScfRedemptionsPage() {
                       nowrap
                     />
                   </div>
-                  <div className="text-[11px] text-gray-500">审核通过后，用户将经第三方托管钱包系统从上述地址转账还款；请一并核对地址与质押登记地址的一致性</div>
                   <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
                   {(() => {
                     const pledge = entry.state.pledge;
@@ -574,7 +573,7 @@ export default function ScfRedemptionsPage() {
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">年化利率（汇银审批）</span><span className="font-medium">{getPledgeAnnualRate(pledge)}%</span></div>
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">借款周期</span><span className="font-medium">{getPledgeLoanTermDays(pledge)} 天</span></div>
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">放款时间</span><span className="font-medium">{pledge.releasedAt ? new Date(pledge.releasedAt).toLocaleString('zh-CN') : '—'}</span></div>
-                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">用款天数</span><span className="font-medium">{reviewAuto?.released ? `${reviewAuto.days} 天（放款日 → 今日，封顶借款周期）` : '未放款 · 不计息'}</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">用款天数</span><span className="font-medium">{reviewAuto?.released ? `${reviewAuto.days} 天` : '未放款 · 不计息'}</span></div>
                       </>
                     );
                   })()}
@@ -585,18 +584,17 @@ export default function ScfRedemptionsPage() {
                     <div>
                       折算本金 <b>{formatReceiptValue(principalNum)}</b>
                       {reviewAuto.released ? (
-                        <> ＋ 自动利息 <b>{formatReceiptValue(reviewAuto.autoInterest)}</b>（= {formatReceiptValue(principalNum)} × {reviewAuto.rate}% × {reviewAuto.days} 天 ÷ 365）</>
+                        <> ＋ 自动利息 <b>{formatReceiptValue(reviewAuto.autoInterest)}</b></>
                       ) : (
-                        <> · 该质押单尚未放款，不计息（利息默认 0，可人工核定）</>
+                        <> · 该质押单尚未放款，不计息</>
                       )}
                       ＝ 合计 <b>{formatReceiptValue(Math.round((principalNum + reviewAuto.autoInterest) * 100) / 100)}</b>
                       {reviewAuto.capped && <span> · 已按借款周期封顶</span>}
                     </div>
-                    <div className="text-blue-600/80">利息已按自动计算值预填，可按实际计息口径人工调整；最终以汇银业务管理员核定为准</div>
                   </div>
                 )}
                 <div className="rounded-lg border border-gray-200 overflow-hidden">
-                  <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细（品类 × 数量）</div>
+                  <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细</div>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
@@ -652,7 +650,6 @@ export default function ScfRedemptionsPage() {
                   <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
                     <XCircle className="h-4 w-4 mr-1" /> 驳回申请
                   </Button>
-                  <span className="text-xs text-gray-400 self-center">驳回后发行方可修改品类/数量与期望还款日期后重新提交</span>
                 </div>
               </div>
             );
@@ -729,7 +726,7 @@ export default function ScfRedemptionsPage() {
                                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               <div className="rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细（与申请解押明细一致）</div>
+                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细</div>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100 text-left text-xs text-gray-400">

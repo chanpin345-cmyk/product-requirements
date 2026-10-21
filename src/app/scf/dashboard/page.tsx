@@ -38,10 +38,10 @@ export default function ScfDashboardPage() {
   }, [receipts]);
 
   const blocks = [
-    { href: '/scf/pledges', icon: Lock, label: '质押信息', desc: '质押记录 · 锁仓明细（项目目录/效期/数量）', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
-    { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '解押申请核算审核 · 回款人工确认 · 解锁明细', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
-    { href: '/scf/receipts', icon: Package, label: '逾期待处置', desc: '归属汇银可处置仓单 · 到期未赎回', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
-    { href: '/scf/burns', icon: Flame, label: '销毁信息', desc: '发行方销毁 + 汇银到期处置销毁', count: stats.burnCount, color: 'bg-red-50 border-red-200 text-red-700' },
+    { href: '/scf/pledges', icon: Lock, label: '质押信息', desc: '', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
+    { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
+    { href: '/scf/receipts', icon: Package, label: '逾期待处置', desc: '', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+    { href: '/scf/burns', icon: Flame, label: '销毁信息', desc: '', count: stats.burnCount, color: 'bg-red-50 border-red-200 text-red-700' },
   ];
 
   const recentEvents = useMemo(() => {
@@ -70,8 +70,8 @@ export default function ScfDashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { icon: Lock, label: '在押仓单', value: `${stats.pledgedCount}`, hint: `待审批 ${stats.pendingApprovals} 笔` },
-          { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '实际质押率由资方线下磋商人工核定' },
-          { icon: CircleDollarSign, label: 'USDC 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '按实际放款口径计息' },
+          { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '' },
+          { icon: CircleDollarSign, label: 'USDC 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '' },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">
@@ -80,7 +80,7 @@ export default function ScfDashboardPage() {
                 {item.label}
               </div>
               <div className="text-xl font-bold text-gray-900 mt-1">{mounted ? item.value : <Loader2 className="h-5 w-5 animate-spin" />}</div>
-              <div className="text-[11px] text-gray-400 mt-0.5">{item.hint}</div>
+              {item.hint && <div className="text-[11px] text-gray-400 mt-0.5">{item.hint}</div>}
             </CardContent>
           </Card>
         ))}
@@ -91,7 +91,7 @@ export default function ScfDashboardPage() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-amber-800">
             <Clock className="h-4 w-4" />
-            <span><b>{stats.pendingApprovals}</b> 笔质押待审批（人工定价 · 审批时限 T+1~T+5）</span>
+            <span><b>{stats.pendingApprovals}</b> 笔质押待审批</span>
           </div>
           <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100" asChild>
             <Link href="/scf/pledges">前往审批 <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>
@@ -113,7 +113,7 @@ export default function ScfDashboardPage() {
                     <span className="font-semibold text-gray-900">{block.label}</span>
                     <Badge variant="outline" className="text-xs">{block.count}</Badge>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">{block.desc}</p>
+                  {block.desc && <p className="text-xs text-gray-500 mt-1">{block.desc}</p>}
                 </div>
                 <ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-gray-500 mt-1" />
               </CardContent>
@@ -129,7 +129,7 @@ export default function ScfDashboardPage() {
         </CardHeader>
         <CardContent>
           {recentEvents.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-8">暂无动态——发行方提交铸币 / 质押后将在此实时显示</p>
+            <p className="text-sm text-gray-400 text-center py-8">暂无动态</p>
           ) : (
             <div className="space-y-2">
               {recentEvents.map((e, i) => (

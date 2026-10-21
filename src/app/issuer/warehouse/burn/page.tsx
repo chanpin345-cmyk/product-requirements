@@ -147,7 +147,7 @@ export default function TokenBurnPage() {
             <div>
               <div className="font-semibold text-gray-900">完善企业信息</div>
               <div className="text-xs text-gray-600 mt-0.5">
-                需先完善企业名称、企业编码（统一社会信用代码）并上传企业证照——未完善前不能销毁代币
+                需先完善企业名称、企业证照编码并上传企业证照——未完善前不能销毁代币
               </div>
             </div>
           </div>
@@ -171,7 +171,7 @@ export default function TokenBurnPage() {
           ) : burnable.length === 0 ? (
             <div className="text-center py-12 space-y-2">
               <p className="text-sm text-gray-400">暂无可销毁的未质押代币</p>
-              <p className="text-xs text-gray-400">铸币交付后即可销毁；或先在 <Link href="/issuer/warehouse/pledge-pool" className="text-emerald-700 underline underline-offset-2">汇银质押池</Link> 解质押</p>
+              <p className="text-xs text-gray-400">或先在 <Link href="/issuer/warehouse/pledge-pool" className="text-emerald-700 underline underline-offset-2">汇银质押池</Link> 解质押</p>
             </div>
           ) : (
             burnable.map(({ receipt, state }) => {
@@ -184,7 +184,7 @@ export default function TokenBurnPage() {
                       <Badge variant="outline" className="text-[11px]">{PLEDGE_STATUS_LABELS[state.pledgeStatus]}</Badge>
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">
-                      仓单价值 {formatReceiptValue(receipt.totalValue)} · 1 仓单 = 1 代币
+                      仓单价值 {formatReceiptValue(receipt.totalValue)}
                       {max < 1 ? ` · 在押 ${formatTokenAmount(1 - max)} 个，未质押余额 ${formatTokenAmount(max)} 个` : ' · 未质押余额 1 个'}
                     </div>
                   </div>
@@ -243,7 +243,7 @@ export default function TokenBurnPage() {
                   <span className="font-bold text-red-700">{formatReceiptValue(selected.receipt.totalValue)}</span>
                 </div>
                 <div className="text-[11px] text-gray-500 mt-1">
-                  未质押代币余额：<b>{formatTokenAmount(getBurnableMax(selected.receipt.id))} 个</b>（1 仓单 = 1 代币；质押中的代币须先解质押）
+                  未质押代币余额：<b>{formatTokenAmount(getBurnableMax(selected.receipt.id))} 个</b>
                 </div>
               </div>
               <div className="space-y-1.5">
