@@ -330,7 +330,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 23; // V9.29：仓库方凭证环节（锁仓凭证/解锁仓凭证）——新增待锁仓/待解锁演示仓单，旧存档自动重置
+export const DEMO_DATA_VERSION = 25; // V9.31：历史质押/解押种子补已交锁仓/解锁仓凭证演示（WMS 已交凭证记录列表），旧存档自动重置
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1878,6 +1878,29 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         warehouse_receipt: mk('入库单', 'pdf', 4),
       },
     };
+  }).map((s) => {
+    // V9.31 演示种子：历史已锁仓质押记录补「已交锁仓凭证」、历史已解押记录补「已解锁仓凭证」
+    // （无 dataUrl → 预览走模拟文档），供 WMS 两页「已交凭证记录」列表演示；
+    // 待锁仓（whr_124）与待解锁（whr_125）两条在途记录刻意不补——保留 WMS 待办演示。
+    const receipt = getReceiptById(s.receiptId);
+    const no = receipt?.receiptNo || s.receiptId;
+    const mkVoucher = (label: string, at: string, idx: number): WarehouseVoucherFile => ({
+      name: `${no}_${label}.pdf`,
+      size: 380000 + idx * 96000,
+      uploadedAt: at,
+      uploadedBy: '汇银无锡仓 · 凭证归档',
+    });
+    const pledgeHistory = s.pledgeHistory.map((p, i) => {
+      if (p.lockVoucher || p.lockStatus === 'pending' || p.lockStatus === 'failed') return p;
+      const at = p.tokenTransferredAt || p.approvedAt || p.startedAt;
+      // 历史种子 lockStatus 缺省（旧约定视为 locked）——补凭证时显式置 locked，与 WMS 已交列表过滤口径一致
+      return { ...p, lockStatus: 'locked' as const, lockVoucher: mkVoucher('锁仓凭证', at, i) };
+    });
+    const redemptionHistory = s.redemptionHistory.map((r, i) => {
+      if (r.unlockVoucher || r.approvalStatus !== 'settled') return r;
+      return { ...r, unlockVoucher: mkVoucher('解锁仓凭证', r.settledAt || r.redeemedAt, i) };
+    });
+    return { ...s, pledgeHistory, redemptionHistory };
   });
 }
 
