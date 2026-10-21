@@ -149,7 +149,7 @@ export interface TransferOnChainFields {
   bizLabel: string;
 }
 
-/** 链上信息：TxHash / 区块 / 确认数 / 链 / 地址 / 合约 / Nonce / Gas */
+/** 链上信息：TxHash / 区块 / 确认数 / 链 / 地址 / 合约 / Nonce（Gas 费仅在转账信息区展示一行） */
 export function TransferOnChainSection({ progress, fields }: { progress: TransferProgress; fields: TransferOnChainFields }) {
   const chain = getWalletChain(fields.chainId);
   return (
@@ -183,18 +183,6 @@ export function TransferOnChainSection({ progress, fields }: { progress: Transfe
       )}
       <DetailRow label="Nonce">
         <span className="font-mono text-xs">{progress.nonce}</span>
-      </DetailRow>
-      <DetailRow label="Gas 限额 / 已用">
-        <span className="font-mono text-xs">{progress.gasLimit.toLocaleString('en-US')} / {progress.gasUsed.toLocaleString('en-US')}</span>
-      </DetailRow>
-      <DetailRow label="有效 Gas 价格">
-        <span className="font-mono text-xs">{progress.effectiveGasPrice} Gwei</span>
-      </DetailRow>
-      <DetailRow label="累计 Gas 费用">
-        <span className="font-mono text-xs">
-          {formatWalletAmount(progress.cumulativeGasCost)} {fields.symbol}
-          <span className="text-gray-400 font-sans ml-1">（{fields.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
-        </span>
       </DetailRow>
     </div>
   );
