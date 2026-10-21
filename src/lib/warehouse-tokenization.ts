@@ -289,6 +289,8 @@ export interface WarehouseTokenizationState {
   transferredAt?: string;
   /** 发行方提交铸币申请时的钱包地址 */
   issuerWalletAddress?: string;
+  /** 铸币申请材料（V9.28：采购合同/发货单/物流单据/报关单/入库单五类，提交申请时必传齐全） */
+  mintMaterials?: MintMaterials;
   /** 铸币任务交付信息（合约技术机构填写） */
   mintDelivery?: MintTaskDelivery;
   /** 质押记录（一条仓单当前/最近一次） */
@@ -305,7 +307,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 21; // V9.17：计价单位字样 HKDAP→USDC，种子内联动标签同步，旧存档自动重置
+export const DEMO_DATA_VERSION = 22; // V9.28：铸币申请材料（五类随附单据）——已铸币种子补演示材料，旧存档自动重置
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -485,7 +487,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     contractNo: 'HY-PL-2026-0088',
     contractFile: { name: '汇银质押合同_家纺床品仓单.pdf', size: 1284000 },
   };
-  return [
+  const seedStates: WarehouseTokenizationState[] = [
     {
       receiptId: 'whr_001',
       alternativeListingStatus: 'delivered_to_issuer',
@@ -1736,6 +1738,31 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       lastUpdatedBy: '无锡仓商户',
     })),
   ];
+  return seedStates.map((s) => {
+    // V9.28 演示种子：已发起铸币（待部署及之后各态）的仓单，五类随附材料按元信息归集
+    // （无 dataUrl → 预览走模拟文档，保证演示可看）；未申请/铸币失败态无材料。
+    const minted = ['pending_deployment', 'deploying', 'minted', 'delivered_to_issuer'].includes(s.alternativeListingStatus);
+    if (!minted || s.mintMaterials) return s;
+    const receipt = getReceiptById(s.receiptId);
+    const no = receipt?.receiptNo || s.receiptId;
+    const at = s.lastUpdatedAt || daysAgo(31);
+    const mk = (label: string, ext: string, idx: number): MintMaterialFile => ({
+      name: `${no}_${label}.${ext}`,
+      size: 420000 + idx * 137000,
+      uploadedAt: at,
+      uploadedBy: '汇银无锡仓 · 材料归集',
+    });
+    return {
+      ...s,
+      mintMaterials: {
+        purchase_contract: mk('采购合同', 'pdf', 0),
+        shipment_order: mk('发货单', 'pdf', 1),
+        logistics_doc: mk('物流单据', 'pdf', 2),
+        customs_declaration: mk('报关单', 'pdf', 3),
+        warehouse_receipt: mk('入库单', 'pdf', 4),
+      },
+    };
+  });
 }
 
 export function getWarehouseTokenizationState(receiptId: string): WarehouseTokenizationState | null {
@@ -1816,15 +1843,54 @@ export function upsertWarehouseTokenizationState(
 
 /* ============ 业务操作（状态机推进 + 记录追加） ============ */
 
-/** 发行方提交铸币申请（选仓单 + 钱包地址；跳过券商复核与证监会审核） */
-export function submitMintApplication(receiptId: string, walletAddress: string, operator = '无锡仓商户') {
+/** 发行方提交铸币申请（选仓单 + 五类随附材料必传齐全；跳过券商复核与证监会审核） */
+export function submitMintApplication(receiptId: string, walletAddress: string, materials?: MintMaterials, operator = '无锡仓商户') {
+  // V9.28 合规拦截：五类材料未齐不落申请（页面已置灰，此处数据层兜底）
+  if (!isMintMaterialsComplete(materials)) return null;
   const next = upsertWarehouseTokenizationState(receiptId, {
     alternativeListingStatus: 'pending_deployment',
     issuerWalletAddress: walletAddress,
+    mintMaterials: materials,
     lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
   return next;
+}
+
+/** 铸币申请随附材料类型（V9.28 合规要求：发起铸币申请时五类单据全部必传） */
+export const MINT_MATERIAL_KEYS = [
+  'purchase_contract',
+  'shipment_order',
+  'logistics_doc',
+  'customs_declaration',
+  'warehouse_receipt',
+] as const;
+
+export type MintMaterialKey = (typeof MINT_MATERIAL_KEYS)[number];
+
+export const MINT_MATERIAL_LABELS: Record<MintMaterialKey, string> = {
+  purchase_contract: '采购合同',
+  shipment_order: '发货单',
+  logistics_doc: '物流单据',
+  customs_declaration: '报关单',
+  warehouse_receipt: '入库单',
+};
+
+/** 单份铸币材料（dataUrl 存在时内嵌预览，否则按元信息生成模拟文档） */
+export interface MintMaterialFile {
+  name: string;
+  size?: number;
+  dataUrl?: string;
+  uploadedAt: string;
+  /** 上传人（发行方商户 / 演示种子为系统归集） */
+  uploadedBy?: string;
+}
+
+export type MintMaterials = Partial<Record<MintMaterialKey, MintMaterialFile>>;
+
+/** 材料是否五类齐全 */
+export function isMintMaterialsComplete(materials?: MintMaterials): boolean {
+  return MINT_MATERIAL_KEYS.every((key) => Boolean(materials?.[key]?.name));
 }
 
 /** 合约技术服务机构完成部署（deploying） */

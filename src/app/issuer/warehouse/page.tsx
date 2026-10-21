@@ -18,11 +18,14 @@ import { useAuth } from '@/contexts/auth-context';
 import { getMerchantSharedAddress } from '@/lib/pledge-pool-config';
 import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
+  isMintMaterialsComplete,
   useWarehouseTokenizationSignal,
+  type MintMaterials,
 } from '@/lib/warehouse-tokenization';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { MintMaterialsUploadList, WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -45,6 +48,10 @@ export default function WarehouseTokenizationPage() {
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  /** V9.28 铸币申请材料（五类随附单据，提交申请必传齐全） */
+  const [mintMaterials, setMintMaterials] = useState<MintMaterials>({});
+  /** V9.28 「仓单材料」弹窗目标仓单 id（已铸币仓单查看/预览/下载） */
+  const [materialsReceiptId, setMaterialsReceiptId] = useState<string | null>(null);
   /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -117,19 +124,27 @@ export default function WarehouseTokenizationPage() {
       return;
     }
     setSelectedReceiptId(receiptId);
+    // V9.28：铸币失败重提时回填此前已上传材料（可逐份替换），首次申请为空
+    const prev = receipts.find((r) => r.receipt.id === receiptId)?.state.mintMaterials;
+    setMintMaterials(prev ? { ...prev } : {});
     setDialogOpen(true);
   };
 
   const handleSubmitMint = async () => {
     if (!selectedReceiptId) return;
+    // V9.28 合规：五类铸币材料必传齐全
+    if (!isMintMaterialsComplete(mintMaterials)) {
+      toast.error('请上传全部铸币材料', { description: '采购合同 / 发货单 / 物流单据 / 报关单 / 入库单 五类单据均必传' });
+      return;
+    }
     // V8.7：无备案地址录入——铸币登记地址直接用商家共用地址（A），代币由托管系统统一铸造至此
     const filingValue = getMerchantSharedAddress();
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 800));
       const receipt = receipts.find((r) => r.receipt.id === selectedReceiptId);
-      // 1. 状态机推进：待部署
-      submitMintApplication(selectedReceiptId, filingValue);
+      // 1. 状态机推进：待部署（材料随申请落库）
+      submitMintApplication(selectedReceiptId, filingValue, mintMaterials);
       // 2. 派发铸币任务给合约技术服务机构（Starry）
       createIssuerTaskAssignment({
         assetId: selectedReceiptId,
@@ -138,7 +153,7 @@ export default function WarehouseTokenizationPage() {
         intermediaryType: 'contract_tech_firm',
         taskType: '仓单代币化铸币',
         sourceNode: '仓单代币化 · 铸币申请',
-        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingValue}`,
+        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingValue}。铸币申请材料五类已随单上传（采购合同/发货单/物流单据/报关单/入库单）。`,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         assignedBy: '无锡仓商户（汇银联合登录）',
         status: 'assigned',
@@ -313,6 +328,12 @@ export default function WarehouseTokenizationPage() {
                       <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
                         {badge}
                       </Badge>
+                      {/* V9.28 合规：铸币完成（已铸币/已交付）后可查看随附材料 */}
+                      {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
+                        <Button size="sm" variant="outline" onClick={() => setMaterialsReceiptId(receipt.id)}>
+                          <FileText className="h-3.5 w-3.5 mr-1" /> 仓单材料
+                        </Button>
+                      )}
                       {canApply ? (
                         <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleOpenDialog(receipt.id)}>
                           发起铸币申请
@@ -417,17 +438,32 @@ export default function WarehouseTokenizationPage() {
                   汇银线下打包核定：{selected.receipt.items.map((i) => `${i.itemName}×${i.quantity}${i.unit}`).join('、')}
                 </div>
               </div>
+              {/* V9.28 合规：铸币申请必传五类随附单据 */}
+              <MintMaterialsUploadList materials={mintMaterials} onChange={setMintMaterials} />
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSubmitMint} disabled={submitting}>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700"
+              onClick={handleSubmitMint}
+              disabled={submitting || !isMintMaterialsComplete(mintMaterials)}
+              title={!isMintMaterialsComplete(mintMaterials) ? '五类铸币材料均必传' : undefined}
+            >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
               提交铸币申请
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* V9.28 仓单材料弹窗（已铸币/已交付仓单：五类随附单据预览 / 下载） */}
+      <WarehouseMaterialsDialog
+        open={materialsReceiptId !== null}
+        onOpenChange={(open) => !open && setMaterialsReceiptId(null)}
+        receiptNo={receipts.find((r) => r.receipt.id === materialsReceiptId)?.receipt.receiptNo || ''}
+        materials={receipts.find((r) => r.receipt.id === materialsReceiptId)?.state.mintMaterials}
+      />
     </div>
   );
 }

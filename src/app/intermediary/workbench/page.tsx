@@ -67,7 +67,8 @@ import {
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
-import { startContractDeployment, completeMintDelivery, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
+import { startContractDeployment, completeMintDelivery, getReceiptWithState, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
+import { MintMaterialsInlineList } from '@/components/warehouse/mint-materials';
 import { toast } from 'sonner';
 
 interface Task {
@@ -1460,6 +1461,19 @@ const onboardingRecord = registeredIntermediary
                           </ol>
                         )}
                       </div>
+
+                      {/* V9.28 合规：铸币前核验商家随附五类单据（采购合同/发货单/物流单据/报关单/入库单） */}
+                      {(() => {
+                        const assignment = getAssignmentByTaskId(selectedTask.id);
+                        const receiptId = assignment?.assetId || '';
+                        const view = receiptId ? getReceiptWithState(receiptId) : null;
+                        if (!view) return null;
+                        return (
+                          <div className="rounded-lg border border-emerald-200 bg-white p-3">
+                            <MintMaterialsInlineList materials={view.state.mintMaterials} receiptNo={view.receipt.receiptNo} />
+                          </div>
+                        );
+                      })()}
 
                       <div className="grid gap-2">
                         <Label className="text-xs text-gray-600">合约地址 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>

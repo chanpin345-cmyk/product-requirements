@@ -1,5 +1,7 @@
 'use client';
 
+import { DEMO_DATA_VERSION } from '@/lib/warehouse-tokenization';
+
 /**
  * 仓单代币化 · 演示数据重置
  * 一键清除仓单代币化专项的全部 localStorage 持久化数据，回到演示种子态；
@@ -36,7 +38,7 @@ export function resetWarehouseDemoData(): DemoResetResult {
   });
   // 确保版本 key 就位（若此前从未写入过，避免重置后首次读取被当作"空版本"）
   if (!localStorage.getItem('starrysea_warehouse_tokenization_version')) {
-    localStorage.setItem('starrysea_warehouse_tokenization_version', '18');
+    localStorage.setItem('starrysea_warehouse_tokenization_version', String(DEMO_DATA_VERSION));
     localStorage.removeItem('starrysea_custody_ledger');
     localStorage.removeItem('starrysea_custody_instructions');
   }
