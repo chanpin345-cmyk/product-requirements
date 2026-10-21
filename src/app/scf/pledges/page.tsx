@@ -84,8 +84,10 @@ export default function ScfPledgesPage() {
     return getAllReceiptsWithState()
       .filter(({ state }) => state.pledgeHistory.length > 0)
       .flatMap(({ receipt, state }) =>
-        // 锁仓失败的质押未进入汇银审批流（V7.5），SCF 质押信息全站不可见
-        state.pledgeHistory.filter((pledge) => pledge.lockStatus !== 'failed').map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress, mintDelivery: state.mintDelivery })),
+        // V9.29：待仓库锁仓（lockStatus=pending，锁仓凭证未上传）与锁仓失败（V7.5）的质押均未进入汇银审批流，SCF 全站不可见
+        state.pledgeHistory
+          .filter((pledge) => pledge.lockStatus !== 'failed' && pledge.lockStatus !== 'pending')
+          .map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress, mintDelivery: state.mintDelivery })),
       )
       .sort((a, b) => new Date(b.pledge.startedAt).getTime() - new Date(a.pledge.startedAt).getTime());
   }, [mounted, warehouseSignal]);

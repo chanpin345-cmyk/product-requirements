@@ -121,13 +121,31 @@ export interface PledgeRecord {
   custodyReleaseRefNo?: string;
   /** 放款操作岗（SCF 后台标记已放款的操作人） */
   releasedBy?: string;
-  /** 仓库锁仓回执状态（提交即锁仓，仓库系统异步回执；PRD 8.1 超时重试最多 3 次）：
-   *  locked=锁仓成功（默认，无此字段的既有记录按此兼容）；failed=锁仓失败（货物解锁回「可质押」，该次质押未进入汇银审批） */
-  lockStatus?: 'locked' | 'failed';
+  /** 仓库锁仓回执状态（V9.29 起：提交质押申请 → 仓库后台上传锁仓凭证 → 才进入汇银审批；
+   *  PRD 8.1 超时重试语义沿用）：
+   *  pending=待仓库锁仓（新提交默认，凭证未上传，汇银侧不可见）；locked=锁仓成功（凭证已上传；无此字段的既有记录按此兼容）；
+   *  failed=锁仓失败（货物解锁回「可质押」，该次质押未进入汇银审批） */
+  lockStatus?: 'pending' | 'locked' | 'failed';
   /** 锁仓失败原因（仓库系统异步回执） */
   lockFailReason?: string;
   /** 锁仓失败时间 */
   lockFailedAt?: string;
+  /** 仓库锁仓凭证（V9.29：仓库管理员在 WMS 后台上传，上传后质押申请进入汇银审批） */
+  lockVoucher?: WarehouseVoucherFile;
+}
+
+/** 仓库方凭证文件（V9.29 锁仓/解锁仓凭证；dataUrl 存在时内嵌预览，否则模拟文档） */
+export interface WarehouseVoucherFile {
+  name: string;
+  size?: number;
+  dataUrl?: string;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+/** 待仓库锁仓判定（V9.29）：凭证未上传，汇银审批前置拦截 */
+export function isPledgeAwaitingLock(p: PledgeRecord): boolean {
+  return p.lockStatus === 'pending';
 }
 
 /** 锁仓失败判定：lockStatus 为 undefined 的既有记录视为 'locked' */
@@ -160,10 +178,11 @@ export interface RedemptionRecord {
    * approved=汇银核算审核通过（核定本息合计 + 最晚还款日期），待用户确认还款；
    * rejected=汇银驳回（附理由，可修改重新提交）；
    * repaid=用户已确认还款（本息 USDC 已签名转入质押池），待汇银人工确认回款；
-   * settled=汇银确认回款无误，已释放被质押 RWA 代币并同步通知仓库解锁（终态）；
+   * awaiting_unlock=V9.29 汇银确认回款、代币已返还，待仓库后台上传解锁仓凭证（货权未释放）；
+   * settled=仓库已上传解锁仓凭证，完成解锁仓流程（终态）；
    * cancelled=异常冻结（风控核实中，正常流程不出现）
    */
-  approvalStatus: 'pending_review' | 'approved' | 'rejected' | 'repaid' | 'settled' | 'cancelled';
+  approvalStatus: 'pending_review' | 'approved' | 'rejected' | 'repaid' | 'awaiting_unlock' | 'settled' | 'cancelled';
   /** 汇银核算审核时间 */
   reviewedAt?: string;
   /** 汇银审核操作岗 */
@@ -189,13 +208,17 @@ export interface RedemptionRecord {
   repayFromWallet?: string;
   /** 钱包地址一致性校验结果（还款钱包地址须与质押申请时的钱包地址一致，汇银确认回款时人工核对） */
   walletMatched?: boolean;
-  /** 汇银确认回款、释放代币并通知仓库解锁的时间 */
+  /** 汇银确认回款、释放代币的时间（V9.29：此时状态推进 awaiting_unlock，仓库解锁待凭证） */
   settledAt?: string;
   /** 质押池 → 用户钱包 RWA 代币转账 txHash（链上解押返还记录） */
   returnTxHash?: string;
-  /** 双指令执行状态（汇银确认回款后执行）：① 仓库解锁（通知仓库系统解锁商品） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
+  /** 双指令执行状态（汇银确认回款后执行）：① 仓库解锁（V9.29 起由仓库后台上传解锁仓凭证置 done） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
   instructionWarehouse: 'pending' | 'done' | 'failed';
   instructionPlatform: 'pending' | 'done' | 'failed';
+  /** 解锁仓凭证（V9.29：仓库管理员在 WMS 后台上传，上传后完成解锁仓流程、货权释放） */
+  unlockVoucher?: WarehouseVoucherFile;
+  /** 仓库解锁完成时间（凭证上传时刻） */
+  unlockedAt?: string;
   /** 解锁明细（品类+数量+价值占比） */
   unlockedItems: ItemSelection[];
   /** 提交解质押申请的时间 */
@@ -307,7 +330,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 22; // V9.28：铸币申请材料（五类随附单据）——已铸币种子补演示材料，旧存档自动重置
+export const DEMO_DATA_VERSION = 23; // V9.29：仓库方凭证环节（锁仓凭证/解锁仓凭证）——新增待锁仓/待解锁演示仓单，旧存档自动重置
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -348,7 +371,7 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
     // pending_review 为新版特有状态，天然不触发。
     const isLegacy = parsed.some((s) =>
       s.redemptionHistory?.some((r) =>
-        ['approved', 'rejected', 'repaid', 'settled', 'cancelled'].includes(r.approvalStatus) && !r.reviewedAt,
+        ['approved', 'rejected', 'repaid', 'awaiting_unlock', 'settled', 'cancelled'].includes(r.approvalStatus) && !r.reviewedAt,
       ),
     );
     if (isLegacy) {
@@ -404,10 +427,14 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
   const receipt121 = getReceiptById('whr_121');
   const receipt122 = getReceiptById('whr_122');
   const receipt123 = getReceiptById('whr_123');
+  // V9.29 仓库方凭证环节演示批：whr_124 待锁仓（质押已提交、锁仓凭证未上传）· whr_125 待解锁凭证（汇银已确认回款、仓库解锁凭证未上传）
+  const receipt124 = getReceiptById('whr_124');
+  const receipt125 = getReceiptById('whr_125');
   if (!receipt1 || !receipt2 || !receipt4 || !receipt8
     || !receipt10 || !receipt11 || !receipt12 || !receipt13 || !receipt14 || !receipt15 || !receipt16
     || !receipt18 || !receipt19 || !receipt20 || !receipt21 || !demoReceiptsValid || !mintDemoReceiptsValid
-    || !receipt118 || !receipt119 || !receipt120 || !receipt121 || !receipt122 || !receipt123) return [];
+    || !receipt118 || !receipt119 || !receipt120 || !receipt121 || !receipt122 || !receipt123
+    || !receipt124 || !receipt125) return [];
 
   const itemsOf = (receipt: typeof receipt1): ItemSelection[] =>
     receipt.items.map((i) => ({
@@ -1737,6 +1764,95 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       lastUpdatedAt: daysAgo(0),
       lastUpdatedBy: '无锡仓商户',
     })),
+    // ── V9.29 仓库方凭证环节演示批 ──
+    // whr_124 机床配件仓单：质押申请已提交、仓库锁仓凭证未上传（WMS 后台「待提供锁仓凭证」待办）
+    (() => {
+      const r = receipt124;
+      const pledge: PledgeRecord = {
+        ...mkPledge('plg_seed_124', r, { approved: false, approvedAmount: Math.round(r.totalValue * 0.7), released: 0, startedDaysAgo: 0 }),
+        lockStatus: 'pending',
+      };
+      return {
+        receiptId: 'whr_124',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'pledged' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0x24a8F1c7d3E9b5A0c6D2e8F4a1B7c9D3e5F7a1B3',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR124',
+          mintTxHash: '0x124f7c2a9e5b8d1f3a6c0e9b4d7f2a5c8e1b3d5f7a9',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(12),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(0),
+        lastUpdatedBy: '无锡仓商户',
+      };
+    })(),
+    // whr_125 进口奶酪仓单：汇银已确认回款、代币已返还，仓库解锁仓凭证未上传（WMS 后台「待提供解锁仓凭证」待办）
+    (() => {
+      const r = receipt125;
+      const pledge = mkPledge('plg_seed_125', r, { approved: true, approvedAmount: 165200, released: 165200, startedDaysAgo: 40, approvedDaysAgo: 38 });
+      const redemption: RedemptionRecord = {
+        id: 'rdm_seed_125_unlock',
+        receiptId: 'whr_125',
+        receiptNo: r.receiptNo,
+        receiptName: r.name,
+        redeemedTokenAmount: 1,
+        redeemedValueShare: 100,
+        principalAmount: 165200,
+        interestAmount: 1543.35,
+        repaidAmount: 166743.35,
+        requestedRepayDate: daysAgo(-3).slice(0, 10),
+        repayWalletAddress: MERCHANT_SHARED_ADDRESS,
+        approvalStatus: 'awaiting_unlock',
+        reviewedAt: daysAgo(3),
+        reviewedBy: '汇银业务管理员',
+        approvedPrincipal: 165200,
+        approvedInterest: 1543.35,
+        approvedTotalAmount: 166743.35,
+        latestRepayDate: daysAgo(-3).slice(0, 10),
+        repaidAt: daysAgo(1),
+        repayFromWallet: MERCHANT_SHARED_ADDRESS,
+        walletMatched: true,
+        settledAt: daysAgo(0.5),
+        returnTxHash: '0x125e9b3d7a1c5f8e2b6d0a4c8e1f3b5d7a9c1e3f',
+        instructionWarehouse: 'pending',
+        instructionPlatform: 'done',
+        unlockedItems: itemsOf(r),
+        redeemedAt: daysAgo(5),
+      };
+      return {
+        receiptId: 'whr_125',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0x25b9E3f8a2C6d1B4e7F0a3C5d8E2f4A6b8C1d3E5',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR125',
+          mintTxHash: '0x125d8f1a4c7e0b3d6a9c2f5e8b1d4f7a0c3e6b9d1f4',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(52),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [redemption],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(0.5),
+        lastUpdatedBy: '汇银财务管理员',
+      };
+    })(),
   ];
   return seedStates.map((s) => {
     // V9.28 演示种子：已发起铸币（待部署及之后各态）的仓单，五类随附材料按元信息归集
@@ -1919,7 +2035,9 @@ export function completeMintDelivery(
 }
 
 /**
- * 发行方发起质押（按品类+数量选择 → 价值占比自动映射代币数量；进入质押池审批）。
+ * 发行方发起质押（按品类+数量选择 → 价值占比自动映射代币数量）。
+ * V9.29 流程改造：提交后进入「待仓库锁仓」（lockStatus=pending，汇银侧不可见）——
+ * 仓库管理员在 WMS 后台上传锁仓凭证（submitLockVoucher）后才进入汇银审批。
  * @param selections 用户指定的品类及数量（含单件价值占比，由页面用 calcItemSelection 构造）
  */
 export function submitPledge(
@@ -1965,10 +2083,12 @@ export function submitPledge(
     rejectedAt: undefined,
     contractNo: undefined,
     contractFile: undefined,
-    // 仓库锁仓异步回执（PRD 8.1）：演示开关置 failed 时货物立即解锁回「可质押」，该次质押不进入汇银审批
-    lockStatus: lockFailed ? 'failed' : 'locked',
+    // V9.29 流程改造：提交后进入「待仓库锁仓」——仓库后台上传锁仓凭证后才进入汇银审批；
+    // simulateLockFail 演示开关保留：置 failed 直接模拟仓库回执锁仓失败（货物回「可质押」，不进入审批）
+    lockStatus: lockFailed ? 'failed' : 'pending',
     lockFailReason: lockFailed ? '仓库系统锁仓回执超时，自动重试 3 次仍失败（WMS 批次库存占用冲突）' : undefined,
     lockFailedAt: lockFailed ? now : undefined,
+    lockVoucher: undefined,
   };
   const history = state?.pledgeHistory.some((p) => p.id === record.id)
     ? state.pledgeHistory.map((p) => (p.id === record.id ? record : p))
@@ -1983,6 +2103,71 @@ export function submitPledge(
   return next;
 }
 
+/**
+ * 仓库方上传锁仓凭证（V9.29 · WMS 后台）：质押申请「待仓库锁仓」→ 凭证落库 lockStatus=locked，
+ * 此后该质押申请进入汇银后台待审批。
+ */
+export function submitLockVoucher(
+  receiptId: string,
+  pledgeId: string,
+  voucher: WarehouseVoucherFile,
+  operator = '汇银无锡仓 · 仓库管理员',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.pledgeHistory.find((p) => p.id === pledgeId);
+  if (!target || target.lockStatus !== 'pending') return null;
+  const record: PledgeRecord = {
+    ...target,
+    lockStatus: 'locked',
+    lockVoucher: voucher,
+    lockFailReason: undefined,
+    lockFailedAt: undefined,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledgeId ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledge: state.pledge?.id === pledgeId ? record : state.pledge,
+    pledgeHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * 仓库方回执锁仓失败（V9.29 · WMS 后台）：待锁仓的质押申请货物解锁回「可质押」，
+ * 该次质押不进入汇银审批（与 V7.5 异步回执失败同口径），发行方可修改后重新发起。
+ */
+export function reportLockFailure(
+  receiptId: string,
+  pledgeId: string,
+  reason: string,
+  operator = '汇银无锡仓 · 仓库管理员',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.pledgeHistory.find((p) => p.id === pledgeId);
+  if (!target || target.lockStatus !== 'pending') return null;
+  const now = nowIso();
+  const record: PledgeRecord = {
+    ...target,
+    lockStatus: 'failed',
+    lockFailReason: reason.trim() || '仓库现场核验未通过，拒绝锁仓',
+    lockFailedAt: now,
+    lockVoucher: undefined,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledgeId ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    // 货物未锁定 → 回「可质押」，可修改品类/数量重新发起（生成新质押记录）
+    pledgeStatus: state.pledge?.id === pledgeId ? 'available' : state.pledgeStatus,
+    pledge: state.pledge?.id === pledgeId ? record : state.pledge,
+    pledgeHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
 /** 质押池审批通过：人工核定金额 + 合同编号/合同文件 → 状态「已审批·待代币入池」（放款需等发行方钱包签名转入代币后另做） */
 export function approvePledge(
   receiptId: string,
@@ -1991,6 +2176,8 @@ export function approvePledge(
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge) return null;
+  // V9.29 门控：仓库锁仓凭证未上传（待锁仓）的申请不可审批——数据层兜底，页面侧同步不展示该记录
+  if (isPledgeAwaitingLock(state.pledge)) return null;
   const pledge: PledgeRecord = {
     ...state.pledge,
     approvalStatus: 'approved',
@@ -2445,20 +2632,19 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
   if (!target) return null;
   const timestamp = Date.now();
   const returnTxHash = `0x${timestamp.toString(16).padStart(8, '0')}...redeem`;
+  // V9.29：汇银确认回款 → 释放 RWA 代币（指令② done）+ 状态推进「待仓库解锁凭证」（awaiting_unlock）；
+  // 仓库解锁指令（指令①）保持 pending，由仓库后台上传解锁仓凭证后置 done 并落终态 settled。
   const record: RedemptionRecord = {
     ...target,
-    approvalStatus: 'settled',
+    approvalStatus: 'awaiting_unlock',
     settledAt: nowIso(),
     returnTxHash,
-    instructionWarehouse: 'done',
+    instructionWarehouse: 'pending',
     instructionPlatform: 'done',
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
-  const approvedShare = history
-    .filter((r) => r.approvalStatus === 'settled')
-    .reduce((sum, r) => sum + r.redeemedValueShare, 0);
+  // 仓单质押链状态：代币已返还但货权未释放——保持计息/在押口径不变，待仓库解锁凭证上传后由 completeWarehouseUnlock 推进 redeemed/partially_redeemed
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: approvedShare >= 99.99 ? 'redeemed' : 'partially_redeemed',
     redemptionHistory: history,
     lastUpdatedBy: operator,
   });
@@ -2471,6 +2657,40 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
     amount: target.redeemedTokenAmount,
     note: `解押返还 · ${target.receiptNo}`,
   });
+  return next;
+}
+
+/**
+ * 仓库方上传解锁仓凭证（V9.29 · WMS 后台）：解押申请「待仓库解锁凭证」→ 凭证落库、
+ * 仓库解锁指令置 done、状态推进终态 settled，并按累计已解押占比落 redeemed/partially_redeemed（货权释放）。
+ */
+export function submitUnlockVoucher(
+  receiptId: string,
+  redemptionId: string,
+  voucher: WarehouseVoucherFile,
+  operator = '汇银无锡仓 · 仓库管理员',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'awaiting_unlock');
+  if (!target) return null;
+  const record: RedemptionRecord = {
+    ...target,
+    approvalStatus: 'settled',
+    unlockVoucher: voucher,
+    unlockedAt: nowIso(),
+    instructionWarehouse: 'done',
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const settledShare = history
+    .filter((r) => r.approvalStatus === 'settled')
+    .reduce((sum, r) => sum + r.redeemedValueShare, 0);
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: settledShare >= 99.99 ? 'redeemed' : 'partially_redeemed',
+    redemptionHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
   return next;
 }
 
@@ -2607,8 +2827,22 @@ export function getWarehouseBadgeLabel(state: WarehouseTokenizationState): strin
   if (state.pledgeStatus === 'approved') return '已审批 · 待代币入池';
   if (state.pledgeStatus === 'transferred') return '代币已入池 · 待放款';
   if (state.pledgeStatus === 'accruing') return '质押计息中';
-  if (state.pledgeStatus === 'pledged') return '质押审批中';
+  // V9.29：质押链在途细分——仓库锁仓凭证未上传时徽章为「待仓库锁仓」
+  if (state.pledgeStatus === 'pledged') return state.pledge && isPledgeAwaitingLock(state.pledge) ? '待仓库锁仓 · 凭证待上传' : '质押审批中';
   return ALTERNATIVE_LISTING_LABELS[state.alternativeListingStatus];
+}
+
+/** 解押单状态徽章文案（V9.29 含 awaiting_unlock 新态；各门户共用同一口径） */
+export function getRedemptionStatusLabel(status: RedemptionRecord['approvalStatus']): string {
+  switch (status) {
+    case 'pending_review': return '待汇银核算审核';
+    case 'approved': return '审核通过 · 待还款';
+    case 'rejected': return '审核被驳回 · 可修改重提';
+    case 'repaid': return '已还款 · 待汇银确认回款';
+    case 'awaiting_unlock': return '汇银已确认回款 · 待仓库解锁凭证';
+    case 'cancelled': return '异常冻结 · 需风控核实';
+    default: return '已解质押 · 货权已释放';
+  }
 }
 
 /** 跨门户联动信号 hook（监听自定义事件 + 原生 storage 跨标签页） */

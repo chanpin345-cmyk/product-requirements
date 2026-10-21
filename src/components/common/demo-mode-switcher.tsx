@@ -62,6 +62,7 @@ export function DemoModeSwitcher() {
     if (role === 'scf_huiyin') return '/scf/dashboard';
     if (role === 'custody_system') return '/custody';
     if (role === 'wallet_console') return '/wallet';
+    if (role === 'wms_warehouse') return '/wms';
     if (role === 'admin') return '/admin';
     return '/';
   };

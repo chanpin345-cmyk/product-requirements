@@ -28,6 +28,7 @@ export type DemoRole =
   | 'scf_huiyin'                 // 汇银供应链金融后台（仓单代币化 · 演示直进）
   | 'custody_system'             // RWA 代币托管钱包系统（V8.0 · 演示直进）
   | 'wallet_console'             // Starrysea 钱包后台（V9.23 · 演示直进）
+  | 'wms_warehouse'              // 汇银无锡仓仓库管理系统 WMS（V9.29 · 锁仓/解锁仓凭证 · 演示直进）
   | 'admin';
 
 // ===== 中介机构身份判定 =====
@@ -187,6 +188,14 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
     bgClass: 'bg-sky-50 border-sky-200 hover:bg-sky-100',
   },
   {
+    key: 'wms_warehouse',
+    label: '汇银无锡仓 · 仓库管理系统',
+    description: '仓单代币化 · 锁仓凭证与解锁仓凭证上传（WMS）',
+    icon: '🏭',
+    color: 'text-amber-700',
+    bgClass: 'bg-amber-50 border-amber-200 hover:bg-amber-100',
+  },
+  {
     key: 'admin',
     label: '平台管理员',
     description: '管理后台，审核KYC/KYB和资产发行',
@@ -212,6 +221,7 @@ const DEMO_WALLETS: Record<DemoRole, DemoWallet> = {
   scf_huiyin: { address: '0x9Hui...Yin1', chain: 'ethereum', balance: '0.000 ETH', connected: false },
   custody_system: { address: '0x9B4d...C5e7', chain: 'ethereum', balance: '0.000 ETH', connected: false },
   wallet_console: { address: '0x5F2a...E9c1', chain: 'ethereum', balance: '0.000 ETH', connected: false },
+  wms_warehouse: { address: '0x9Wms...Wh1', chain: 'ethereum', balance: '0.000 ETH', connected: false },
   admin: { address: '0x0000...0000', chain: 'ethereum', balance: '0.000 ETH', connected: false },
 };
 

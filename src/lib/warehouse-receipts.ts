@@ -641,6 +641,34 @@ export const WAREHOUSE_RECEIPTS: WarehouseReceipt[] = [
     packagedAt: '2026-09-05',
     status: 'available',
   },
+  {
+    id: 'whr_124',
+    receiptNo: 'WHX-WHR-2026-124',
+    name: '机床配件仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '数控刀柄', spec: 'BT40 系列', batchNo: 'B2026-34-81', expiryDate: '2035-06-30', quantity: 300, unit: '套', unitPrice: 460, subtotal: 138000, valueShare: 60 },
+      { itemName: '精密主轴', spec: '高频淬火', batchNo: 'B2026-34-82', expiryDate: '2035-06-30', quantity: 80, unit: '支', unitPrice: 1150, subtotal: 92000, valueShare: 40 },
+    ],
+    totalValue: 230000,
+    packagedAt: '2026-10-08',
+    status: 'available',
+  },
+  {
+    id: 'whr_125',
+    receiptNo: 'WHX-WHR-2026-125',
+    name: '进口奶酪仓单',
+    warehouse: '汇银无锡仓',
+    ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+    items: [
+      { itemName: '车达奶酪', spec: '20kg 原箱', batchNo: 'B2026-34-83', expiryDate: '2027-05-20', quantity: 500, unit: '箱', unitPrice: 280, subtotal: 140000, valueShare: 56 },
+      { itemName: '马苏里拉', spec: '10kg 冷冻', batchNo: 'B2026-34-84', expiryDate: '2027-08-15', quantity: 400, unit: '箱', unitPrice: 240, subtotal: 96000, valueShare: 44 },
+    ],
+    totalValue: 236000,
+    packagedAt: '2026-09-28',
+    status: 'available',
+  },
 ];
 
 export function getReceiptById(id: string): WarehouseReceipt | undefined {

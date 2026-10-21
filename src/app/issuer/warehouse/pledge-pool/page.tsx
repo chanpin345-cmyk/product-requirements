@@ -487,7 +487,7 @@ export default function PledgePoolPage() {
         || state.redemptionHistory.some((r) => r.approvalStatus === 'approved')
       );
       case 'pledge_ongoing': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
-      case 'redeem_ongoing': return state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus));
+      case 'redeem_ongoing': return state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid', 'awaiting_unlock'].includes(r.approvalStatus));
       case 'available': return ps === 'available';
       case 'finished': return ['redeemed', 'partially_redeemed', 're_pledged', 'burned'].includes(ps) || state.ownership === 'held_by_huiyin';
       default: return true;
@@ -542,11 +542,11 @@ export default function PledgePoolPage() {
 
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
   const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
-  /** 可发起解质押：仅已放款（商户已收到 USDC，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款均在途）（V8.13） */
+  /** 可发起解质押：仅已放款（商户已收到 USDC，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款/待仓库解锁凭证均在途）（V8.13 · V9.29 补待解锁在途） */
   const redeemable = tokenized.filter(({ state }) =>
     state.pledgeStatus === 'accruing'
     && (state.pledge?.releasedHkdap ?? 0) > 0
-    && !state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid'].includes(r.approvalStatus)),
+    && !state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid', 'awaiting_unlock'].includes(r.approvalStatus)),
   );
 
   /**
@@ -1134,8 +1134,19 @@ export default function PledgePoolPage() {
                     );
                   })()}
 
-                  {/* 质押审批中（提交即锁仓，不可撤销） */}
-                  {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && (
+                  {/* V9.29：质押申请已提交 · 等待仓库锁仓（仓库后台上传锁仓凭证后才进入汇银审批） */}
+                  {state.pledgeStatus === 'pledged' && pledge?.lockStatus === 'pending' && (
+                    <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                      <Loader2 className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span className="min-w-0">
+                        质押申请已提交 · 等待汇银无锡仓锁仓并上传锁仓凭证（凭证上传后进入汇银人工定价审批）
+                        <span className="block text-xs text-amber-600/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 申请锁定 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
+                      </span>
+                    </div>
+                  )}
+
+                  {/* 质押审批中（V9.29：仓库锁仓凭证已上传，等待汇银人工定价） */}
+                  {state.pledgeStatus === 'pledged' && pledge?.approvalStatus === 'pending' && pledge.lockStatus !== 'pending' && (
                     <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
                       <Lock className="h-4 w-4 shrink-0 mt-0.5" />
                       <span className="min-w-0">
@@ -1211,13 +1222,14 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 驳回重提 */}
+                  {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 待仓库解锁凭证 / 驳回重提 */}
                   {(() => {
                     const pendingReviews = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_review');
                     const approvedPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'approved');
                     const repaidPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid');
+                    const awaitingUnlocks = state.redemptionHistory.filter((r) => r.approvalStatus === 'awaiting_unlock');
                     const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
-                    if (pendingReviews.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && !rejected) return null;
+                    if (pendingReviews.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected) return null;
                     return (
                       <div className="space-y-2">
                         {pendingReviews.map((pendingReview) => (
@@ -1259,6 +1271,16 @@ export default function PledgePoolPage() {
                             <span className="min-w-0">
                               本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款
                               {pledge && <span className="block text-xs text-indigo-500/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>}
+                            </span>
+                          </div>
+                        ))}
+                        {/* V9.29：汇银已确认回款 · 代币已返还，等待仓库上传解锁仓凭证后释放货权 */}
+                        {awaitingUnlocks.map((awaitingUnlock) => (
+                          <div key={awaitingUnlock.id} className="flex items-start gap-2 rounded-lg bg-violet-50 border border-violet-200 p-3 text-sm text-violet-700">
+                            <Unlock className="h-4 w-4 shrink-0 mt-0.5" />
+                            <span className="min-w-0">
+                              汇银已确认回款 · RWA 代币已返还你的钱包 · 等待汇银无锡仓上传解锁仓凭证释放货权
+                              <span className="block text-xs text-violet-500/80 mt-0.5">解押单 <b className="font-mono">{awaitingUnlock.id}</b> · 解锁商品 {awaitingUnlock.unlockedItems.map((ui) => `${ui.itemName}×${ui.quantity}${ui.unit}`).join('、')}</span>
                             </span>
                           </div>
                         ))}

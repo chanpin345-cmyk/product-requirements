@@ -349,8 +349,13 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
   const burnedByIssuer = state.burnHistory.filter((b) => b.burnedBy === 'issuer').reduce((s, b) => s + b.burnedTokenAmount, 0);
   const burnedByHuiyin = state.burnHistory.filter((b) => b.burnedBy === 'huiyin').reduce((s, b) => s + b.burnedTokenAmount, 0);
   const activePledge = ['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus);
+  // V9.29：awaiting_unlock——汇银确认回款后 RWA 代币已返还商家钱包（仓库解锁凭证只释放货权），
+  // 托管池（B 地址）不再持有该份额：在押口径按已返还量扣减
+  const inFlightRelease = state.redemptionHistory
+    .filter((r) => r.approvalStatus === 'awaiting_unlock')
+    .reduce((s, r) => s + r.redeemedTokenAmount, 0);
   const inPool = activePledge
-    ? (state.pledge?.tokenAmount ?? 0)
+    ? Math.max(0, (state.pledge?.tokenAmount ?? 0) - inFlightRelease)
     : state.pledgeStatus === 'partially_redeemed'
       ? Math.max(0, minted - settledRedeemed)
       : 0;

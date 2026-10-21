@@ -30,7 +30,8 @@ export default function ScfDashboardPage() {
     );
     const totalPledgedValue = pledged.reduce((sum, r) => sum + (r.state.pledge?.approvedAmount || 0), 0);
     const totalReleasedHkdap = pledged.reduce((sum, r) => sum + (r.state.pledge?.releasedHkdap || 0), 0);
-    const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending').length;
+    // V9.29：待仓库锁仓（lockStatus=pending）的质押尚未进入汇银审批流，不计入「待审批」
+    const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending' && r.state.pledge.lockStatus !== 'pending').length;
     const redemptionCount = receipts.reduce((sum, r) => sum + r.state.redemptionHistory.length, 0);
     const burnCount = receipts.reduce((sum, r) => sum + r.state.burnHistory.length, 0);
     const heldByHuiyin = receipts.filter((r) => r.state.ownership === 'held_by_huiyin');

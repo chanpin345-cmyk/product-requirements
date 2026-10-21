@@ -38,6 +38,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           : 'bg-amber-100 text-amber-800 hover:bg-amber-100'
         }>
           {p.lockStatus === 'failed' ? '仓库锁仓失败'
+           : p.lockStatus === 'pending' ? '待仓库锁仓 · 凭证待上传'
            : p.releasedAt ? '已放款（计息中）'
            : p.tokenTransferredAt ? '代币已入池 · 待放款'
            : p.approvalStatus === 'approved' ? '已审批 · 待代币入池'
@@ -66,6 +67,14 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           </span>
         ))}
       </div>
+      {/* V9.29：仓库锁仓凭证（WMS 后台上传；待锁仓时显示占位） */}
+      {p.lockStatus === 'pending' ? (
+        <div className="text-[11px] text-amber-600">仓库锁仓凭证：待仓库后台上传</div>
+      ) : p.lockVoucher ? (
+        <div className="text-[11px] text-gray-500">
+          仓库锁仓凭证：<b className="text-gray-700">{p.lockVoucher.name}</b> · {new Date(p.lockVoucher.uploadedAt).toLocaleString('zh-CN')} · {p.lockVoucher.uploadedBy}
+        </div>
+      ) : null}
       {/* 链上记录：用户钱包 → 质押池（RWA 代币入池）+ 质押池 → 用户钱包（USDC 放款 · V9.0 新记录由汇银钱包转账） */}
       {(p.transferTxHash || p.releasedHkdap > 0) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
@@ -111,6 +120,7 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
     : r.approvalStatus === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待还款' }
     : r.approvalStatus === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '审核被驳回 · 可修改重提' }
     : r.approvalStatus === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '已还款 · 待汇银确认回款' }
+    : r.approvalStatus === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认 · 待仓库解锁凭证' }
     : r.approvalStatus === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
     : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '已解质押 · 货权已释放' };
   return (
@@ -152,6 +162,14 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
           </span>
         ))}
       </div>
+      {/* V9.29：仓库解锁仓凭证（WMS 后台上传；待解锁时显示占位） */}
+      {r.approvalStatus === 'awaiting_unlock' ? (
+        <div className="text-[11px] text-violet-600">仓库解锁仓凭证：待仓库后台上传（上传后完成解锁仓流程、货权释放）</div>
+      ) : r.unlockVoucher ? (
+        <div className="text-[11px] text-gray-500">
+          仓库解锁仓凭证：<b className="text-gray-700">{r.unlockVoucher.name}</b> · {new Date(r.unlockVoucher.uploadedAt).toLocaleString('zh-CN')} · {r.unlockVoucher.uploadedBy}
+        </div>
+      ) : null}
       {/* 链上记录 · 还款凭证（V9.0 新记录由商户钱包转账）+ 质押池 → 用户钱包（RWA 代币解押返还） */}
       {(r.repaidAt || r.returnTxHash) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">

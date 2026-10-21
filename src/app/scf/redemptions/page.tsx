@@ -109,6 +109,7 @@ export default function ScfRedemptionsPage() {
         case 'approved': return a === 'approved';
         case 'rejected': return a === 'rejected';
         case 'repaid': return a === 'repaid';
+        case 'awaiting_unlock': return a === 'awaiting_unlock';
         case 'settled': return a === 'settled';
         default: return true;
       }
@@ -234,8 +235,8 @@ export default function ScfRedemptionsPage() {
         confirmedBy: '汇银财务管理员',
       });
       const due = getRedemptionDueAmounts(settleSelected.redemption);
-      toast.success('指令已确认 · 回款确认完成，已解质押', {
-        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已同步通知仓库解锁（${settleSelected.redemption.unlockedItems.length} 个品类）`,
+      toast.success('回款确认完成 · 代币已返还，待仓库解锁凭证', {
+        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已通知汇银无锡仓解锁货权，仓库后台上传解锁仓凭证后完成解质押流程`,
       });
       setSettleDialogOpen(false);
       setSettleKey(null);
@@ -261,6 +262,7 @@ export default function ScfRedemptionsPage() {
     : a === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待用户还款' }
     : a === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '已驳回' }
     : a === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '用户已还款 · 待确认回款' }
+    : a === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认完成 · 待仓库解锁凭证' }
     : a === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
     : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '回款确认完成 · 已解质押' };
 
@@ -310,6 +312,7 @@ export default function ScfRedemptionsPage() {
                   { key: 'pending_review', label: '待核算审核' },
                   { key: 'approved', label: '待用户还款' },
                   { key: 'repaid', label: '待确认回款' },
+                  { key: 'awaiting_unlock', label: '待仓库解锁凭证' },
                   { key: 'settled', label: '已解质押' },
                   { key: 'rejected', label: '已驳回' },
                 ].map(({ key, label }) => (
