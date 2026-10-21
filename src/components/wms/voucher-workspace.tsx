@@ -1,16 +1,19 @@
 'use client';
 
 /**
- * WMS 凭证页共享工作区（V9.30）——「锁仓凭证」「解锁仓凭证」两个菜单页共用：
- * mode=lock：待提供锁仓凭证（质押申请单，上传凭证 / 回执锁仓失败）+ 已交锁仓凭证记录；
- * mode=unlock：待提供解锁仓凭证（解押申请单，上传凭证）+ 已交解锁仓凭证记录。
+ * WMS 凭证页共享工作区（V9.32）——「锁仓凭证」「解锁仓凭证」两个菜单页共用：
+ * mode=lock：待提供锁仓凭证（质押申请单，上传凭证 / 回执锁仓失败）；
+ * mode=unlock：待提供解锁仓凭证（解押申请单，上传凭证）。
+ * 待办清单支持搜索（仓单号/单号/商家名称）与分页；
+ * 已交凭证改为超链接入口，点击进入独立记录页（/wms/{mode}-vouchers/submitted，搜索+分页）。
  * 数据经 warehouse-tokenization 数据层读写，useWarehouseTokenizationSignal 跨页实时刷新。
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
-  AlertTriangle, CheckCircle2, Download, Eye, FileText,
-  Lock, PackageOpen, Unlock, Upload,
+  AlertTriangle, CheckCircle2, ChevronRight, Download, Eye, FileText,
+  Lock, PackageOpen, Search, Unlock, Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
+import { DataPagination } from '@/components/common/data-pagination';
 import { formatReceiptValue, formatTokenAmount, type WarehouseReceipt } from '@/lib/warehouse-receipts';
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
@@ -33,15 +37,20 @@ import {
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const OPERATOR = '汇银无锡仓 · 仓库管理员';
+const PAGE_SIZE = 10;
 
 /** 已交凭证行 */
-interface VoucherRow {
+export interface VoucherRow {
   key: string;
   kind: 'lock' | 'unlock';
   receiptNo: string;
   recordId: string;
   file: WarehouseVoucherFile;
 }
+
+/** 待锁仓行 / 待解锁行 */
+export interface LockPendingRow { receipt: WarehouseReceipt; pledge: PledgeRecord; tokenSymbol?: string }
+export interface UnlockPendingRow { receipt: WarehouseReceipt; redemption: RedemptionRecord }
 
 /** 读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档）——与 mint-materials 同口径 */
 async function readFileAsDataUrl(f: File): Promise<string | undefined> {
@@ -56,6 +65,55 @@ async function readFileAsDataUrl(f: File): Promise<string | undefined> {
 
 function fmtTime(iso?: string) {
   return iso ? new Date(iso).toLocaleString('zh-CN') : '—';
+}
+
+/**
+ * WMS 凭证数据 hook（工作区与已交记录页共用）：
+ * 返回待锁仓 / 待解锁 / 已交锁仓凭证 / 已交解锁仓凭证四组数据，signal 驱动跨页实时刷新。
+ */
+export function useWmsVoucherData() {
+  const signal = useWarehouseTokenizationSignal();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const data = useMemo(() => {
+    const empty = {
+      mounted: false,
+      lockRows: [] as LockPendingRow[],
+      unlockRows: [] as UnlockPendingRow[],
+      lockVouchers: [] as VoucherRow[],
+      unlockVouchers: [] as VoucherRow[],
+    };
+    if (!mounted) return empty;
+    const all = getAllReceiptsWithState();
+    const lock: LockPendingRow[] = [];
+    const unlock: UnlockPendingRow[] = [];
+    const lockVouchers: VoucherRow[] = [];
+    const unlockVouchers: VoucherRow[] = [];
+    all.forEach(({ receipt, state }) => {
+      state.pledgeHistory.forEach((p) => {
+        if (p.lockStatus === 'pending') lock.push({ receipt, pledge: p, tokenSymbol: state.mintDelivery?.tokenSymbol });
+        // 已交锁仓凭证：仅 locked（failed 不显示凭证）
+        if (p.lockVoucher && p.lockStatus === 'locked') {
+          lockVouchers.push({ key: `lock-${p.id}`, kind: 'lock', receiptNo: p.receiptNo, recordId: p.id, file: p.lockVoucher });
+        }
+      });
+      state.redemptionHistory.forEach((r) => {
+        if (r.approvalStatus === 'awaiting_unlock') unlock.push({ receipt, redemption: r });
+        if (r.unlockVoucher) {
+          unlockVouchers.push({ key: `unlock-${r.id}`, kind: 'unlock', receiptNo: r.receiptNo, recordId: r.id, file: r.unlockVoucher });
+        }
+      });
+    });
+    lock.sort((a, b) => b.pledge.startedAt.localeCompare(a.pledge.startedAt));
+    unlock.sort((a, b) => (b.redemption.settledAt || '').localeCompare(a.redemption.settledAt || ''));
+    lockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
+    unlockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
+    return { mounted: true, lockRows: lock, unlockRows: unlock, lockVouchers, unlockVouchers };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, signal]);
+
+  return data;
 }
 
 /** 锁定/解锁商品明细 chips（与质押池页同口径：品名（批次）× 数量单位 · 效期） */
@@ -228,49 +286,139 @@ function LockFailDialog({ open, onOpenChange, title, onConfirm }: {
   );
 }
 
-/** 凭证页共享工作区：待办清单 + 已交凭证记录 + 上传/失败回执/预览弹窗 */
-export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
-  const signal = useWarehouseTokenizationSignal();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+/** 凭证行预览弹窗（工作区与记录页共用） */
+export function VoucherPreviewDialog({ row, onClose }: { row: VoucherRow | null; onClose: () => void }) {
+  return (
+    <FilePreviewDialog
+      open={row !== null}
+      onOpenChange={(open) => !open && onClose()}
+      title={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}预览 · ${row.receiptNo}` : '凭证预览'}
+      docLabel={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（汇银无锡仓 WMS）` : '凭证'}
+      rows={row ? [
+        ['凭证类型', row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'],
+        ['仓单号', row.receiptNo],
+        [row.kind === 'lock' ? '质押单号' : '解押单号', row.recordId],
+        ['文件名', row.file.name],
+        ['文件大小', row.file.size ? `${(row.file.size / 1024 / 1024).toFixed(1)} MB` : '—'],
+        ['上传时间', fmtTime(row.file.uploadedAt)],
+        ['上传人', row.file.uploadedBy || '—'],
+      ] : []}
+      file={row ? ({ name: row.file.name, size: row.file.size, dataUrl: row.file.dataUrl } as PreviewableFile) : null}
+    />
+  );
+}
 
-  // 弹窗目标态（非空即打开）
-  const [lockTarget, setLockTarget] = useState<{ receipt: WarehouseReceipt; pledge: PledgeRecord } | null>(null);
-  const [unlockTarget, setUnlockTarget] = useState<{ receipt: WarehouseReceipt; redemption: RedemptionRecord } | null>(null);
-  const [failTarget, setFailTarget] = useState<{ receipt: WarehouseReceipt; pledge: PledgeRecord } | null>(null);
+/** 已交凭证单行（记录页列表项） */
+function VoucherRecordRow({ row, onPreview }: { row: VoucherRow; onPreview: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <Badge variant="outline" className={`shrink-0 text-[11px] font-medium ${row.kind === 'lock' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
+          {row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}
+        </Badge>
+        <span className="font-mono text-xs text-gray-600 shrink-0">{row.receiptNo}</span>
+        <span className="font-mono text-[11px] text-gray-400 shrink-0">{row.recordId}</span>
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-gray-800 truncate">{row.file.name}</div>
+          <div className="text-[11px] text-gray-500 truncate">
+            {row.file.size ? `${(row.file.size / 1024 / 1024).toFixed(1)} MB` : '—'} · 上传于 {fmtTime(row.file.uploadedAt)} · {row.file.uploadedBy}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={onPreview}>
+          <Eye className="h-3.5 w-3.5 mr-1" /> 预览
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => downloadMaterialFile(row.file)}>
+          <Download className="h-3.5 w-3.5 mr-1" /> 下载
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 已交凭证记录页（V9.32）：搜索（仓单号/单号/文件名）+ 分页 + 预览/下载。
+ * 锁仓 / 解锁两页共用，由 mode 决定数据源与文案。
+ */
+export function VoucherRecordsPage({ mode }: { mode: 'lock' | 'unlock' }) {
+  const { mounted, lockVouchers, unlockVouchers } = useWmsVoucherData();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [previewRow, setPreviewRow] = useState<VoucherRow | null>(null);
 
-  // 待办清单 + 已交凭证（signal 驱动跨页实时刷新）
-  const { lockRows, unlockRows, voucherRows } = useMemo(() => {
-    const empty = { lockRows: [] as { receipt: WarehouseReceipt; pledge: PledgeRecord; tokenSymbol?: string }[], unlockRows: [] as { receipt: WarehouseReceipt; redemption: RedemptionRecord }[], voucherRows: [] as VoucherRow[] };
-    if (!mounted) return empty;
-    const all = getAllReceiptsWithState();
-    const lock: typeof empty.lockRows = [];
-    const unlock: typeof empty.unlockRows = [];
-    const vouchers: VoucherRow[] = [];
-    all.forEach(({ receipt, state }) => {
-      state.pledgeHistory.forEach((p) => {
-        if (p.lockStatus === 'pending') lock.push({ receipt, pledge: p, tokenSymbol: state.mintDelivery?.tokenSymbol });
-        // 已交锁仓凭证：仅 locked（failed 不显示凭证）
-        if (p.lockVoucher && p.lockStatus === 'locked') {
-          vouchers.push({ key: `lock-${p.id}`, kind: 'lock', receiptNo: p.receiptNo, recordId: p.id, file: p.lockVoucher });
-        }
-      });
-      state.redemptionHistory.forEach((r) => {
-        if (r.approvalStatus === 'awaiting_unlock') unlock.push({ receipt, redemption: r });
-        if (r.unlockVoucher) {
-          vouchers.push({ key: `unlock-${r.id}`, kind: 'unlock', receiptNo: r.receiptNo, recordId: r.id, file: r.unlockVoucher });
-        }
-      });
-    });
-    lock.sort((a, b) => b.pledge.startedAt.localeCompare(a.pledge.startedAt));
-    unlock.sort((a, b) => (b.redemption.settledAt || '').localeCompare(a.redemption.settledAt || ''));
-    vouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
-    return { lockRows: lock, unlockRows: unlock, voucherRows: vouchers };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, signal]);
+  const isLock = mode === 'lock';
+  const all = isLock ? lockVouchers : unlockVouchers;
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((v) => v.receiptNo.toLowerCase().includes(q) || v.recordId.toLowerCase().includes(q) || v.file.name.toLowerCase().includes(q));
+  }, [all, search]);
+  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const handleLockConfirm = (t: { receipt: WarehouseReceipt; pledge: PledgeRecord }, voucher: WarehouseVoucherFile) => {
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link
+          href={`/wms/${isLock ? 'lock' : 'unlock'}-vouchers`}
+          className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-amber-700 transition-colors w-fit mb-2"
+        >
+          <ChevronRight className="h-3.5 w-3.5 rotate-180" /> 返回{isLock ? '锁仓凭证' : '解锁仓凭证'}
+        </Link>
+        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <FileText className="h-6 w-6 text-emerald-600" />
+          已交{isLock ? '锁仓' : '解锁仓'}凭证记录
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          本仓已上传的{isLock ? '锁仓' : '解锁仓'}凭证，按上传时间倒序，支持搜索与预览下载。
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <CardTitle className="text-base">凭证列表（{filtered.length}{search.trim() ? ` / 共 ${all.length}` : ''}）</CardTitle>
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Input
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                placeholder="搜索：仓单号 / 单号 / 文件名"
+                className="h-9 pl-8 text-sm"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {!mounted ? (
+            <div className="py-10 text-center text-sm text-gray-400">正在加载凭证记录…</div>
+          ) : filtered.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-400">{search.trim() ? '没有匹配「' + search.trim() + '」的凭证' : '暂无已交凭证'}</div>
+          ) : (
+            pageRows.map((row) => <VoucherRecordRow key={row.key} row={row} onPreview={() => setPreviewRow(row)} />)
+          )}
+          <DataPagination currentPage={page} pageSize={PAGE_SIZE} totalItems={filtered.length} onPageChange={setPage} />
+        </CardContent>
+      </Card>
+
+      <VoucherPreviewDialog row={previewRow} onClose={() => setPreviewRow(null)} />
+    </div>
+  );
+}
+
+/** 凭证页共享工作区：待办清单（搜索+分页）+ 已交凭证超链接入口 + 上传/失败回执/预览弹窗 */
+export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
+  const { mounted, lockRows, unlockRows, lockVouchers, unlockVouchers } = useWmsVoucherData();
+
+  // 弹窗目标态（非空即打开）
+  const [lockTarget, setLockTarget] = useState<LockPendingRow | null>(null);
+  const [unlockTarget, setUnlockTarget] = useState<UnlockPendingRow | null>(null);
+  const [failTarget, setFailTarget] = useState<LockPendingRow | null>(null);
+  // 待办清单搜索 + 分页（V9.32）
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const handleLockConfirm = (t: LockPendingRow, voucher: WarehouseVoucherFile) => {
     const next = submitLockVoucher(t.receipt.id, t.pledge.id, voucher, OPERATOR);
     if (!next) {
       toast.error('上传失败', { description: '该质押申请状态已变更（非待锁仓），请刷新后重试' });
@@ -281,7 +429,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
     return true;
   };
 
-  const handleFailConfirm = (t: { receipt: WarehouseReceipt; pledge: PledgeRecord }, reason: string) => {
+  const handleFailConfirm = (t: LockPendingRow, reason: string) => {
     const next = reportLockFailure(t.receipt.id, t.pledge.id, reason, OPERATOR);
     if (!next) {
       toast.error('回执失败', { description: '该质押申请状态已变更（非待锁仓），请刷新后重试' });
@@ -292,7 +440,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
     return true;
   };
 
-  const handleUnlockConfirm = (t: { receipt: WarehouseReceipt; redemption: RedemptionRecord }, voucher: WarehouseVoucherFile) => {
+  const handleUnlockConfirm = (t: UnlockPendingRow, voucher: WarehouseVoucherFile) => {
     const next = submitUnlockVoucher(t.receipt.id, t.redemption.id, voucher, OPERATOR);
     if (!next) {
       toast.error('上传失败', { description: '该解押申请状态已变更（非待解锁），请刷新后重试' });
@@ -303,12 +451,25 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
     return true;
   };
 
-  if (!mounted) return <div className="py-16 text-center text-sm text-gray-400">正在加载仓库凭证指令…</div>;
-
   const isLock = mode === 'lock';
-  const pendingRows = isLock ? lockRows : unlockRows;
-  const submittedRows = voucherRows.filter((v) => v.kind === mode);
+  const pendingAll = isLock ? lockRows : unlockRows;
+  const submittedCount = isLock ? lockVouchers.length : unlockVouchers.length;
   const PageIcon = isLock ? Lock : Unlock;
+
+  const filteredPending = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return pendingAll;
+    if (isLock) {
+      return (pendingAll as LockPendingRow[]).filter(({ receipt, pledge }) =>
+        receipt.receiptNo.toLowerCase().includes(q) || receipt.name.toLowerCase().includes(q) || pledge.id.toLowerCase().includes(q) || receipt.ownerCompany.toLowerCase().includes(q));
+    }
+    return (pendingAll as UnlockPendingRow[]).filter(({ receipt, redemption }) =>
+      receipt.receiptNo.toLowerCase().includes(q) || receipt.name.toLowerCase().includes(q) || redemption.id.toLowerCase().includes(q) || receipt.ownerCompany.toLowerCase().includes(q));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, lockRows, unlockRows, isLock]);
+  const pageRows = filteredPending.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  if (!mounted) return <div className="py-16 text-center text-sm text-gray-400">正在加载仓库凭证指令…</div>;
 
   return (
     <div className="space-y-6">
@@ -330,33 +491,46 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-2 text-xs text-gray-500"><PageIcon className={`h-3.5 w-3.5 ${isLock ? 'text-amber-600' : 'text-blue-600'}`} />{isLock ? '待锁仓' : '待解锁凭证'}</div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{pendingRows.length} <span className="text-sm font-normal text-gray-400">{isLock ? '笔质押申请' : '笔解押申请'}</span></div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{pendingAll.length} <span className="text-sm font-normal text-gray-400">{isLock ? '笔质押申请' : '笔解押申请'}</span></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-2 text-xs text-gray-500"><FileText className="h-3.5 w-3.5 text-emerald-600" />已交{isLock ? '锁仓' : '解锁仓'}凭证</div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{submittedRows.length} <span className="text-sm font-normal text-gray-400">份留痕可查</span></div>
+            <div className="text-2xl font-bold text-gray-900 mt-1">{submittedCount} <span className="text-sm font-normal text-gray-400">份留痕可查</span></div>
           </CardContent>
         </Card>
       </div>
 
-      {/* 待办清单 */}
+      {/* 待办清单（搜索 + 分页） */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <PageIcon className={`h-4 w-4 ${isLock ? 'text-amber-600' : 'text-blue-600'}`} />
-            待提供{isLock ? '锁仓' : '解锁仓'}凭证
-            <Badge className={`font-normal ${isLock ? 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50'}`}>{pendingRows.length}</Badge>
-          </CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <PageIcon className={`h-4 w-4 ${isLock ? 'text-amber-600' : 'text-blue-600'}`} />
+              待提供{isLock ? '锁仓' : '解锁仓'}凭证
+              <Badge className={`font-normal ${isLock ? 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50'}`}>{filteredPending.length}{search.trim() ? ` / 共 ${pendingAll.length}` : ''}</Badge>
+            </CardTitle>
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Input
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                placeholder={isLock ? '搜索：仓单号 / 质押单号 / 商家名称' : '搜索：仓单号 / 解押单号 / 商家名称'}
+                className="h-9 pl-8 text-sm"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {pendingRows.length === 0 ? (
+          {filteredPending.length === 0 ? (
             <div className="py-10 text-center text-sm text-gray-400 flex flex-col items-center gap-2">
               <PackageOpen className="h-8 w-8 text-gray-300" />
-              {isLock ? '暂无待锁仓的质押申请' : '暂无待解锁的解押申请'}
+              {search.trim()
+                ? '没有匹配的待办申请'
+                : isLock ? '暂无待锁仓的质押申请' : '暂无待解锁的解押申请'}
             </div>
-          ) : isLock ? lockRows.map(({ receipt, pledge, tokenSymbol }) => (
+          ) : isLock ? (pageRows as LockPendingRow[]).map(({ receipt, pledge, tokenSymbol }) => (
             <div key={pledge.id} className="rounded-lg border border-amber-200 bg-amber-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 min-w-0">
@@ -386,7 +560,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
               </div>
               <ItemChips label="锁定商品" items={pledge.lockedItems} />
             </div>
-          )) : unlockRows.map(({ receipt, redemption }) => (
+          )) : (pageRows as UnlockPendingRow[]).map(({ receipt, redemption }) => (
             <div key={redemption.id} className="rounded-lg border border-blue-200 bg-blue-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
@@ -412,49 +586,30 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
               <ItemChips label="解锁商品" items={redemption.unlockedItems} />
             </div>
           ))}
+          <DataPagination currentPage={page} pageSize={PAGE_SIZE} totalItems={filteredPending.length} onPageChange={setPage} />
         </CardContent>
       </Card>
 
-      {/* 已交凭证记录 */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="h-4 w-4 text-emerald-600" />
-            已交{isLock ? '锁仓' : '解锁仓'}凭证记录
-            <Badge className="bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-100 font-normal">{submittedRows.length}</Badge>
-          </CardTitle>
-          <p className="text-xs text-gray-400 -mt-1">本仓已上传的{isLock ? '锁仓' : '解锁仓'}凭证，按上传时间倒序，支持预览与下载。</p>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {submittedRows.length === 0 ? (
-            <div className="py-10 text-center text-sm text-gray-400">暂无已交凭证</div>
-          ) : submittedRows.map((row) => (
-            <div key={row.key} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Badge variant="outline" className={`shrink-0 text-[11px] font-medium ${row.kind === 'lock' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
-                  {row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}
-                </Badge>
-                <span className="font-mono text-xs text-gray-600 shrink-0">{row.receiptNo}</span>
-                <span className="font-mono text-[11px] text-gray-400 shrink-0">{row.recordId}</span>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-gray-800 truncate">{row.file.name}</div>
-                  <div className="text-[11px] text-gray-500 truncate">
-                    {row.file.size ? `${(row.file.size / 1024 / 1024).toFixed(1)} MB` : '—'} · 上传于 {fmtTime(row.file.uploadedAt)} · {row.file.uploadedBy}
-                  </div>
-                </div>
+      {/* 已交凭证记录超链接入口（V9.32：点击进入记录页，搜索+分页） */}
+      <Link href={`/wms/${isLock ? 'lock' : 'unlock'}-vouchers/submitted`} className="block group">
+        <Card className="transition-colors hover:border-emerald-300 hover:bg-emerald-50/30">
+          <CardContent className="py-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <FileText className="h-5 w-5" />
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => setPreviewRow(row)}>
-                  <Eye className="h-3.5 w-3.5 mr-1" /> 预览
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => downloadMaterialFile(row.file)}>
-                  <Download className="h-3.5 w-3.5 mr-1" /> 下载
-                </Button>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                  已交{isLock ? '锁仓' : '解锁仓'}凭证记录
+                  <Badge className="bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-100 font-normal">{submittedCount}</Badge>
+                </div>
+                <div className="text-xs text-gray-500 mt-0.5">本仓已上传的{isLock ? '锁仓' : '解锁仓'}凭证全量留痕 · 支持搜索与预览下载</div>
               </div>
             </div>
-          ))}
-        </CardContent>
-      </Card>
+            <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+          </CardContent>
+        </Card>
+      </Link>
 
       {/* 上传锁仓凭证弹窗 */}
       <VoucherUploadDialog
@@ -482,24 +637,6 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         hint="上传货物解锁放行的凭证（出库放行单/解封确认单等）。上传后货权释放，解质押流程完成。"
         noPlaceholder="如 WMS-UNLOCK-2026-0001"
         onConfirm={(voucher) => (unlockTarget ? handleUnlockConfirm(unlockTarget, voucher) : false)}
-      />
-
-      {/* 凭证预览弹窗（有 dataUrl 内嵌渲染，否则模拟文档键值行） */}
-      <FilePreviewDialog
-        open={previewRow !== null}
-        onOpenChange={(open) => !open && setPreviewRow(null)}
-        title={previewRow ? `${previewRow.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}预览 · ${previewRow.receiptNo}` : '凭证预览'}
-        docLabel={previewRow ? `${previewRow.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（汇银无锡仓 WMS）` : '凭证'}
-        rows={previewRow ? [
-          ['凭证类型', previewRow.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'],
-          ['仓单号', previewRow.receiptNo],
-          [previewRow.kind === 'lock' ? '质押单号' : '解押单号', previewRow.recordId],
-          ['文件名', previewRow.file.name],
-          ['文件大小', previewRow.file.size ? `${(previewRow.file.size / 1024 / 1024).toFixed(1)} MB` : '—'],
-          ['上传时间', fmtTime(previewRow.file.uploadedAt)],
-          ['上传人', previewRow.file.uploadedBy || '—'],
-        ] : []}
-        file={previewRow ? ({ name: previewRow.file.name, size: previewRow.file.size, dataUrl: previewRow.file.dataUrl } as PreviewableFile) : null}
       />
     </div>
   );
