@@ -33,6 +33,7 @@ import {
   type IntermediaryType,
 } from '@/contexts/demo-mode-context';
 import { getCurrentIntermediaryRecord, isCustomRegisteredIntermediary } from '@/lib/intermediary-session';
+import { getAllReceiptsWithState, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
 
 interface Notification {
   id: string;
@@ -131,6 +132,9 @@ export function NotificationCenter() {
   const isAdminPortal = pathname.startsWith('/admin');
   const isIssuerPortal = pathname.startsWith('/issuer');
   const isScfPortal = pathname.startsWith('/scf');
+  const isWmsPortal = pathname.startsWith('/wms');
+  // WMS 仓库后台：实时读取仓单状态机待办（待锁仓 / 待解锁凭证），与凭证工作台数字一致
+  const warehouseSignal = useWarehouseTokenizationSignal();
   const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
   const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -425,6 +429,63 @@ export function NotificationCenter() {
         .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
     }
 
+    if (isWmsPortal) {
+      // 汇银无锡仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
+      void warehouseSignal;
+      const all = getAllReceiptsWithState();
+      const pendingLock = all.flatMap(({ receipt, state }) =>
+        state.pledgeHistory.filter((p) => p.lockStatus === 'pending').map((p) => ({ receipt, pledge: p })));
+      const pendingUnlock = all.flatMap(({ receipt, state }) =>
+        state.redemptionHistory.filter((r) => r.approvalStatus === 'awaiting_unlock').map((r) => ({ receipt, redemption: r })));
+      const firstLock = pendingLock[0];
+      const firstUnlock = pendingUnlock[0];
+      const wmsNotifications: Notification[] = [];
+      if (pendingLock.length > 0) {
+        wmsNotifications.push({
+          id: 'wms-todo-lock',
+          type: 'warning',
+          title: `${pendingLock.length} 笔质押申请待锁仓`,
+          description: firstLock
+            ? `「${firstLock.receipt.name}」（${firstLock.receipt.receiptNo}）质押申请已提交，货物待本仓锁仓，请上传锁仓凭证后进入汇银审批${pendingLock.length > 1 ? `；共 ${pendingLock.length} 笔待处理` : ''}。`
+            : `有 ${pendingLock.length} 笔质押申请待上传锁仓凭证。`,
+          timestamp: '刚刚',
+          read: false,
+          actionUrl: '/wms/lock-vouchers',
+          actionLabel: '去上传锁仓凭证',
+          source: 'warehouse',
+        });
+      }
+      if (pendingUnlock.length > 0) {
+        wmsNotifications.push({
+          id: 'wms-todo-unlock',
+          type: 'info',
+          title: `${pendingUnlock.length} 笔解押申请待解锁`,
+          description: firstUnlock
+            ? `「${firstUnlock.receipt.name}」（${firstUnlock.receipt.receiptNo}）汇银已确认回款并返还代币，货物待本仓解锁，请上传解锁仓凭证释放货权${pendingUnlock.length > 1 ? `；共 ${pendingUnlock.length} 笔待处理` : ''}。`
+            : `有 ${pendingUnlock.length} 笔解押申请待上传解锁仓凭证。`,
+          timestamp: '刚刚',
+          read: false,
+          actionUrl: '/wms/unlock-vouchers',
+          actionLabel: '去上传解锁凭证',
+          source: 'warehouse',
+        });
+      }
+      if (wmsNotifications.length === 0) {
+        wmsNotifications.push({
+          id: 'wms-empty',
+          type: 'success',
+          title: '暂无待处理凭证指令',
+          description: '当前没有待锁仓或待解锁的申请，货物锁仓 / 解锁凭证均已归档。',
+          timestamp: '刚刚',
+          read: true,
+          source: 'warehouse',
+        });
+      }
+      return wmsNotifications
+        .filter(n => !hiddenIds.has(n.id))
+        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+    }
+
     if (isScfPortal) {
       // 汇银 SCF 后台消息：质押审批提醒 / 到期处置提醒 / 解押异常提醒（与发行方消息中心对齐）
       const scfNotifications: Notification[] = [
@@ -510,6 +571,8 @@ export function NotificationCenter() {
     isAdminPortal,
     isIssuerPortal,
     isScfPortal,
+    isWmsPortal,
+    warehouseSignal,
     intermediaryType,
     currentRole,
     pendingDividends.length,
@@ -568,7 +631,7 @@ export function NotificationCenter() {
       <PopoverContent className="w-96 p-0" align="end">
         <div className="flex items-center justify-between p-3 border-b">
           <h3 className="font-semibold text-sm">
-            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : isScfPortal ? '汇银 SCF 消息' : '通知中心'}
+            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : isScfPortal ? '汇银 SCF 消息' : isWmsPortal ? '仓库管理消息' : '通知中心'}
           </h3>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (
@@ -662,6 +725,7 @@ export function NotificationCenter() {
               else if (isIntermediaryPortal) router.push('/intermediary/notifications');
               else if (isAdminPortal) router.push('/admin/notifications');
               else if (isScfPortal) router.push('/scf/notifications');
+              else if (isWmsPortal) router.push('/wms/notifications');
               setIsOpen(false);
             }}
           >

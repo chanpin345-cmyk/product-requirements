@@ -7,6 +7,7 @@ import {
   Warehouse, Menu, X, LogIn, LogOut, Lock, Unlock,
 } from 'lucide-react';
 import { getWmsSessionInfo, clearWmsLogin, type WmsSessionInfo } from '@/lib/wms-auth';
+import { NotificationCenter } from '@/components/common/notification-center';
 import { cn } from '@/lib/utils';
 
 /**
@@ -169,13 +170,16 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
               <span>汇银无锡仓 · 仓库管理系统</span>
               <span className="text-gray-300">/</span>
               <span className="text-gray-900 font-medium">
-                {NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/wms' && pathname.startsWith(i.href)))?.label || '锁仓凭证'}
+                {pathname === '/wms/notifications' ? '消息中心' : NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/wms' && pathname.startsWith(i.href)))?.label || '锁仓凭证'}
               </span>
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-            汇银无锡仓 · 演示环境
-          </span>
+          <div className="flex items-center gap-3">
+            <NotificationCenter />
+            <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+              汇银无锡仓 · 演示环境
+            </span>
+          </div>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>
       </div>
