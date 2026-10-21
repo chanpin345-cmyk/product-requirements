@@ -3,10 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ShieldCheck, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CopyableValue } from '@/components/warehouse/copyable-value';
-import { ExplorerLink } from '@/components/warehouse/explorer-link';
-import { getAllReceiptsWithState, type ItemSelection, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +14,7 @@ import { WalletRecordsPanel } from './wallet-records-panel';
 import { WalletAssetsPanel } from './wallet-assets-panel';
 import { WalletContactsPanel } from './wallet-contacts-panel';
 import { WalletSecurityPanel } from './wallet-security-panel';
+import { WalletTransferDetailDialog } from './wallet-transfer-detail-dialog';
 
 /**
  * 钱包仪表盘（共享壳组件，商户/汇银双账户复用 · V9.3 借鉴 BTCking 交互）：
@@ -201,8 +198,8 @@ function WalletAssetDetail({ account, symbol, onBack, onReceive, onTransfer }: {
         </CardContent>
       </Card>
 
-      {/* V9.8：交易详情弹窗（字段与「记录」Tab 详情一致 + 业务关联信息 + TxHash 区块浏览器跳转） */}
-      <WalletTransferDetailDialog record={detailRecord} onClose={() => setDetailRecord(null)} />
+      {/* V9.26：交易详情弹窗与「记录」Tab 共用同一组件（结构参考转账详情页 /transfer/[id]） */}
+      <WalletTransferDetailDialog record={detailRecord} account={account} onClose={() => setDetailRecord(null)} />
     </div>
   );
 }
@@ -230,94 +227,3 @@ function AssetDetailRecordRow({ record: r, onClick }: { record: WalletTransferRe
   );
 }
 
-/**
- * V9.8：交易详情弹窗（资产详情流水行点击）——
- * 字段与「记录」Tab 详情保持一致（方向/金额/对方地址/对方名称/TxHash/时间/备注/gas），
- * 并同步展示该笔交易与质押/解质押仓单的关系信息（从 note「业务 · 仓单号」解析，查状态机关联）；
- * TxHash 的复制按钮改为区块浏览器跳转按钮（ExplorerLink kind=tx）。
- */
-function WalletTransferDetailDialog({ record, onClose }: { record: WalletTransferRecord | null; onClose: () => void }) {
-  if (!record) return null;
-  const isIn = record.direction === 'in';
-  // 业务关联：note 形如「质押放款 · WHX-WHR-2026-001」/「解押还款 · …」/「解押返还 · …」
-  let bizLabel: string | null = null;
-  let bizReceiptNo: string | null = null;
-  const sepIdx = (record.note || '').indexOf(' · ');
-  if (sepIdx > 0) {
-    bizLabel = (record.note || '').slice(0, sepIdx);
-    bizReceiptNo = (record.note || '').slice(sepIdx + 3).trim();
-  }
-  // 仓单关系信息：按仓单号查状态机，推导该笔交易对应的业务节点
-  let bizRelation: string | null = null;
-  /** V9.9：该笔交易对应的商品明细（质押单锁仓明细 / 解押申请解锁明细） */
-  let bizItems: ItemSelection[] | null = null;
-  if (bizReceiptNo) {
-    const entry = getAllReceiptsWithState().find((e) => e.receipt.receiptNo === bizReceiptNo);
-    const state: WarehouseTokenizationState | undefined = entry?.state;
-    if (state) {
-      const bizType = bizLabel || '';
-      const pledgeHit = state.pledgeHistory.filter((p) => p.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
-      const redemptionHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
-      const returnHit = state.redemptionHistory.filter((r) => r.receiptNo === bizReceiptNo).sort((a, b) => new Date(b.redeemedAt).getTime() - new Date(a.redeemedAt).getTime())[0];
-      if (bizType.includes('放款') && pledgeHit) {
-        bizRelation = `该笔放款对应质押单 ${pledgeHit.id}（核定 ${pledgeHit.approvedAmount.toLocaleString()} USDC · 年化 ${pledgeHit.annualRate ?? '—'}% · 借款周期 ${pledgeHit.loanTermDays ?? pledgeHit.termDays} 天）——对应仓单当前状态「${state.pledgeStatus === 'accruing' ? '已放款（计息中）' : state.pledgeStatus}」`;
-        bizItems = pledgeHit.lockedItems;
-      } else if (bizType.includes('还款') && redemptionHit) {
-        bizRelation = `该笔还款对应解押申请 ${redemptionHit.id}（解押 ${redemptionHit.redeemedTokenAmount} 个代币 · 核定本息 ${redemptionHit.approvedTotalAmount?.toLocaleString() ?? '—'} USDC · 最晚还款日期 ${redemptionHit.latestRepayDate || '—'}）——对应仓单当前状态「${state.pledgeStatus}」`;
-        bizItems = redemptionHit.unlockedItems;
-      } else if (bizType.includes('返还') && returnHit) {
-        bizRelation = `该笔返还对应解押申请 ${returnHit.id}（解押 ${returnHit.redeemedTokenAmount} 个代币 · 仓库解锁 ${returnHit.instructionWarehouse === 'done' ? '✓' : '…'} / 代币返还 ${returnHit.instructionPlatform === 'done' ? '✓' : '…'}）——对应仓单当前状态「${state.pledgeStatus === 'partially_redeemed' ? '部分解押' : state.pledgeStatus === 'redeemed' ? '已解押（赎回）' : state.pledgeStatus}」`;
-        bizItems = returnHit.unlockedItems;
-      } else {
-        bizRelation = `关联仓单 ${bizReceiptNo}（当前状态「${state.pledgeStatus}」）`;
-      }
-    } else {
-      bizRelation = `关联仓单 ${bizReceiptNo}`;
-    }
-  }
-  return (
-    <Dialog open={record !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>交易详情</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 text-sm">
-          <div className="flex justify-between"><span className="text-gray-500">方向</span><span className="font-medium">{isIn ? '收款（转入）' : '转账（转出）'}</span></div>
-          <div className="flex justify-between"><span className="text-gray-500">金额</span><span className="font-medium">{record.symbol} {record.amount.toLocaleString()}</span></div>
-          <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 shrink-0">对方地址</span><CopyableValue value={record.counterpartyAddress} label="对方地址" className="justify-end text-right text-xs" nowrap /></div>
-          {record.counterpartyLabel && <div className="flex justify-between"><span className="text-gray-500">对方名称</span><span className="font-medium text-xs">{record.counterpartyLabel}</span></div>}
-          <div className="flex justify-between"><span className="text-gray-500">时间</span><span className="text-xs">{new Date(record.at).toLocaleString('zh-CN')}</span></div>
-          {record.gasFee !== undefined && (
-            <div className="flex justify-between"><span className="text-gray-500">Gas 费</span><span className="text-xs font-mono">{record.gasFee} {record.symbol}</span></div>
-          )}
-          {record.note && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">备注</span><span className="text-xs text-right">{record.note}</span></div>}
-          {/* V9.8：业务关联信息（质押/解质押仓单关系） */}
-          {bizRelation && (
-            <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 p-2.5 space-y-1.5">
-              <div className="text-[11px] font-medium text-emerald-700">业务关联</div>
-              <div className="text-[11px] text-gray-600 leading-relaxed">{bizRelation}</div>
-              {bizReceiptNo && <div className="text-[11px] text-gray-500">仓单号：<span className="font-mono">{bizReceiptNo}</span></div>}
-              {bizItems && bizItems.length > 0 && (
-                <div className="pt-0.5">
-                  <div className="text-[11px] text-emerald-700 font-medium mb-1">{bizLabel?.includes('放款') ? '质押商品（锁仓明细）' : '解押商品（解锁明细）'}</div>
-                  <div className="flex flex-wrap gap-1">
-                    {bizItems.map((item, i) => (
-                      <span key={`${item.itemName}-${i}`} className="text-[10px] bg-white border border-emerald-200 rounded-full px-1.5 py-0.5 text-gray-700">
-                        {item.itemName}（{item.batchNo || '无批次'}） × {item.quantity}{item.unit}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-          {/* TxHash：复制按钮改为区块浏览器跳转按钮（V9.8） */}
-          <div className="flex justify-between gap-3 items-center">
-            <span className="text-gray-500 shrink-0">TxHash</span>
-            <ExplorerLink chain="eth" kind="tx" value={record.txHash} label="TxHash" className="justify-end text-right" />
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}

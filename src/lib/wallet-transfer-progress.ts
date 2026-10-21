@@ -206,8 +206,17 @@ function writeAll(list: PendingTransfer[]) {
 /**
  * 按「提交时刻 + 当前时刻」推导链上进度。
  * nowMs 可注入（便于测试与演示快进）。
+ * 入参取 PendingTransfer 的最小子集——钱包历史记录（WalletTransferRecord）也能以
+ * 自身 at/txHash/gasFee 直接复用同一时间轴推导（过去的记录自然落在「链上成功」）。
  */
-export function computeTransferProgress(pending: PendingTransfer, nowMs = Date.now()): TransferProgress {
+export interface TransferProgressInput {
+  createdAt: string;
+  txHash: string;
+  gasFee: number;
+  gasSponsor: 'self' | 'sponsored';
+}
+
+export function computeTransferProgress(pending: TransferProgressInput, nowMs = Date.now()): TransferProgress {
   const startedAt = new Date(pending.createdAt).getTime();
   const elapsed = Math.max(0, nowMs - startedAt);
 
