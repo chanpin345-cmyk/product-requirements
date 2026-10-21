@@ -25,6 +25,7 @@ import {
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { ReceiptReviewFilesPanel } from '@/components/warehouse/receipt-review-files';
 
 /** SCF 待审核解押申请行（审批弹窗数据） */
 interface ReviewTarget {
@@ -623,6 +624,8 @@ export default function ScfRedemptionsPage() {
                     </tbody>
                   </table>
                 </div>
+                {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
+                <ReceiptReviewFilesPanel receiptId={reviewTarget.receiptId} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label>核定本金（USDC）</Label>
@@ -755,6 +758,8 @@ export default function ScfRedemptionsPage() {
                   </tbody>
                 </table>
               </div>
+              {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
+              <ReceiptReviewFilesPanel receiptId={settleSelected.receipt.id} />
             </div>
           )}
           <DialogFooter>

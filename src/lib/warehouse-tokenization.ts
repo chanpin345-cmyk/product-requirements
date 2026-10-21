@@ -330,7 +330,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 25; // V9.31：历史质押/解押种子补已交锁仓/解锁仓凭证演示（WMS 已交凭证记录列表），旧存档自动重置
+export const DEMO_DATA_VERSION = 26; // V9.34：种子锁仓凭证同步至 state.pledge 引用（解押审核可见锁仓凭证），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1900,7 +1900,12 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       if (r.unlockVoucher || r.approvalStatus !== 'settled') return r;
       return { ...r, unlockVoucher: mkVoucher('解锁仓凭证', r.settledAt || r.redeemedAt, i) };
     });
-    return { ...s, pledgeHistory, redemptionHistory };
+    // state.pledge 为当前质押单引用（与 pledgeHistory 同 id 记录内容一致但独立对象）——
+    // 同步其锁仓凭证/lockStatus，保证解押审核等只读 state.pledge 的场景也能看到锁仓凭证
+    const pledge = s.pledge
+      ? pledgeHistory.find((p) => p.id === s.pledge!.id) || s.pledge
+      : s.pledge;
+    return { ...s, pledge, pledgeHistory, redemptionHistory };
   });
 }
 

@@ -17,6 +17,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
+import { ReceiptReviewFilesPanel } from '@/components/warehouse/receipt-review-files';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
@@ -515,6 +516,8 @@ export default function ScfPledgesPage() {
                   />
                 </div>
               </div>
+              {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
+              <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               <div className="space-y-1.5">
                 <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
@@ -639,6 +642,8 @@ export default function ScfPledgesPage() {
                   </div>
                 )}
               </div>
+              {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
+              <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
