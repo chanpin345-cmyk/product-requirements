@@ -181,7 +181,7 @@ export function WarehouseIssuerProfileDialog({
               type="email"
               value={contactEmail}
               onChange={(e) => { setContactEmail(e.target.value); setIssuedEmailCode(''); }}
-              placeholder="如 finance@company.com（用于业务通知与找回）"
+              placeholder="如 finance@company.com"
               className="h-10"
             />
           </div>
