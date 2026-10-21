@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Warehouse, Menu, X, LogIn, LogOut, ClipboardCheck,
+  Warehouse, Menu, X, LogIn, LogOut, Lock, Unlock,
 } from 'lucide-react';
 import { getWmsSessionInfo, clearWmsLogin, type WmsSessionInfo } from '@/lib/wms-auth';
 import { cn } from '@/lib/utils';
@@ -12,13 +12,15 @@ import { cn } from '@/lib/utils';
 /**
  * 汇银无锡仓 · 仓库管理系统布局（独立门户 /wms，V9.29）
  * 仓库方琥珀主题侧边栏，区别于汇银 SCF（翡翠绿）与托管系统（靛蓝）。
+ * V9.30：菜单拆为「锁仓凭证」「解锁仓凭证」两页（/wms 根路径重定向至锁仓凭证）。
  * 演示直进兼容（无强制登录守卫）。
  */
 const NAV_SECTIONS = [
   {
-    title: '凭证工作台',
+    title: '凭证管理',
     items: [
-      { href: '/wms', label: '凭证工作台', icon: ClipboardCheck },
+      { href: '/wms/lock-vouchers', label: '锁仓凭证', icon: Lock },
+      { href: '/wms/unlock-vouchers', label: '解锁仓凭证', icon: Unlock },
     ],
   },
 ];
@@ -167,7 +169,7 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
               <span>汇银无锡仓 · 仓库管理系统</span>
               <span className="text-gray-300">/</span>
               <span className="text-gray-900 font-medium">
-                {NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/wms' && pathname.startsWith(i.href)))?.label || '凭证工作台'}
+                {NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/wms' && pathname.startsWith(i.href)))?.label || '锁仓凭证'}
               </span>
             </div>
           </div>

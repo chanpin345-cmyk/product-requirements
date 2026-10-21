@@ -752,22 +752,22 @@ flowchart TD
 
 **门户形态与登录**：
 
-- 路由 `/wms`，独立布局（**琥珀/橙仓库主题**，Warehouse 品牌图标，区别于发行方 indigo、汇银 SCF 翡翠绿、托管系统靛蓝、钱包后台天蓝）：左侧品牌区「汇银无锡仓 · 仓库管理系统 / WMS · Warehouse Management」+ 单一导航「凭证工作台 · /wms」+ 底部登录态区；顶栏面包屑 + 右侧「汇银无锡仓 · 演示环境」徽标
+- 路由 `/wms`，独立布局（**琥珀/橙仓库主题**，Warehouse 品牌图标，区别于发行方 indigo、汇银 SCF 翡翠绿、托管系统靛蓝、钱包后台天蓝）：左侧品牌区「汇银无锡仓 · 仓库管理系统 / WMS · Warehouse Management」+ 导航「凭证管理」组两菜单（V9.30 拆分）——**「锁仓凭证」`/wms/lock-vouchers`** 与 **「解锁仓凭证」`/wms/unlock-vouchers`**（`/wms` 根路径自动重定向至锁仓凭证页）+ 底部登录态区；顶栏面包屑 + 右侧「汇银无锡仓 · 演示环境」徽标
 - 独立登录页 `/auth/wms/login`：琥珀深色主题，**单一角色（仓库管理员），无需岗位选择；不提供注册入口**——账号由汇银无锡仓内部开通。演示账户预填 `wms@huiyin-warehouse.com` / `Wms@2026`，登录成功写 sessionStorage `wmsWarehouseSession` 并同步演示控制台角色 `wms_warehouse` → 跳转 `/wms`；授权范围说明卡（质押锁仓指令接收与锁仓凭证上传 / 解押释放指令接收与解锁仓凭证上传 / 本仓出入库记录）
 - **演示直进兼容**：`/wms` 页面本身无登录门槛（未登录可直接访问，无强制路由守卫），底部登录态显示「演示直进 · 仓库方视角」+「前往登录」；登录后显示「仓库管理员 · 已登录」+「退出登录」
 - **入口**：① 演示控制台（右下角浮窗）新增角色「汇银无锡仓 · 仓库管理系统」（🏭）；② 账户入口页 `/auth` 新增第八张卡片「汇银无锡仓 · 仓库管理系统入口」（琥珀强调色，注明不开放自助注册）
 
-**凭证工作台（/wms 主页）**：三统计卡（待锁仓 n / 待解锁凭证 m / 已交凭证 k）+ 三区块，数据实时监听仓单状态机信号刷新：
+**凭证管理双页（V9.30 由单工作台拆分）**：两页结构对称——页头 + 两统计卡（待办 n / 已交凭证 k）+ 待办清单卡 + 已交凭证记录卡，数据实时监听仓单状态机信号刷新（共享组件 `VoucherWorkspace mode=lock|unlock`）：
 
-- **区块 A · 待提供锁仓凭证**：全仓遍历 `lockStatus='pending'` 的质押申请单（按申请时间倒序），每行展示质押单 ID / 仓单号 / 归属商家 / 质押代币数量与占比 / 代币符号 / 申请时间 + **锁定商品明细**（品类·批次·数量·效期 chips）；操作两个——「**上传锁仓凭证**」（弹窗：凭证文件 PDF/图片 ≤200MB、凭证编号选填，`submitLockVoucher` 后 lockStatus pending→locked、凭证落库，**该质押申请进入汇银人工定价审批**）、「**回执锁仓失败**」（填失败理由必填，`reportLockFailure` 后货物回「可质押」、该笔不进入汇银审批，沿用 V7.5 失败语义）
-- **区块 B · 待提供解锁仓凭证**：全仓遍历 `approvalStatus='awaiting_unlock'` 的解押申请单（按汇银确认回款时间倒序），每行展示解押单 ID / 仓单号 / 归属商家 / 解押代币数量与占比 / 核定本息 / 最晚还款日期 / 汇银确认回款时间 / 返还 TxHash + **解锁商品明细**；操作「**上传解锁仓凭证**」（`submitUnlockVoucher` 后 awaiting_unlock→settled、仓库解锁指令①done、仓单按累计占比落 redeemed/partially_redeemed，**货权释放、完成解锁仓流程**）
-- **区块 C · 已交凭证记录**：已上传的锁仓凭证（lockStatus=locked）与解锁仓凭证（unlockVoucher 存在）合并按上传时间倒序，每行凭证类型徽章（锁仓 amber / 解锁 blue）/ 仓单号 / 单号 / 文件名 + 大小 + 上传时间 + 上传人，操作「**预览**」（FilePreviewDialog：真实文件内嵌渲染，无 dataUrl 走模拟文档）+「**下载**」（有 dataUrl 原始文件名下载）
+- **锁仓凭证页 `/wms/lock-vouchers` · 待提供锁仓凭证**：全仓遍历 `lockStatus='pending'` 的质押申请单（按申请时间倒序），每行展示质押单 ID / 仓单号 / 归属商家 / 质押代币数量与占比 / 代币符号 / 申请时间 + **锁定商品明细**（品类·批次·数量·效期 chips）；操作两个——「**上传锁仓凭证**」（弹窗：凭证文件 PDF/图片 ≤200MB、凭证编号选填，`submitLockVoucher` 后 lockStatus pending→locked、凭证落库，**该质押申请进入汇银人工定价审批**）、「**回执锁仓失败**」（填失败理由必填，`reportLockFailure` 后货物回「可质押」、该笔不进入汇银审批，沿用 V7.5 失败语义）；页内「已交锁仓凭证记录」列表（lockStatus=locked 的 lockVoucher）
+- **解锁仓凭证页 `/wms/unlock-vouchers` · 待提供解锁仓凭证**：全仓遍历 `approvalStatus='awaiting_unlock'` 的解押申请单（按汇银确认回款时间倒序），每行展示解押单 ID / 仓单号 / 归属商家 / 解押代币数量与占比 / 核定本息 / 最晚还款日期 / 汇银确认回款时间 / 返还 TxHash + **解锁商品明细**；操作「**上传解锁仓凭证**」（`submitUnlockVoucher` 后 awaiting_unlock→settled、仓库解锁指令①done、仓单按累计占比落 redeemed/partially_redeemed，**货权释放、完成解锁仓流程**）；页内「已交解锁仓凭证记录」列表（unlockVoucher 存在）
+- **已交凭证记录（两页各自承载本类凭证）**：每行凭证类型徽章（锁仓 amber / 解锁 blue）/ 仓单号 / 单号 / 文件名 + 大小 + 上传时间 + 上传人，操作「**预览**」（FilePreviewDialog：真实文件内嵌渲染，无 dataUrl 走模拟文档）+「**下载**」（有 dataUrl 原始文件名下载）
 
 **文件规格**：凭证与铸币材料同口径——PDF/图片、单文件 ≤200MB（超限 toast 拦截）、≤2MB 读 dataUrl 支持真实内嵌预览与下载、>2MB 仅记元信息（预览走模拟文档）。
 
 **演示种子**（版本 22→23）：新增 whr_124 机床配件仓单（质押申请已提交、lockStatus=pending，WMS 区块 A 待办演示）、whr_125 进口奶酪仓单（汇银已确认回款、awaiting_unlock，WMS 区块 B 待办演示）；重置演示数据联动清版本 key。
 
-**原型入口**：`/wms`（登录页 `/auth/wms/login`）
+**原型入口**：`/wms/lock-vouchers`（锁仓凭证）、`/wms/unlock-vouchers`（解锁仓凭证）（`/wms` 重定向至锁仓凭证；登录页 `/auth/wms/login`）
 
 ## 六、非功能需求
 
@@ -994,3 +994,4 @@ flowchart TD
 | V9.27 | 2026-10-21 | 产品经理 | **交易详情 Gas 信息收敛为一行（本需求）**：转账详情页与钱包记录详情弹窗的「链上信息」区删除 Gas 限额/已用、有效 Gas 价格、累计 Gas 费用三行，Gas 成本统一仅在「转账信息」区以一行「Gas 费」展示（全详情唯一一处）；共享组件 `transfer-detail-sections.tsx` 单点修改，两处同步生效；PRD 5.8 链上信息/记录行同步 |
 | V9.28 | 2026-10-21 | 产品经理 | **铸币申请必传五类随附材料 + 仓单材料弹窗（合规·本需求）**：① **发起铸币申请新增材料上传区块**——采购合同 / 发货单 / 物流单据 / 报关单 / 入库单五类单据**全部必传**（共享组件 MintMaterialsUploadList，逐行上传/重传/预览，PDF/图片单文件 ≤200MB，>2MB 仅记元信息预览走模拟文档）；未传齐「提交铸币申请」置灰 + 数据层 submitMintApplication 兜底拦截（isMintMaterialsComplete 不齐返回 null 不落申请）；铸币失败重提回填此前材料可逐份替换；材料随申请落状态机（WarehouseTokenizationState 新增 mintMaterials 字段，演示数据版本 bump 21→22，已铸币种子自动归集五类演示材料）；② **已铸币仓单「仓单材料」弹窗**——工作台 minted/delivered_to_issuer 状态仓单卡片头部新增「仓单材料」按钮 → WarehouseMaterialsDialog 五类单据逐行展示（文件名/大小/上传时间/上传人），**预览**（FilePreviewDialog：真实上传文件内嵌渲染，种子归集材料走模拟文档）+ **下载**（有 dataUrl 原始文件名下载；无 dataUrl 演示材料 toast 说明）；③ **中介铸币任务联动**——合约技术机构任务面板「合约自动化部署」下方新增「商家铸币申请材料」只读核验列表（MintMaterialsInlineList，5/5 计数 + 逐份预览/下载），铸币前核验单据齐备；铸币任务描述补材料随单说明；④ PRD 5.2.2 / 5.2.3 / 5.5.2 同步 |
 | V9.29 | 2026-10-21 | 产品经理 | **新增仓库方后台（WMS）+ 质押/解质押流程插入仓库凭证环节（合规·本需求）**：① **新增独立门户「汇银无锡仓 · 仓库管理系统」`/wms`**——仓库管理员后台（琥珀/橙仓库主题），登录页 `/auth/wms/login`（演示账户 wms@huiyin-warehouse.com / Wms@2026 预填、**不开放自助注册**、演示直进兼容），主页「凭证工作台」三区块：**待提供锁仓凭证**（lockStatus=pending 的质押申请单，展示质押单/仓单/归属商家/质押代币/锁定商品明细，操作「上传锁仓凭证」「回执锁仓失败」）/ **待提供解锁仓凭证**（approvalStatus=awaiting_unlock 的解押申请单，展示解押单/仓单/解押代币/核定本息/最晚还款日/返还TxHash/解锁商品明细，操作「上传解锁仓凭证」）/ **已交凭证记录**（锁仓+解锁凭证合并列表，逐份预览 FilePreviewDialog / 下载）；凭证文件 PDF/图片 ≤200MB、≤2MB 读 dataUrl 支持真实预览下载；`/auth` 新增第八张琥珀色入口卡、演示控制台新增角色 `wms_warehouse`；② **质押流程改造**——发行方提交质押申请后进入「**待仓库锁仓**」（PledgeRecord.lockStatus=pending，**汇银 SCF 侧不可见、不计入待审批**）→ 仓库管理员在 WMS 上传锁仓凭证（`submitLockVoucher`：pending→locked，凭证落 lockVoucher）→ **才进入汇银人工定价审批**（原流程后续不变）；仓库亦可「回执锁仓失败」（`reportLockFailure`，沿用 V7.5 失败回「可质押」语义）；③ **解质押流程改造**——汇银财务管理员「确认回款」后不再直接落终态：`settleRedemption` 释放 RWA 代币（指令②done）+ 状态推进「**待仓库解锁凭证**」（RedemptionRecord 新态 awaiting_unlock，仓单仍计息/在押，托管池按已返还量扣减）→ 仓库在 WMS 上传解锁仓凭证（`submitUnlockVoucher`：awaiting_unlock→settled、指令①done、按累计占比落 redeemed/partially_redeemed 释放货权）→ **完成解锁仓流程**；④ **数据层**——PledgeRecord.lockStatus 扩 pending、新增 lockVoucher；RedemptionRecord.approvalStatus 扩 awaiting_unlock、新增 unlockVoucher/unlockedAt；新增 WarehouseVoucherFile 类型 + submitLockVoucher/reportLockFailure/submitUnlockVoucher/isPledgeAwaitingLock/getRedemptionStatusLabel；演示数据版本 bump 22→23，新增 whr_124（待锁仓演示）/whr_125（待解锁凭证演示）两张种子仓单；发行方质押池「待仓库锁仓」「待仓库解锁凭证」横幅、质押/解押历史凭证信息行、SCF 质押信息隐藏待锁仓记录 + 解押信息新增「待仓库解锁凭证」筛选/徽章、SCF 总览待审批数排除待锁仓；PRD 5.3.2/5.3.3/5.6.5/5.6.6/7.1.1/7.2 同步 + 新增 5.10 章 |
+| V9.30 | 2026-10-21 | 产品经理 | **WMS 凭证工作台拆分为「锁仓凭证」「解锁仓凭证」两个菜单页（本需求）**：左侧菜单由单一「凭证工作台」改为「凭证管理」组两菜单——**锁仓凭证 `/wms/lock-vouchers`**（待锁仓质押申请清单 + 上传锁仓凭证/回执锁仓失败 + 已交锁仓凭证记录）与**解锁仓凭证 `/wms/unlock-vouchers`**（待解锁解押申请清单 + 上传解锁仓凭证 + 已交解锁仓凭证记录）；`/wms` 根路径重定向至锁仓凭证页；两页结构对称（页头 + 两统计卡 + 待办清单 + 已交记录），共享组件 `VoucherWorkspace mode=lock\|unlock` 单一实现，上传/失败回执/预览弹窗与文件规格不变；PRD 5.10 同步 |
