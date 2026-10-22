@@ -253,6 +253,8 @@ export default function ScfPledgesPage() {
       rejectPledge(selectedReceiptId, rejectReason.trim(), '汇银质押池风控岗');
       toast.success('质押申请已驳回', { description: `已通知发行方：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
+      // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
+      setApproveDialogOpen(false);
       setRejectReason('');
     } finally {
       setSubmitting(false);
@@ -684,7 +686,14 @@ export default function ScfPledgesPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveDialogOpen(false)}>取消</Button>
+            {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
+            <Button
+              variant="outline"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+            >
+              <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
+            </Button>
             <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleApprove} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               审批通过（待代币入池）

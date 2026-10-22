@@ -212,6 +212,8 @@ export default function ScfRedemptionsPage() {
         description: `${reviewTarget.receiptNo} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
       });
       setRejectDialogOpen(false);
+      // V9.36：驳回从核算审核弹窗内发起——驳回成功后同步关闭父审核弹窗（记录已驳回，父弹窗内容失效）
+      setReviewDialogOpen(false);
       setRejectReason('');
       setReviewTarget(null);
     } finally {
@@ -652,16 +654,14 @@ export default function ScfRedemptionsPage() {
                     <Input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} placeholder="如：按实际计息天数核算" className="h-10" />
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
-                    <XCircle className="h-4 w-4 mr-1" /> 驳回申请
-                  </Button>
-                </div>
               </div>
             );
           })()}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReviewDialogOpen(false)}>取消</Button>
+            {/* V9.36：核算审核弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
+            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
+              <XCircle className="h-4 w-4 mr-1" /> 驳回申请
+            </Button>
             <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleApprove} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               审核通过 · 按核定金额通知还款
