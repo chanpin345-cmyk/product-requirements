@@ -758,8 +758,8 @@ export default function ScfRedemptionsPage() {
                   </tbody>
                 </table>
               </div>
-              {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
-              <ReceiptReviewFilesPanel receiptId={settleSelected.receipt.id} />
+              {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.37 补业务管理员审批合同 */}
+              <ReceiptReviewFilesPanel receiptId={settleSelected.receipt.id} includeContracts />
             </div>
           )}
           <DialogFooter>

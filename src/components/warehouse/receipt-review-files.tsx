@@ -8,20 +8,21 @@
  */
 
 import { useState } from 'react';
-import { CheckCircle2, Download, Eye, FileText, Lock, Paperclip } from 'lucide-react';
+import { CheckCircle2, Download, Eye, FileSignature, FileText, Lock, Paperclip } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import {
   getReceiptWithState, MINT_MATERIAL_KEYS, MINT_MATERIAL_LABELS,
+  PLEDGE_CONTRACT_LABELS,
   type MintMaterialKey,
 } from '@/lib/warehouse-tokenization';
 
 interface ReviewFileRow {
   key: string;
   label: string;
-  kind: 'material' | 'lock';
+  kind: 'material' | 'lock' | 'contract';
   file?: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string };
 }
 
@@ -30,14 +31,17 @@ function fmtTime(iso?: string) {
 }
 
 /**
- * 审核文件面板：五类铸币材料 + 锁仓凭证逐行列示。
+ * 审核文件面板：五类铸币材料 + 锁仓凭证逐行列示；includeContracts 时追加
+ * 业务管理员审批时上传的审批合同文件（借款合同/质押合同/担保合同/其他）——
+ * 供财务管理员放款核验时查看同一批文件（V9.37）。
  * @param receiptId 仓单 id（读 mintMaterials / pledge.lockVoucher）
  * @param pledgeId  关联质押单 id（缺省取当前 pledge——解押语境下即该仓单在押质押单）
- * @param title     面板标题（默认「审核文件（铸币材料 + 锁仓凭证）」）
+ * @param title     面板标题（缺省按 includeContracts 自动取）
  */
-export function ReceiptReviewFilesPanel({ receiptId, pledgeId, title = '审核文件（铸币材料 + 锁仓凭证）' }: {
+export function ReceiptReviewFilesPanel({ receiptId, pledgeId, includeContracts = false, title }: {
   receiptId: string;
   pledgeId?: string;
+  includeContracts?: boolean;
   title?: string;
 }) {
   const [preview, setPreview] = useState<ReviewFileRow | null>(null);
@@ -49,6 +53,7 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, title = '审核�
     ? state.pledgeHistory.find((p) => p.id === pledgeId) || state.pledge
     : state.pledge;
 
+  const contractFiles = includeContracts ? (pledge?.contracts || []) : [];
   const rows: ReviewFileRow[] = [
     ...MINT_MATERIAL_KEYS.map((k: MintMaterialKey) => ({
       key: k,
@@ -62,14 +67,35 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, title = '审核�
       kind: 'lock' as const,
       file: pledge?.lockVoucher,
     },
+    ...(includeContracts
+      ? (contractFiles.length > 0
+          // 每份审批合同一行（同类型多份时序号后缀区分，如「其他合同文件 2」）
+          ? contractFiles.map((c, i) => {
+              const sameKind = contractFiles.filter((x) => x.kind === c.kind);
+              const suffix = sameKind.length > 1 ? ` ${sameKind.indexOf(c) + 1}` : '';
+              return {
+                key: `contract-${c.kind}-${i}`,
+                label: `${PLEDGE_CONTRACT_LABELS[c.kind]}（审批上传）${suffix}`,
+                kind: 'contract' as const,
+                file: c,
+              };
+            })
+          : [{
+              key: 'contracts-empty',
+              label: '审批合同文件（业务管理员上传）',
+              kind: 'contract' as const,
+              file: undefined,
+            }])
+      : []),
   ];
   const uploadedCount = rows.filter((r) => r.file).length;
+  const panelTitle = title ?? (includeContracts ? '审核文件（铸币材料 + 锁仓凭证 + 审批合同）' : '审核文件（铸币材料 + 锁仓凭证）');
 
   return (
     <div className="rounded-lg border border-sky-200 bg-sky-50/50 p-3 space-y-2">
       <div className="flex items-center justify-between">
         <div className="text-xs font-medium text-sky-900 flex items-center gap-1.5">
-          <Paperclip className="h-3.5 w-3.5" /> {title}
+          <Paperclip className="h-3.5 w-3.5" /> {panelTitle}
         </div>
         <div className="text-[11px] text-gray-400">{uploadedCount} / {rows.length} 已上传</div>
       </div>
@@ -79,7 +105,9 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, title = '审核�
             <div className="flex items-center gap-2 min-w-0">
               {row.kind === 'lock'
                 ? <Lock className={`h-3.5 w-3.5 shrink-0 ${row.file ? 'text-amber-600' : 'text-gray-300'}`} />
-                : <FileText className={`h-3.5 w-3.5 shrink-0 ${row.file ? 'text-sky-600' : 'text-gray-300'}`} />}
+                : row.kind === 'contract'
+                  ? <FileSignature className={`h-3.5 w-3.5 shrink-0 ${row.file ? 'text-violet-600' : 'text-gray-300'}`} />
+                  : <FileText className={`h-3.5 w-3.5 shrink-0 ${row.file ? 'text-sky-600' : 'text-gray-300'}`} />}
               <span className="font-medium text-gray-700 shrink-0">{row.label}</span>
               {row.file ? (
                 <span className="text-gray-400 truncate">
@@ -109,7 +137,7 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, title = '审核�
       </div>
       {row0Complete(rows) && (
         <div className="text-[11px] text-emerald-700 flex items-center gap-1">
-          <CheckCircle2 className="h-3 w-3" /> 铸币材料五类与锁仓凭证齐全
+          <CheckCircle2 className="h-3 w-3" /> {includeContracts ? '铸币材料、锁仓凭证与审批合同齐全' : '铸币材料五类与锁仓凭证齐全'}
         </div>
       )}
 
