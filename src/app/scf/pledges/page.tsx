@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
+import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { formatWalletAmount, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
@@ -21,7 +21,7 @@ import { ReceiptReviewFilesPanel } from '@/components/warehouse/receipt-review-f
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
-  getPledgeFullTermInterest,
+  getPledgeFullTermInterest, PLEDGE_CONTRACT_LABELS, type PledgeContractFile,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
@@ -29,6 +29,71 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
  * 质押信息（汇银供应链金融后台）
  * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USDC 放款（钱包签名转账）
  */
+/** 模块级：读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档） */
+async function readContractDataUrl(f: File): Promise<string | undefined> {
+  if (f.size > 2 * 1024 * 1024) return undefined;
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
+    reader.onerror = () => resolve(undefined);
+    reader.readAsDataURL(f);
+  });
+}
+
+/** 单个合同槽（V9.35 审批弹窗）：标题 + 必传标记 + 选择/重传 + 已选回显（预览/移除） */
+function ContractSlot({ label, required, file, onPick, onClear, onPreview }: {
+  label: string;
+  required?: boolean;
+  file: PreviewableFile | null;
+  onPick: (f: PreviewableFile) => void;
+  onClear: () => void;
+  onPreview: (f: PreviewableFile) => void;
+}) {
+  return (
+    <div className={`rounded-lg border px-3 py-2.5 ${file ? 'border-amber-200 bg-amber-50/50' : required ? 'border-amber-200 bg-white' : 'border-gray-200 bg-white'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-gray-800">
+            {label} {required && <span className="text-red-500">*</span>}
+          </div>
+          {file ? (
+            <div className="text-[11px] text-gray-500 truncate mt-0.5">
+              {file.name}{file.size ? ` · ${(file.size / 1024).toFixed(0)} KB` : ''}
+            </div>
+          ) : (
+            <div className="text-[11px] text-gray-400 mt-0.5">{required ? '必传 · PDF / 图片' : '选传 · PDF / 图片'}</div>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {file && (
+            <>
+              <button type="button" className="inline-flex items-center text-xs text-blue-600 hover:underline" onClick={() => onPreview(file)}>
+                <Eye className="h-3.5 w-3.5 mr-0.5" /> 预览
+              </button>
+              <button type="button" className="text-xs text-gray-400 hover:text-red-600" onClick={onClear} title="移除">
+                <XCircle className="h-4 w-4" />
+              </button>
+            </>
+          )}
+          <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100">
+            {file ? '重传' : '选择'}
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) onPick({ name: f.name, size: f.size, dataUrl: await readContractDataUrl(f) });
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
@@ -42,8 +107,11 @@ export default function ScfPledgesPage() {
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [amountInput, setAmountInput] = useState('');
-  const [contractNo, setContractNo] = useState('');
-  const [contractFile, setContractFile] = useState<PreviewableFile | null>(null);
+  /** V9.35 审批合同文件：借款合同/质押合同必传、担保合同选传 + 更多合同文件（替代原合同编号 + 单合同文件） */
+  const [contractLoan, setContractLoan] = useState<PreviewableFile | null>(null);
+  const [contractPledge, setContractPledge] = useState<PreviewableFile | null>(null);
+  const [contractGuarantee, setContractGuarantee] = useState<PreviewableFile | null>(null);
+  const [contractOthers, setContractOthers] = useState<PreviewableFile[]>([]);
   // 借款定价输入（年化利率 % / 借款周期 天）：汇银审批时人工录入
   const [rateInput, setRateInput] = useState('');
   const [termInput, setTermInput] = useState('');
@@ -144,20 +212,28 @@ export default function ScfPledgesPage() {
       toast.error('请录入借款周期（天）');
       return;
     }
-    if (!contractNo.trim()) {
-      toast.error('请录入合同编号');
+    // V9.35 合规：借款合同 + 质押合同必传（担保合同与更多合同文件选传）
+    if (!contractLoan || !contractPledge) {
+      toast.error('请上传借款合同与质押合同', { description: '两类合同为审批必传文件' });
       return;
     }
+    const now = new Date().toISOString();
+    const contracts: PledgeContractFile[] = [
+      { kind: 'loan', ...contractLoan, uploadedAt: now, uploadedBy: '汇银质押池风控岗' },
+      { kind: 'pledge', ...contractPledge, uploadedAt: now, uploadedBy: '汇银质押池风控岗' },
+    ];
+    if (contractGuarantee) contracts.push({ kind: 'guarantee', ...contractGuarantee, uploadedAt: now, uploadedBy: '汇银质押池风控岗' });
+    contractOthers.forEach((f) => contracts.push({ kind: 'other', ...f, uploadedAt: now, uploadedBy: '汇银质押池风控岗' }));
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
       approvePledge(
         selectedReceiptId,
-        { approvedAmount: amount, annualRate: rate, loanTermDays: term, contractNo: contractNo.trim(), contractFile: contractFile || undefined },
+        { approvedAmount: amount, annualRate: rate, loanTermDays: term, contracts },
         '汇银质押池风控岗',
       );
       toast.success('质押审批通过（待代币入池）', {
-        description: `核定放款 ${formatReceiptValue(amount)} · 年化 ${rate}% · 借款周期 ${term} 天 · 合同 ${contractNo.trim()} · 等待发行方发起托管指令转入代币`,
+        description: `核定放款 ${formatReceiptValue(amount)} · 年化 ${rate}% · 借款周期 ${term} 天 · 已归档 ${contracts.length} 份合同 · 等待发行方发起托管指令转入代币`,
       });
       setApproveDialogOpen(false);
     } finally {
@@ -344,8 +420,14 @@ export default function ScfPledgesPage() {
                             // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）
                             setRateInput(String(poolConfig?.annualRate ?? 8.5));
                             setTermInput(String(pledge.termDays));
-                            setContractNo(pledge.contractNo || '');
-                            setContractFile(pledge.contractFile || null);
+                            // V9.35：审批合同文件——打开时重置四类槽位（驳回重提场景可回显此前已传合同）
+                            {
+                              const prev = pledge.contracts || [];
+                              setContractLoan(prev.find((c) => c.kind === 'loan') || null);
+                              setContractPledge(prev.find((c) => c.kind === 'pledge') || null);
+                              setContractGuarantee(prev.find((c) => c.kind === 'guarantee') || null);
+                              setContractOthers(prev.filter((c) => c.kind === 'other'));
+                            }
                             setApproveDialogOpen(true);
                           }}
                         >
@@ -425,7 +507,20 @@ export default function ScfPledgesPage() {
                         <span>年化利率：{pledge.annualRate !== undefined ? `${pledge.annualRate}%` : '—'}</span>
                         <span>借款周期：{pledge.loanTermDays !== undefined ? `${pledge.loanTermDays} 天` : '—'}</span>
                         <span>借款利息（全周期）：{pledge.releasedHkdap > 0 ? formatReceiptValue(getPledgeFullTermInterest(pledge)) : '未放款'}</span>
-                        {pledge.contractNo && (
+                        {pledge.contracts && pledge.contracts.length > 0 && (
+                          <span className="inline-flex items-center gap-1 flex-wrap">
+                            <FileText className="h-3 w-3 text-gray-400" />审批合同 {pledge.contracts.length} 份：
+                            {pledge.contracts.map((c, ci) => (
+                              <button key={`${c.kind}-${ci}`} type="button"
+                                onClick={(e) => { e.stopPropagation(); openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', receipt.receiptNo], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']]); }}
+                                className="inline-flex items-center text-blue-600 hover:underline text-[11px]">
+                                {PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'}{ci < pledge.contracts!.length - 1 ? '、' : ''}
+                              </button>
+                            ))}
+                          </span>
+                        )}
+                        {/* 历史种子兼容：V9.35 前的单合同文件展示 */}
+                        {!pledge.contracts?.length && pledge.contractNo && (
                           <span className="inline-flex items-center gap-1"><FileText className="h-3 w-3 text-gray-400" />合同 {pledge.contractNo}{pledge.contractFile ? ` · ${pledge.contractFile.name}` : ''}
                             {pledge.contractFile && (
                               <button type="button" onClick={(e) => { e.stopPropagation(); openPreview(pledge.contractFile, '质押合同', [['合同编号', pledge.contractNo ?? '—'], ['仓单', receipt.receiptNo], ['质押代币', `${formatTokenAmount(pledge.tokenAmount)} 个（占比 ${pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—']]); }}
@@ -532,27 +627,59 @@ export default function ScfPledgesPage() {
                   <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" />
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>合同编号</Label>
-                <Input value={contractNo} onChange={(e) => setContractNo(e.target.value)} placeholder="如 HY-PL-2026-XXXX" className="h-11" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>合同文件</Label>
-                <Input
-                  type="file"
-                  className="h-11 file:mr-3 file:rounded-md file:border-0 file:bg-amber-50 file:px-3 file:text-xs file:text-amber-700"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setContractFile({ name: f.name, size: f.size, dataUrl: await readFileAsDataUrl(f) });
-                  }}
+              {/* V9.35 审批合同文件（替代原合同编号 + 单合同文件）：借款合同/质押合同必传、担保合同选传、更多合同文件 */}
+              <div className="space-y-2">
+                <div className="text-sm font-medium text-gray-800">审批合同文件</div>
+                <ContractSlot
+                  label="借款合同" required file={contractLoan}
+                  onPick={setContractLoan} onClear={() => setContractLoan(null)}
+                  onPreview={(f) => openPreview(f, '借款合同', [['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
-                {contractFile && (
-                  <p className="text-xs text-gray-400 flex items-center gap-2">
-                    <span>已选择：{contractFile.name}{contractFile.size ? `（${(contractFile.size / 1024).toFixed(0)} KB）` : ''}</span>
-                    <button type="button" onClick={() => openPreview(contractFile, '质押合同', [['合同编号', contractNo || '待录入'], ['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
-                      className="inline-flex items-center text-blue-600 hover:underline"><Eye className="h-3 w-3 mr-0.5" />预览</button>
-                  </p>
-                )}
+                <ContractSlot
+                  label="质押合同" required file={contractPledge}
+                  onPick={setContractPledge} onClear={() => setContractPledge(null)}
+                  onPreview={(f) => openPreview(f, '质押合同', [['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
+                />
+                <ContractSlot
+                  label="担保合同" file={contractGuarantee}
+                  onPick={setContractGuarantee} onClear={() => setContractGuarantee(null)}
+                  onPreview={(f) => openPreview(f, '担保合同', [['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
+                />
+                {/* 更多合同文件（选传，可多份） */}
+                <div className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm font-medium text-gray-800">更多合同文件 <span className="text-[11px] text-gray-400 font-normal">（选传 · 可多份）</span></div>
+                    <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100">
+                      <Upload className="h-3.5 w-3.5 mr-1" /> 添加
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            const dataUrl = await readContractDataUrl(f);
+                            setContractOthers((prev) => [...prev, { name: f.name, size: f.size, dataUrl }]);
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {contractOthers.length > 0 && (
+                    <div className="space-y-1">
+                      {contractOthers.map((f, i) => (
+                        <div key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-gray-500 truncate">{f.name}{f.size ? ` · ${(f.size / 1024).toFixed(0)} KB` : ''}</span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            <button type="button" className="text-blue-600 hover:underline" onClick={() => openPreview(f, '合同文件', [['仓单', selected.receipt.receiptNo]])}>预览</button>
+                            <button type="button" className="text-gray-400 hover:text-red-600" onClick={() => setContractOthers((prev) => prev.filter((_, idx) => idx !== i))}><XCircle className="h-3.5 w-3.5" /></button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

@@ -105,10 +105,12 @@ export interface PledgeRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
-  /** 合同编号（汇银审批时录入） */
+  /** 合同编号（V9.35 废止——审批改上传合同文件，字段保留兼容历史种子展示） */
   contractNo?: string;
-  /** 合同文件（汇银审批时上传，模拟；dataUrl 用于预览） */
+  /** 合同文件（V9.35 废止——由 contracts 多类合同取代，字段保留兼容历史种子展示） */
   contractFile?: { name: string; size?: number; dataUrl?: string };
+  /** 审批合同文件（V9.35：汇银业务管理员审批时上传——借款合同/质押合同必传、担保合同与其他附件选传） */
+  contracts?: PledgeContractFile[];
   /** 代币已签名转账入汇银质押池的时间 */
   tokenTransferredAt?: string;
   /** 转账入池 txHash（钱包签名模拟） */
@@ -330,7 +332,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 26; // V9.34：种子锁仓凭证同步至 state.pledge 引用（解押审核可见锁仓凭证），旧存档自动重建
+export const DEMO_DATA_VERSION = 27; // V9.35：审批合同文件（借款/质押必传+担保/其他选传）取代合同编号录入，已审批种子补演示合同，旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1891,10 +1893,30 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       uploadedBy: '汇银无锡仓 · 凭证归档',
     });
     const pledgeHistory = s.pledgeHistory.map((p, i) => {
-      if (p.lockVoucher || p.lockStatus === 'pending' || p.lockStatus === 'failed') return p;
-      const at = p.tokenTransferredAt || p.approvedAt || p.startedAt;
-      // 历史种子 lockStatus 缺省（旧约定视为 locked）——补凭证时显式置 locked，与 WMS 已交列表过滤口径一致
-      return { ...p, lockStatus: 'locked' as const, lockVoucher: mkVoucher('锁仓凭证', at, i) };
+      const withLock = p.lockVoucher || p.lockStatus === 'pending' || p.lockStatus === 'failed'
+        ? p
+        : (() => {
+            // 历史种子 lockStatus 缺省（旧约定视为 locked）——补凭证时显式置 locked，与 WMS 已交列表过滤口径一致
+            const at = p.tokenTransferredAt || p.approvedAt || p.startedAt;
+            return { ...p, lockStatus: 'locked' as const, lockVoucher: mkVoucher('锁仓凭证', at, i) };
+          })();
+      // V9.35 演示种子：已审批的质押记录补审批合同文件（借款合同 + 质押合同必传两类，
+      // 偶数序号追加担保合同、序号 0 追加其他附件）——无 dataUrl 预览走模拟文档；
+      // 待审批记录不补，保留汇银审批时上传合同的演示。
+      if (withLock.approvalStatus !== 'approved' || withLock.contracts) return withLock;
+      const at = withLock.approvedAt || withLock.startedAt;
+      const mkContract = (kind: PledgeContractKind, idx: number): PledgeContractFile => ({
+        kind,
+        name: `${no}_${PLEDGE_CONTRACT_LABELS[kind]}.pdf`,
+        size: 520000 + idx * 118000,
+        dataUrl: undefined,
+        uploadedAt: at,
+        uploadedBy: '汇银质押池风控岗',
+      });
+      const contracts: PledgeContractFile[] = [mkContract('loan', 0), mkContract('pledge', 1)];
+      if (i % 2 === 0) contracts.push(mkContract('guarantee', 2));
+      if (i === 0) contracts.push({ ...mkContract('other', 3), name: `${no}_补充担保协议.pdf` });
+      return { ...withLock, contracts };
     });
     const redemptionHistory = s.redemptionHistory.map((r, i) => {
       if (r.unlockVoucher || r.approvalStatus !== 'settled') return r;
@@ -2037,6 +2059,32 @@ export function isMintMaterialsComplete(materials?: MintMaterials): boolean {
   return MINT_MATERIAL_KEYS.every((key) => Boolean(materials?.[key]?.name));
 }
 
+/** 质押审批合同类型（V9.35：借款合同/质押合同必传，担保合同与其他附件选传） */
+export const PLEDGE_CONTRACT_KINDS = ['loan', 'pledge', 'guarantee', 'other'] as const;
+export type PledgeContractKind = (typeof PLEDGE_CONTRACT_KINDS)[number];
+
+export const PLEDGE_CONTRACT_LABELS: Record<PledgeContractKind, string> = {
+  loan: '借款合同',
+  pledge: '质押合同',
+  guarantee: '担保合同',
+  other: '其他合同文件',
+};
+
+/** 汇银审批时上传的合同文件（dataUrl 存在时内嵌预览，否则模拟文档） */
+export interface PledgeContractFile {
+  kind: PledgeContractKind;
+  name: string;
+  size?: number;
+  dataUrl?: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+}
+
+/** 必传两类合同是否齐全（借款合同 + 质押合同） */
+export function isPledgeContractsComplete(contracts?: PledgeContractFile[]): boolean {
+  return Boolean(contracts?.some((c) => c.kind === 'loan') && contracts?.some((c) => c.kind === 'pledge'));
+}
+
 /** 合约技术服务机构完成部署（deploying） */
 export function startContractDeployment(receiptId: string, operator = '合约技术服务机构') {
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -2111,6 +2159,7 @@ export function submitPledge(
     rejectedAt: undefined,
     contractNo: undefined,
     contractFile: undefined,
+    contracts: undefined,
     // V9.29 流程改造：提交后进入「待仓库锁仓」——仓库后台上传锁仓凭证后才进入汇银审批；
     // simulateLockFail 演示开关保留：置 failed 直接模拟仓库回执锁仓失败（货物回「可质押」，不进入审批）
     lockStatus: lockFailed ? 'failed' : 'pending',
@@ -2196,24 +2245,31 @@ export function reportLockFailure(
   return next;
 }
 
-/** 质押池审批通过：人工核定金额 + 合同编号/合同文件 → 状态「已审批·待代币入池」（放款需等发行方钱包签名转入代币后另做） */
+/**
+ * 质押池审批通过：人工核定金额 + 上传审批合同文件（V9.35：借款合同/质押合同必传，担保合同与其他附件选传；
+ * 合同编号录入废止）→ 状态「已审批·待代币入池」（放款需等发行方钱包签名转入代币后另做）
+ */
 export function approvePledge(
   receiptId: string,
-  opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contractNo: string; contractFile?: { name: string; size?: number } },
+  opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contracts: PledgeContractFile[] },
   operator = '汇银质押池风控岗',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge) return null;
   // V9.29 门控：仓库锁仓凭证未上传（待锁仓）的申请不可审批——数据层兜底，页面侧同步不展示该记录
   if (isPledgeAwaitingLock(state.pledge)) return null;
+  // V9.35 合规：借款合同 + 质押合同必传（页面已置灰，此处数据层兜底）
+  if (!isPledgeContractsComplete(opts.contracts)) return null;
   const pledge: PledgeRecord = {
     ...state.pledge,
     approvalStatus: 'approved',
     approvedAmount: opts.approvedAmount,
     annualRate: opts.annualRate,
     loanTermDays: opts.loanTermDays,
-    contractNo: opts.contractNo,
-    contractFile: opts.contractFile,
+    // V9.35：合同编号废止——重提审批清除旧编号/单文件残留，改由 contracts 多类合同承载
+    contractNo: undefined,
+    contractFile: undefined,
+    contracts: opts.contracts,
     approvedAt: nowIso(),
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
