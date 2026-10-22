@@ -436,21 +436,7 @@ export default function ScfPledgesPage() {
                           <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> 审批
                         </Button>
                       )}
-                      {isPending && isActive && can('pledge.approve') && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-red-300 text-red-600 hover:bg-red-50"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedReceiptId(receipt.id);
-                            setRejectReason('');
-                            setRejectDialogOpen(true);
-                          }}
-                        >
-                          <Ban className="h-3.5 w-3.5 mr-1" /> 驳回
-                        </Button>
-                      )}
+                      {/* V9.38：行级「驳回」按钮移除——驳回功能已内联于审批弹窗底部 */}
                       {currentStatus === 'transferred' && can('pledge.release') && (
                         <Button
                           size="sm"
