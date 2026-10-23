@@ -119,7 +119,7 @@ export default function ScfPledgesPage() {
   const [rejectReason, setRejectReason] = useState('');
   // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
-  /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 2FA 动态验证码）替代托管流水号录入 */
+  /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
   const [releaseIssuedCode, setReleaseIssuedCode] = useState('');
   const [releaseTwoFaCode, setReleaseTwoFaCode] = useState('');
@@ -173,7 +173,7 @@ export default function ScfPledgesPage() {
     return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
-  /** V9.39：汇银管理员钱包 2FA 锁定态——锁定期内禁用放款确认 */
+  /** V9.39：汇银管理员钱包身份验证器锁定态——锁定期内禁用放款确认 */
   const releaseTwoFaLockMessage = getTwoFaLockMessage('huiyin');
   const releaseTwoFaLocked = getTwoFaLockState('huiyin').locked;
 
@@ -261,7 +261,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 2FA 动态验证码，V9.39）→ 完成放款 → 计息开始 */
+  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
     // V9.21 前置拦截：汇银管理员钱包未激活或余额不足（含 Gas）时按钮已置灰，此处兜底防绕过
@@ -273,13 +273,13 @@ export default function ScfPledgesPage() {
       toast.error('请输入邮箱验证码');
       return;
     }
-    // V9.39：2FA 锁定期内直接拒绝（按钮已置灰，此处兜底）
+    // V9.39：身份验证器锁定期内直接拒绝（按钮已置灰，此处兜底）
     if (releaseTwoFaLocked) {
-      toast.error('2FA 已锁定', { description: releaseTwoFaLockMessage || undefined });
+      toast.error('身份验证器已锁定', { description: releaseTwoFaLockMessage || undefined });
       return;
     }
     if (!releaseTwoFaCode.trim()) {
-      toast.error('请输入 2FA 验证码');
+      toast.error('请输入身份验证器验证码');
       return;
     }
     setSubmitting(true);
@@ -289,8 +289,8 @@ export default function ScfPledgesPage() {
       if (!result) {
         // V9.39：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
         const lockMessage = getTwoFaLockMessage('huiyin');
-        toast.error(lockMessage ? '2FA 已锁定' : '放款验证失败', {
-          description: lockMessage || `邮箱验证码或 2FA 验证码不正确（剩余 ${getTwoFaLockState('huiyin').remainingAttempts} 次尝试）`,
+        toast.error(lockMessage ? '身份验证器已锁定' : '放款验证失败', {
+          description: lockMessage || `邮箱验证码或身份验证器验证码不正确（剩余 ${getTwoFaLockState('huiyin').remainingAttempts} 次尝试）`,
         });
         return;
       }
@@ -766,7 +766,7 @@ export default function ScfPledgesPage() {
               </div>
               {/* V9.34 合规审核 + V9.37：铸币五类材料 + 锁仓凭证 + 业务管理员审批合同（预览/下载） */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} includeContracts />
-              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 2FA 动态验证码）替代托管流水号录入 */}
+              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
@@ -789,10 +789,10 @@ export default function ScfPledgesPage() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <Input type="text" maxLength={6} inputMode="numeric" value={releaseTwoFaCode} onChange={(e) => setReleaseTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="2FA 动态验证码（6 位）" className="h-9 font-mono tracking-widest" />
+                  <Input type="text" maxLength={6} inputMode="numeric" value={releaseTwoFaCode} onChange={(e) => setReleaseTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="身份验证器验证码（6 位）" className="h-9 font-mono tracking-widest" />
                   <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
                 </div>
-                {/* V9.39：2FA 连续错误达上限后的锁定提示 */}
+                {/* V9.39：身份验证器连续错误达上限后的锁定提示 */}
                 <WalletTwoFaLockNotice message={releaseTwoFaLockMessage} />
               </div>
             </div>

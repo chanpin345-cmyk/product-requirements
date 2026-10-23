@@ -589,7 +589,7 @@ export default function PledgePoolPage() {
    * 余额不足（含 Gas）时弹窗置灰确认按钮并展示拦截文案；数据层 walletTransfer 同口径兜底。
    */
   const repayQuote = repayDue ? getWalletTransferQuote('merchant', { symbol: 'USDC', amount: repayDue.total }) : null;
-  /** V9.39：商户钱包 2FA 锁定态——锁定期内禁用还款确认 */
+  /** V9.39：商户钱包身份验证器锁定态——锁定期内禁用还款确认 */
   const repayTwoFaLockMessage = getTwoFaLockMessage('merchant');
   const repayTwoFaLocked = getTwoFaLockState('merchant').locked;
 
@@ -896,7 +896,7 @@ export default function PledgePoolPage() {
     }
   };
 
-  /** 审核通过后（V9.0）：确认还款信息 + 商户钱包凭据（邮箱验证码 + 2FA 动态验证码，V9.39）→ 自钱包转出本息 → 待汇银人工确认回款 */
+  /** 审核通过后（V9.0）：确认还款信息 + 商户钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 自钱包转出本息 → 待汇银人工确认回款 */
   const handleRepayTransfer = async () => {
     if (!repayTarget || !repayDue) return;
     // V9.21 前置拦截：付款钱包余额不足（含 Gas）时按钮已置灰，此处兜底防绕过
@@ -908,13 +908,13 @@ export default function PledgePoolPage() {
       toast.error('请输入邮箱验证码');
       return;
     }
-    // V9.39：2FA 锁定期内直接拒绝（按钮已置灰，此处兜底）
+    // V9.39：身份验证器锁定期内直接拒绝（按钮已置灰，此处兜底）
     if (repayTwoFaLocked) {
-      toast.error('2FA 已锁定', { description: repayTwoFaLockMessage || undefined });
+      toast.error('身份验证器已锁定', { description: repayTwoFaLockMessage || undefined });
       return;
     }
     if (!repayTwoFaCode.trim()) {
-      toast.error('请输入 2FA 验证码');
+      toast.error('请输入身份验证器验证码');
       return;
     }
     setSubmitting(true);
@@ -924,8 +924,8 @@ export default function PledgePoolPage() {
       if (!result) {
         // V9.39：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
         const lockMessage = getTwoFaLockMessage('merchant');
-        toast.error(lockMessage ? '2FA 已锁定' : '还款验证失败', {
-          description: lockMessage || `邮箱验证码或 2FA 验证码不正确（剩余 ${getTwoFaLockState('merchant').remainingAttempts} 次尝试），或钱包 USDC 余额不足`,
+        toast.error(lockMessage ? '身份验证器已锁定' : '还款验证失败', {
+          description: lockMessage || `邮箱验证码或身份验证器验证码不正确（剩余 ${getTwoFaLockState('merchant').remainingAttempts} 次尝试），或钱包 USDC 余额不足`,
         });
         return;
       }
@@ -1653,7 +1653,7 @@ export default function PledgePoolPage() {
                   </div>
                 )}
               </div>
-              {/* V9.39：商户钱包凭据验证（邮箱验证码 + 2FA 动态验证码）替代托管流水号录入 */}
+              {/* V9.39：商户钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-2.5">
                 <div className="text-xs font-medium text-emerald-800">商户钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
@@ -1676,10 +1676,10 @@ export default function PledgePoolPage() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  <Input type="text" maxLength={6} inputMode="numeric" value={repayTwoFaCode} onChange={(e) => setRepayTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="2FA 动态验证码（6 位）" className="h-9 font-mono tracking-widest" />
+                  <Input type="text" maxLength={6} inputMode="numeric" value={repayTwoFaCode} onChange={(e) => setRepayTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="身份验证器验证码（6 位）" className="h-9 font-mono tracking-widest" />
                   <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
                 </div>
-                {/* V9.39：2FA 连续错误达上限后的锁定提示 */}
+                {/* V9.39：身份验证器连续错误达上限后的锁定提示 */}
                 <WalletTwoFaLockNotice message={repayTwoFaLockMessage} />
               </div>
             </div>

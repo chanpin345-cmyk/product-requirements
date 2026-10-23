@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 
 /**
- * 2FA 密钥伪 QR 点阵（V9.39 共享组件，演示示意）——模式照 wallet-transfer-panel 的 WalletQrCode
+ * 身份验证器密钥伪 QR 点阵（V9.39 共享组件，演示示意）——模式照 wallet-transfer-panel 的 WalletQrCode
  * 与 two-factor-auth-settings：以 secret 字符码为 seed 生成点阵 + 三个定位角，
  * 不可被真实扫码器识别——用户按「手动输入密钥」录入验证器即可。
  */
