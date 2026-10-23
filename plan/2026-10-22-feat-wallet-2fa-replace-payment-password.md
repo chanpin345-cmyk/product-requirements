@@ -2,7 +2,7 @@
 
 ## 一、变更概要
 
-MPC 钱包三处转账凭据的第二因子由「支付密码（6 位数字）」全面替换为「**2FA 动态验证码（RFC 6238 TOTP）**」：创建钱包不再设置支付密码，改为绑定 2FA 验证器（伪 QR + 手输密钥 + 推荐验证器工具图）；恢复钱包改为三因子（邮箱验证码 + 2FA 码 + 钱包口令）；钱包内转账 / 汇银放款 / 商户还款凭据弹窗只填 2FA 码即可完成转账；安全面板「修改支付密码」下线，新增「重新绑定 2FA」三步换绑。凭据连续错误锁定机制（3 次锁 30 分钟）原样迁移到 2FA 码。
+MPC 钱包三处转账凭据的第二因子由「支付密码（6 位数字）」全面替换为「**2FA 动态验证码（RFC 6238 TOTP）**」：创建钱包不再设置支付密码，改为绑定 2FA 验证器（伪 QR + 手输密钥 + 推荐验证器工具文案）；恢复钱包改为三因子（邮箱验证码 + 2FA 码 + 钱包口令）；钱包内转账 / 汇银放款 / 商户还款凭据弹窗只填 2FA 码即可完成转账；安全面板「修改支付密码」下线，新增「重新绑定 2FA」三步换绑。凭据连续错误锁定机制（3 次锁 30 分钟）原样迁移到 2FA 码。
 
 ## 二、需求详情
 
@@ -11,7 +11,7 @@ MPC 钱包三处转账凭据的第二因子由「支付密码（6 位数字）�
 - 已确认口径：恢复流程**保留钱包口令校验**（三因子）；2FA 错误**沿用 3 次锁 30 分钟机制**。
 - **数据层**：新增共享 TOTP 工具 `src/lib/totp.ts`（SHA-1/HMAC 纯 JS，30 秒周期 / 6 位 / ±1 窗口，演示后门码 123456 与登录 2FA 同口径；存量登录两份副本不迁移）。`MpcWalletAccount` 删 `paymentPassword/paymentPasswordFailedAttempts/paymentPasswordLockedUntil`，增 `totpSecret/totpBoundAt/twoFaFailedAttempts/twoFaLockedUntil`；`WALLET_VERSION` 升至 **5**（旧版含支付密码存档重置为未激活）。
 - **2FA 密钥保管库**：新增 `starrysea_mpc_wallet_2fa_vault`（模拟服务端留存，与口令保管库对称）——本地钱包存档被清后恢复流程仍可校验动态码，且**沿用保管库原密钥重建**（验证器 App 无需重绑；无登记时生成新密钥兜底）。
-- **创建向导**（step2）：支付密码块 → 「绑定 2FA 验证器」块——系统生成 Base32 密钥（32 位），展示伪 QR 点阵（共享组件 `totp-qr-code.tsx`）+ 手输密钥（可复制）+ 推荐验证器工具对照图（`public/2fa-recommended-tools.jpg`：iOS 用 iCloud 密码 / 国行 Android 用 MS Authenticator / 鸿蒙用 OTP Token 等）+ 动态码输入（`verifyTOTP` 本地即时校验）；口令块保留不变。
+- **创建向导**（step2）：支付密码块 → 「绑定 2FA 验证器」块——系统生成 Base32 密钥（32 位），展示伪 QR 点阵（共享组件 `totp-qr-code.tsx`）+ 手输密钥（可复制）+ **推荐验证器工具文案列表**（iOS 首选 iCloud 钥匙串「密码」App、次选 Microsoft Authenticator / 2FAS；国行 Android 首选 Microsoft Authenticator、次选 腾讯身份验证器；鸿蒙 NEXT 首选《OTP Token》/《离线验证器》、次选 腾讯身份验证器微信小程序版 / 华为易出境 APP）+ 动态码输入（`verifyTOTP` 本地即时校验）；口令块保留不变。
 - **恢复向导**（step2）：2FA 动态码（耗时前 `verifyRecoveryTwoFaCode` 预校验快速失败）+ 钱包口令（`verifyRecoveryPassphrase`，新增显隐切换）。
 - **三处凭据弹窗**：钱包转账面板（`credTwoFaCode`）、商户还款（`repayTwoFaCode` → `confirmRedemptionRepayment({emailCode, twoFaCode})`）、汇银放款（`releaseTwoFaCode` → `releasePledgeHkdap({emailCode, twoFaCode})`）——统一走 `verifyWalletTwoFaCode`（含失败计次锁定）。
 - **锁定机制**：`TWOFA_MAX_ATTEMPTS=3` / `TWOFA_LOCK_MS=30min`；`wallet-payment-password-lock-notice.tsx` 删除 → `wallet-twofa-lock-notice.tsx`（`useTwoFaLock` / `WalletTwoFaLockNotice`）；红条文案「2FA 验证码连续输入错误 3 次，已锁定，请于 HH:MM 后重试」。
@@ -37,12 +37,11 @@ MPC 钱包三处转账凭据的第二因子由「支付密码（6 位数字）�
 | `src/app/scf/pledges/page.tsx` | 修改 | 放款弹窗 2FA 凭据 |
 | `src/app/transfer/[id]/page.tsx` | 修改 | 安全验证行文案 |
 | `src/app/issuer/warehouse/wallet/page.tsx` / `src/app/scf/wallet/page.tsx` | 修改 | 注释口径 |
-| `public/2fa-recommended-tools.jpg` | 新增 | 推荐验证器工具对照图（用户提供） |
 | `public/prd/warehouse-tokenization-prd.md` | 修改 | V9.39 版本历史 + 5.8 全节 + 流程图 + 演示路径同步 |
 
 ## 四、测试要点
 
-1. **创建**：`/issuer/warehouse/wallet` 清档后走三步——step2 出现「绑定 2FA 验证器」（伪 QR + 密钥 + 推荐图）；动态码输错拦截、输 123456 通过；口令保留；强制下载口令文件后进钱包；localStorage `starrysea_mpc_wallets` 含 `totpSecret`、无 `paymentPassword`，2FA 保管库同步。
+1. **创建**：`/issuer/warehouse/wallet` 清档后走三步——step2 出现「绑定 2FA 验证器」（伪 QR + 密钥 + 推荐工具文案列表）；动态码输错拦截、输 123456 通过；口令保留；强制下载口令文件后进钱包；localStorage `starrysea_mpc_wallets` 含 `totpSecret`、无 `paymentPassword`，2FA 保管库同步。
 2. **转账**：钱包内转账凭据弹窗 = 邮箱码 + 2FA 码，通过后跳 `/transfer/[id]` 六段进度；「安全验证」行显示「邮箱验证码 + 2FA 验证码 已通过」。
 3. **放款/还款**：`/scf/pledges` 放款、`/issuer/warehouse/pledge-pool` 还款弹窗凭据区同为 2FA 口径，提交后跳转账详情页。
 4. **恢复**：清 `starrysea_mpc_wallets`（留保管库）→ 恢复入口 → 邮箱码 → 2FA 码 + 口令三因子 → 15 秒加载 → 恢复成功且 `totpSecret` 沿用原值。
