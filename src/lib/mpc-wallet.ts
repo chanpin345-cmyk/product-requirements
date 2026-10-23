@@ -98,6 +98,8 @@ const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
 const PASSPHRASE_VAULT_KEY = 'starrysea_mpc_wallet_passphrase_vault';
 /** V9.39：2FA 密钥保管库（模拟服务端留存——恢复钱包时本地存档已清，凭此库校验动态码） */
 const TWOFA_VAULT_KEY = 'starrysea_mpc_wallet_2fa_vault';
+/** V9.42：钱包地址保管库（模拟服务端留存——恢复钱包沿用原 MPC 地址，不再重新分配） */
+const ADDRESS_VAULT_KEY = 'starrysea_mpc_wallet_address_vault';
 const WALLET_VERSION = 5; // V9.39：支付密码替换为 2FA（totpSecret）——版本变更触发旧存档自动重置
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
@@ -677,14 +679,14 @@ function ensureHuiyinDefaultContact() {
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 绑定 2FA 密钥 + 初始资产（USDC，链 eth）与入金 + 默认联系人 */
-export function activateWallet(kind: WalletAccountKind, input: { email: string; totpSecret: string; passphrase: string }): MpcWalletAccount {
+/** 激活钱包：生成 MPC 地址 + 绑定 2FA 密钥 + 初始资产（USDC，链 eth）与入金 + 默认联系人；恢复时传入 mpcAddress 沿用原地址 */
+export function activateWallet(kind: WalletAccountKind, input: { email: string; totpSecret: string; passphrase: string; mpcAddress?: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
     kind,
     activated: true,
     email: input.email.trim().toLowerCase(),
-    mpcAddress: generateMpcAddress(),
+    mpcAddress: input.mpcAddress?.trim() || generateMpcAddress(),
     totpSecret: input.totpSecret.trim().toUpperCase(),
     totpBoundAt: now,
     passphrase: input.passphrase.trim(),
@@ -722,6 +724,8 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
   savePassphraseToVault(kind, input.passphrase.trim());
   // V9.39：2FA 密钥同步登记到保管库（本地存档被清后恢复流程仍可校验动态码）
   saveTwoFaToVault(kind, account.totpSecret);
+  // V9.42：MPC 地址登记到保管库（恢复钱包凭此沿用原地址，不重新分配）
+  saveAddressToVault(kind, account.mpcAddress);
   // V9.1：汇银钱包激活时补写商户钱包的「汇银质押池」默认联系人（覆盖先商户后汇银的激活顺序）
   if (kind === 'huiyin') {
     ensureHuiyinDefaultContact();
@@ -901,6 +905,24 @@ function saveTwoFaToVault(kind: WalletAccountKind, secret: string) {
   localStorage.setItem(TWOFA_VAULT_KEY, JSON.stringify(vault));
 }
 
+/** 读取钱包地址保管库（kind → MPC 地址；模拟服务端留存，V9.42——恢复钱包沿用原地址） */
+function readAddressVault(): Partial<Record<WalletAccountKind, string>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem(ADDRESS_VAULT_KEY) || '{}') as Partial<Record<WalletAccountKind, string>>;
+  } catch {
+    return {};
+  }
+}
+
+/** 写入钱包地址保管库（激活时登记——恢复流程凭此沿用原 MPC 地址，不重新分配） */
+function saveAddressToVault(kind: WalletAccountKind, address: string) {
+  if (typeof window === 'undefined') return;
+  const vault = readAddressVault();
+  vault[kind] = address;
+  localStorage.setItem(ADDRESS_VAULT_KEY, JSON.stringify(vault));
+}
+
 /** 读取钱包绑定的 2FA 密钥（保管库优先——恢复场景本地存档可能已被清；无登记返回 null） */
 export function getWalletTwoFaSecret(kind: WalletAccountKind): string | null {
   return readTwoFaVault()[kind] ?? getMpcWalletAccount(kind)?.totpSecret ?? null;
@@ -917,11 +939,6 @@ export function verifyRecoveryTwoFaCode(kind: WalletAccountKind, code: string): 
 }
 
 /**
- * V9.12：恢复钱包（已有钱包，换设备/清缓存后）——
- * V9.39 凭据口径：邮箱验证码 + 2FA 动态验证码 + 钱包口令三因子（口令与 2FA 密钥均比对保管库，
- * 本地存档被清后仍可校验）；通过后沿用原 2FA 密钥按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
- */
-/**
  * V9.23：恢复前的口令预校验（与 recoverWallet 的保管库比对同口径）。
  * 供激活面板在「钱包恢复中」耗时之前快速失败，避免用户等满加载时长才发现口令错误。
  */
@@ -931,17 +948,24 @@ export function verifyRecoveryPassphrase(kind: WalletAccountKind, passphrase: st
   return vaultPassphrase === undefined || vaultPassphrase === passphrase.trim();
 }
 
+/**
+ * V9.12：恢复钱包（已有钱包，换设备/清缓存后）——
+ * V9.39 凭据口径：邮箱验证码 + 2FA 动态验证码 + 钱包口令三因子（口令与 2FA 密钥均比对保管库，
+ * 本地存档被清后仍可校验）；通过后**恢复钱包**——沿用原 MPC 地址与原 2FA 密钥按初始资产重建
+ * （V9.42 起不再重新分配地址，收款地址与验证器 App 均无需变更；保管库无登记时兜底生成）。
+ */
 export function recoverWallet(kind: WalletAccountKind, input: { email: string; totpCode: string; passphrase: string }): MpcWalletAccount | null {
   // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验 2FA 动态码格式与保管库 secret 匹配
   if (!isValidTwoFaCode(input.totpCode)) return null;
   if (!verifyRecoveryTwoFaCode(kind, input.totpCode)) return null;
   // V9.18 口令找回校验：与口令保管库登记口令比对（本地存档被清后仍可校验）
   if (!verifyRecoveryPassphrase(kind, input.passphrase)) return null;
-  // 沿用原 2FA 密钥重建（用户验证器 App 无需重新绑定）；保管库无登记时生成新密钥兜底
+  // 沿用原 2FA 密钥与原 MPC 地址重建钱包（用户验证器 App 与收款地址均无需变更）；保管库无登记时兜底生成
   const restored = activateWallet(kind, {
     email: input.email,
     totpSecret: readTwoFaVault()[kind] || generateBase32Secret(32),
     passphrase: input.passphrase,
+    mpcAddress: readAddressVault()[kind],
   });
   if (restored) {
     savePassphraseToVault(kind, input.passphrase.trim());
@@ -958,6 +982,7 @@ export function resetMpcWallets() {
   localStorage.removeItem(VERIFICATION_KEY);
   localStorage.removeItem(PASSPHRASE_VAULT_KEY);
   localStorage.removeItem(TWOFA_VAULT_KEY);
+  localStorage.removeItem(ADDRESS_VAULT_KEY);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 

@@ -104,7 +104,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
 
   /** 加载态分段提示（按进度递进） */
   const provisioningSteps = provisioning === 'recover'
-    ? ['正在核验找回凭据…', '正在重建钱包密钥分片…', '正在重新分配 MPC 地址…', '正在同步初始资产与联系人…']
+    ? ['正在核验找回凭据…', '正在恢复钱包密钥分片…', '正在恢复原 MPC 地址…', '正在同步初始资产与联系人…']
     : ['正在生成 MPC 密钥分片…', '正在派生钱包地址…', '正在链上开户并写入初始资产…', '正在同步凭据与默认联系人…'];
   const provisioningPhase = provisioningSteps[Math.min(provisioningSteps.length - 1, Math.floor(provisionProgress / 25))];
 
@@ -639,7 +639,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           <div className="text-center space-y-3 py-6">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
             <div className="text-lg font-semibold text-gray-900">钱包恢复成功</div>
-            <p className="text-sm text-gray-500">初始资产 USDC {DEMO_INITIAL_DEPOSIT.toLocaleString()} 已按恢复口径重建入账</p>
+            <p className="text-sm text-gray-500">钱包已恢复，原地址与初始资产已恢复入账</p>
             <p className="text-xs text-gray-400 font-mono break-all px-2">{getWalletMpcAddress(account) || '—'}</p>
           </div>
         )}
