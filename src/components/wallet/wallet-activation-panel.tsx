@@ -11,7 +11,7 @@ import {
   requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, getMpcWalletAccount,
   activateWallet, recoverWallet, isValidPassphrase, buildPassphraseFile, parsePassphraseFile, markPassphraseFileDownloaded,
   verifyRecoveryPassphrase, createWalletTwoFaSecret, isValidTwoFaCode, verifyRecoveryTwoFaCode, verifyWalletTwoFaCode,
-  DEMO_INITIAL_DEPOSIT, WALLET_PROVISIONING_MS, WALLET_ACCOUNT_LABELS, type WalletAccountKind,
+  DEMO_INITIAL_DEPOSIT, DEMO_STABLECOIN_BALANCE, WALLET_PROVISIONING_MS, WALLET_ACCOUNT_LABELS, type WalletAccountKind,
 } from '@/lib/mpc-wallet';
 import { DEMO_TOTP_CODE, verifyTOTP } from '@/lib/totp';
 import { TotpQrCode } from '@/components/wallet/totp-qr-code';
@@ -611,7 +611,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           <div className="text-center space-y-4 py-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
             <div className="text-lg font-semibold text-gray-900">钱包激活成功</div>
-            <p className="text-sm text-gray-500">钱包地址已生成，初始资产 USDC {DEMO_INITIAL_DEPOSIT.toLocaleString()} 已入账</p>
+            <p className="text-sm text-gray-500">钱包地址已生成，初始资产 USDC {DEMO_INITIAL_DEPOSIT.toLocaleString()} · HKDAP {DEMO_STABLECOIN_BALANCE.toLocaleString()} · USDT {DEMO_STABLECOIN_BALANCE.toLocaleString()} 已入账</p>
             <p className="text-xs text-gray-400 font-mono break-all px-2">{getWalletMpcAddress(account) || '—'}</p>
             <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 space-y-3 text-left">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-amber-800">

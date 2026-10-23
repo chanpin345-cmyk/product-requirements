@@ -100,20 +100,26 @@ const PASSPHRASE_VAULT_KEY = 'starrysea_mpc_wallet_passphrase_vault';
 const TWOFA_VAULT_KEY = 'starrysea_mpc_wallet_2fa_vault';
 /** V9.42：钱包地址保管库（模拟服务端留存——恢复钱包沿用原 MPC 地址，不再重新分配） */
 const ADDRESS_VAULT_KEY = 'starrysea_mpc_wallet_address_vault';
-const WALLET_VERSION = 5; // V9.39：支付密码替换为 2FA（totpSecret）——版本变更触发旧存档自动重置
+const WALLET_VERSION = 6; // V9.43：初始资产新增 HKDAP / USDT 稳定币——版本变更触发旧存档自动重置（回未激活态重新演示三币种）
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
 export const DEMO_INITIAL_DEPOSIT = 100_000;
 /** USDC 演示合约地址（V9.17：全线计价单位统一 USDC，原 HKDAP 合约地址沿用为主稳定币合约） */
 export const USDC_DEMO_CONTRACT = '0xA3d8F2b9C4e17D6a5B0f8E3c2D9a1B4f6E7c5D8a';
-/** 稳定币初始入金（演示余额） */
+/** V9.43：HKDAP / USDT 稳定币演示合约地址 */
+export const HKDAP_DEMO_CONTRACT = '0x7C4aE1b93Df6028B5aC9e47D1f3A6B0c8E5d2F91';
+export const USDT_DEMO_CONTRACT = '0x2F8bD6c41Ae9073C6bD5e82F0a4C7d9E1b3F6a80';
+/** 稳定币初始入金（演示余额：HKDAP / USDT 各 10,000） */
 export const DEMO_STABLECOIN_BALANCE = 10_000;
 /**
  * V9.7：各代币对 USDC 的演示汇率（稳定币 1:1；RWA 代币按铸造时仓单价值锚定，
  * 演示统一取 1 代币 ≈ 30,000 USDC 的中位口径）。
+ * V9.43：外币稳定币资产恢复多币种——USDC / HKDAP / USDT 均 1:1 计入总额。
  */
 export const DEMO_USDC_RATES: Record<string, number> = {
   USDC: 1,
+  HKDAP: 1,
+  USDT: 1,
 };
 const DEMO_RWA_TOKEN_RATE = 30_000;
 
@@ -701,6 +707,21 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
         balance: DEMO_INITIAL_DEPOSIT,
         addedAt: now,
       },
+      // V9.43：新增稳定币币种 HKDAP / USDT（各 10,000 演示余额，独立合约，链 eth）
+      {
+        symbol: 'HKDAP',
+        contractAddress: HKDAP_DEMO_CONTRACT,
+        chain: 'eth',
+        balance: DEMO_STABLECOIN_BALANCE,
+        addedAt: now,
+      },
+      {
+        symbol: 'USDT',
+        contractAddress: USDT_DEMO_CONTRACT,
+        chain: 'eth',
+        balance: DEMO_STABLECOIN_BALANCE,
+        addedAt: now,
+      },
     ],
     transfers: [
       {
@@ -710,6 +731,28 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
         counterpartyLabel: '激活初始入金（演示初始资金）',
         symbol: 'USDC',
         amount: DEMO_INITIAL_DEPOSIT,
+        txHash: genTxHash(),
+        at: now,
+        note: '钱包激活初始入金',
+      },
+      {
+        id: genId('wt'),
+        direction: 'in',
+        counterpartyAddress: 'MPC 系统',
+        counterpartyLabel: '激活初始入金（演示初始资金）',
+        symbol: 'HKDAP',
+        amount: DEMO_STABLECOIN_BALANCE,
+        txHash: genTxHash(),
+        at: now,
+        note: '钱包激活初始入金',
+      },
+      {
+        id: genId('wt'),
+        direction: 'in',
+        counterpartyAddress: 'MPC 系统',
+        counterpartyLabel: '激活初始入金（演示初始资金）',
+        symbol: 'USDT',
+        amount: DEMO_STABLECOIN_BALANCE,
         txHash: genTxHash(),
         at: now,
         note: '钱包激活初始入金',
