@@ -149,23 +149,20 @@ export interface TransferOnChainFields {
   bizLabel: string;
 }
 
-/** 链上信息：TxHash / 区块 / 确认数 / 链 / 地址 / 合约 / Nonce（Gas 费仅在转账信息区展示一行） */
+/** 链上信息：TxHash / 区块 / 链 / 地址 / 合约（V9.40 起不再展示区块确认数与 Nonce；TxHash 与代币合约完整展示不截断；Gas 费仅在转账信息区展示一行） */
 export function TransferOnChainSection({ progress, fields }: { progress: TransferProgress; fields: TransferOnChainFields }) {
   const chain = getWalletChain(fields.chainId);
   return (
     <div className="space-y-2.5 text-sm">
       <DetailRow label="交易哈希 TxHash">
         {progress.mined
-          ? <ExplorerLink chain={fields.chainId} kind="tx" value={fields.txHash} label="交易哈希" className="justify-end text-right" />
+          ? <ExplorerLink chain={fields.chainId} kind="tx" value={fields.txHash} label="交易哈希" full className="justify-end text-right" />
           : <span className="font-mono text-xs text-gray-500 break-all text-right">{fields.txHash}<span className="text-gray-400">（出块后可查）</span></span>}
       </DetailRow>
       <DetailRow label="状态">
         {progress.mined
           ? <span className="text-xs"><span className="text-emerald-700 font-medium">已打包</span> · 区块 <span className="font-mono">#{progress.blockNumber.toLocaleString('en-US')}</span> · {new Date(progress.blockTimestamp).toLocaleString('zh-CN')}</span>
           : <span className="text-xs text-amber-700">等待出块</span>}
-      </DetailRow>
-      <DetailRow label="区块确认数">
-        <span className="text-xs font-mono">{progress.confirmations} / {progress.requiredConfirmations}</span>
       </DetailRow>
       <DetailRow label="目标链">
         <span className="text-xs"><Badge variant="outline" className="text-[10px] mr-1">{chain.badge}</Badge>{chain.name}</span>
@@ -178,12 +175,9 @@ export function TransferOnChainSection({ progress, fields }: { progress: Transfe
       </DetailRow>
       {fields.contractAddress && (
         <DetailRow label="代币合约">
-          <ExplorerLink chain={fields.chainId} kind="token" value={fields.contractAddress} label="代币合约地址" className="justify-end text-right" />
+          <ExplorerLink chain={fields.chainId} kind="token" value={fields.contractAddress} label="代币合约地址" full className="justify-end text-right" />
         </DetailRow>
       )}
-      <DetailRow label="Nonce">
-        <span className="font-mono text-xs">{progress.nonce}</span>
-      </DetailRow>
     </div>
   );
 }
