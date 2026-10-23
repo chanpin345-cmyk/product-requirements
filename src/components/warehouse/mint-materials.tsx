@@ -8,14 +8,14 @@
  */
 
 import { useState } from 'react';
-import { CheckCircle2, Download, Eye, FileText, Upload } from 'lucide-react';
+import { CheckCircle2, Download, Eye, FileText, Plus, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import {
   MINT_MATERIAL_KEYS, MINT_MATERIAL_LABELS, isMintMaterialsComplete,
-  type MintMaterialFile, type MintMaterials,
+  type MintMaterialFile, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 
 /** dataUrl → Blob 下载（原始文件名）；无 dataUrl 的演示材料提示不可下载 */
@@ -51,13 +51,16 @@ async function readFileAsDataUrl(f: File): Promise<string | undefined> {
 }
 
 /**
- * 铸币申请材料上传列表（五类必传）：
+ * 铸币/质押申请材料上传列表（五类必传）：
  * 每行 = 材料名 + 上传/重传按钮 + 已上传态（文件名/大小/预览/移除）。
+ * V9.50：title 可选参数——质押弹窗复用时标题改「质押申请材料」。
  */
-export function MintMaterialsUploadList({ materials, onChange }: {
+export function MintMaterialsUploadList({ materials, onChange, title = '铸币申请材料' }: {
   materials: MintMaterials;
   /** 函数式更新——多文件连续/并发上传时避免以渲染期旧快照互相覆盖 */
   onChange: (updater: (prev: MintMaterials) => MintMaterials) => void;
+  /** 上下文标题（质押弹窗传「质押申请材料」） */
+  title?: string;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export function MintMaterialsUploadList({ materials, onChange }: {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-gray-800">铸币申请材料 <span className="text-red-500">*</span></div>
+        <div className="text-sm font-medium text-gray-800">{title} <span className="text-red-500">*</span></div>
         <div className="text-[11px] text-gray-400">{MINT_MATERIAL_KEYS.filter((k) => materials[k]).length} / {MINT_MATERIAL_KEYS.length} 已上传</div>
       </div>
       {MINT_MATERIAL_KEYS.map((key) => {
@@ -276,4 +279,121 @@ function materialDocRows(label: string, file: MintMaterialFile): [string, string
     ['上传时间', new Date(file.uploadedAt).toLocaleString('zh-CN')],
     ['上传人', file.uploadedBy || '—'],
   ];
+}
+
+/**
+ * 质押补充材料上传区（V9.50）：自由命名 · 可多份 · 可增删/重传/预览（选传，不设数量上限）。
+ * 与五类材料区分：五类必传不可移除；补充材料按 id 增删改，重传同 id 覆盖（提交时 diff 判 replaced）。
+ */
+export function PledgeExtraMaterialsUploadList({ files, onChange }: {
+  files: PledgeExtraMaterialFile[];
+  onChange: (updater: (prev: PledgeExtraMaterialFile[]) => PledgeExtraMaterialFile[]) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previewFile = files.find((f) => f.id === previewId) ?? null;
+
+  const handlePick = async (f: File | undefined, replaceId?: string) => {
+    if (!f) return;
+    if (f.size > MAX_FILE_BYTES) {
+      toast.error('单文件不能超过 200MB');
+      return;
+    }
+    setBusy(true);
+    try {
+      const dataUrl = await readFileAsDataUrl(f);
+      const base = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' };
+      if (replaceId) {
+        // 重新上传：同 id 覆盖（uploadedAt 更新 → 提交时 diff 判 replaced）
+        onChange((prev) => prev.map((x) => (x.id === replaceId ? { ...x, ...base } : x)));
+      } else {
+        const id = `ext_${Date.now()}_${files.length}`;
+        onChange((prev) => [...prev, { id, ...base }]);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemove = (id: string) => {
+    onChange((prev) => prev.filter((f) => f.id !== id));
+    if (previewId === id) setPreviewId(null);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="text-sm font-medium text-gray-800">其他补充材料 <span className="text-[11px] font-normal text-gray-400">选传 · 可多份</span></div>
+        <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors">
+          {busy ? '读取中…' : <><Plus className="h-3.5 w-3.5 mr-0.5" /> 添加</>}
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp"
+            className="hidden"
+            disabled={busy}
+            onChange={(e) => { void handlePick(e.target.files?.[0]); e.target.value = ''; }}
+          />
+        </label>
+      </div>
+      {files.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-3 py-4 text-center text-[11px] text-gray-400">
+          暂无补充材料 · 可选，如担保补充协议、检测报告等
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          {files.map((file) => (
+            <div key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="h-7 w-7 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-gray-800 truncate">{file.name}</div>
+                  <div className="text-[11px] text-gray-500 truncate">
+                    {file.size ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : '—'} · {new Date(file.uploadedAt).toLocaleString('zh-CN')}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-blue-600 hover:text-blue-700" onClick={() => setPreviewId(file.id)}>
+                  <Eye className="h-3.5 w-3.5 mr-0.5" /> 预览
+                </Button>
+                <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
+                  {busy ? '读取中…' : '重新上传'}
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    className="hidden"
+                    disabled={busy}
+                    onChange={(e) => { void handlePick(e.target.files?.[0], file.id); e.target.value = ''; }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="h-7 w-7 rounded-md flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  onClick={() => handleRemove(file.id)}
+                >
+                  <XCircle className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <FilePreviewDialog
+        open={previewId !== null}
+        onOpenChange={(open) => !open && setPreviewId(null)}
+        title={previewFile ? `补充材料预览 · ${previewFile.name}` : '补充材料预览'}
+        docLabel={previewFile ? `${previewFile.name}（质押补充材料）` : '补充材料'}
+        rows={previewFile ? [
+          ['文件名', previewFile.name],
+          ['文件大小', previewFile.size ? `${(previewFile.size / 1024 / 1024).toFixed(1)} MB` : '—'],
+          ['上传时间', new Date(previewFile.uploadedAt).toLocaleString('zh-CN')],
+          ['上传人', previewFile.uploadedBy || '—'],
+          ['材料类别', '其他补充材料（自由命名）'],
+        ] : []}
+        file={previewFile ? { name: previewFile.name, size: previewFile.size, dataUrl: previewFile.dataUrl } : null}
+      />
+    </div>
+  );
 }

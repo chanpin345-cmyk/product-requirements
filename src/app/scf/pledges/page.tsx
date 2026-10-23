@@ -17,7 +17,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
-import { ReceiptReviewFilesPanel } from '@/components/warehouse/receipt-review-files';
+import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getAllReceiptsWithState, approvePledge, rejectPledge, releasePledgeHkdap, useWarehouseTokenizationSignal,
@@ -395,6 +395,10 @@ export default function ScfPledgesPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           {badge ? <Badge className={badge.cls}>{badge.text}</Badge> : null}
+                          {/* V9.50：待审批且本轮材料有变更时提示「材料已更新」（已审批记录的 log 保留审计不挂徽章） */}
+                          {pledge.approvalStatus === 'pending' && (pledge.materialUpdateLog?.length ?? 0) > 0 && (
+                            <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 text-[11px]">材料已更新</Badge>
+                          )}
                           {!isActive && <Badge variant="outline" className="text-[11px]">已结束</Badge>}
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
@@ -599,8 +603,10 @@ export default function ScfPledgesPage() {
                   />
                 </div>
               </div>
-              {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
+              {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.50 快照优先 */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
+              {/* V9.50 更新文件展示模块：本轮新上传/替换材料（log 为空整块隐藏） */}
+              <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
               <div className="space-y-1.5">
                 <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
@@ -826,6 +832,8 @@ export default function ScfPledgesPage() {
               <div className="space-y-1.5">
                 <Label>驳回理由（必填）</Label>
                 <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="如：质押率过高需补充担保 / 品类清单需调整" />
+                {/* V9.50：驳回操作提示——商户可修改材料后重新提交 */}
+                <p className="text-[11px] text-gray-400">驳回后商户可修改/替换五类申请材料并补充上传其他文件，重新提交经仓库锁仓后再次进入审批。</p>
               </div>
             </div>
           )}

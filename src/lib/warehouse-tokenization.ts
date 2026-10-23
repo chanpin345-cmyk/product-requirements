@@ -134,6 +134,12 @@ export interface PledgeRecord {
   lockFailedAt?: string;
   /** 仓库锁仓凭证（V9.29：仓库管理员在 WMS 后台上传，上传后质押申请进入汇银审批） */
   lockVoucher?: WarehouseVoucherFile;
+  /** 质押申请材料快照（V9.50）：提交质押申请时五类材料的副本——SCF 审核以本快照为准，不回写铸币存档 state.mintMaterials */
+  pledgeMaterials?: MintMaterials;
+  /** 商户补充上传的其他材料（V9.50 · 自由命名可多份，与审批合同 contracts 区分） */
+  extraMaterials?: PledgeExtraMaterialFile[];
+  /** 本轮相对上一轮的材料变更标记（V9.50 · 仅驳回重提轮生成；首提交/锁仓失败重提为 undefined；SCF「更新文件展示模块」据此渲染） */
+  materialUpdateLog?: PledgeMaterialChangeEntry[];
 }
 
 /** 仓库方凭证文件（V9.29 锁仓/解锁仓凭证；dataUrl 存在时内嵌预览，否则模拟文档） */
@@ -332,7 +338,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 27; // V9.35：审批合同文件（借款/质押必传+担保/其他选传）取代合同编号录入，已审批种子补演示合同，旧存档自动重建
+export const DEMO_DATA_VERSION = 28; // V9.50：质押申请材料快照（五类+补充材料）随 PledgeRecord 落库，已质押种子补快照、whr_016 补驳回态演示补充材料，旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1928,6 +1934,45 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       ? pledgeHistory.find((p) => p.id === s.pledge!.id) || s.pledge
       : s.pledge;
     return { ...s, pledge, pledgeHistory, redemptionHistory };
+  }).map((s) => {
+    // V9.50 演示种子：已有质押记录按铸币材料归集补「质押申请材料快照」（SCF 审核以快照为准）；
+    // whr_016（驳回态演示）额外补 2 份补充材料演示商户补充上传能力。不造 materialUpdateLog——
+    // 完整变更演示走真实驳回→重提闭环（submitPledge 落 log）。
+    // uploadedAt 锚定 receipt.packagedAt（固定日期）而非构建时相对时间——种子跨构建重建时
+    // 上传时间不变，驳回重提 diff 才能正确识别「未动的文件透传」。
+    const receipt50 = getReceiptById(s.receiptId);
+    const no = receipt50?.receiptNo || s.receiptId;
+    const anchoredAt = receipt50?.packagedAt || s.lastUpdatedAt || daysAgo(31);
+    const pledgeHistory = s.pledgeHistory.map((p) => {
+      let next: PledgeRecord = p.pledgeMaterials
+        ? p
+        : {
+            ...p,
+            pledgeMaterials: {
+              purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+              shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+              logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+              customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+              warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+            },
+          };
+      // V9.50 补充材料种子（whr_016 驳回态演示）：2 份模拟补充材料（无 dataUrl → 预览走模拟文档）
+      if (s.receiptId === 'whr_016' && !next.extraMaterials?.length) {
+        next = {
+          ...next,
+          extraMaterials: [
+            { id: 'ext_seed_whr_016_0', name: `WHX-WHR-2026-016_补充担保品清单.pdf`, size: 310000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+            { id: 'ext_seed_whr_016_1', name: `WHX-WHR-2026-016_仓单顺位承诺函.pdf`, size: 384000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+          ],
+        };
+      }
+      return next;
+    });
+    // state.pledge 同步引用（材料快照/补充材料与 pledgeHistory 同 id 记录保持一致）
+    const pledge = s.pledge
+      ? pledgeHistory.find((p) => p.id === s.pledge!.id) || s.pledge
+      : s.pledge;
+    return { ...s, pledge, pledgeHistory };
   });
 }
 
@@ -2059,6 +2104,77 @@ export function isMintMaterialsComplete(materials?: MintMaterials): boolean {
   return MINT_MATERIAL_KEYS.every((key) => Boolean(materials?.[key]?.name));
 }
 
+/** 质押补充材料（V9.50 · 商户自由命名 · 可多份；id 供跨轮变更比对与列表 React key） */
+export interface PledgeExtraMaterialFile {
+  id: string;
+  name: string;
+  size?: number;
+  /** >2MB 仅元信息（沿用 readFileAsDataUrl 口径），预览走模拟文档 */
+  dataUrl?: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+}
+
+/** 材料变更类型：replaced=五类重传/补充材料重传；added=新增补充材料；removed=删除补充材料 */
+export type PledgeMaterialChangeKind = 'replaced' | 'added' | 'removed';
+
+export interface PledgeMaterialChangeEntry {
+  /** 文件标识：五类为 MintMaterialKey 原值；补充材料为 `extra:${id}` */
+  key: string;
+  /** 展示名：五类用 MINT_MATERIAL_LABELS[key]；补充材料用文件名 */
+  label: string;
+  kind: PledgeMaterialChangeKind;
+  /** 当前轮文件名（removed 时为被删文件的上一轮文件名） */
+  fileName?: string;
+}
+
+/** 深拷贝五类材料快照（逐份浅拷贝，避免 UI 编辑改到铸币存档对象） */
+function cloneMintMaterials(materials?: MintMaterials): MintMaterials {
+  const next: MintMaterials = {};
+  for (const key of MINT_MATERIAL_KEYS) {
+    const file = materials?.[key];
+    if (file) next[key] = { ...file };
+  }
+  return next;
+}
+
+/**
+ * 比较两轮质押材料，生成变更标记（上传时间/文件名/大小任一不同即视为替换）。
+ * 未动的文件透传上一轮对象、uploadedAt 不变——这是 diff 可靠的根基。
+ * 补充材料按 id 对齐：新 id → added；消失 → removed；同 id 变化 → replaced。
+ */
+export function diffPledgeMaterials(
+  prevFive: MintMaterials | undefined,
+  nextFive: MintMaterials | undefined,
+  prevExtra: PledgeExtraMaterialFile[] | undefined,
+  nextExtra: PledgeExtraMaterialFile[] | undefined,
+): PledgeMaterialChangeEntry[] {
+  const changes: PledgeMaterialChangeEntry[] = [];
+  for (const key of MINT_MATERIAL_KEYS) {
+    const prevFile = prevFive?.[key];
+    const nextFile = nextFive?.[key];
+    if (!nextFile) continue;
+    if (prevFile && (prevFile.uploadedAt !== nextFile.uploadedAt || prevFile.name !== nextFile.name || prevFile.size !== nextFile.size)) {
+      changes.push({ key, label: MINT_MATERIAL_LABELS[key], kind: 'replaced', fileName: nextFile.name });
+    }
+  }
+  const nextIds = new Set((nextExtra ?? []).map((f) => f.id));
+  for (const file of nextExtra ?? []) {
+    const prevFile = (prevExtra ?? []).find((f) => f.id === file.id);
+    if (!prevFile) {
+      changes.push({ key: `extra:${file.id}`, label: file.name, kind: 'added', fileName: file.name });
+    } else if (prevFile.uploadedAt !== file.uploadedAt || prevFile.name !== file.name || prevFile.size !== file.size) {
+      changes.push({ key: `extra:${file.id}`, label: file.name, kind: 'replaced', fileName: file.name });
+    }
+  }
+  for (const file of prevExtra ?? []) {
+    if (!nextIds.has(file.id)) {
+      changes.push({ key: `extra:${file.id}`, label: file.name, kind: 'removed', fileName: file.name });
+    }
+  }
+  return changes;
+}
+
 /** 质押审批合同类型（V9.35：借款合同/质押合同必传，担保合同与其他附件选传） */
 export const PLEDGE_CONTRACT_KINDS = ['loan', 'pledge', 'guarantee', 'other'] as const;
 export type PledgeContractKind = (typeof PLEDGE_CONTRACT_KINDS)[number];
@@ -2114,12 +2230,18 @@ export function completeMintDelivery(
  * 发行方发起质押（按品类+数量选择 → 价值占比自动映射代币数量）。
  * V9.29 流程改造：提交后进入「待仓库锁仓」（lockStatus=pending，汇银侧不可见）——
  * 仓库管理员在 WMS 后台上传锁仓凭证（submitLockVoucher）后才进入汇银审批。
+ * V9.50 材料快照：提交时随申请落五类材料快照 + 补充材料副本（不回写铸币存档）；
+ * 驳回重提（复用 existing.id）时与上一轮快照 diff 生成 materialUpdateLog 供汇银复核。
  * @param selections 用户指定的品类及数量（含单件价值占比，由页面用 calcItemSelection 构造）
  */
 export function submitPledge(
   receiptId: string,
   selections: ItemSelection[],
-  opts: { simulateLockFail?: boolean },
+  opts: {
+    simulateLockFail?: boolean;
+    /** 质押申请材料（V9.50）：五类快照（须齐全）+ 补充材料；缺省回退 existing.pledgeMaterials ?? state.mintMaterials */
+    materials?: { pledgeMaterials: MintMaterials; extraMaterials: PledgeExtraMaterialFile[] };
+  },
   operator = '无锡仓商户',
 ) {
   const config = getPledgePoolConfig();
@@ -2130,12 +2252,29 @@ export function submitPledge(
   if (!walletAddress) return null;
   const state = getWarehouseTokenizationState(receiptId);
   const existing = state?.pledge && state.pledge.approvalStatus === 'rejected' ? state.pledge : null;
+  // V9.50：材料入参校验（页面置灰/拦截，数据层兜底，与 submitMintApplication 同模式）
+  if (opts.materials && !isMintMaterialsComplete(opts.materials.pledgeMaterials)) return null;
+  const materialsInput = opts.materials
+    ? {
+        pledgeMaterials: cloneMintMaterials(opts.materials.pledgeMaterials),
+        extraMaterials: (opts.materials.extraMaterials ?? []).map((f) => ({ ...f })),
+      }
+    : {
+        pledgeMaterials: cloneMintMaterials(existing?.pledgeMaterials ?? state?.mintMaterials),
+        extraMaterials: (existing?.extraMaterials ?? []).map((f) => ({ ...f })),
+      };
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const tokenAmount = valueShare / 100;
   const pledgeRate = config.pledgeRate;
   const referenceAmount = Math.round(receipt.totalValue * (valueShare / 100) * (pledgeRate / 100));
   const now = nowIso();
   const lockFailed = opts.simulateLockFail === true;
+  const materialUpdateLog = existing
+    ? (() => {
+        const changes = diffPledgeMaterials(existing.pledgeMaterials, materialsInput.pledgeMaterials, existing.extraMaterials, materialsInput.extraMaterials);
+        return changes.length > 0 ? changes : undefined;
+      })()
+    : undefined;
   const record: PledgeRecord = {
     id: existing?.id || `plg_${Date.now()}`,
     receiptId,
@@ -2166,6 +2305,10 @@ export function submitPledge(
     lockFailReason: lockFailed ? '仓库系统锁仓回执超时，自动重试 3 次仍失败（WMS 批次库存占用冲突）' : undefined,
     lockFailedAt: lockFailed ? now : undefined,
     lockVoucher: undefined,
+    // V9.50 材料快照：五类副本 + 补充材料副本 + 驳回重提轮的变更标记
+    pledgeMaterials: materialsInput.pledgeMaterials,
+    extraMaterials: materialsInput.extraMaterials,
+    materialUpdateLog,
   };
   const history = state?.pledgeHistory.some((p) => p.id === record.id)
     ? state.pledgeHistory.map((p) => (p.id === record.id ? record : p))

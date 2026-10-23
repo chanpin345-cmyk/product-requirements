@@ -20,7 +20,8 @@ import {
 import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS, PLEDGE_CONTRACT_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
-  type ItemSelection, type PledgeRecord, type PledgeStatus,
+  isMintMaterialsComplete,
+  type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
@@ -35,6 +36,7 @@ import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwo
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { MintMaterialsUploadList, PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
 const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
@@ -420,11 +422,14 @@ export default function PledgePoolPage() {
   const [loanInfoReceiptId, setLoanInfoReceiptId] = useState<string | null>(null);
   const router = useRouter();
 
-  // 质押流程（两步：选仓单 → 选品类 + 录入稳定币接收钱包地址）
+  // 质押流程（两步：选仓单 → 选品类 + 质押申请材料 + 录入稳定币接收钱包地址）
   const [pledgeDialogOpen, setPledgeDialogOpen] = useState(false);
   const [pledgeStep, setPledgeStep] = useState<1 | 2>(1);
   const [selectedPledgeReceiptId, setSelectedPledgeReceiptId] = useState<string | null>(null);
   const [pledgeDrafts, setPledgeDrafts] = useState<SelectionDraft[]>([]);
+  // V9.50 质押申请材料：五类快照（初值=铸币存档）+ 补充材料（可增删改）
+  const [pledgeMaterials, setPledgeMaterials] = useState<MintMaterials>({});
+  const [pledgeExtraMaterials, setPledgeExtraMaterials] = useState<PledgeExtraMaterialFile[]>([]);
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -662,6 +667,8 @@ export default function PledgePoolPage() {
     setPledgeStep(1);
     setSelectedPledgeReceiptId(preselectReceiptId || null);
     setPledgeDrafts([]);
+    setPledgeMaterials({});
+    setPledgeExtraMaterials([]);
     setSimulateLockFail(false);
     setPledgeDialogOpen(true);
   };
@@ -673,6 +680,11 @@ export default function PledgePoolPage() {
       return;
     }
     setPledgeDrafts(initDrafts(target.receipt));
+    // V9.50：材料快照初值 = 铸币存档逐份浅拷贝（快照副本，不回写铸币存档）；补充材料置空
+    setPledgeMaterials(Object.fromEntries(
+      Object.entries(target.state.mintMaterials ?? {}).map(([k, f]) => [k, { ...f }]),
+    ) as MintMaterials);
+    setPledgeExtraMaterials([]);
     setPledgeStep(2);
   };
 
@@ -683,10 +695,18 @@ export default function PledgePoolPage() {
       toast.error('请至少勾选一个货物品类并输入数量');
       return;
     }
+    // V9.50：五类质押申请材料齐全校验（数据层 submitPledge 另有兜底）
+    if (!isMintMaterialsComplete(pledgeMaterials)) {
+      toast.error('请上传齐全五类质押申请材料');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      submitPledge(selectedPledgeReceiptId, selections, { simulateLockFail });
+      submitPledge(selectedPledgeReceiptId, selections, {
+        simulateLockFail,
+        materials: { pledgeMaterials, extraMaterials: pledgeExtraMaterials },
+      });
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
       if (simulateLockFail) {
         // 演示：仓库锁仓异步回执失败（重试 3 次未成功）→ 货物回「可质押」，可修改后重新发起
@@ -705,7 +725,8 @@ export default function PledgePoolPage() {
   };
 
   /* ============ 驳回重提 ============ */
-  /** 被驳回后「修改并重新提交」：直接用驳回记录的锁仓明细预填，进第 2 步 */
+  /** 被驳回后「修改并重新提交」：直接用驳回记录的锁仓明细预填，进第 2 步。
+   *  V9.50：材料同步预填上一轮快照与补充材料（可修改/替换/补充后随重提提交） */
   const reopenRejectedPledge = (receiptId: string) => {
     const target = tokenized.find((r) => r.receipt.id === receiptId);
     const rec = target?.state.pledge;
@@ -717,6 +738,12 @@ export default function PledgePoolPage() {
         return { itemName: i.itemName, checked: !!li, quantity: li ? String(li.quantity) : String(i.quantity) };
       }),
     );
+    // V9.50：材料预填——上一轮质押材料快照优先，缺省回落铸币存档；补充材料浅拷贝
+    setPledgeMaterials((() => {
+      const base = rec.pledgeMaterials ?? target.state.mintMaterials ?? {};
+      return Object.fromEntries(Object.entries(base).map(([k, f]) => [k, { ...f }])) as MintMaterials;
+    })());
+    setPledgeExtraMaterials((rec.extraMaterials ?? []).map((f) => ({ ...f })));
     setPledgeStep(2);
     setPledgeDialogOpen(true);
   };
@@ -1179,7 +1206,7 @@ export default function PledgePoolPage() {
                         <XCircle className="h-4 w-4 shrink-0" />
                         <b>审批被驳回</b>：{pledge.rejectReason || '未填写理由'}{pledge.rejectedAt ? `（${new Date(pledge.rejectedAt).toLocaleString('zh-CN')}）` : ''}
                       </div>
-                      <div className="mt-1 text-xs text-gray-500">修改后可重新提交</div>
+                                            <div className="mt-1 text-xs text-gray-500">可修改品类/数量及申请材料后重新提交</div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
@@ -1398,6 +1425,9 @@ export default function PledgePoolPage() {
               <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
+              {/* V9.50 质押申请材料：五类快照（初值=铸币存档，可替换）+ 补充材料（选传可多份） */}
+              <MintMaterialsUploadList materials={pledgeMaterials} onChange={setPledgeMaterials} title="质押申请材料（铸币材料快照 · 五类必传）" />
+              <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
               {/* 稳定币接收钱包地址：汇银放款时经第三方托管钱包系统转账至该地址 */}
               {/* V9.0：稳定币接收钱包地址由商户钱包自动提供（只读展示） */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
