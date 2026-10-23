@@ -8,7 +8,7 @@ import {
   WarehouseReceiptStatus,
 } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
-import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletPaymentPassword, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
+import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletTwoFaCode, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 
 /**
@@ -2377,16 +2377,16 @@ export function recordTokenTransferred(
  */
 export function releasePledgeHkdap(
   receiptId: string,
-  opts: { emailCode: string; paymentPassword: string },
+  opts: { emailCode: string; twoFaCode: string },
   operator = '汇银质押池风控岗',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
-  // V9.0：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 支付密码三重校验
+  // V9.39：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 2FA 动态码三重校验
   const huiyinWallet = getMpcWalletAccount('huiyin');
   if (!huiyinWallet) return null;
   if (!validateWalletVerificationCode('huiyin', huiyinWallet.email, opts.emailCode).valid) return null;
-  if (!verifyWalletPaymentPassword('huiyin', opts.paymentPassword)) return null;
+  if (!verifyWalletTwoFaCode('huiyin', opts.twoFaCode)) return null;
   const pledge: PledgeRecord = {
     ...state.pledge,
     releasedHkdap: state.pledge.approvedAmount,
@@ -2622,18 +2622,18 @@ export function reviewRedemption(
 export function confirmRedemptionRepayment(
   receiptId: string,
   redemptionId: string,
-  opts: { emailCode: string; paymentPassword: string },
+  opts: { emailCode: string; twoFaCode: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
   if (!target) return null;
-  // V9.0：还款凭据验证（商户钱包）——激活态 + 邮箱验证码 + 支付密码三重校验
+  // V9.39：还款凭据验证（商户钱包）——激活态 + 邮箱验证码 + 2FA 动态码三重校验
   const merchantWallet = getMpcWalletAccount('merchant');
   if (!merchantWallet) return null;
   if (!validateWalletVerificationCode('merchant', merchantWallet.email, opts.emailCode).valid) return null;
-  if (!verifyWalletPaymentPassword('merchant', opts.paymentPassword)) return null;
+  if (!verifyWalletTwoFaCode('merchant', opts.twoFaCode)) return null;
   // V9.1 联动记账：本息自商户 MPC 钱包转出至汇银 USDC 收款地址（= 汇银管理员钱包 MPC 地址；未激活整体失败）
   const hkdapReceiveAddress = getHkdapReceiveAddress();
   if (!hkdapReceiveAddress) return null;

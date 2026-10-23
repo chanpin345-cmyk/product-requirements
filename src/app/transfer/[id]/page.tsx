@@ -21,7 +21,7 @@ import {
 /**
  * 转账详情页（V9.24）
  *
- * 所有需要邮箱验证码 + 支付密码的转账动作（钱包内转账、汇银放款、商户还款）在凭据校验通过后
+ * 所有需要邮箱验证码 + 2FA 动态码的转账动作（钱包内转账、汇银放款、商户还款）在凭据校验通过后
  * 不再直接 toast 收尾，而是跳转到本页——转账并非即时完成，本页按真实时间轴呈现：
  * 已签名 → 已广播 → 进入内存池 → 打包出块 → 确认中 → 链上成功，
  * 并展示完整链上信息（TxHash / 区块高度 / Gas / Nonce / 节点广播 / 合约地址）。
@@ -168,7 +168,7 @@ export default function TransferDetailPage() {
             <div className="mt-2.5">
               <DetailRow label="安全验证">
                 <span className="text-xs text-emerald-700 inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5" /> 邮箱验证码 + 支付密码 已通过
+                  <ShieldCheck className="h-3.5 w-3.5" /> 邮箱验证码 + 2FA 验证码 已通过
                 </span>
               </DetailRow>
             </div>

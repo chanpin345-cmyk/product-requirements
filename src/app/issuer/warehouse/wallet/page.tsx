@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/auth-context';
 
 /**
  * 用户钱包 · 发行方门户
- * 未激活 → 激活向导（邮箱 → 验证码 → 支付密码）；已激活 → 资产/转账/收款/记录/联系人/安全。
+ * 未激活 → 激活向导（邮箱 → 验证码 → 绑定 2FA + 钱包口令）；已激活 → 资产/转账/收款/记录/联系人/安全。
  */
 export default function IssuerWalletPage() {
   useMpcWalletSignal();

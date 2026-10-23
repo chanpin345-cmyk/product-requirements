@@ -1,0 +1,27 @@
+'use client';
+
+import { Lock } from 'lucide-react';
+import { getTwoFaLockMessage, getTwoFaLockState, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
+
+/**
+ * 2FA 锁定状态（V9.39，沿用 V9.23 支付密码锁定机制）：订阅钱包信号——
+ * 写入锁定时间 / 锁定到期时自动重渲染。供凭据弹窗置灰确认按钮与展示锁定文案。
+ */
+export function useTwoFaLock(account: WalletAccountKind): { locked: boolean; message: string | null } {
+  useMpcWalletSignal();
+  return {
+    locked: getTwoFaLockState(account).locked,
+    message: getTwoFaLockMessage(account),
+  };
+}
+
+/** 2FA 锁定提示红条（V9.39）：未锁定时渲染 null */
+export function WalletTwoFaLockNotice({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700 flex items-start gap-2">
+      <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+      <span>{message}</span>
+    </div>
+  );
+}
