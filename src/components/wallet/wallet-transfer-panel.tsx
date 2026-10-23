@@ -17,7 +17,7 @@ import { recordPendingTransfer, transferDetailHref } from '@/lib/wallet-transfer
 /**
  * 转账 + 收款面板（共享组件 · V9.4）：
  * mode=transfer：收款地址（「选择联系人」超链接弹框选人自动填入 + 粘贴按钮）+ gas 费区块（自定义 gas / 代付方选择）；
- * mode=receive：收款地址全文 + 复制大按钮 + 二维码（种子伪 QR SVG，复用 2FA 设置页模式）。
+ * mode=receive：收款地址全文 + 复制大按钮 + 二维码（种子伪 QR SVG，复用身份验证器设置页模式）。
  */
 export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbol }: {
   account: WalletAccountKind;
@@ -28,7 +28,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const acct = mounted ? getMpcWalletAccount(account) : null;
-  /** V9.39：2FA 动态码锁定态——锁定期内禁用转账确认 */
+  /** V9.39：身份验证器验证码锁定态——锁定期内禁用转账确认 */
   const { locked: twoFaLocked, message: twoFaLockMessage } = useTwoFaLock(account);
   const [assetSymbol, setAssetSymbol] = useState(preselectSymbol || 'USDC');
   const [toAddress, setToAddress] = useState('');
@@ -42,7 +42,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
-  /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 2FA 动态验证码 → 验证后完成转账，凭据口径 V9.39） */
+  /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 身份验证器验证码 → 验证后完成转账，凭据口径 V9.39） */
   const [credDialogOpen, setCredDialogOpen] = useState(false);
   const [credEmailCode, setCredEmailCode] = useState('');
   const [credIssuedCode, setCredIssuedCode] = useState('');
@@ -100,7 +100,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const handleTransferWithCredential = async () => {
     setError(null);
     if (!credEmailCode.trim()) { setError('请输入邮箱验证码'); return; }
-    if (!credTwoFaCode.trim()) { setError('请输入 2FA 验证码'); return; }
+    if (!credTwoFaCode.trim()) { setError('请输入身份验证器验证码'); return; }
     const amountNum = Number(amount);
     setSubmitting(true);
     try {
@@ -110,7 +110,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       const codeCheck = validateWalletVerificationCode(account, acct.email, credEmailCode);
       if (!codeCheck.valid) { setError(codeCheck.message); return; }
       if (!verifyWalletTwoFaCode(account, credTwoFaCode)) {
-        setError(getTwoFaLockMessage(account) || `2FA 验证码不正确（剩余 ${getTwoFaLockState(account).remainingAttempts} 次尝试）`);
+        setError(getTwoFaLockMessage(account) || `身份验证器验证码不正确（剩余 ${getTwoFaLockState(account).remainingAttempts} 次尝试）`);
         return;
       }
       // V9.10：自动关联解押还款——note 写入业务备注（用户已填 note 时保留并追加仓单号）
@@ -326,7 +326,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         </CardContent>
       </Card>
 
-      {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 2FA 动态验证码，V9.39） */}
+      {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 身份验证器验证码，V9.39） */}
       <Dialog open={credDialogOpen} onOpenChange={(open) => !open && setCredDialogOpen(false)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -359,13 +359,13 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
                 <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{credIssuedCode}</span>（演示环境回显）</p>
               )}
             </div>
-            {/* V9.39：转账凭据替换为 2FA（TOTP 动态验证码） */}
+            {/* V9.39：转账凭据替换为身份验证器（TOTP 动态验证码） */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1"><Smartphone className="h-3.5 w-3.5" />2FA 验证码</Label>
+              <Label className="flex items-center gap-1"><Smartphone className="h-3.5 w-3.5" />身份验证器验证码</Label>
               <Input type="text" maxLength={6} inputMode="numeric" value={credTwoFaCode} onChange={(e) => setCredTwoFaCode(e.target.value.replace(/\D/g, ''))} className="h-9 font-mono tracking-widest" placeholder="验证器 6 位动态码" />
               <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
             </div>
-            {/* V9.39：2FA 连续错误达上限后的锁定提示 */}
+            {/* V9.39：身份验证器连续错误达上限后的锁定提示 */}
             <WalletTwoFaLockNotice message={twoFaLockMessage} />
           </div>
           <DialogFooter>

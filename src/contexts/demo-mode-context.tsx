@@ -181,7 +181,7 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   {
     key: 'wallet_console',
     label: 'Starrysea 钱包后台',
-    description: '独立钱包后台 · 纯钱包模块（资产/转账/收款/记录/联系人/安全）',
+    description: '独立钱包后台 · 纯钱包模块（资产/转账/收款/记录/联系人）',
     icon: '👛',
     color: 'text-sky-700',
     bgClass: 'bg-sky-50 border-sky-200 hover:bg-sky-100',

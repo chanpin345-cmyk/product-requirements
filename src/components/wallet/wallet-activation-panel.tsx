@@ -18,13 +18,13 @@ import { TotpQrCode } from '@/components/wallet/totp-qr-code';
 
 /**
  * 钱包激活向导（共享组件，商户/汇银/平台三账户复用）：
- * 3 步（V9.39）——① 邮箱 + 邮箱验证码 → ② 绑定 2FA（扫码/手输密钥 + 动态码验证）+ 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
- * V9.39：第 2 步原「设置支付密码」替换为「绑定 2FA」——生成 Base32 密钥，展示伪 QR + 手输密钥 +
+ * 3 步（V9.39）——① 邮箱 + 邮箱验证码 → ② 绑定身份验证器（扫码/手输密钥 + 动态码验证）+ 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
+ * V9.39：第 2 步原「设置支付密码」替换为「绑定身份验证器」——生成 Base32 密钥，展示伪 QR + 手输密钥 +
  * 推荐验证器工具（按平台列示可用 App 名称，不区分优先次序），输入验证器当前动态码校验通过方可激活。
  * V9.18：钱包口令（字母+数字组合 ≥8 位；提示该口令用于钱包丢失后找回，需妥善保存；
  * 创建成功强制下载口令文件后方可进入钱包）。
  * V9.23：提交后先进入「钱包创建中 / 钱包恢复中」加载态（约 15s），完成才落库并进入下一步。
- * 恢复模式（V9.39）：绑定邮箱自动展示（只读）→ 验证码（步骤 1）→ 2FA 动态码 + 口令校验（步骤 2，
+ * 恢复模式（V9.39）：绑定邮箱自动展示（只读）→ 验证码（步骤 1）→ 身份验证器验证码 + 口令校验（步骤 2，
  * 口令手动输入或上传口令文件二选一）。
  */
 export function WalletActivationPanel({ account, accountLabel, onActivated, boundEmail }: {
@@ -41,7 +41,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
-  /** V9.39：2FA 绑定——创建时生成的 Base32 密钥 + 用户输入的验证器动态码 */
+  /** V9.39：身份验证器绑定——创建时生成的 Base32 密钥 + 用户输入的验证器动态码 */
   const [totpSecret, setTotpSecret] = useState('');
   const [otpauthUrl, setOtpauthUrl] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -63,7 +63,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [recoverStep, setRecoverStep] = useState(1);
   /** V9.18 修订：恢复成功自动放行标记——点亮「完成」后 1.6s 自动进入钱包主界面 */
   const [recoverDone, setRecoverDone] = useState(false);
-  /** V9.39：恢复流程 2FA 动态码 */
+  /** V9.39：恢复流程身份验证器验证码 */
   const [recoverTwoFaCode, setRecoverTwoFaCode] = useState('');
   const [recoverShowPassphrase, setRecoverShowPassphrase] = useState(false);
   /** V9.18：恢复口令校验方式——manual 手动输入 / file 上传口令文件（二选一） */
@@ -144,16 +144,16 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     }
   };
 
-  /** 恢复步骤 2：2FA 动态码 + 口令校验 → 恢复成功（按初始资产重建） */
+  /** 恢复步骤 2：身份验证器验证码 + 口令校验 → 恢复成功（按初始资产重建） */
   const handleRecover = async () => {
     setError(null);
     if (!isValidTwoFaCode(recoverTwoFaCode)) {
-      setError('2FA 验证码需为 6 位数字。');
+      setError('身份验证器验证码需为 6 位数字。');
       return;
     }
-    // V9.39：2FA 预校验——按保管库登记密钥校验动态码（本地存档被清仍可校验；后门码 123456 同口径）
+    // V9.39：身份验证器预校验——按保管库登记密钥校验动态码（本地存档被清仍可校验；后门码 123456 同口径）
     if (!verifyRecoveryTwoFaCode(account, recoverTwoFaCode)) {
-      setError('2FA 验证码不正确——请打开验证器 App 输入当前动态码，或输入 ' + DEMO_TOTP_CODE + '（演示环境）');
+      setError('身份验证器验证码不正确——请打开验证器 App 输入当前动态码，或输入 ' + DEMO_TOTP_CODE + '（演示环境）');
       return;
     }
     // V9.18：口令校验——手动输入或上传文件二选一；上传模式取文件解析出的口令
@@ -174,10 +174,10 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     setSubmitting(true);
     try {
       await runProvisioning('recover');
-      // V9.39：2FA 与口令均在数据层与保管库（模拟服务端留存）核对——本地存档被清后仍可校验
+      // V9.39：身份验证器与口令均在数据层与保管库（模拟服务端留存）核对——本地存档被清后仍可校验
       const result = recoverWallet(account, { email: email.trim().toLowerCase(), totpCode: recoverTwoFaCode.trim(), passphrase: passphraseValue });
       if (!result) {
-        setError('恢复失败：2FA 验证码或钱包口令不正确，请核对凭据（口令可上传口令文件自动填入）');
+        setError('恢复失败：身份验证器验证码或钱包口令不正确，请核对凭据（口令可上传口令文件自动填入）');
         return;
       }
       // V9.18 修订：恢复成功 → recoverStep=3 点亮「完成」→ 成功态 1.6s 后自动进入钱包主界面
@@ -232,7 +232,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setError(check.message);
       return;
     }
-    // V9.39：进入绑定 2FA 步骤时生成密钥（重复进入不重新生成，避免已扫码密钥失效）
+    // V9.39：进入绑定身份验证器步骤时生成密钥（重复进入不重新生成，避免已扫码密钥失效）
     if (!totpSecret) {
       const created = createWalletTwoFaSecret(email.trim().toLowerCase());
       setTotpSecret(created.secret);
@@ -249,14 +249,14 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setError(codeCheck.message);
       return;
     }
-    // V9.39：2FA 动态码校验——格式 + 与本次生成的 secret 计算比对（演示后门 123456 同口径）
+    // V9.39：身份验证器验证码校验——格式 + 与本次生成的 secret 计算比对（演示后门 123456 同口径）
     if (!isValidTwoFaCode(totpCode)) {
-      setError('2FA 验证码需为 6 位数字。');
+      setError('身份验证器验证码需为 6 位数字。');
       return;
     }
     // 本地即时校验（钱包尚未创建，不走 verifyWalletTwoFaCode；后门码 123456 由 verifyTOTP 内部同口径放行）
     if (!verifyTOTP(totpSecret, totpCode)) {
-      setError('2FA 验证码不正确——请打开验证器 App 输入当前显示的动态码（演示环境可输入 123456）');
+      setError('身份验证器验证码不正确——请打开验证器 App 输入当前显示的动态码（演示环境可输入 123456）');
       return;
     }
     // V9.18：钱包口令校验（字母+数字组合 ≥8 位，两次一致）
@@ -303,7 +303,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     markPassphraseFileDownloaded(account);
   };
 
-  const steps = ['邮箱与验证码', '绑定 2FA 与口令', '下载口令文件'];
+  const steps = ['邮箱与验证码', '绑定身份验证器与口令', '下载口令文件'];
 
   // V9.23：创建 / 恢复进行中——整卡替换为加载态（约 15s），完成后再进入下一步
   if (provisioning) {
@@ -352,7 +352,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           <div className="flex items-center justify-center gap-1.5 flex-wrap">
             <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 1 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>1. 验证码</span>
             <span className="text-gray-300 text-[10px]">→</span>
-            <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>2. 2FA 验证码与口令</span>
+            <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>2. 身份验证器验证码与口令</span>
             <span className="text-gray-300 text-[10px]">→</span>
             <span className={`text-[11px] px-2 py-0.5 rounded-full ${recoverStep >= 3 ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-400'}`}>完成</span>
           </div>
@@ -397,7 +397,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{issuedCode}</span>（演示环境回显）</p>
               )}
             </div>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleRecoverStep1Next}>下一步：校验 2FA 验证码与口令</Button>
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleRecoverStep1Next}>下一步：校验身份验证器验证码与口令</Button>
             <button
               type="button"
               className="w-full text-xs text-gray-500 hover:text-gray-700 transition-colors py-1"
@@ -411,7 +411,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
         {recoverMode && recoverStep === 2 && !recoverDone && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>2FA 动态验证码</Label>
+              <Label>身份验证器验证码</Label>
               <Input type="text" maxLength={6} inputMode="numeric" value={recoverTwoFaCode} onChange={(e) => setRecoverTwoFaCode(e.target.value.replace(/\D/g, ''))} className="font-mono tracking-widest" placeholder="验证器 6 位动态码" />
               <p className="text-[11px] text-gray-400">打开创建钱包时绑定的验证器 App 获取当前动态码（演示环境可输入 {DEMO_TOTP_CODE}）</p>
             </div>
@@ -501,7 +501,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{issuedCode}</span>（演示环境回显）</p>
               )}
             </div>
-            <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={handleStep2Next}>下一步：绑定 2FA 与设置口令</Button>
+            <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={handleStep2Next}>下一步：绑定身份验证器与设置口令</Button>
             {/* V9.12：已有钱包恢复入口 */}
             <button
               type="button"
@@ -515,10 +515,10 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
 
         {!recoverMode && step === 2 && (
           <div className="space-y-4">
-            {/* V9.39：绑定 2FA（TOTP）——替代原「设置支付密码」 */}
+            {/* V9.39：绑定身份验证器（TOTP）——替代原「设置支付密码」 */}
             <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/50 p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-900">
-                <Smartphone className="h-3.5 w-3.5" /> 绑定 2FA 验证器
+                <Smartphone className="h-3.5 w-3.5" /> 绑定身份验证器
               </div>
               <p className="text-[11px] text-gray-600 leading-relaxed">
                 用验证器 App 扫描下方二维码或手动输入密钥，然后填入 App 显示的 6 位动态码完成绑定。
@@ -559,7 +559,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 </ul>
               </div>
               <div className="space-y-1.5">
-                <Label>2FA 动态验证码</Label>
+                <Label>身份验证器验证码</Label>
                 <Input
                   type="text" maxLength={6} inputMode="numeric" value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}

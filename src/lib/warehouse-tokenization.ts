@@ -2045,7 +2045,7 @@ export function releasePledgeHkdap(
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
-  // V9.39：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 2FA 动态码三重校验
+  // V9.39：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 身份验证器验证码三重校验
   const huiyinWallet = getMpcWalletAccount('huiyin');
   if (!huiyinWallet) return null;
   if (!validateWalletVerificationCode('huiyin', huiyinWallet.email, opts.emailCode).valid) return null;
@@ -2292,7 +2292,7 @@ export function confirmRedemptionRepayment(
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
   if (!target) return null;
-  // V9.39：还款凭据验证（商户钱包）——激活态 + 邮箱验证码 + 2FA 动态码三重校验
+  // V9.39：还款凭据验证（商户钱包）——激活态 + 邮箱验证码 + 身份验证器验证码三重校验
   const merchantWallet = getMpcWalletAccount('merchant');
   if (!merchantWallet) return null;
   if (!validateWalletVerificationCode('merchant', merchantWallet.email, opts.emailCode).valid) return null;
