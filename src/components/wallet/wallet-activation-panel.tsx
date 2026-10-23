@@ -7,10 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   requestWalletVerificationCode, validateWalletVerificationCode, getWalletMpcAddress, getMpcWalletAccount,
   activateWallet, recoverWallet, isValidPassphrase, buildPassphraseFile, parsePassphraseFile, markPassphraseFileDownloaded,
   verifyRecoveryPassphrase, createWalletTwoFaSecret, isValidTwoFaCode, verifyRecoveryTwoFaCode, verifyWalletTwoFaCode,
+  generateRecoveryCodes, buildRecoveryCodesFile,
   DEMO_INITIAL_DEPOSIT, DEMO_STABLECOIN_BALANCE, WALLET_PROVISIONING_MS, WALLET_ACCOUNT_LABELS, type WalletAccountKind,
 } from '@/lib/mpc-wallet';
 import { DEMO_TOTP_CODE, verifyTOTP } from '@/lib/totp';
@@ -19,6 +21,8 @@ import { TotpQrCode } from '@/components/wallet/totp-qr-code';
 /**
  * 钱包激活向导（共享组件，商户/汇银/平台三账户复用）：
  * 3 步（V9.39）——① 邮箱 + 邮箱验证码 → ② 绑定身份验证器（扫码/手输密钥 + 动态码验证）+ 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
+ * V9.46：第 2 步「确认激活钱包」校验全部通过后弹出「保存你的钱包恢复码」弹窗（MFA 设备丢失时的唯一兜底，
+ * 支持复制 / 下载 .txt）——用户点「我已保存恢复码」后才进入创建加载态并落库，弹窗不可跳过。
  * V9.39：第 2 步原「设置支付密码」替换为「绑定身份验证器」——生成 Base32 密钥，展示伪 QR + 手输密钥 +
  * 推荐验证器工具（按平台列示可用 App 名称，不区分优先次序），输入验证器当前动态码校验通过方可激活。
  * V9.18：钱包口令（字母+数字组合 ≥8 位；提示该口令用于钱包丢失后找回，需妥善保存；
@@ -58,6 +62,9 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [error, setError] = useState<string | null>(null);
   /** V9.18：口令文件已下载标记（第 4 步强制下载后才能「进入钱包」） */
   const [passphraseFileDownloaded, setPassphraseFileDownloaded] = useState(false);
+  /** V9.46：恢复码弹窗——点「确认激活钱包」校验通过后弹出，用户复制/下载并确认已保存后才正式开始创建 */
+  const [recoveryDialogOpen, setRecoveryDialogOpen] = useState(false);
+  const [pendingRecoveryCodes, setPendingRecoveryCodes] = useState('');
   /** 恢复模式（V9.12）：已有钱包，换设备/清缓存后凭据恢复 */
   const [recoverMode, setRecoverMode] = useState(false);
   const [recoverStep, setRecoverStep] = useState(1);
@@ -268,16 +275,55 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
       setError('两次输入的钱包口令不一致，请重新确认。');
       return;
     }
+    // V9.46：校验全部通过 → 生成恢复码并弹出恢复码弹窗（MFA 设备丢失时的唯一兜底）；
+    // 用户复制/下载并点「我已保存恢复码」后才正式开始创建钱包
+    setPendingRecoveryCodes(generateRecoveryCodes());
+    setRecoveryDialogOpen(true);
+  };
+
+  /** V9.46：恢复码弹窗「我已保存恢复码」→ 走创建加载态并激活落库 */
+  const confirmRecoveryAndActivate = async () => {
+    if (!pendingRecoveryCodes) return;
+    setRecoveryDialogOpen(false);
     setSubmitting(true);
     try {
       await runProvisioning('create');
-      activateWallet(account, { email: normalized, totpSecret, passphrase: passphrase.trim() });
+      activateWallet(account, {
+        email: email.trim().toLowerCase(),
+        totpSecret,
+        passphrase: passphrase.trim(),
+        recoveryCodes: pendingRecoveryCodes,
+      });
       setStep(3);
       // V9.18：不立即放行——第 4 步强制下载口令文件后点「进入钱包」才回调 onActivated
     } finally {
       setProvisioning(null);
       setSubmitting(false);
     }
+  };
+
+  /** V9.46：复制 / 下载恢复码 */
+  const copyRecoveryCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(pendingRecoveryCodes);
+      toast.success('恢复码已复制');
+    } catch {
+      toast.warning('复制失败，请手动选择复制');
+    }
+  };
+
+  const downloadRecoveryCodes = () => {
+    const content = buildRecoveryCodesFile(account, email.trim().toLowerCase(), pendingRecoveryCodes);
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wallet-recovery-codes-${account}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success('恢复码文件已下载');
   };
 
   /** 下载口令文件（V9.22：TXT 文本格式，演示明文；真实环境应为加密 keystore） */
@@ -644,6 +690,48 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           </div>
         )}
       </CardContent>
+
+      {/* V9.46：恢复码弹窗——MFA 设备丢失时的唯一兜底；仅「我已保存恢复码」可关闭并正式开始创建（不可 ESC / 遮罩跳过） */}
+      <Dialog open={recoveryDialogOpen} onOpenChange={() => { /* 强制经「我已保存恢复码」确认，不提供跳过 */ }}>
+        <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-gray-900 flex items-center gap-1.5">
+                <KeyRound className="h-4 w-4 text-amber-600" /> 保存你的钱包恢复码
+              </h2>
+              <p className="text-xs text-gray-500 leading-relaxed">
+                恢复码是 <span className="font-medium text-gray-700">MFA 设备丢失时的唯一兜底</span>
+                ——手机丢失、验证器 App 卸载或换机后，仅凭恢复码可找回钱包。
+                请立即复制或下载保存至安全位置，<span className="font-medium text-gray-700">Starrysea 不保留任何副本、无法为你重发</span>。
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <span className="text-[11px] font-medium text-amber-800">钱包恢复码</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs bg-white" onClick={copyRecoveryCodes}>
+                    <Copy className="h-3.5 w-3.5 mr-1" /> 复制
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs bg-white" onClick={downloadRecoveryCodes}>
+                    <FileDown className="h-3.5 w-3.5 mr-1" /> 下载
+                  </Button>
+                </div>
+              </div>
+              <p className="font-mono text-[12px] leading-relaxed text-gray-900 break-all select-all">{pendingRecoveryCodes}</p>
+            </div>
+
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-[11px] text-gray-600 flex items-start gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-500" />
+              <span>恢复码仅展示这一次；任何掌握恢复码的人都可在设备丢失场景下尝试恢复你的钱包，请勿截图分享或发送给任何人。</span>
+            </div>
+
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={confirmRecoveryAndActivate}>
+              <CheckCircle2 className="h-4 w-4 mr-1" /> 我已保存恢复码
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

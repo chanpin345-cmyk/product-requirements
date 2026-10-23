@@ -78,6 +78,8 @@ export interface MpcWalletAccount {
   passphraseSetAt: string;
   /** 口令文件是否已下载（V9.18：创建成功强制下载——未下载前钱包主界面被 gate 拦截） */
   passphraseFileDownloaded: boolean;
+  /** V9.46：钱包恢复码（MFA 设备丢失时的唯一兜底凭据；创建钱包时生成，恢复码弹窗确认已保存后随激活落库） */
+  recoveryCodes?: string;
   activatedAt: string;
   assets: WalletAsset[];
   transfers: WalletTransferRecord[];
@@ -100,6 +102,8 @@ const PASSPHRASE_VAULT_KEY = 'starrysea_mpc_wallet_passphrase_vault';
 const TWOFA_VAULT_KEY = 'starrysea_mpc_wallet_2fa_vault';
 /** V9.42：钱包地址保管库（模拟服务端留存——恢复钱包沿用原 MPC 地址，不再重新分配） */
 const ADDRESS_VAULT_KEY = 'starrysea_mpc_wallet_address_vault';
+/** V9.46：恢复码保管库（模拟服务端留存——创建时登记，恢复钱包沿用同一组恢复码） */
+const RECOVERY_CODES_VAULT_KEY = 'starrysea_mpc_wallet_recovery_codes_vault';
 const WALLET_VERSION = 6; // V9.43：初始资产新增 HKDAP / USDT 稳定币——版本变更触发旧存档自动重置（回未激活态重新演示三币种）
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
@@ -431,6 +435,53 @@ export function isValidPassphrase(pw: string): boolean {
   return v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v);
 }
 
+/**
+ * V9.46：生成钱包恢复码——MFA 设备丢失时的唯一兜底凭据。
+ * 100 位大写十六进制按 10/10/10/10/10/6/10/10/10/14 分组、「 . 」连接
+ * （末组按样例在 10 位后加一空格），如 8E67B82D36 . D4EB5B995C . … . 55628CA57C 7EB5。
+ */
+export function generateRecoveryCodes(): string {
+  const chars = '0123456789ABCDEF';
+  let hex = '';
+  for (let i = 0; i < 100; i += 1) hex += chars[Math.floor(Math.random() * chars.length)];
+  const sizes = [10, 10, 10, 10, 10, 6, 10, 10, 10, 14];
+  const groups: string[] = [];
+  let pos = 0;
+  for (const n of sizes) {
+    groups.push(hex.slice(pos, pos + n));
+    pos += n;
+  }
+  groups[groups.length - 1] = `${groups[groups.length - 1].slice(0, 10)} ${groups[groups.length - 1].slice(10)}`;
+  return groups.join(' . ');
+}
+
+/** 恢复码文件字段标签（TXT 每行「标签：值」） */
+const RECOVERY_FILE_LABELS = {
+  accountKind: '钱包标识',
+  email: '绑定邮箱',
+  codes: '钱包恢复码',
+} as const;
+
+/**
+ * 生成恢复码文件内容（V9.46：TXT 文本格式，演示明文；真实环境应加密保存）。
+ */
+export function buildRecoveryCodesFile(kind: WalletAccountKind, email: string, codes: string): string {
+  return [
+    'Starrysea RWA 钱包恢复码文件',
+    '========================================',
+    `${RECOVERY_FILE_LABELS.accountKind}：${kind}`,
+    `账户类型：${WALLET_ACCOUNT_LABELS[kind]}`,
+    `${RECOVERY_FILE_LABELS.email}：${email}`,
+    `${RECOVERY_FILE_LABELS.codes}：${codes}`,
+    '',
+    `生成时间：${new Date().toISOString()}`,
+    `版本：${WALLET_VERSION}`,
+    '',
+    '请妥善保存本文件——恢复码是 MFA 设备丢失时的唯一兜底凭据，切勿分享给他人。',
+    '',
+  ].join('\n');
+}
+
 /** 口令文件字段标签（TXT 每行「标签：值」；解析时全角 / 半角冒号均可） */
 const PASSPHRASE_FILE_LABELS = {
   accountKind: '钱包标识',
@@ -685,8 +736,8 @@ function ensureHuiyinDefaultContact() {
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 绑定身份验证器密钥 + 初始资产（USDC，链 eth）与入金 + 默认联系人；恢复时传入 mpcAddress 沿用原地址 */
-export function activateWallet(kind: WalletAccountKind, input: { email: string; totpSecret: string; passphrase: string; mpcAddress?: string }): MpcWalletAccount {
+/** 激活钱包：生成 MPC 地址 + 绑定身份验证器密钥 + 初始资产（USDC，链 eth）与入金 + 默认联系人；恢复时传入 mpcAddress 沿用原地址；创建时传入恢复码（V9.46） */
+export function activateWallet(kind: WalletAccountKind, input: { email: string; totpSecret: string; passphrase: string; mpcAddress?: string; recoveryCodes?: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
     kind,
@@ -698,6 +749,7 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
     passphrase: input.passphrase.trim(),
     passphraseSetAt: now,
     passphraseFileDownloaded: false,
+    recoveryCodes: input.recoveryCodes?.trim() || undefined,
     activatedAt: now,
     assets: [
       {
@@ -769,6 +821,8 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
   saveTwoFaToVault(kind, account.totpSecret);
   // V9.42：MPC 地址登记到保管库（恢复钱包凭此沿用原地址，不重新分配）
   saveAddressToVault(kind, account.mpcAddress);
+  // V9.46：恢复码登记到保管库（创建时用户确认已保存后随激活写入；恢复钱包沿用同一组）
+  if (account.recoveryCodes) saveRecoveryCodesToVault(kind, account.recoveryCodes);
   // V9.1：汇银钱包激活时补写商户钱包的「汇银质押池」默认联系人（覆盖先商户后汇银的激活顺序）
   if (kind === 'huiyin') {
     ensureHuiyinDefaultContact();
@@ -966,6 +1020,29 @@ function saveAddressToVault(kind: WalletAccountKind, address: string) {
   localStorage.setItem(ADDRESS_VAULT_KEY, JSON.stringify(vault));
 }
 
+/** 读取恢复码保管库（kind → 恢复码；模拟服务端留存，V9.46——恢复钱包沿用同一组恢复码） */
+function readRecoveryCodesVault(): Partial<Record<WalletAccountKind, string>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem(RECOVERY_CODES_VAULT_KEY) || '{}') as Partial<Record<WalletAccountKind, string>>;
+  } catch {
+    return {};
+  }
+}
+
+/** 写入恢复码保管库（创建钱包时登记；恢复流程凭此沿用同一组恢复码） */
+function saveRecoveryCodesToVault(kind: WalletAccountKind, codes: string) {
+  if (typeof window === 'undefined') return;
+  const vault = readRecoveryCodesVault();
+  vault[kind] = codes;
+  localStorage.setItem(RECOVERY_CODES_VAULT_KEY, JSON.stringify(vault));
+}
+
+/** 读取钱包恢复码（V9.46：本地存档优先，保管库兜底——恢复场景存档可能已被清） */
+export function getWalletRecoveryCodes(kind: WalletAccountKind): string | null {
+  return getMpcWalletAccount(kind)?.recoveryCodes ?? readRecoveryCodesVault()[kind] ?? null;
+}
+
 /** 读取钱包绑定的身份验证器密钥（保管库优先——恢复场景本地存档可能已被清；无登记返回 null） */
 export function getWalletTwoFaSecret(kind: WalletAccountKind): string | null {
   return readTwoFaVault()[kind] ?? getMpcWalletAccount(kind)?.totpSecret ?? null;
@@ -1009,6 +1086,8 @@ export function recoverWallet(kind: WalletAccountKind, input: { email: string; t
     totpSecret: readTwoFaVault()[kind] || generateBase32Secret(32),
     passphrase: input.passphrase,
     mpcAddress: readAddressVault()[kind],
+    // V9.46：沿用创建时登记的恢复码（保管库无登记时不生成——恢复流程不再二次弹恢复码窗）
+    recoveryCodes: readRecoveryCodesVault()[kind],
   });
   if (restored) {
     savePassphraseToVault(kind, input.passphrase.trim());
@@ -1026,6 +1105,7 @@ export function resetMpcWallets() {
   localStorage.removeItem(PASSPHRASE_VAULT_KEY);
   localStorage.removeItem(TWOFA_VAULT_KEY);
   localStorage.removeItem(ADDRESS_VAULT_KEY);
+  localStorage.removeItem(RECOVERY_CODES_VAULT_KEY);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 
