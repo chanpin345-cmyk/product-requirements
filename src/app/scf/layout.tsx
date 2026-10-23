@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { NotificationCenter } from '@/components/common/notification-center';
+import { isWalletActivated, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { getScfRoleInfo, clearScfLogin, type ScfRoleInfo } from '@/lib/scf-roles';
 
 /**
@@ -48,14 +50,45 @@ const NAV_SECTIONS = [
 export default function ScfLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '';
   const router = useRouter();
+  // V9.49：钱包激活态订阅——创建 / 恢复钱包后即时放行全部业务菜单
+  useMpcWalletSignal();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   // 登录态（演示身份）：经 /auth/scf/login 登录后为 true；演示直进时保持 false（全权限）
   const [roleInfo, setRoleInfo] = useState<ScfRoleInfo>({ role: 'both', loggedIn: false, label: '演示直进' });
 
   useEffect(() => {
     setRoleInfo(getScfRoleInfo());
+    setMounted(true);
   }, []);
+
+  /**
+   * V9.49：钱包创建第一优先——汇银管理员钱包未创建前，除「用户钱包」外不能进行任何业务操作：
+   * ① 点击非钱包菜单 → 提醒 + 引导跳转「用户钱包」；② 直达 / 刷新业务页 URL → 同样提醒并回弹。
+   */
+  const walletBlocked = mounted && !isWalletActivated('huiyin');
+  const isWalletPage = pathname === '/scf/wallet' || pathname.startsWith('/scf/wallet/');
+
+  useEffect(() => {
+    if (!walletBlocked || isWalletPage) return;
+    toast.warning('请先完成钱包创建', {
+      description: '汇银管理员钱包是开展审批、放款、处置等业务的前提——已为你跳转到「用户钱包」',
+    });
+    router.replace('/scf/wallet');
+  }, [walletBlocked, isWalletPage, router]);
+
+  /** 菜单点击拦截：未创建钱包时非「用户钱包」项不导航，提醒后引导创建（避免目标页闪现） */
+  const handleNavClick = (href: string) => (e: React.MouseEvent) => {
+    setMobileOpen(false);
+    if (walletBlocked && href !== '/scf/wallet') {
+      e.preventDefault();
+      toast.warning('请先完成钱包创建', {
+        description: '汇银管理员钱包是开展审批、放款、处置等业务的前提——正在跳转到「用户钱包」',
+      });
+      router.push('/scf/wallet');
+    }
+  };
 
   /** 退出登录：清除演示会话，返回 SCF 登录页 */
   const handleLogout = () => {
@@ -100,7 +133,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={handleNavClick(item.href)}
                     className={cn(
                       'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors',
                       active
@@ -110,7 +143,13 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
                     title={collapsed ? item.label : undefined}
                   >
                     <item.icon className="h-4 w-4 flex-shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                    {/* V9.49：钱包未创建时，「用户钱包」项高亮为待办第一项 */}
+                    {!collapsed && walletBlocked && item.href === '/scf/wallet' && (
+                      <span className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400/90 text-amber-950 font-semibold">
+                        待创建
+                      </span>
+                    )}
                   </Link>
                 );
               })}
