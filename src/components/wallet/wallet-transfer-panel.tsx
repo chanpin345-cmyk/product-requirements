@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, KeyRound, Loader2, Mail, Send } from 'lucide-react';
+import { Check, Copy, Loader2, Mail, Send, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getHkdapReceiveAddress, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletPaymentPassword, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
-import { WalletPaymentPasswordLockNotice, usePaymentPasswordLock } from '@/components/wallet/wallet-payment-password-lock-notice';
+import { getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletTwoFaCode, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { WalletTwoFaLockNotice, useTwoFaLock } from '@/components/wallet/wallet-twofa-lock-notice';
 import { getAllReceiptsWithState, PLEDGE_STATUS_LABELS } from '@/lib/warehouse-tokenization';
 import { recordPendingTransfer, transferDetailHref } from '@/lib/wallet-transfer-progress';
 
@@ -28,8 +28,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const acct = mounted ? getMpcWalletAccount(account) : null;
-  /** V9.23：支付密码锁定态——锁定期内禁用转账确认 */
-  const { locked: payPasswordLocked, message: payPasswordLockMessage } = usePaymentPasswordLock(account);
+  /** V9.39：2FA 动态码锁定态——锁定期内禁用转账确认 */
+  const { locked: twoFaLocked, message: twoFaLockMessage } = useTwoFaLock(account);
   const [assetSymbol, setAssetSymbol] = useState(preselectSymbol || 'USDC');
   const [toAddress, setToAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -42,11 +42,11 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
-  /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 支付密码 → 验证后完成转账） */
+  /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 2FA 动态验证码 → 验证后完成转账，凭据口径 V9.39） */
   const [credDialogOpen, setCredDialogOpen] = useState(false);
   const [credEmailCode, setCredEmailCode] = useState('');
   const [credIssuedCode, setCredIssuedCode] = useState('');
-  const [credPayPassword, setCredPayPassword] = useState('');
+  const [credTwoFaCode, setCredTwoFaCode] = useState('');
   /**
    * V9.10：转账自动关联业务——收款地址 = 汇银 USDC 收款地址（getHkdapReceiveAddress）
    * 且存在「待还款」解押申请（approved）时，提示用户该笔转账将作为解押还款关联仓单；
@@ -88,7 +88,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     if (!amountNum || amountNum <= 0) { setError('请输入有效的转账金额'); return; }
     setCredEmailCode('');
     setCredIssuedCode('');
-    setCredPayPassword('');
+    setCredTwoFaCode('');
     setCredDialogOpen(true);
     // 弹窗打开即发送验证码（演示环境回显）
     await new Promise((r) => setTimeout(r, 300));
@@ -100,7 +100,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const handleTransferWithCredential = async () => {
     setError(null);
     if (!credEmailCode.trim()) { setError('请输入邮箱验证码'); return; }
-    if (!credPayPassword.trim()) { setError('请输入支付密码'); return; }
+    if (!credTwoFaCode.trim()) { setError('请输入 2FA 验证码'); return; }
     const amountNum = Number(amount);
     setSubmitting(true);
     try {
@@ -109,8 +109,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       if (Number.isNaN(gasNum) || gasNum < 0) { setError('请输入有效的 gas 费'); return; }
       const codeCheck = validateWalletVerificationCode(account, acct.email, credEmailCode);
       if (!codeCheck.valid) { setError(codeCheck.message); return; }
-      if (!verifyWalletPaymentPassword(account, credPayPassword)) {
-        setError(getPaymentPasswordLockMessage(account) || `支付密码不正确（剩余 ${getPaymentPasswordLockState(account).remainingAttempts} 次尝试）`);
+      if (!verifyWalletTwoFaCode(account, credTwoFaCode)) {
+        setError(getTwoFaLockMessage(account) || `2FA 验证码不正确（剩余 ${getTwoFaLockState(account).remainingAttempts} 次尝试）`);
         return;
       }
       // V9.10：自动关联解押还款——note 写入业务备注（用户已填 note 时保留并追加仓单号）
@@ -326,7 +326,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         </CardContent>
       </Card>
 
-      {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 支付密码） */}
+      {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 2FA 动态验证码，V9.39） */}
       <Dialog open={credDialogOpen} onOpenChange={(open) => !open && setCredDialogOpen(false)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -359,16 +359,18 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
                 <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{credIssuedCode}</span>（演示环境回显）</p>
               )}
             </div>
+            {/* V9.39：转账凭据替换为 2FA（TOTP 动态验证码） */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1"><KeyRound className="h-3.5 w-3.5" />支付密码（6 位数字）</Label>
-              <Input type="password" maxLength={6} inputMode="numeric" value={credPayPassword} onChange={(e) => setCredPayPassword(e.target.value.replace(/\D/g, ''))} className="h-9 font-mono tracking-widest" placeholder="6 位数字" />
+              <Label className="flex items-center gap-1"><Smartphone className="h-3.5 w-3.5" />2FA 验证码</Label>
+              <Input type="text" maxLength={6} inputMode="numeric" value={credTwoFaCode} onChange={(e) => setCredTwoFaCode(e.target.value.replace(/\D/g, ''))} className="h-9 font-mono tracking-widest" placeholder="验证器 6 位动态码" />
+              <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
             </div>
-            {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
-            <WalletPaymentPasswordLockNotice message={payPasswordLockMessage} />
+            {/* V9.39：2FA 连续错误达上限后的锁定提示 */}
+            <WalletTwoFaLockNotice message={twoFaLockMessage} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCredDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleTransferWithCredential} disabled={submitting || payPasswordLocked} title={payPasswordLocked ? payPasswordLockMessage || undefined : undefined}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleTransferWithCredential} disabled={submitting || twoFaLocked} title={twoFaLocked ? twoFaLockMessage || undefined : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
               确认并转账
             </Button>

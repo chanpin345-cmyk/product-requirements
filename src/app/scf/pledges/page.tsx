@@ -5,9 +5,9 @@ import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
-import { formatWalletAmount, getMpcWalletAccount, getPaymentPasswordLockMessage, getPaymentPasswordLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { formatWalletAmount, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
-import { WalletPaymentPasswordLockNotice } from '@/components/wallet/wallet-payment-password-lock-notice';
+import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,10 +50,10 @@ export default function ScfPledgesPage() {
   const [rejectReason, setRejectReason] = useState('');
   // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
-  /** V9.0：放款凭据（汇银管理员钱包——邮箱验证码 + 支付密码）替代托管流水号录入 */
+  /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 2FA 动态验证码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
   const [releaseIssuedCode, setReleaseIssuedCode] = useState('');
-  const [releasePayPassword, setReleasePayPassword] = useState('');
+  const [releaseTwoFaCode, setReleaseTwoFaCode] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<PreviewableFile | null>(null);
   const [previewRows, setPreviewRows] = useState<[string, string][]>([]);
@@ -102,9 +102,9 @@ export default function ScfPledgesPage() {
     return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
-  /** V9.23：汇银管理员钱包支付密码锁定态——锁定期内禁用放款确认 */
-  const releasePayPasswordLockMessage = getPaymentPasswordLockMessage('huiyin');
-  const releasePayPasswordLocked = getPaymentPasswordLockState('huiyin').locked;
+  /** V9.39：汇银管理员钱包 2FA 锁定态——锁定期内禁用放款确认 */
+  const releaseTwoFaLockMessage = getTwoFaLockMessage('huiyin');
+  const releaseTwoFaLocked = getTwoFaLockState('huiyin').locked;
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
@@ -180,7 +180,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 支付密码）→ 完成放款 → 计息开始 */
+  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 2FA 动态验证码，V9.39）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
     // V9.21 前置拦截：汇银管理员钱包未激活或余额不足（含 Gas）时按钮已置灰，此处兜底防绕过
@@ -192,24 +192,24 @@ export default function ScfPledgesPage() {
       toast.error('请输入邮箱验证码');
       return;
     }
-    // V9.23：支付密码锁定期内直接拒绝（按钮已置灰，此处兜底）
-    if (releasePayPasswordLocked) {
-      toast.error('支付密码已锁定', { description: releasePayPasswordLockMessage || undefined });
+    // V9.39：2FA 锁定期内直接拒绝（按钮已置灰，此处兜底）
+    if (releaseTwoFaLocked) {
+      toast.error('2FA 已锁定', { description: releaseTwoFaLockMessage || undefined });
       return;
     }
-    if (!releasePayPassword.trim()) {
-      toast.error('请输入支付密码');
+    if (!releaseTwoFaCode.trim()) {
+      toast.error('请输入 2FA 验证码');
       return;
     }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      const result = releasePledgeHkdap(selectedReceiptId, { emailCode: releaseEmailCode.trim(), paymentPassword: releasePayPassword.trim() });
+      const result = releasePledgeHkdap(selectedReceiptId, { emailCode: releaseEmailCode.trim(), twoFaCode: releaseTwoFaCode.trim() });
       if (!result) {
-        // V9.23：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
-        const lockMessage = getPaymentPasswordLockMessage('huiyin');
-        toast.error(lockMessage ? '支付密码已锁定' : '放款验证失败', {
-          description: lockMessage || `邮箱验证码或支付密码不正确（剩余 ${getPaymentPasswordLockState('huiyin').remainingAttempts} 次尝试）`,
+        // V9.39：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
+        const lockMessage = getTwoFaLockMessage('huiyin');
+        toast.error(lockMessage ? '2FA 已锁定' : '放款验证失败', {
+          description: lockMessage || `邮箱验证码或 2FA 验证码不正确（剩余 ${getTwoFaLockState('huiyin').remainingAttempts} 次尝试）`,
         });
         return;
       }
@@ -371,7 +371,7 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleasePayPassword('');
+                            setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -637,7 +637,7 @@ export default function ScfPledgesPage() {
                   </div>
                 )}
               </div>
-              {/* V9.0：汇银管理员钱包凭据验证（邮箱验证码 + 支付密码）替代托管流水号录入 */}
+              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 2FA 动态验证码）替代托管流水号录入 */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
@@ -659,15 +659,18 @@ export default function ScfPledgesPage() {
                     <p className="text-xs text-indigo-700 bg-white border border-indigo-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{releaseIssuedCode}</span>（演示环境回显）</p>
                   )}
                 </div>
-                <Input type="password" maxLength={6} inputMode="numeric" value={releasePayPassword} onChange={(e) => setReleasePayPassword(e.target.value.replace(/\D/g, ''))} placeholder="支付密码（6 位数字）" className="h-9 font-mono tracking-widest" />
-                {/* V9.23：支付密码连续错误达上限后的锁定提示 */}
-                <WalletPaymentPasswordLockNotice message={releasePayPasswordLockMessage} />
+                <div className="space-y-1">
+                  <Input type="text" maxLength={6} inputMode="numeric" value={releaseTwoFaCode} onChange={(e) => setReleaseTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="2FA 动态验证码（6 位）" className="h-9 font-mono tracking-widest" />
+                  <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
+                </div>
+                {/* V9.39：2FA 连续错误达上限后的锁定提示 */}
+                <WalletTwoFaLockNotice message={releaseTwoFaLockMessage} />
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releasePayPasswordLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releasePayPasswordLocked ? releasePayPasswordLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releaseTwoFaLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseTwoFaLocked ? releaseTwoFaLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               核验无误 · 标记已放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
             </Button>

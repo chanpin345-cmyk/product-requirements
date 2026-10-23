@@ -7,7 +7,7 @@ import { WalletDashboard } from '@/components/wallet/wallet-dashboard';
 
 /**
  * 用户钱包 · 汇银 SCF 后台
- * 与商户钱包同款功能，账户数据独立；放款弹窗凭据验证取本钱包（邮箱验证码 + 支付密码）。
+ * 与商户钱包同款功能，账户数据独立；放款弹窗凭据验证取本钱包（邮箱验证码 + 2FA 动态码）。
  */
 export default function ScfWalletPage() {
   useMpcWalletSignal();

@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
+import { generateBase32Secret, verifyTOTP } from '@/lib/totp';
 
 /**
  * 仓单代币化 · MPC 钱包数据层（V9.0）
- * 双账户设计：merchant（发行方商户钱包）/ huiyin（汇银管理员钱包），数据独立存储、同 key 分账户读写。
- * 激活流程：邮箱 + 验证码 + 支付密码（6 位纯数字）；激活时生成模拟 MPC 地址并完成初始入金。
+ * 三账户设计：merchant（发行方商户钱包）/ huiyin（汇银管理员钱包）/ starrysea（平台钱包），数据独立存储、同 key 分账户读写。
+ * 激活流程（V9.39）：邮箱 + 验证码 → 绑定 2FA（TOTP 密钥）+ 钱包口令；转账 / 放款 / 还款凭据 = 2FA 动态验证码。
  * 仿 warehouse-issuer-profile 模式：localStorage 持久化 + 自定义事件跨页广播 + signal hook。
  * 依赖约束：本文件禁止 import warehouse-tokenization（防循环依赖）；联动记账由 tokenization 单向调用 walletDeposit/walletTransfer。
  */
@@ -58,15 +59,19 @@ export interface MpcWalletAccount {
   email: string;
   /** MPC 地址（激活时生成，模拟 0x 42 位） */
   mpcAddress: string;
-  /** 支付密码（6 位纯数字 · 仅演示明文存储，真实环境为哈希） */
-  paymentPassword: string;
   /**
-   * V9.23：支付密码连续校验失败次数（校验成功清零）。旧存档缺该字段视为 0，
-   * 因此不触发 WALLET_VERSION 变更、不重置既有钱包。
+   * V9.39：2FA（TOTP）密钥（Base32）——创建钱包时绑定，替代原支付密码；
+   * 转账 / 放款 / 还款凭据校验输入验证器动态码。
    */
-  paymentPasswordFailedAttempts?: number;
-  /** V9.23：支付密码锁定截止时间 ISO（连续失败达上限后写入；到期自动解锁并重置次数） */
-  paymentPasswordLockedUntil?: string;
+  totpSecret: string;
+  /** 2FA 绑定时间 */
+  totpBoundAt: string;
+  /**
+   * V9.39：2FA 验证码连续校验失败次数（校验成功清零）。
+   */
+  twoFaFailedAttempts?: number;
+  /** V9.39：2FA 锁定截止时间 ISO（连续失败达上限后写入；到期自动解锁并重置次数） */
+  twoFaLockedUntil?: string;
   /** 钱包口令（V9.18：字母+数字组合 ≥8 位；用户自行妥善保存，用于钱包丢失后找回——恢复流程须校验） */
   passphrase: string;
   /** 口令设置时间 */
@@ -91,7 +96,9 @@ const VERIFICATION_KEY = 'starrysea_mpc_wallet_verifications';
 const VERIFICATION_EXPIRY_MS = 10 * 60 * 1000;
 /** V9.18：口令保管库（模拟服务端留存口令哈希——钱包本地存档被清后仍可凭口令找回） */
 const PASSPHRASE_VAULT_KEY = 'starrysea_mpc_wallet_passphrase_vault';
-const WALLET_VERSION = 4; // V9.18：新增钱包口令 passphrase 字段——版本变更触发旧存档自动重置
+/** V9.39：2FA 密钥保管库（模拟服务端留存——恢复钱包时本地存档已清，凭此库校验动态码） */
+const TWOFA_VAULT_KEY = 'starrysea_mpc_wallet_2fa_vault';
+const WALLET_VERSION = 5; // V9.39：支付密码替换为 2FA（totpSecret）——版本变更触发旧存档自动重置
 const WALLET_VERSION_KEY = 'starrysea_mpc_wallet_version';
 /** 激活初始入金（演示资金：覆盖放款本金外的利息差额） */
 export const DEMO_INITIAL_DEPOSIT = 100_000;
@@ -129,12 +136,12 @@ export const WALLET_ACCOUNT_LABELS: Record<WalletAccountKind, string> = {
 /** V9.23：创建 / 恢复的「进行中」加载时长（模拟 MPC 密钥分片生成 + 链上开户耗时） */
 export const WALLET_PROVISIONING_MS = 15_000;
 
-/** V9.23：支付密码连续错误上限 */
-export const PAYMENT_PASSWORD_MAX_ATTEMPTS = 3;
-/** V9.23：支付密码锁定时长（30 分钟） */
-export const PAYMENT_PASSWORD_LOCK_MS = 30 * 60 * 1000;
+/** V9.39：2FA 验证码连续错误上限 */
+export const TWOFA_MAX_ATTEMPTS = 3;
+/** V9.39：2FA 锁定时长（30 分钟） */
+export const TWOFA_LOCK_MS = 30 * 60 * 1000;
 
-export interface PaymentPasswordLockState {
+export interface TwoFaLockState {
   /** 是否处于锁定期 */
   locked: boolean;
   /** 解锁剩余毫秒（未锁定为 0） */
@@ -146,31 +153,31 @@ export interface PaymentPasswordLockState {
 }
 
 /**
- * 支付密码锁定状态（V9.23）：连续错误达 PAYMENT_PASSWORD_MAX_ATTEMPTS 次即锁定 PAYMENT_PASSWORD_LOCK_MS，
+ * 2FA 锁定状态（V9.39，沿用 V9.23 支付密码锁定口径）：连续错误达 TWOFA_MAX_ATTEMPTS 次即锁定 TWOFA_LOCK_MS，
  * 锁定期内校验一律拒绝；锁定到期后重置失败次数（重新给满尝试次数）。
- * 口径与 verifyWalletPaymentPassword 的写入逻辑一致，供各弹窗渲染前拦截与倒计时展示。
+ * 供各凭据弹窗渲染前拦截与倒计时展示。
  */
-export function getPaymentPasswordLockState(kind: WalletAccountKind): PaymentPasswordLockState {
+export function getTwoFaLockState(kind: WalletAccountKind): TwoFaLockState {
   const account = getMpcWalletAccount(kind);
-  const lockedUntilMs = account?.paymentPasswordLockedUntil ? new Date(account.paymentPasswordLockedUntil).getTime() : 0;
+  const lockedUntilMs = account?.twoFaLockedUntil ? new Date(account.twoFaLockedUntil).getTime() : 0;
   const locked = lockedUntilMs > Date.now();
   // 曾锁定但已到期 → 失败次数按 0 计（与校验函数的重置口径一致）
-  const failedAttempts = !locked && lockedUntilMs > 0 ? 0 : account?.paymentPasswordFailedAttempts ?? 0;
+  const failedAttempts = !locked && lockedUntilMs > 0 ? 0 : account?.twoFaFailedAttempts ?? 0;
   return {
     locked,
     remainingMs: locked ? lockedUntilMs - Date.now() : 0,
     failedAttempts,
-    remainingAttempts: locked ? 0 : Math.max(0, PAYMENT_PASSWORD_MAX_ATTEMPTS - failedAttempts),
+    remainingAttempts: locked ? 0 : Math.max(0, TWOFA_MAX_ATTEMPTS - failedAttempts),
   };
 }
 
-/** 锁定提示文案（未锁定返回 null）——含解锁时刻与剩余分钟，供弹窗红条 / toast 复用 */
-export function getPaymentPasswordLockMessage(kind: WalletAccountKind): string | null {
-  const state = getPaymentPasswordLockState(kind);
+/** 2FA 锁定提示文案（未锁定返回 null）——含解锁时刻与剩余分钟，供弹窗红条 / toast 复用 */
+export function getTwoFaLockMessage(kind: WalletAccountKind): string | null {
+  const state = getTwoFaLockState(kind);
   if (!state.locked) return null;
   const unlockAt = new Date(Date.now() + state.remainingMs);
   const hhmm = `${String(unlockAt.getHours()).padStart(2, '0')}:${String(unlockAt.getMinutes()).padStart(2, '0')}`;
-  return `支付密码连续输入错误 ${PAYMENT_PASSWORD_MAX_ATTEMPTS} 次，已锁定，请于 ${hhmm} 后重试（约 ${Math.ceil(state.remainingMs / 60_000)} 分钟）`;
+  return `2FA 验证码连续输入错误 ${TWOFA_MAX_ATTEMPTS} 次，已锁定，请于 ${hhmm} 后重试（约 ${Math.ceil(state.remainingMs / 60_000)} 分钟）`;
 }
 
 /** 模拟生成 MPC 地址（0x + 40 位字母数字，与演示种子地址风格一致） */
@@ -405,9 +412,9 @@ export function getWalletTransferQuote(
   return { ...withMeta, sufficient: true, shortfall: 0, reason: 'ok', blockMessage: '' };
 }
 
-/** 支付密码规则：6 位纯数字 */
-export function isValidPaymentPassword(pw: string): boolean {
-  return /^\d{6}$/.test(pw.trim());
+/** 2FA 动态码格式：6 位纯数字（V9.39） */
+export function isValidTwoFaCode(code: string): boolean {
+  return /^\d{6}$/.test(code.trim());
 }
 
 /** 钱包口令规则（V9.18）：字母+数字组合、长度 ≥8（同时含字母与数字） */
@@ -488,54 +495,75 @@ export function parsePassphraseFile(content: string): { passphrase: string; acco
   };
 }
 
-/** 校验支付密码 */
+/** 校验 2FA 动态码（不含锁定计次；供恢复预校验等只读场景） */
+export function checkWalletTwoFaCode(kind: WalletAccountKind, code: string): boolean {
+  const account = getMpcWalletAccount(kind);
+  if (!account?.totpSecret) return false;
+  return verifyTOTP(account.totpSecret, code);
+}
+
 /**
- * 校验支付密码（V9.23 起带失败计数与锁定）：连续失败达上限即锁定 30 分钟，锁定期内一律返回 false；
- * 校验成功清零失败次数。所有消费点（还款 / 放款 / 转账 / 改密）共用本函数，故错误尝试也统一计数。
+ * 校验 2FA 动态码（V9.39，沿用 V9.23 支付密码锁定机制）：连续失败达上限即锁定 30 分钟，
+ * 锁定期内一律返回 false；校验成功清零失败次数。
+ * 所有消费点（还款 / 放款 / 转账）共用本函数，故错误尝试也统一计数。
  */
-export function verifyWalletPaymentPassword(kind: WalletAccountKind, pw: string): boolean {
+export function verifyWalletTwoFaCode(kind: WalletAccountKind, code: string): boolean {
   const account = getMpcWalletAccount(kind);
   if (!account) return false;
-  const lockedUntilMs = account.paymentPasswordLockedUntil ? new Date(account.paymentPasswordLockedUntil).getTime() : 0;
+  const lockedUntilMs = account.twoFaLockedUntil ? new Date(account.twoFaLockedUntil).getTime() : 0;
   // 锁定期内直接拒绝（不消耗尝试次数，也不延长锁定时长）
   if (lockedUntilMs > Date.now()) return false;
-  const matched = account.paymentPassword === pw.trim();
+  const matched = Boolean(account.totpSecret) && verifyTOTP(account.totpSecret, code);
   updateAccount(kind, (acc) => {
     if (matched) {
-      acc.paymentPasswordFailedAttempts = 0;
-      acc.paymentPasswordLockedUntil = undefined;
+      acc.twoFaFailedAttempts = 0;
+      acc.twoFaLockedUntil = undefined;
       return acc;
     }
     // 曾锁定但已到期 → 本轮重新计次
-    const expiredLock = acc.paymentPasswordLockedUntil ? new Date(acc.paymentPasswordLockedUntil).getTime() <= Date.now() : false;
-    const attempts = (expiredLock ? 0 : acc.paymentPasswordFailedAttempts ?? 0) + 1;
-    acc.paymentPasswordFailedAttempts = attempts;
-    if (attempts >= PAYMENT_PASSWORD_MAX_ATTEMPTS) {
-      acc.paymentPasswordLockedUntil = new Date(Date.now() + PAYMENT_PASSWORD_LOCK_MS).toISOString();
+    const expiredLock = acc.twoFaLockedUntil ? new Date(acc.twoFaLockedUntil).getTime() <= Date.now() : false;
+    const attempts = (expiredLock ? 0 : acc.twoFaFailedAttempts ?? 0) + 1;
+    acc.twoFaFailedAttempts = attempts;
+    if (attempts >= TWOFA_MAX_ATTEMPTS) {
+      acc.twoFaLockedUntil = new Date(Date.now() + TWOFA_LOCK_MS).toISOString();
     }
     return acc;
   });
   return matched;
 }
 
-/** 修改支付密码（V9.23：旧密码校验同样计入失败次数，锁定期内拒绝） */
-export function updateWalletPaymentPassword(kind: WalletAccountKind, oldPw: string, newPw: string): { success: boolean; message?: string } {
+/**
+ * 生成新的 2FA 密钥（创建钱包绑定用 / 安全面板重新绑定用）。
+ * 返回 secret + otpauth:// URI（真实扫码器可用；演示 UI 展示手输密钥 + 伪 QR）。
+ */
+export function createWalletTwoFaSecret(email: string): { secret: string; otpauthUrl: string } {
+  const secret = generateBase32Secret(32);
+  return { secret, otpauthUrl: `otpauth://totp/${encodeURIComponent(`Starrysea MPC Wallet:${email || 'wallet'}`)}?secret=${secret}&issuer=Starrysea%20MPC%20Wallet&algorithm=SHA1&digits=6&period=30` };
+}
+
+/**
+ * 重新绑定 2FA（V9.39 · 安全面板）：当前验证器动态码由调用方先行 verifyWalletTwoFaCode 授权
+ * （含失败锁定计次），本函数校验新验证器对新生成 secret 的动态码，通过后换绑（本地存档 + 保管库同步）。
+ */
+export function rebindWalletTwoFa(
+  kind: WalletAccountKind,
+  input: { newSecret: string; newCode: string },
+): { success: boolean; message?: string } {
   const account = getMpcWalletAccount(kind);
   if (!account) return { success: false, message: '钱包未激活' };
-  const lockMessage = getPaymentPasswordLockMessage(kind);
+  const lockMessage = getTwoFaLockMessage(kind);
   if (lockMessage) return { success: false, message: lockMessage };
-  if (!verifyWalletPaymentPassword(kind, oldPw)) {
-    const afterFailure = getPaymentPasswordLockMessage(kind);
-    if (afterFailure) return { success: false, message: afterFailure };
-    return { success: false, message: `当前支付密码不正确（剩余 ${getPaymentPasswordLockState(kind).remainingAttempts} 次尝试）` };
-  }
-  if (!isValidPaymentPassword(newPw)) return { success: false, message: '新支付密码需为 6 位纯数字' };
-  if (oldPw.trim() === newPw.trim()) return { success: false, message: '新支付密码不能与当前密码相同' };
-  const store = readStore();
-  const next = store.accounts[kind];
-  if (!next) return { success: false, message: '钱包未激活' };
-  next.paymentPassword = newPw.trim();
-  writeStore(store);
+  if (!isValidTwoFaCode(input.newCode)) return { success: false, message: '新验证器动态码需为 6 位数字' };
+  if (!verifyTOTP(input.newSecret, input.newCode)) return { success: false, message: '新验证器动态码与新生成密钥不匹配——请确认已录入新密钥后，按验证器当前显示的动态码重新输入' };
+  const updated = updateAccount(kind, (acc) => {
+    acc.totpSecret = input.newSecret.trim().toUpperCase();
+    acc.totpBoundAt = new Date().toISOString();
+    acc.twoFaFailedAttempts = 0;
+    acc.twoFaLockedUntil = undefined;
+    return acc;
+  });
+  if (!updated) return { success: false, message: '换绑失败' };
+  saveTwoFaToVault(kind, updated.totpSecret);
   return { success: true };
 }
 
@@ -649,15 +677,16 @@ function ensureHuiyinDefaultContact() {
   });
 }
 
-/** 激活钱包：生成 MPC 地址 + 初始资产（USDC/USDC，链 eth）与入金 + 默认联系人 */
-export function activateWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string; passphrase: string }): MpcWalletAccount {
+/** 激活钱包：生成 MPC 地址 + 绑定 2FA 密钥 + 初始资产（USDC，链 eth）与入金 + 默认联系人 */
+export function activateWallet(kind: WalletAccountKind, input: { email: string; totpSecret: string; passphrase: string }): MpcWalletAccount {
   const now = new Date().toISOString();
   const account: MpcWalletAccount = {
     kind,
     activated: true,
     email: input.email.trim().toLowerCase(),
     mpcAddress: generateMpcAddress(),
-    paymentPassword: input.paymentPassword.trim(),
+    totpSecret: input.totpSecret.trim().toUpperCase(),
+    totpBoundAt: now,
     passphrase: input.passphrase.trim(),
     passphraseSetAt: now,
     passphraseFileDownloaded: false,
@@ -691,6 +720,8 @@ export function activateWallet(kind: WalletAccountKind, input: { email: string; 
   writeStore(store);
   // V9.18：口令同步登记到保管库（模拟服务端留存，钱包丢失后找回的比对依据）
   savePassphraseToVault(kind, input.passphrase.trim());
+  // V9.39：2FA 密钥同步登记到保管库（本地存档被清后恢复流程仍可校验动态码）
+  saveTwoFaToVault(kind, account.totpSecret);
   // V9.1：汇银钱包激活时补写商户钱包的「汇银质押池」默认联系人（覆盖先商户后汇银的激活顺序）
   if (kind === 'huiyin') {
     ensureHuiyinDefaultContact();
@@ -852,10 +883,43 @@ function savePassphraseToVault(kind: WalletAccountKind, passphrase: string) {
   localStorage.setItem(PASSPHRASE_VAULT_KEY, JSON.stringify(vault));
 }
 
+/** 读取 2FA 密钥保管库（kind → TOTP secret；模拟服务端留存，V9.39） */
+function readTwoFaVault(): Partial<Record<WalletAccountKind, string>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem(TWOFA_VAULT_KEY) || '{}') as Partial<Record<WalletAccountKind, string>>;
+  } catch {
+    return {};
+  }
+}
+
+/** 写入 2FA 密钥保管库（激活/恢复成功时同步留存——本地存档被清后恢复流程仍可校验动态码） */
+function saveTwoFaToVault(kind: WalletAccountKind, secret: string) {
+  if (typeof window === 'undefined') return;
+  const vault = readTwoFaVault();
+  vault[kind] = secret;
+  localStorage.setItem(TWOFA_VAULT_KEY, JSON.stringify(vault));
+}
+
+/** 读取钱包绑定的 2FA 密钥（保管库优先——恢复场景本地存档可能已被清；无登记返回 null） */
+export function getWalletTwoFaSecret(kind: WalletAccountKind): string | null {
+  return readTwoFaVault()[kind] ?? getMpcWalletAccount(kind)?.totpSecret ?? null;
+}
+
+/**
+ * V9.39：恢复前的 2FA 预校验（与 recoverWallet 的保管库比对同口径）——
+ * 动态码按保管库登记的 secret 校验（演示后门 123456 同口径通过）；保管库无登记时仅后门码可通过。
+ * 供激活面板在「钱包恢复中」耗时之前快速失败。
+ */
+export function verifyRecoveryTwoFaCode(kind: WalletAccountKind, code: string): boolean {
+  const secret = readTwoFaVault()[kind];
+  return verifyTOTP(secret || '', code);
+}
+
 /**
  * V9.12：恢复钱包（已有钱包，换设备/清缓存后）——
- * 演示口径：邮箱验证码校验 + 支付密码校验通过后，按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
- * V9.18：新增钱包口令校验——必须与原钱包口令一致（手动输入或上传口令文件解析），口令不符整体失败。
+ * V9.39 凭据口径：邮箱验证码 + 2FA 动态验证码 + 钱包口令三因子（口令与 2FA 密钥均比对保管库，
+ * 本地存档被清后仍可校验）；通过后沿用原 2FA 密钥按初始资产重建钱包（原 MPC 地址不可恢复，MPC 系统重新分配）。
  */
 /**
  * V9.23：恢复前的口令预校验（与 recoverWallet 的保管库比对同口径）。
@@ -867,13 +931,22 @@ export function verifyRecoveryPassphrase(kind: WalletAccountKind, passphrase: st
   return vaultPassphrase === undefined || vaultPassphrase === passphrase.trim();
 }
 
-export function recoverWallet(kind: WalletAccountKind, input: { email: string; paymentPassword: string; passphrase: string }): MpcWalletAccount | null {
-  // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验支付密码规则
-  if (!isValidPaymentPassword(input.paymentPassword)) return null;
+export function recoverWallet(kind: WalletAccountKind, input: { email: string; totpCode: string; passphrase: string }): MpcWalletAccount | null {
+  // 校验：必须先通过该邮箱的验证码（页面层已完成校验并传入），此处校验 2FA 动态码格式与保管库 secret 匹配
+  if (!isValidTwoFaCode(input.totpCode)) return null;
+  if (!verifyRecoveryTwoFaCode(kind, input.totpCode)) return null;
   // V9.18 口令找回校验：与口令保管库登记口令比对（本地存档被清后仍可校验）
   if (!verifyRecoveryPassphrase(kind, input.passphrase)) return null;
-  const restored = activateWallet(kind, input);
-  if (restored) savePassphraseToVault(kind, input.passphrase.trim());
+  // 沿用原 2FA 密钥重建（用户验证器 App 无需重新绑定）；保管库无登记时生成新密钥兜底
+  const restored = activateWallet(kind, {
+    email: input.email,
+    totpSecret: readTwoFaVault()[kind] || generateBase32Secret(32),
+    passphrase: input.passphrase,
+  });
+  if (restored) {
+    savePassphraseToVault(kind, input.passphrase.trim());
+    saveTwoFaToVault(kind, restored.totpSecret);
+  }
   return restored;
 }
 
@@ -884,6 +957,7 @@ export function resetMpcWallets() {
   localStorage.removeItem(WALLET_VERSION_KEY);
   localStorage.removeItem(VERIFICATION_KEY);
   localStorage.removeItem(PASSPHRASE_VAULT_KEY);
+  localStorage.removeItem(TWOFA_VAULT_KEY);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 
