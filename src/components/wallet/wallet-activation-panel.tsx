@@ -21,7 +21,7 @@ import { TotpQrCode } from '@/components/wallet/totp-qr-code';
 /**
  * 钱包激活向导（共享组件，商户/汇银/平台三账户复用）：
  * 3 步（V9.39）——① 邮箱 + 邮箱验证码 → ② 绑定身份验证器（扫码/手输密钥 + 动态码验证）+ 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
- * V9.46：第 2 步「确认激活钱包」校验全部通过后弹出「保存你的钱包恢复码」弹窗（MFA 设备丢失时的唯一兜底，
+ * V9.46：第 2 步「确认激活钱包」校验全部通过后弹出「保存你的恢复码」弹窗（MFA 设备丢失时的唯一兜底，
  * 支持复制 / 下载 .txt）——用户点「我已保存恢复码」后才进入创建加载态并落库，弹窗不可跳过。
  * V9.39：第 2 步原「设置支付密码」替换为「绑定身份验证器」——生成 Base32 密钥，展示伪 QR + 手输密钥 +
  * 推荐验证器工具（按平台列示可用 App 名称，不区分优先次序），输入验证器当前动态码校验通过方可激活。
@@ -697,7 +697,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
           <div className="space-y-4">
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-gray-900 flex items-center gap-1.5">
-                <KeyRound className="h-4 w-4 text-amber-600" /> 保存你的钱包恢复码
+                <KeyRound className="h-4 w-4 text-amber-600" /> 保存你的恢复码
               </h2>
               <p className="text-xs text-gray-500 leading-relaxed">
                 恢复码是 <span className="font-medium text-gray-700">MFA 设备丢失时的唯一兜底</span>
@@ -708,7 +708,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
 
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
               <div className="flex items-start justify-between gap-2 mb-2">
-                <span className="text-[11px] font-medium text-amber-800">钱包恢复码</span>
+                <span className="text-[11px] font-medium text-amber-800">恢复码</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs bg-white" onClick={copyRecoveryCodes}>
                     <Copy className="h-3.5 w-3.5 mr-1" /> 复制
