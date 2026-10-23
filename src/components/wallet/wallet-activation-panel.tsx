@@ -553,9 +553,9 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
               <div className="space-y-1">
                 <div className="text-[11px] text-gray-500">推荐验证器工具</div>
                 <ul className="space-y-1 rounded-md border border-gray-200 bg-white p-2.5 text-[11px] leading-relaxed text-gray-700">
-                  <li><span className="font-medium text-gray-900">iOS</span>：iCloud 钥匙串「密码」App（系统内置）、Microsoft Authenticator、2FAS（开源）</li>
+                  <li><span className="font-medium text-gray-900">iOS</span>：iCloud 钥匙串「密码」App（系统内置）、Microsoft Authenticator</li>
                   <li><span className="font-medium text-gray-900">国行 Android</span>：Microsoft Authenticator、腾讯身份验证器</li>
-                  <li><span className="font-medium text-gray-900">鸿蒙 NEXT</span>：《OTP Token》、《离线验证器》、腾讯身份验证器（微信小程序版）</li>
+                  <li><span className="font-medium text-gray-900">鸿蒙 NEXT</span>：华为出境易app、腾讯身份验证器（微信小程序版）</li>
                 </ul>
               </div>
               <div className="space-y-1.5">
