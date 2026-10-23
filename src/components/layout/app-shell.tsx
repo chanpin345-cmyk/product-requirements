@@ -53,6 +53,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/i18n';
@@ -85,6 +92,9 @@ import {
   mapIntermediaryTypeToDemoRole,
   saveCurrentIntermediarySession,
 } from '@/lib/intermediary-session';
+
+// V9.47：商户后台「联系客服」入口展示的客服邮箱（与官网首页「联系我们」一致）
+const SUPPORT_EMAIL = 'support@starrysea.io';
 
 type NavItemConfig = {
   href: string;
@@ -320,6 +330,8 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  /** V9.47：商户后台「联系客服」弹窗（侧栏账户下拉入口触发） */
+  const [contactOpen, setContactOpen] = useState(false);
   const [issuerPendingCount, setIssuerPendingCount] = useState(0);
   const [intermediaryPendingCount, setIntermediaryPendingCount] = useState(0);
   const [currentIntermediaryEmail, setCurrentIntermediaryEmail] = useState<string | null>(() => getCurrentIntermediarySession()?.email || null);
@@ -704,6 +716,11 @@ base.add('/intermediary/files');
                       {(isAdminPath || isIssuerPath || isIntermediaryPath) && <PhaseGoalBadge>二期</PhaseGoalBadge>}
                     </Link>
                   </DropdownMenuItem>
+                  {isIssuerPath && (
+                    <DropdownMenuItem onSelect={() => setContactOpen(true)}>
+                      <Headphones className="mr-2 h-4 w-4" />联系客服
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />退出登录
                   </DropdownMenuItem>
@@ -811,6 +828,26 @@ base.add('/intermediary/files');
             {children}
           </main>
         </div>
+
+        {/* V9.47：商户后台「联系客服」弹窗——侧栏账户下拉触发，仅展示客服邮箱 + 一键复制 */}
+        <Dialog open={contactOpen} onOpenChange={setContactOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-1.5">
+                <Headphones className="h-4 w-4 text-emerald-600" /> 联系客服
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 text-sm">
+              <p className="text-gray-600 leading-relaxed">
+                如有账户、发行或仓单业务相关疑问，请发送邮件至下方客服邮箱，我们将尽快回复。
+              </p>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <div className="text-[11px] text-gray-500 mb-1">客服邮箱</div>
+                <CopyableValue value={SUPPORT_EMAIL} label="客服邮箱" className="justify-start text-sm" />
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
