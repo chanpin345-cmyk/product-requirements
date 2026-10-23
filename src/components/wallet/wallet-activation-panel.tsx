@@ -20,7 +20,7 @@ import { TotpQrCode } from '@/components/wallet/totp-qr-code';
  * 钱包激活向导（共享组件，商户/汇银/平台三账户复用）：
  * 3 步（V9.39）——① 邮箱 + 邮箱验证码 → ② 绑定 2FA（扫码/手输密钥 + 动态码验证）+ 钱包口令 → ③ 口令文件下载（强制）→ 成功态。
  * V9.39：第 2 步原「设置支付密码」替换为「绑定 2FA」——生成 Base32 密钥，展示伪 QR + 手输密钥 +
- * 推荐验证器工具（文案：iOS 首选 iCloud 钥匙串「密码」App / 国行 Android 首选 Microsoft Authenticator / 鸿蒙 NEXT 首选《OTP Token》《离线验证器》），输入验证器当前动态码校验通过方可激活。
+ * 推荐验证器工具（按平台列示可用 App 名称，不区分优先次序），输入验证器当前动态码校验通过方可激活。
  * V9.18：钱包口令（字母+数字组合 ≥8 位；提示该口令用于钱包丢失后找回，需妥善保存；
  * 创建成功强制下载口令文件后方可进入钱包）。
  * V9.23：提交后先进入「钱包创建中 / 钱包恢复中」加载态（约 15s），完成才落库并进入下一步。
@@ -553,9 +553,9 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
               <div className="space-y-1">
                 <div className="text-[11px] text-gray-500">推荐验证器工具</div>
                 <ul className="space-y-1 rounded-md border border-gray-200 bg-white p-2.5 text-[11px] leading-relaxed text-gray-700">
-                  <li><span className="font-medium text-gray-900">iOS</span>：首选 <span className="font-medium">iCloud 钥匙串「密码」App</span>（系统内置）；次选 Microsoft Authenticator、2FAS（开源）</li>
-                  <li><span className="font-medium text-gray-900">国行 Android</span>：首选 <span className="font-medium">Microsoft Authenticator</span>；次选 腾讯身份验证器</li>
-                  <li><span className="font-medium text-gray-900">鸿蒙 NEXT</span>：首选 <span className="font-medium">《OTP Token》/《离线验证器》</span>；次选 腾讯身份验证器（微信小程序版）、华为易出境 APP</li>
+                  <li><span className="font-medium text-gray-900">iOS</span>：iCloud 钥匙串「密码」App（系统内置）、Microsoft Authenticator、2FAS（开源）</li>
+                  <li><span className="font-medium text-gray-900">国行 Android</span>：Microsoft Authenticator、腾讯身份验证器</li>
+                  <li><span className="font-medium text-gray-900">鸿蒙 NEXT</span>：《OTP Token》、《离线验证器》、腾讯身份验证器（微信小程序版）</li>
                 </ul>
               </div>
               <div className="space-y-1.5">
