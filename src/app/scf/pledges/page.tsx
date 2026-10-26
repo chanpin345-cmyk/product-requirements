@@ -603,6 +603,17 @@ export default function ScfPledgesPage() {
                     nowrap
                   />
                 </div>
+                {/* V9.52 用款计划（商户申请填写 · 人工核定参考） */}
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">用款计划（期望用款日期 / 金额需求）</span>
+                  <span className="text-right">
+                    <span className="font-medium text-gray-800">{selected.pledge.requestedFundDate || '—'}</span>
+                    <span className="text-gray-400 mx-1">/</span>
+                    <span className="font-medium text-gray-800">
+                      {selected.pledge.requestedFundAmount ? formatReceiptValue(selected.pledge.requestedFundAmount) : '—'}
+                    </span>
+                  </span>
+                </div>
               </div>
               {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.50 快照优先 */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />

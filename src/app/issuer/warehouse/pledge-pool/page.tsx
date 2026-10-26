@@ -26,7 +26,7 @@ import {
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
-import { usePledgePoolConfigSignal, CUSTODY_SYSTEM_OPERATOR } from '@/lib/pledge-pool-config';
+import { usePledgePoolConfigSignal, CUSTODY_SYSTEM_OPERATOR, getPledgePoolConfig } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
@@ -430,6 +430,9 @@ export default function PledgePoolPage() {
   // V9.50 质押申请材料：五类快照（初值=铸币存档）+ 补充材料（可增删改）
   const [pledgeMaterials, setPledgeMaterials] = useState<MintMaterials>({});
   const [pledgeExtraMaterials, setPledgeExtraMaterials] = useState<PledgeExtraMaterialFile[]>([]);
+  // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考
+  const [fundDate, setFundDate] = useState('');
+  const [fundAmount, setFundAmount] = useState('');
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -650,6 +653,10 @@ export default function PledgePoolPage() {
   const initDrafts = (receipt: WarehouseReceipt) =>
     receipt.items.map((i) => ({ itemName: i.itemName, checked: true, quantity: String(i.quantity) }));
 
+  /** V9.52：系统核定参考金额（质押率口径，与 submitPledge 内 referenceAmount 同公式）——用款计划金额需求预填值 */
+  const referenceAmountOf = (state: { pledge?: PledgeRecord }, receipt: WarehouseReceipt) =>
+    Math.round(receipt.totalValue * ((state.pledge?.valueShare ?? 100) / 100) * (state.pledge?.pledgeRate ?? getPledgePoolConfig().pledgeRate) / 100);
+
   /* ============ 质押流程 ============ */
   const openPledgeDialog = (preselectReceiptId?: string) => {
     // 拦截（V9.12 统一守卫）：企业信息 → 钱包激活 双前置
@@ -669,6 +676,8 @@ export default function PledgePoolPage() {
     setPledgeDrafts([]);
     setPledgeMaterials({});
     setPledgeExtraMaterials([]);
+    setFundDate('');
+    setFundAmount('');
     setSimulateLockFail(false);
     setPledgeDialogOpen(true);
   };
@@ -685,6 +694,9 @@ export default function PledgePoolPage() {
       Object.entries(target.state.mintMaterials ?? {}).map(([k, f]) => [k, { ...f }]),
     ) as MintMaterials);
     setPledgeExtraMaterials([]);
+    // V9.52：用款计划初值——期望用款日默认 +7 天，金额需求预填系统核定参考（可修改）
+    setFundDate(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+    setFundAmount(String(referenceAmountOf(target.state, target.receipt)));
     setPledgeStep(2);
   };
 
@@ -700,11 +712,18 @@ export default function PledgePoolPage() {
       toast.error('请上传齐全五类质押申请材料');
       return;
     }
+    // V9.52：用款计划必填校验（期望用款日期 + 金额需求 > 0）
+    const parsedFundAmount = Number(fundAmount);
+    if (!fundDate || !Number.isFinite(parsedFundAmount) || parsedFundAmount <= 0) {
+      toast.error('请填写用款计划（期望用款日期与金额需求）');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
       submitPledge(selectedPledgeReceiptId, selections, {
         simulateLockFail,
+        fundPlan: { requestedFundDate: fundDate, requestedFundAmount: parsedFundAmount },
         materials: { pledgeMaterials, extraMaterials: pledgeExtraMaterials },
       });
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
@@ -745,6 +764,9 @@ export default function PledgePoolPage() {
       return Object.fromEntries(Object.entries(base).map(([k, f]) => [k, { ...f }])) as MintMaterials;
     })());
     setPledgeExtraMaterials((rec.extraMaterials ?? []).map((f) => ({ ...f })));
+    // V9.52：用款计划预填上一轮（驳回重提沿用可修改；缺省回落首次默认值）
+    setFundDate(rec.requestedFundDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+    setFundAmount(String(rec.requestedFundAmount || referenceAmountOf(target.state, target.receipt)));
     setPledgeStep(2);
     setPledgeDialogOpen(true);
   };
@@ -1429,6 +1451,34 @@ export default function PledgePoolPage() {
               {/* V9.50 质押申请材料：五类快照（初值=铸币存档，可替换）+ 补充材料（选传可多份） */}
               <MintMaterialsUploadList materials={pledgeMaterials} onChange={setPledgeMaterials} title="质押申请材料（铸币材料快照 · 五类必传）" />
               <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
+              {/* V9.52 用款计划（单笔 · 必填）：期望用款日期 + 金额需求——供汇银业务管理员人工核定参考 */}
+              <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-2">
+                <div className="text-sm font-medium text-gray-800">
+                  用款计划 <span className="text-red-500">*</span>
+                  <span className="text-[11px] font-normal text-gray-400 ml-1.5">供汇银业务管理员核定参考</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-600">期望用款日期</Label>
+                    <Input
+                      type="date"
+                      value={fundDate}
+                      onChange={(e) => setFundDate(e.target.value)}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-600">金额需求（USDC）</Label>
+                    <Input
+                      type="number"
+                      value={fundAmount}
+                      onChange={(e) => setFundAmount(e.target.value)}
+                      placeholder="如 50000"
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
               {/* 稳定币接收钱包地址：汇银放款时经汇银管理员钱包转账至该地址 */}
               {/* V9.0：稳定币接收钱包地址由商户钱包自动提供（只读展示） */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">

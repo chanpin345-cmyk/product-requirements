@@ -134,6 +134,10 @@ export interface PledgeRecord {
   lockFailedAt?: string;
   /** 仓库锁仓凭证（V9.29：仓库管理员在 WMS 后台上传，上传后质押申请进入汇银审批） */
   lockVoucher?: WarehouseVoucherFile;
+  /** 用款计划 · 期望用款日期（V9.52 · 商户申请时填写，YYYY-MM-DD——汇银业务管理员人工核定的审核参考） */
+  requestedFundDate?: string;
+  /** 用款计划 · 金额需求（V9.52 · 商户申请时填写 USDC——非核定金额，审批时人工核定可与此不同） */
+  requestedFundAmount?: number;
   /** 质押申请材料快照（V9.50）：提交质押申请时五类材料的副本——SCF 审核以本快照为准，不回写铸币存档 state.mintMaterials */
   pledgeMaterials?: MintMaterials;
   /** 商户补充上传的其他材料（V9.50 · 自由命名可多份，与审批合同 contracts 区分） */
@@ -2239,6 +2243,8 @@ export function submitPledge(
   selections: ItemSelection[],
   opts: {
     simulateLockFail?: boolean;
+    /** 用款计划（V9.52 · 单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考 */
+    fundPlan?: { requestedFundDate: string; requestedFundAmount: number };
     /** 质押申请材料（V9.50）：五类快照（须齐全）+ 补充材料；缺省回退 existing.pledgeMaterials ?? state.mintMaterials */
     materials?: { pledgeMaterials: MintMaterials; extraMaterials: PledgeExtraMaterialFile[] };
   },
@@ -2269,6 +2275,11 @@ export function submitPledge(
   const referenceAmount = Math.round(receipt.totalValue * (valueShare / 100) * (pledgeRate / 100));
   const now = nowIso();
   const lockFailed = opts.simulateLockFail === true;
+  // V9.52 用款计划（单笔）：商户填写的期望用款日期与金额需求；驳回重提缺省沿用上一轮计划（可修改）
+  const fundPlan = opts.fundPlan
+    ? { requestedFundDate: opts.fundPlan.requestedFundDate.trim(), requestedFundAmount: Math.max(0, Math.round(opts.fundPlan.requestedFundAmount)) }
+    : { requestedFundDate: existing?.requestedFundDate ?? '', requestedFundAmount: existing?.requestedFundAmount ?? 0 };
+  if (!fundPlan.requestedFundDate || fundPlan.requestedFundAmount <= 0) return null;
   const materialUpdateLog = existing
     ? (() => {
         const changes = diffPledgeMaterials(existing.pledgeMaterials, materialsInput.pledgeMaterials, existing.extraMaterials, materialsInput.extraMaterials);
@@ -2305,6 +2316,9 @@ export function submitPledge(
     lockFailReason: lockFailed ? '仓库系统锁仓回执超时，自动重试 3 次仍失败（WMS 批次库存占用冲突）' : undefined,
     lockFailedAt: lockFailed ? now : undefined,
     lockVoucher: undefined,
+    // V9.52 用款计划：单笔期望用款日期 + 金额需求（驳回重提沿用上一轮，可修改）
+    requestedFundDate: fundPlan.requestedFundDate,
+    requestedFundAmount: fundPlan.requestedFundAmount,
     // V9.50 材料快照：五类副本 + 补充材料副本 + 驳回重提轮的变更标记
     pledgeMaterials: materialsInput.pledgeMaterials,
     extraMaterials: materialsInput.extraMaterials,
