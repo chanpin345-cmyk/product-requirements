@@ -72,6 +72,8 @@ export interface StatementTable {
   title: string;
   headers: string[];
   rows: StatementCell[][];
+  /** 合计行（V9.56）：与 rows 同列数；数值列求和、文本列标「合计」，末尾跟随预览/Excel 渲染 */
+  totalRow?: StatementCell[];
 }
 
 /** 仓单已质押/可质押代币推导（口径照抄页面卡片 pledge-pool/page.tsx） */
@@ -90,6 +92,11 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
   const availableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
   return { pledgedAmount, availableAmount };
 }
+
+/** 三表表头（数据构建与合计行共用） */
+export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '已质押代币', '可质押代币'];
+export const PLEDGE_HEADERS = ['质押单号', '仓单号', '质押代币', '价值占比（%）', '质押率（%）', '审批状态', '锁仓状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '用款计划期望日期', '用款计划金额（USDC）', '用款天数', '全周期利息（USDC）', '申请时间', '审批时间', '放款时间', '锁定商品'];
+export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '解押代币', '价值占比（%）', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '金额口径', '期望还款日期', '最晚还款日期', '还款时间', '回款确认时间', '解押商品'];
 
 /** 三张对账表的行数据（预览弹窗与 Excel 导出共用同一份，保证勾稽一致） */
 export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now: Date = new Date()): StatementTable[] {
@@ -160,24 +167,50 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
     }),
   );
 
+  /* —— 合计行（V9.56）：首列「合计」，数值列求和保持 numFmt，其余留空 —— */
+  const sumBy = (rows: StatementCell[][], idx: number) =>
+    rows.reduce((sum, row) => {
+      const cell = row[idx];
+      return sum + (typeof cell === 'object' ? cell.value : 0);
+    }, 0);
+  const mkTotal = (headers: string[], rows: StatementCell[][], sumCols: Record<number, string>): StatementCell[] | undefined =>
+    rows.length === 0
+      ? undefined
+      : headers.map((_, i) => {
+          if (i === 0) return '合计';
+          const numFmt = sumCols[i];
+          if (numFmt) return { value: sumBy(rows, i), numFmt };
+          return '';
+        });
+
+  // 仓单汇总：5 仓单价值 / 6 质押单数 / 7 本金合计 / 8 利息合计
+  const summaryTotal = mkTotal(SUMMARY_HEADERS, summaryRows, { 4: '#,##0.00', 6: '0', 7: '#,##0.00', 8: '#,##0.00' });
+  // 质押明细：2 质押代币 / 7 核定金额 / 8 已放款本金 / 12 用款计划金额 / 14 全周期利息
+  const pledgeTotal = mkTotal(PLEDGE_HEADERS, pledgeRows, { 2: '0.####', 7: '#,##0.00', 8: '#,##0.00', 12: '#,##0.00', 14: '#,##0.00' });
+  // 解押明细：2 解押代币 / 5 本金 / 6 利息 / 7 本息合计
+  const redemptionTotal = mkTotal(REDEMPTION_HEADERS, redemptionRows, { 2: '0.####', 5: '#,##0.00', 6: '#,##0.00', 7: '#,##0.00' });
+
   return [
     {
       key: 'summary',
       title: '仓单汇总',
-      headers: ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '已质押代币', '可质押代币'],
+      headers: SUMMARY_HEADERS,
       rows: summaryRows,
+      totalRow: summaryTotal,
     },
     {
       key: 'pledge',
       title: '质押明细',
-      headers: ['质押单号', '仓单号', '质押代币', '价值占比（%）', '质押率（%）', '审批状态', '锁仓状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '用款计划期望日期', '用款计划金额（USDC）', '用款天数', '全周期利息（USDC）', '申请时间', '审批时间', '放款时间', '锁定商品'],
+      headers: PLEDGE_HEADERS,
       rows: pledgeRows,
+      totalRow: pledgeTotal,
     },
     {
       key: 'redemption',
       title: '解押明细',
-      headers: ['解押单号', '仓单号', '解押代币', '价值占比（%）', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '金额口径', '期望还款日期', '最晚还款日期', '还款时间', '回款确认时间', '解押商品'],
+      headers: REDEMPTION_HEADERS,
       rows: redemptionRows,
+      totalRow: redemptionTotal,
     },
   ];
 }
@@ -239,6 +272,14 @@ export async function exportPledgeStatement(
     sheet.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: table.headers.length } };
     for (const row of table.rows) {
       sheet.addRow(row);
+    }
+    // V9.56 合计行：加粗 + 顶部细边框，与数据行区分
+    if (table.totalRow) {
+      const totalRow = sheet.addRow(table.totalRow);
+      totalRow.font = { bold: true };
+      totalRow.eachCell((cell) => {
+        cell.border = { top: { style: 'thin', color: { argb: 'FF9CA3AF' } } };
+      });
     }
   }
 

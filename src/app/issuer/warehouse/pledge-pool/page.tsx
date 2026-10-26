@@ -36,7 +36,6 @@ import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwo
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
-import { exportPledgeStatement } from '@/lib/pledge-statement';
 import { MintMaterialsUploadList, PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 
@@ -435,9 +434,7 @@ export default function PledgePoolPage() {
   // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考
   const [fundDate, setFundDate] = useState('');
   const [fundAmount, setFundAmount] = useState('');
-  // V9.53 对账单导出（只读，跟随当前搜索与筛选）
-  const [exporting, setExporting] = useState(false);
-  // V9.54 对账单在线查看弹窗
+  // V9.56 对账单统一入口弹窗（在线查看 + 弹窗内下载）
   const [statementDialogOpen, setStatementDialogOpen] = useState(false);
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
@@ -750,28 +747,6 @@ export default function PledgePoolPage() {
     }
   };
 
-  /* ============ 对账单导出（V9.53 · 只读） ============ */
-  const handleExportStatement = async () => {
-    if (filteredTokenized.length === 0) {
-      toast.warning('当前筛选范围内没有可导出的仓单');
-      return;
-    }
-    setExporting(true);
-    try {
-      const result = await exportPledgeStatement(
-        filteredTokenized,
-        { name: filteredTokenized[0]?.receipt.ownerCompany },
-      );
-      toast.success('质押对账单已生成', {
-        description: `${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押 · ${result.fileName}`,
-      });
-    } catch (e) {
-      toast.error('对账单生成失败', { description: e instanceof Error ? e.message : '请稍后重试' });
-    } finally {
-      setExporting(false);
-    }
-  };
-
   /* ============ 驳回重提 ============ */
   /** 被驳回后「修改并重新提交」：直接用驳回记录的锁仓明细预填，进第 2 步。
    *  V9.50：材料同步预填上一轮快照与补充材料（可修改/替换/补充后随重提提交） */
@@ -1056,6 +1031,7 @@ export default function PledgePoolPage() {
         onOpenChange={setStatementDialogOpen}
         entries={filteredTokenized}
         operator={{ name: filteredTokenized[0]?.receipt.ownerCompany }}
+        scopeLabel={`${pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all' ? '筛选结果' : '全部'} · ${filteredTokenized.length} 张仓单`}
       />
 
       {/* 操作引导：发起质押 / 发起解质押（置于「我的质押」模块上方） */}
@@ -1095,31 +1071,18 @@ export default function PledgePoolPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
-            {/* V9.54 对账单在线查看 + V9.53 下载（只读，跟随当前搜索与筛选范围） */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!mounted || filteredTokenized.length === 0}
-                title={`在线查看 ${filteredTokenized.length} 张仓单的对账单（仓单汇总/质押明细/解押明细三表预览）`}
-                className="shrink-0 h-8 text-xs gap-1.5"
-                onClick={() => setStatementDialogOpen(true)}
-              >
-                <TableProperties className="h-3.5 w-3.5" />
-                查看对账单
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!mounted || filteredTokenized.length === 0 || exporting}
-                title={`按当前搜索与筛选范围导出 ${filteredTokenized.length} 张仓单的对账单（Excel · 含仓单汇总/质押明细/解押明细三表）`}
-                className="shrink-0 h-8 text-xs gap-1.5"
-                onClick={handleExportStatement}
-              >
-                {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
-                下载对账单
-              </Button>
-            </div>
+            {/* V9.56 对账单统一入口：在线查看（弹窗内可下载）——只读，跟随当前搜索与筛选范围 */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!mounted || filteredTokenized.length === 0}
+              title={`在线查看并下载 ${filteredTokenized.length} 张仓单的对账单（仓单汇总/质押明细/解押明细三表 · 弹窗内可下载 Excel）`}
+              className="shrink-0 h-8 text-xs gap-1.5"
+              onClick={() => setStatementDialogOpen(true)}
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              质押对账单
+            </Button>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 mt-2">
             <div className="relative flex-1 sm:max-w-xs">

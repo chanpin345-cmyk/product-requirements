@@ -21,6 +21,8 @@ interface PledgeStatementPreviewDialogProps {
   onOpenChange: (open: boolean) => void;
   entries: PledgeStatementEntry[];
   operator?: { name?: string };
+  /** 导出范围徽章文案（V9.56）：如「筛选：已完结 · 7 张」/「全部 · 33 张」——预览与导出同范围 */
+  scopeLabel?: string;
 }
 
 /** 单元格渲染：数值列右对齐（与 Excel numFmt 口径一致的显示格式） */
@@ -55,13 +57,29 @@ function PreviewTable({ table }: { table: StatementTable }) {
           {table.rows.length === 0 && (
             <tr><td colSpan={table.headers.length} className="px-2 py-8 text-center text-xs text-gray-400">本表暂无记录</td></tr>
           )}
+          {/* V9.56 合计行：加粗 + 顶部边框（与 Excel 导出同源渲染） */}
+          {table.totalRow && table.rows.length > 0 && (
+            <tr className="bg-gray-50">
+              {table.totalRow.map((cell, ci) => {
+                const isNum = typeof cell === 'object';
+                const text = isNum
+                  ? (cell.numFmt === '#,##0.00'
+                    ? cell.value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    : String(cell.value))
+                  : cell;
+                return (
+                  <td key={ci} className={`px-2 py-2 whitespace-nowrap text-xs font-bold text-gray-900 border-t-2 border-gray-300 ${isNum ? 'text-right' : ''}`}>{text}</td>
+                );
+              })}
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
   );
 }
 
-export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, operator }: PledgeStatementPreviewDialogProps) {
+export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, operator, scopeLabel }: PledgeStatementPreviewDialogProps) {
   const [activeKey, setActiveKey] = useState('summary');
   const [exporting, setExporting] = useState(false);
   const now = useMemo(() => new Date(), [open]); // 打开时的时间快照（与导出缺省口径一致）
@@ -88,7 +106,10 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
             质押对账单
-            <span className="text-xs font-normal text-gray-400">按当前搜索与筛选范围 · {entries.length} 张仓单</span>
+            {/* V9.56 导出范围徽章：预览与下载同范围 */}
+            {scopeLabel && (
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">{scopeLabel}</span>
+            )}
           </DialogTitle>
         </DialogHeader>
 
