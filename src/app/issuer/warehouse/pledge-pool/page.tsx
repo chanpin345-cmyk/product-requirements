@@ -38,6 +38,7 @@ import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { exportPledgeStatement } from '@/lib/pledge-statement';
 import { MintMaterialsUploadList, PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
+import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
 const FILTER_TAB_ACTIVE_COLORS: Record<string, string> = {
@@ -436,6 +437,8 @@ export default function PledgePoolPage() {
   const [fundAmount, setFundAmount] = useState('');
   // V9.53 对账单导出（只读，跟随当前搜索与筛选）
   const [exporting, setExporting] = useState(false);
+  // V9.54 对账单在线查看弹窗
+  const [statementDialogOpen, setStatementDialogOpen] = useState(false);
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -1047,6 +1050,13 @@ export default function PledgePoolPage() {
 
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+      {/* V9.54 质押对账单在线预览（数据与 Excel 导出同源） */}
+      <PledgeStatementPreviewDialog
+        open={statementDialogOpen}
+        onOpenChange={setStatementDialogOpen}
+        entries={filteredTokenized}
+        operator={{ name: filteredTokenized[0]?.receipt.ownerCompany }}
+      />
 
       {/* 操作引导：发起质押 / 发起解质押（置于「我的质押」模块上方） */}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -1085,18 +1095,31 @@ export default function PledgePoolPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
-            {/* V9.53 对账单导出（只读，跟随当前搜索与筛选范围） */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!mounted || filteredTokenized.length === 0 || exporting}
-              title={`按当前搜索与筛选范围导出 ${filteredTokenized.length} 张仓单的对账单（Excel · 含仓单汇总/质押明细/解押明细三表）`}
-              className="shrink-0 h-8 text-xs gap-1.5"
-              onClick={handleExportStatement}
-            >
-              {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
-              下载对账单
-            </Button>
+            {/* V9.54 对账单在线查看 + V9.53 下载（只读，跟随当前搜索与筛选范围） */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!mounted || filteredTokenized.length === 0}
+                title={`在线查看 ${filteredTokenized.length} 张仓单的对账单（仓单汇总/质押明细/解押明细三表预览）`}
+                className="shrink-0 h-8 text-xs gap-1.5"
+                onClick={() => setStatementDialogOpen(true)}
+              >
+                <TableProperties className="h-3.5 w-3.5" />
+                查看对账单
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!mounted || filteredTokenized.length === 0 || exporting}
+                title={`按当前搜索与筛选范围导出 ${filteredTokenized.length} 张仓单的对账单（Excel · 含仓单汇总/质押明细/解押明细三表）`}
+                className="shrink-0 h-8 text-xs gap-1.5"
+                onClick={handleExportStatement}
+              >
+                {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
+                下载对账单
+              </Button>
+            </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 mt-2">
             <div className="relative flex-1 sm:max-w-xs">

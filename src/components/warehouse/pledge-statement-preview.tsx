@@ -1,0 +1,131 @@
+'use client';
+
+/**
+ * 质押对账单预览弹窗（V9.54）——「我的质押」标题栏「查看对账单」：
+ * 三张对账表（仓单汇总/质押明细/解押明细）Tab 切换在线预览，弹窗底部可直接下载 Excel。
+ * 行数据与 Excel 导出同源（buildPledgeStatementTables，src/lib/pledge-statement.ts）——预览即所见所得。
+ */
+
+import { useMemo, useState } from 'react';
+import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  buildPledgeStatementTables, exportPledgeStatement,
+  type PledgeStatementEntry, type StatementCell, type StatementTable,
+} from '@/lib/pledge-statement';
+
+interface PledgeStatementPreviewDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  entries: PledgeStatementEntry[];
+  operator?: { name?: string };
+}
+
+/** 单元格渲染：数值列右对齐（与 Excel numFmt 口径一致的显示格式） */
+function PreviewCell({ cell }: { cell: StatementCell }) {
+  if (typeof cell === 'string') {
+    return <td className="px-2 py-1.5 whitespace-nowrap text-xs text-gray-700 border-b border-gray-100">{cell}</td>;
+  }
+  const text = cell.numFmt === '#,##0.00'
+    ? cell.value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : String(cell.value);
+  return <td className="px-2 py-1.5 whitespace-nowrap text-xs text-gray-900 text-right border-b border-gray-100">{text}</td>;
+}
+
+/** 单表预览：表头 + 行数据（横向滚动，首列 sticky 便于对照行） */
+function PreviewTable({ table }: { table: StatementTable }) {
+  return (
+    <div className="overflow-auto max-h-[52vh] rounded-lg border border-gray-200">
+      <table className="w-full border-collapse">
+        <thead className="sticky top-0 z-10">
+          <tr className="bg-gray-50">
+            {table.headers.map((h, i) => (
+              <th key={i} className="px-2 py-2 text-left text-[11px] font-semibold text-gray-600 border-b border-gray-200 whitespace-nowrap">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, ri) => (
+            <tr key={ri} className={ri % 2 === 1 ? 'bg-gray-50/50' : ''}>
+              {row.map((cell, ci) => <PreviewCell key={ci} cell={cell} />)}
+            </tr>
+          ))}
+          {table.rows.length === 0 && (
+            <tr><td colSpan={table.headers.length} className="px-2 py-8 text-center text-xs text-gray-400">本表暂无记录</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, operator }: PledgeStatementPreviewDialogProps) {
+  const [activeKey, setActiveKey] = useState('summary');
+  const [exporting, setExporting] = useState(false);
+  const now = useMemo(() => new Date(), [open]); // 打开时的时间快照（与导出缺省口径一致）
+
+  const tables = useMemo(() => (open && entries.length > 0 ? buildPledgeStatementTables(entries, now) : []), [open, entries, now]);
+  const active = tables.find((t) => t.key === activeKey) ?? tables[0];
+
+  const handleDownload = async () => {
+    setExporting(true);
+    try {
+      const result = await exportPledgeStatement(entries, operator);
+      toast.success('质押对账单已下载', { description: `${result.fileName}（${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押）` });
+    } catch (e) {
+      toast.error('对账单生成失败', { description: e instanceof Error ? e.message : '请稍后重试' });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-6xl max-h-[88vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
+            质押对账单
+            <span className="text-xs font-normal text-gray-400">按当前搜索与筛选范围 · {entries.length} 张仓单</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        {tables.length === 0 ? (
+          <div className="py-12 text-center text-sm text-gray-400">当前筛选范围内没有可查看的仓单</div>
+        ) : (
+          <div className="space-y-3">
+            {/* 三表 Tab */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {tables.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setActiveKey(t.key)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors ${
+                    t.key === active?.key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {t.title}
+                  <span className={`text-[10px] ${t.key === active?.key ? 'text-white/70' : 'text-gray-400'}`}>{t.rows.length}</span>
+                </button>
+              ))}
+            </div>
+            {active && <PreviewTable table={active} />}
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>关闭</Button>
+          {tables.length > 0 && (
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleDownload} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Download className="h-4 w-4 mr-1" />}
+              下载 Excel
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
