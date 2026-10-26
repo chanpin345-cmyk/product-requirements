@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Landmark, Loader2, Lock, Unlock, TableProperties,
+  Landmark, Loader2, Lock, Unlock, TableProperties, FileSpreadsheet,
   Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +36,7 @@ import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwo
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { exportPledgeStatement } from '@/lib/pledge-statement';
 import { MintMaterialsUploadList, PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 
 /** 筛选标签激活态配色（V8.3 收敛为 6 主键：all/todo/质押进行中/解押进行中/可质押/已完结） */
@@ -433,6 +434,8 @@ export default function PledgePoolPage() {
   // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考
   const [fundDate, setFundDate] = useState('');
   const [fundAmount, setFundAmount] = useState('');
+  // V9.53 对账单导出（只读，跟随当前搜索与筛选）
+  const [exporting, setExporting] = useState(false);
 
   // 解质押流程（三步弹窗：选在押仓单 → 选该仓单下的质押单 → 选品类 + 填期望还款日期 → 提交申请待汇银核算审核；
   // 审核结果与还款确认在该仓单卡片内进行）
@@ -741,6 +744,28 @@ export default function PledgePoolPage() {
       setPledgeDialogOpen(false);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  /* ============ 对账单导出（V9.53 · 只读） ============ */
+  const handleExportStatement = async () => {
+    if (filteredTokenized.length === 0) {
+      toast.warning('当前筛选范围内没有可导出的仓单');
+      return;
+    }
+    setExporting(true);
+    try {
+      const result = await exportPledgeStatement(
+        filteredTokenized,
+        { name: filteredTokenized[0]?.receipt.ownerCompany },
+      );
+      toast.success('质押对账单已生成', {
+        description: `${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押 · ${result.fileName}`,
+      });
+    } catch (e) {
+      toast.error('对账单生成失败', { description: e instanceof Error ? e.message : '请稍后重试' });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -1058,7 +1083,21 @@ export default function PledgePoolPage() {
       {/* 代币列表（当前状态总览） */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
+            {/* V9.53 对账单导出（只读，跟随当前搜索与筛选范围） */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!mounted || filteredTokenized.length === 0 || exporting}
+              title={`按当前搜索与筛选范围导出 ${filteredTokenized.length} 张仓单的对账单（Excel · 含仓单汇总/质押明细/解押明细三表）`}
+              className="shrink-0 h-8 text-xs gap-1.5"
+              onClick={handleExportStatement}
+            >
+              {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
+              下载对账单
+            </Button>
+          </div>
           <div className="flex flex-col sm:flex-row gap-2 mt-2">
             <div className="relative flex-1 sm:max-w-xs">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
