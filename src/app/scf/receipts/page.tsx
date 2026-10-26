@@ -15,7 +15,7 @@ import {
   getAllReceiptsWithState, maturedToHuiyin, huiyinBurnAfterMaturity, releaseHuiyinPledge, useWarehouseTokenizationSignal,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
-import { useScfPermission } from '@/lib/scf-roles';
+import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
@@ -67,7 +67,7 @@ export default function ScfReceiptsPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      maturedToHuiyin(selectedReceiptId, '汇银质押池（到期处置）');
+      maturedToHuiyin(selectedReceiptId, getScfOperator().label);
       toast.success('到期处置执行完成：货权/代币已归汇银', {
         description: '汇银已解押释放货权；销毁与否由汇银自行处理；已通知仓库向汇银放货。',
       });
@@ -84,13 +84,13 @@ export default function ScfReceiptsPage() {
       // V8.0：链上销毁由 RWA 代币托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const timestamp = Date.now();
-      huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`);
+      huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`, getScfOperator().label);
       recordCustodyInstruction({
         action: '托管指令 · 汇银自行销毁',
         receiptNo: selected?.receipt.receiptNo || '—',
         detail: `${formatTokenAmount(selected?.state.mintDelivery?.mintedAmount ?? 1)} 个代币在逾期仓单接收地址（C）执行销毁`,
         sourcePortal: '汇银 SCF 后台',
-        confirmedBy: '汇银财务管理员',
+        confirmedBy: getScfOperator().label,
       });
       toast.success('指令已确认 · 托管系统已完成代币销毁', {
         description: `执行方：RWA 托管系统（逾期接收地址持仓销毁）· 销毁记录已同步销毁信息页`,

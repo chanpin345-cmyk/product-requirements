@@ -35,7 +35,7 @@ export default function ScfPoolWalletsPage() {
   /** V9.1：USDC 接收地址自动联动汇银管理员钱包地址（未激活返回 null → 引导激活） */
   const hkdapAddress = mounted ? getHkdapReceiveAddress() : null;
 
-  const canEdit = can('pledge.release');
+  const canEdit = can('pool.wallet.edit');
 
   return (
     <div className="space-y-6">

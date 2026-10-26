@@ -14,7 +14,7 @@ import { WAREHOUSE_RECEIPT_STATUS_LABELS } from '@/lib/warehouse-receipts';
 import {
   getReceiptLoanTotals, getPledgeAccruedLoanDays, getPledgeAnnualRate, getPledgeFullTermInterest,
   getPledgeLoanTermDays, getRedemptionDueAmounts, getRedemptionStatusLabel,
-  type PledgeRecord, type RedemptionRecord, type WarehouseTokenizationState,
+  type PledgeRecord, type WarehouseTokenizationState,
 } from '@/lib/warehouse-tokenization';
 
 export interface PledgeStatementEntry {

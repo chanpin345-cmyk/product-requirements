@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { NotificationCenter } from '@/components/common/notification-center';
 import { isWalletActivated, useMpcWalletSignal } from '@/lib/mpc-wallet';
-import { getScfRoleInfo, clearScfLogin, type ScfRoleInfo } from '@/lib/scf-roles';
+import { getScfRoleInfo, can, clearScfLogin, isBusinessLine, isFinanceLine, type ScfRoleInfo } from '@/lib/scf-roles';
 
 /**
  * 汇银供应链金融后台布局（独立门户 /scf）
@@ -69,20 +69,20 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
    * V9.55 按岗位分权：
    * ① 财务管理员 / 演示直进（可创建钱包的角色）——未创建时点非钱包菜单/直达业务页 → 提醒并引导跳「用户钱包」；
    * ② 业务管理员——「用户钱包」入口不可见（菜单整组隐藏），未创建钱包时点任何业务菜单/直达业务页 →
-   *    提示「该功能暂未开启，开启需请财务管理员完成钱包创建」，不跳转。
+   *    提示「该功能暂未开启，开启需请财务管理岗完成钱包创建」，不跳转。
    */
   const walletBlocked = mounted && !isWalletActivated('huiyin');
   const isWalletPage = pathname === '/scf/wallet' || pathname.startsWith('/scf/wallet/');
-  // 钱包创建能力归属：财务管理员或演示直进可创建；业务管理员不可见钱包入口
-  const canManageWallet = roleInfo.role === 'finance' || roleInfo.role === 'both';
-  // 业务管理员视角：钱包未创建 = 全后台功能暂未开启（提醒请财务管理员开启），且无钱包页可去
-  const businessFeatureLocked = walletBlocked && roleInfo.role === 'business';
+  // V9.57：钱包创建能力归属财务管理岗（或演示直进）；业务线两岗不可见钱包入口
+  const canManageWallet = roleInfo.role === 'both' || can(roleInfo.role, 'wallet.manage');
+  // 业务线岗位视角：钱包未创建 = 全后台功能暂未开启（提醒请财务管理岗开启），且无钱包页可去
+  const businessFeatureLocked = walletBlocked && isBusinessLine(roleInfo.role);
 
   useEffect(() => {
     if (!walletBlocked || isWalletPage) return;
     if (businessFeatureLocked) {
       toast.warning('该功能暂未开启', {
-        description: '开启需请财务管理员完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
+        description: '开启需请财务管理岗完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
       });
       router.replace('/scf/dashboard');
       return;
@@ -98,9 +98,9 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
     if (!walletBlocked || href === '/scf/wallet') return;
     e.preventDefault();
-    if (roleInfo.role === 'business') {
+    if (isBusinessLine(roleInfo.role)) {
       toast.warning('该功能暂未开启', {
-        description: '开启需请财务管理员完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
+        description: '开启需请财务管理岗完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
       });
       return;
     }
@@ -139,7 +139,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
 
       {/* 导航 */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-        {NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((i) => (!('financeOnly' in i && i.financeOnly) || roleInfo.role !== 'business') && (!('walletEntry' in i && i.walletEntry) || canManageWallet)) })).filter((s) => s.items.length > 0).map((section) => (
+        {NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((i) => (!('financeOnly' in i && i.financeOnly) || isFinanceLine(roleInfo.role) || roleInfo.role === 'both') && (!('walletEntry' in i && i.walletEntry) || canManageWallet)) })).filter((s) => s.items.length > 0).map((section) => (
           <div key={section.title}>
             {!collapsed && (
               <div className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300/50">

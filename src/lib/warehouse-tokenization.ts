@@ -10,6 +10,7 @@ import {
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
 import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletTwoFaCode, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
+import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 
 /**
  * 仓单代币化跨门户状态层
@@ -102,6 +103,18 @@ export interface PledgeRecord {
   stablecoinWalletAddress?: string;
   startedAt: string;
   approvedAt?: string;
+  /** V9.57 复核生效操作岗标签（第二道审批人，approved 时落） */
+  approvedBy?: string;
+  /** 复核生效岗位 key（强制换人留痕；'both'=演示直进代岗） */
+  approvedPosition?: ScfOperatorRole;
+  /** V9.57 双人复核：初审操作岗标签（初审通过即落，approved 前存在 → 「待复核」判据） */
+  firstReviewedBy?: string;
+  /** 初审时间 */
+  firstReviewedAt?: string;
+  /** 初审岗位 key（强制换人校验依据） */
+  firstReviewedPosition?: ScfOperatorRole;
+  /** V9.57 驳回操作岗标签（初审/复核驳回共用） */
+  rejectedBy?: string;
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
@@ -121,8 +134,16 @@ export interface PledgeRecord {
   releasedAt?: string;
   /** 第三方托管钱包系统放款转账流水号（V9.0 起不再录入，历史种子保留展示） */
   custodyReleaseRefNo?: string;
-  /** 放款操作岗（SCF 后台标记已放款的操作人） */
+  /** 放款操作岗（V9.57 语义收窄：确认放款的操作岗=财务管理岗） */
   releasedBy?: string;
+  /** V9.57 放款初审操作岗标签（财务专员核验入池凭证，不转账） */
+  releaseReviewedBy?: string;
+  /** 放款初审时间 */
+  releaseReviewedAt?: string;
+  /** 放款初审岗位 key（强制换人校验依据） */
+  releaseReviewedPosition?: ScfOperatorRole;
+  /** 放款初审备注（核验结论） */
+  releaseReviewNote?: string;
   /** 仓库锁仓回执状态（V9.29 起：提交质押申请 → 仓库后台上传锁仓凭证 → 才进入汇银审批；
    *  PRD 8.1 超时重试语义沿用）：
    *  pending=待仓库锁仓（新提交默认，凭证未上传，汇银侧不可见）；locked=锁仓成功（凭证已上传；无此字段的既有记录按此兼容）；
@@ -158,6 +179,36 @@ export interface WarehouseVoucherFile {
 /** 待仓库锁仓判定（V9.29）：凭证未上传，汇银审批前置拦截 */
 export function isPledgeAwaitingLock(p: PledgeRecord): boolean {
   return p.lockStatus === 'pending';
+}
+
+/** V9.57 双人复核派生：待初审 = pending 且尚未初审（且非待锁仓） */
+export function isPledgeAwaitingFirstReview(p: PledgeRecord): boolean {
+  return p.approvalStatus === 'pending' && !p.firstReviewedBy && !isPledgeAwaitingLock(p);
+}
+
+/** V9.57 双人复核派生：待复核 = pending 且初审已通过 */
+export function isPledgeAwaitingSecondReview(p: PledgeRecord): boolean {
+  return p.approvalStatus === 'pending' && !!p.firstReviewedBy;
+}
+
+/** V9.57 双人复核派生：待放款初审 = 已审批+代币已入池+未放款+尚未初审核验 */
+export function isPledgeAwaitingReleaseFirstReview(p: PledgeRecord): boolean {
+  return p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && !p.releaseReviewedBy;
+}
+
+/** V9.57 双人复核派生：待放款确认 = 已审批+代币已入池+未放款+初审核验已通过 */
+export function isPledgeAwaitingReleaseConfirm(p: PledgeRecord): boolean {
+  return p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && !!p.releaseReviewedBy;
+}
+
+/** V9.57 双人复核派生：待回款初审 = 已还款且尚未初审核对 */
+export function isRedemptionAwaitingSettleFirstReview(r: RedemptionRecord): boolean {
+  return r.approvalStatus === 'repaid' && !r.settleReviewedBy;
+}
+
+/** V9.57 双人复核派生：待回款确认 = 已还款且初审核对已通过 */
+export function isRedemptionAwaitingSettleConfirm(r: RedemptionRecord): boolean {
+  return r.approvalStatus === 'repaid' && !!r.settleReviewedBy;
 }
 
 /** 锁仓失败判定：lockStatus 为 undefined 的既有记录视为 'locked' */
@@ -222,6 +273,16 @@ export interface RedemptionRecord {
   walletMatched?: boolean;
   /** 汇银确认回款、释放代币的时间（V9.29：此时状态推进 awaiting_unlock，仓库解锁待凭证） */
   settledAt?: string;
+  /** V9.57 回款确认操作岗标签（财务管理岗） */
+  settledBy?: string;
+  /** V9.57 回款初审操作岗标签（财务专员核对到账金额/来源钱包/TxHash） */
+  settleReviewedBy?: string;
+  /** 回款初审时间 */
+  settleReviewedAt?: string;
+  /** 回款初审岗位 key（强制换人校验依据） */
+  settleReviewedPosition?: ScfOperatorRole;
+  /** 回款初审备注 */
+  settleReviewNote?: string;
   /** 质押池 → 用户钱包 RWA 代币转账 txHash（链上解押返还记录） */
   returnTxHash?: string;
   /** 双指令执行状态（汇银确认回款后执行）：① 仓库解锁（V9.29 起由仓库后台上传解锁仓凭证置 done） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
@@ -342,7 +403,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 28; // V9.50：质押申请材料快照（五类+补充材料）随 PledgeRecord 落库，已质押种子补快照、whr_016 补驳回态演示补充材料，旧存档自动重建
+export const DEMO_DATA_VERSION = 29; // V9.57：四岗位双人复核——种子补「初审通过待复核/待放款确认/待回款确认」中间态演示各一笔，旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1977,6 +2038,78 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       ? pledgeHistory.find((p) => p.id === s.pledge!.id) || s.pledge
       : s.pledge;
     return { ...s, pledge, pledgeHistory };
+  }).map((s) => {
+    // V9.57 双人复核中间态演示种子：
+    // ① whr_106（原可质押）→ 质押初审通过待业务主管复核（firstReviewedBy 落库、approved 空）
+    // ② whr_021（transferred）→ 放款初审通过待财务管理岗确认
+    // ③ repaid 记录（取 whr_107 主演示笔）→ 回款初审通过待财务管理岗确认
+    // 旧字段缺省 = 已完成两道（历史终态记录不受影响）。
+    if (s.receiptId === 'whr_106') {
+      const mk = (id: string): PledgeRecord => {
+        const receipt = getReceiptById('whr_106');
+        const no = receipt?.receiptNo || 'WHX-WHR-2026-106';
+        const at = daysAgo(0.5);
+        return {
+          id,
+          receiptId: 'whr_106',
+          receiptNo: no,
+          receiptName: receipt?.name || '',
+          tokenAmount: 1,
+          valueShare: 100,
+          pledgeRate: getPledgePoolConfig().pledgeRate,
+          approvedAmount: 83440,
+          referenceAmount: 83440,
+          releasedHkdap: 0,
+          approvalStatus: 'pending',
+          lockedItems: (receipt?.items ?? []).map((i) => ({
+            itemName: i.itemName, spec: i.spec, batchNo: i.batchNo, expiryDate: i.expiryDate,
+            quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice,
+            unitValueShare: i.valueShare / i.quantity, valueShare: i.valueShare,
+          })),
+          termDays: 90,
+          startedAt: daysAgo(1),
+          lockStatus: 'locked',
+          lockVoucher: { name: `${no}_锁仓凭证.pdf`, size: 400000, uploadedAt: daysAgo(1), uploadedBy: '汇银无锡仓 · 凭证归档' },
+          firstReviewedBy: '运营专员',
+          firstReviewedAt: at,
+          firstReviewedPosition: 'ops_specialist',
+        };
+      };
+      const rec = mk('plg_seed_106');
+      return { ...s, pledgeStatus: 'pledged' as const, pledge: rec, pledgeHistory: [rec] };
+    }
+    if (s.receiptId === 'whr_021') {
+      const patchPledge = (p: PledgeRecord): PledgeRecord => ({
+        ...p,
+        releaseReviewedBy: '财务专员',
+        releaseReviewedAt: daysAgo(0.5),
+        releaseReviewedPosition: 'fin_specialist',
+        releaseReviewNote: '入池凭证核验无误（签名钱包 / TxHash / 入池时间一致）',
+      });
+      const pledge = s.pledge ? patchPledge(s.pledge) : s.pledge;
+      const pledgeHistory = s.pledgeHistory.map((p) => (p.id === (s.pledge?.id) ? patchPledge(p) : p));
+      return { ...s, pledge, pledgeHistory };
+    }
+    // ③ repaid 记录补回款初审（任一含 repaid 的仓单取第一笔）
+    const hasRepaid = s.redemptionHistory.some((r) => r.approvalStatus === 'repaid');
+    if (hasRepaid) {
+      let patched = false;
+      const redemptionHistory = s.redemptionHistory.map((r) => {
+        if (!patched && r.approvalStatus === 'repaid' && !r.settleReviewedBy) {
+          patched = true;
+          return {
+            ...r,
+            settleReviewedBy: '财务专员',
+            settleReviewedAt: daysAgo(0.5),
+            settleReviewedPosition: 'fin_specialist' as const,
+            settleReviewNote: '到账本息与来源钱包核对无误',
+          };
+        }
+        return r;
+      });
+      return { ...s, redemptionHistory };
+    }
+    return s;
   });
 }
 
@@ -2403,45 +2536,79 @@ export function reportLockFailure(
 }
 
 /**
- * 质押池审批通过：人工核定金额 + 上传审批合同文件（V9.35：借款合同/质押合同必传，担保合同与其他附件选传；
- * 合同编号录入废止）→ 状态「已审批·待代币入池」（放款需等发行方钱包签名转入代币后另做）
+ * V9.57 双人复核 · 质押初审（运营专员）：人工核定金额 + 上传审批合同文件（V9.35 口径）
+ * → 定价/合同落库但 approvalStatus 保持 pending，进入「待业务主管复核」；生效由复核承载。
  */
-export function approvePledge(
+export function firstApprovePledge(
   receiptId: string,
   opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contracts: PledgeContractFile[] },
-  operator = '汇银质押池风控岗',
+  operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge) return null;
-  // V9.29 门控：仓库锁仓凭证未上传（待锁仓）的申请不可审批——数据层兜底，页面侧同步不展示该记录
-  if (isPledgeAwaitingLock(state.pledge)) return null;
+  const pledge = state.pledge;
+  // V9.29 门控：仓库锁仓凭证未上传（待锁仓）的申请不可审批——数据层兜底
+  if (isPledgeAwaitingLock(pledge)) return null;
+  // V9.57 门控：仅「待初审」可初审（防重复初审）
+  if (!isPledgeAwaitingFirstReview(pledge)) return null;
   // V9.35 合规：借款合同 + 质押合同必传（页面已置灰，此处数据层兜底）
   if (!isPledgeContractsComplete(opts.contracts)) return null;
-  const pledge: PledgeRecord = {
-    ...state.pledge,
-    approvalStatus: 'approved',
+  const record: PledgeRecord = {
+    ...pledge,
     approvedAmount: opts.approvedAmount,
     annualRate: opts.annualRate,
     loanTermDays: opts.loanTermDays,
-    // V9.35：合同编号废止——重提审批清除旧编号/单文件残留，改由 contracts 多类合同承载
     contractNo: undefined,
     contractFile: undefined,
     contracts: opts.contracts,
-    approvedAt: nowIso(),
+    firstReviewedBy: operator.label,
+    firstReviewedAt: nowIso(),
+    firstReviewedPosition: operator.position,
   };
-  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'approved',
-    pledge,
+    pledgeStatus: 'pledged',
+    pledge: record,
     pledgeHistory: history,
-    lastUpdatedBy: operator,
+    lastUpdatedBy: operator.label,
   });
   syncReceiptStatus(receiptId);
   return next;
 }
 
+/**
+ * V9.57 双人复核 · 质押复核生效（业务主管）：换人校验 → 置 approved。
+ * 复核不接受改价——需调整定价由主管驳回退回运营专员重审（初审定价沿用）。
+ */
+export function secondApprovePledge(
+  receiptId: string,
+  operator: ScfOperatorIdentity,
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  if (!isPledgeAwaitingSecondReview(pledge)) return null;
+  // 强制换人：复核岗须与初审岗不同（演示直进豁免）
+  if (!canSecondApprove(pledge.firstReviewedPosition, operator.position)) return null;
+  const record: PledgeRecord = {
+    ...pledge,
+    approvalStatus: 'approved',
+    approvedAt: nowIso(),
+    approvedBy: operator.label,
+    approvedPosition: operator.position,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: 'approved',
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
 /** 汇银驳回质押申请（附理由）→ 状态仍质押中（锁仓保留），发行方可修改后重新提交 */
-export function rejectPledge(receiptId: string, reason: string, operator = '汇银质押池风控岗') {
+export function rejectPledge(receiptId: string, reason: string, operator: ScfOperatorIdentity) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge || state.pledge.approvalStatus !== 'pending') return null;
   const pledge: PledgeRecord = {
@@ -2449,6 +2616,7 @@ export function rejectPledge(receiptId: string, reason: string, operator = '汇�
     approvalStatus: 'rejected',
     rejectReason: reason,
     rejectedAt: nowIso(),
+    rejectedBy: operator.label,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
   // 驳回即解锁货权（V2.1 业务规则：审核未通过 → 仓库直接解锁，回「可质押」；发行方可修改品类/数量后重新提交，提交时重新锁仓）
@@ -2456,7 +2624,7 @@ export function rejectPledge(receiptId: string, reason: string, operator = '汇�
     pledgeStatus: 'available',
     pledge,
     pledgeHistory: history,
-    lastUpdatedBy: operator,
+    lastUpdatedBy: operator.label,
   });
   syncReceiptStatus(receiptId);
   return next;
@@ -2532,23 +2700,62 @@ export function recordTokenTransferred(
  * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，凭邮箱验证码与身份验证器验证码将核定金额 USDC
  * 转账至发行方质押申请时登记的稳定币接收钱包地址 → 在后台录入托管转账流水号并标记「已放款」→ 计息开始。
  */
-export function releasePledgeHkdap(
+/**
+ * V9.57 双人复核 · 放款初审（财务专员）：核验入池凭证 → 留痕，不转账、不改主状态——
+ * 真实转账由财务管理岗在「确认放款」时执行。
+ */
+export function firstReviewRelease(
   receiptId: string,
-  opts: { emailCode: string; twoFaCode: string },
-  operator = '汇银质押池风控岗',
+  opts: { note?: string },
+  operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
-  if (!state?.pledge || state.pledgeStatus !== 'transferred') return null;
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  if (!isPledgeAwaitingReleaseFirstReview(pledge)) return null;
+  const record: PledgeRecord = {
+    ...pledge,
+    releaseReviewedBy: operator.label,
+    releaseReviewedAt: nowIso(),
+    releaseReviewedPosition: operator.position,
+    releaseReviewNote: opts.note?.trim() || undefined,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: 'transferred',
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.57 双人复核 · 确认放款（财务管理岗）：换人校验 → 执行真实转账（原 releasePledgeHkdap 主体逻辑全保留）。
+ * releasedAt/releasedBy 语义 = 确认放款时刻/确认操作岗（财务管理岗）。
+ */
+export function confirmReleasePledge(
+  receiptId: string,
+  opts: { emailCode: string; twoFaCode: string },
+  operator: ScfOperatorIdentity,
+): { state: WarehouseTokenizationState; transferId: string } | null {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  if (!isPledgeAwaitingReleaseConfirm(pledge)) return null;
+  // 强制换人：确认岗须与初审岗不同（演示直进豁免）
+  if (!canSecondApprove(pledge.releaseReviewedPosition, operator.position)) return null;
   // V9.39：放款凭据验证（汇银管理员钱包）——激活态 + 邮箱验证码 + 身份验证器验证码三重校验
   const huiyinWallet = getMpcWalletAccount('huiyin');
   if (!huiyinWallet) return null;
   if (!validateWalletVerificationCode('huiyin', huiyinWallet.email, opts.emailCode).valid) return null;
   if (!verifyWalletTwoFaCode('huiyin', opts.twoFaCode)) return null;
-  const pledge: PledgeRecord = {
-    ...state.pledge,
-    releasedHkdap: state.pledge.approvedAmount,
+  const record: PledgeRecord = {
+    ...pledge,
+    releasedHkdap: pledge.approvedAmount,
     releasedAt: nowIso(),
-    releasedBy: operator,
+    releasedBy: operator.label,
   };
   // V9.21 联动记账（放款前置）：放款本金 + gas 自汇银管理员 MPC 钱包转出至用户登记的稳定币接收钱包；
   // 余额不足（含 gas）在此整体失败——与弹窗侧的置灰拦截同口径，作为数据层兜底。
@@ -2561,13 +2768,13 @@ export function releasePledgeHkdap(
     note: `质押放款 · ${state.pledge.receiptNo}`,
   });
   if (!releaseTransfer.success) return null;
-  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? pledge : p));
+  const history = state.pledgeHistory.map((p) => (p.id === record.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus: 'accruing',
-    pledge,
+    pledge: record,
     pledgeHistory: history,
-    lastUpdatedBy: operator,
-  });
+    lastUpdatedBy: operator.label,
+  })!;
   syncReceiptStatus(receiptId);
   // V9.0 联动记账：放款入商户 MPC 钱包（USDC 本金）
   walletDeposit('merchant', {
@@ -2712,6 +2919,11 @@ export function resubmitRedemption(
     repayFromWallet: undefined,
     walletMatched: undefined,
     settledAt: undefined,
+    settledBy: undefined,
+    settleReviewedBy: undefined,
+    settleReviewedAt: undefined,
+    settleReviewedPosition: undefined,
+    settleReviewNote: undefined,
     returnTxHash: undefined,
     instructionWarehouse: 'pending',
     instructionPlatform: 'pending',
@@ -2736,7 +2948,7 @@ export function reviewRedemption(
   receiptId: string,
   redemptionId: string,
   decision: { approved: boolean; principal?: number; interest?: number; total: number; latestRepayDate: string; note?: string; rejectReason?: string },
-  operator = '汇银质押池风控岗',
+  operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -2747,7 +2959,7 @@ export function reviewRedemption(
         ...target,
         approvalStatus: 'approved',
         reviewedAt: nowIso(),
-        reviewedBy: operator,
+        reviewedBy: operator.label,
         approvedPrincipal: decision.principal ?? target.principalAmount,
         approvedInterest: decision.interest ?? target.interestAmount,
         approvedTotalAmount: decision.total,
@@ -2758,14 +2970,14 @@ export function reviewRedemption(
         ...target,
         approvalStatus: 'rejected',
         reviewedAt: nowIso(),
-        reviewedBy: operator,
+        reviewedBy: operator.label,
         rejectReason: decision.rejectReason || '核算不通过',
         rejectedAt: nowIso(),
       };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
   const next = upsertWarehouseTokenizationState(receiptId, {
     redemptionHistory: history,
-    lastUpdatedBy: operator,
+    lastUpdatedBy: operator.label,
   });
   syncReceiptStatus(receiptId);
   return next;
@@ -2866,11 +3078,50 @@ export function confirmRedemptionRepayment(
  * ① 质押池释放对应被质押的仓单 RWA 代币转账回用户钱包（生成 TxHash）；
  * ② 同步通知仓库系统解除所选品类锁仓（双指令，失败可重试）→ 状态「已解质押」。
  */
-export function settleRedemption(receiptId: string, redemptionId: string, operator = '汇银质押池风控岗') {
+/**
+ * V9.57 双人复核 · 回款初审（财务专员）：核对到账本息/来源钱包/TxHash → 留痕，
+ * 不释放代币——释放与双指令由财务管理岗在「确认回款」时执行。
+ */
+export function firstReviewSettlement(
+  receiptId: string,
+  redemptionId: string,
+  opts: { note?: string },
+  operator: ScfOperatorIdentity,
+) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
-  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'repaid');
-  if (!target) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId);
+  if (!target || !isRedemptionAwaitingSettleFirstReview(target)) return null;
+  const record: RedemptionRecord = {
+    ...target,
+    settleReviewedBy: operator.label,
+    settleReviewedAt: nowIso(),
+    settleReviewedPosition: operator.position,
+    settleReviewNote: opts.note?.trim() || undefined,
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.57 双人复核 · 确认回款（财务管理岗）：换人校验 → 原 settleRedemption 主体（释放代币 + 双指令）。
+ */
+export function confirmSettlement(
+  receiptId: string,
+  redemptionId: string,
+  operator: ScfOperatorIdentity,
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId);
+  if (!target || !isRedemptionAwaitingSettleConfirm(target)) return null;
+  // 强制换人：确认岗须与初审岗不同（演示直进豁免）
+  if (!canSecondApprove(target.settleReviewedPosition, operator.position)) return null;
   const timestamp = Date.now();
   const returnTxHash = `0x${timestamp.toString(16).padStart(8, '0')}...redeem`;
   // V9.29：汇银确认回款 → 释放 RWA 代币（指令② done）+ 状态推进「待仓库解锁凭证」（awaiting_unlock）；
@@ -2879,15 +3130,15 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
     ...target,
     approvalStatus: 'awaiting_unlock',
     settledAt: nowIso(),
+    settledBy: operator.label,
     returnTxHash,
     instructionWarehouse: 'pending',
     instructionPlatform: 'done',
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
-  // 仓单质押链状态：代币已返还但货权未释放——保持计息/在押口径不变，待仓库解锁凭证上传后由 completeWarehouseUnlock 推进 redeemed/partially_redeemed
   const next = upsertWarehouseTokenizationState(receiptId, {
     redemptionHistory: history,
-    lastUpdatedBy: operator,
+    lastUpdatedBy: operator.label,
   });
   syncReceiptStatus(receiptId);
   // V9.0 联动记账：被质押 RWA 代币解押返还入商户 MPC 钱包（资产不存在自动添加）
@@ -2900,7 +3151,6 @@ export function settleRedemption(receiptId: string, redemptionId: string, operat
   });
   return next;
 }
-
 /**
  * 仓库方上传解锁仓凭证（V9.29 · WMS 后台）：解押申请「待仓库解锁凭证」→ 凭证落库、
  * 仓库解锁指令置 done、状态推进终态 settled，并按累计已解押占比落 redeemed/partially_redeemed（货权释放）。

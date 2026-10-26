@@ -3,38 +3,73 @@
 import { useEffect, useState } from 'react';
 
 /**
- * 汇银 SCF 后台 · 角色权限（演示层）
- * 两种内部角色：业务管理员（审批/核算/参数）与财务管理员（放款/回款/链上凭证/销毁）——审批与放款分离的内控口径。
- * 登录时写入 sessionStorage scfHuiyinRole；演示直进（未登录）默认 both 全权限，兼容既有演示链路。
+ * 汇银 SCF 后台 · 角色权限（演示层，V9.57 四岗位双人复核）
+ * 业务线：运营专员初审 → 业务主管复核生效；财务线：财务专员初审 → 财务管理岗确认。
+ * 三环节（质押审批 / USDC 放款 / 确认回款）强制换人复核——初审与复核须不同岗位；
+ * 演示直进（both）为超级身份：全权限并可代岗完成两道（留痕标注，豁免换人校验）。
+ * 登录时写入 sessionStorage scfHuiyinRole；演示直进（未登录）默认 both，兼容既有演示链路。
  */
 
-export type ScfRole = 'business' | 'finance' | 'both';
+/** SCF_POSITIONS 须定义在 ScfPosition 之前（const 推导 key） */
+export const SCF_POSITIONS = [
+  { key: 'ops_specialist', label: '运营专员', line: 'business', desc: '质押初审 · 材料核验 · 解押核算' },
+  { key: 'biz_supervisor', label: '业务主管', line: 'business', desc: '质押复核生效 · 到期处置' },
+  { key: 'fin_specialist', label: '财务专员', line: 'finance', desc: '放款初审 · 回款初审' },
+  { key: 'fin_manager', label: '财务管理岗', line: 'finance', desc: '放款确认 · 回款确认 · 销毁 · 钱包' },
+] as const;
+
+export type ScfPosition = (typeof SCF_POSITIONS)[number]['key'];
+/** 'both' = 演示直进（超级身份：全权限 + 代岗豁免换人校验） */
+export type ScfRole = ScfPosition | 'both';
+export type ScfLine = 'business' | 'finance';
+
+export const POSITION_LABELS: Record<ScfPosition, string> = Object.fromEntries(
+  SCF_POSITIONS.map((p) => [p.key, p.label]),
+) as Record<ScfPosition, string>;
+
+export function positionLine(p: ScfPosition): ScfLine {
+  return SCF_POSITIONS.find((x) => x.key === p)!.line;
+}
+
+/** 业务线岗位（both 不属于任一线） */
+export function isBusinessLine(role: ScfRole): boolean {
+  return role !== 'both' && positionLine(role) === 'business';
+}
+
+/** 财务线岗位（both 不属于任一线） */
+export function isFinanceLine(role: ScfRole): boolean {
+  return role !== 'both' && positionLine(role) === 'finance';
+}
 
 const SESSION_KEY = 'scfHuiyinSession';
 const ROLE_KEY = 'scfHuiyinRole';
 
 export interface ScfRoleInfo {
-  /** 当前角色：business=业务管理员 / finance=财务管理员 / both=演示直进（全权限） */
+  /** 当前岗位；both = 演示直进（全权限 + 代岗） */
   role: ScfRole;
   /** 是否已通过登录页登录（false = 演示直进） */
   loggedIn: boolean;
   label: string;
 }
 
+/** 旧角色值归一（V5.4 两角色 → V9.57 四岗位，就近语义映射，读取时归一不回写） */
+function normalizeLegacyRole(raw: string | null): ScfRole | null {
+  if (raw === 'business') return 'ops_specialist';
+  if (raw === 'finance') return 'fin_manager';
+  if (raw && SCF_POSITIONS.some((p) => p.key === raw)) return raw as ScfRole;
+  return null;
+}
+
 export function getScfRoleInfo(): ScfRoleInfo {
   if (typeof window === 'undefined') return { role: 'both', loggedIn: false, label: '演示直进' };
   const loggedIn = sessionStorage.getItem(SESSION_KEY) === '1';
   if (!loggedIn) return { role: 'both', loggedIn: false, label: '演示直进' };
-  const role = (sessionStorage.getItem(ROLE_KEY) as ScfRole | null) || 'business';
-  return {
-    role,
-    loggedIn: true,
-    label: role === 'finance' ? '财务管理员' : '业务管理员',
-  };
+  const role = normalizeLegacyRole(sessionStorage.getItem(ROLE_KEY)) ?? 'ops_specialist';
+  return { role, loggedIn: true, label: role === 'both' ? '演示直进' : POSITION_LABELS[role] };
 }
 
-/** 设置登录角色（登录页调用） */
-export function setScfLoginRole(role: Exclude<ScfRole, 'both'>) {
+/** 设置登录岗位（登录页调用） */
+export function setScfLoginRole(role: ScfPosition) {
   sessionStorage.setItem(SESSION_KEY, '1');
   sessionStorage.setItem(ROLE_KEY, role);
 }
@@ -45,26 +80,40 @@ export function clearScfLogin() {
   sessionStorage.removeItem(ROLE_KEY);
 }
 
-/** 权限判断：can(权限点) —— 演示直进（both）全放行 */
+/** 权限点（V9.57 环节 × 阶段） */
 export type ScfPermission =
-  | 'pledge.approve'      // 质押审批（核定金额/合同/驳回）→ 业务
-  | 'pledge.release'      // USDC 放款（托管转账/流水号登记）→ 财务
-  | 'redemption.review'   // 解押核算审核（核定本息/最晚还款日/驳回）→ 业务
-  | 'redemption.confirm'  // 确认回款（核对到账→释放代币）→ 财务
-  | 'receipt.mature'      // 到期处置决策（货权归汇银/解押释放）→ 业务
-  | 'receipt.burn';       // 自行销毁（链上操作）→ 财务
+  // 质押审批（业务线双审）
+  | 'pledge.first_approve'      // 质押初审：人工定价 + 合同上传 → 运营专员
+  | 'pledge.second_approve'     // 质押复核：初审结果确认生效 → 业务主管
+  | 'pledge.reject'             // 质押驳回：初审/复核两阶段均可 → 业务线两岗
+  // USDC 放款（财务线双审）
+  | 'pledge.first_release'      // 放款初审：入池凭证核验（不转账）→ 财务专员
+  | 'pledge.second_release'     // 放款确认：凭据验证 + 真实转账 → 财务管理岗
+  // 解质押
+  | 'redemption.review'         // 解押核算审核（单人）→ 运营专员
+  | 'redemption.first_settle'   // 回款初审：到账核对（不释放）→ 财务专员
+  | 'redemption.second_settle'  // 回款确认：释放代币 + 通知仓库解锁 → 财务管理岗
+  // 单人环节
+  | 'receipt.mature'            // 到期处置决策 → 业务主管
+  | 'receipt.burn'              // 自行销毁（链上操作）→ 财务管理岗
+  // 资产与钱包管理
+  | 'pool.wallet.edit'          // 质押池接收地址编辑 → 财务管理岗
+  | 'wallet.manage';            // 汇银管理员钱包创建/恢复（V9.55 语义延续）→ 财务管理岗
 
-const PERMISSIONS: Record<Exclude<ScfRole, 'both'>, ScfPermission[]> = {
-  business: ['pledge.approve', 'redemption.review', 'receipt.mature'],
-  finance: ['pledge.release', 'redemption.confirm', 'receipt.burn'],
+const PERMISSIONS: Record<ScfPosition, ScfPermission[]> = {
+  ops_specialist: ['pledge.first_approve', 'pledge.reject', 'redemption.review'],
+  biz_supervisor: ['pledge.second_approve', 'pledge.reject', 'receipt.mature'],
+  fin_specialist: ['pledge.first_release', 'redemption.first_settle'],
+  fin_manager: ['pledge.second_release', 'redemption.second_settle', 'receipt.burn', 'pool.wallet.edit', 'wallet.manage'],
 };
 
+/** 权限判断：both（演示直进）全放行 */
 export function can(role: ScfRole, permission: ScfPermission): boolean {
   if (role === 'both') return true;
   return PERMISSIONS[role].includes(permission);
 }
 
-/** React hook：读取当前 SCF 角色 + 权限判断（页面级操作按钮的显隐控制用） */
+/** React hook：读取当前 SCF 岗位 + 权限判断（页面级操作按钮的显隐控制用） */
 export function useScfPermission() {
   const [info, setInfo] = useState<ScfRoleInfo>({ role: 'both', loggedIn: false, label: '演示直进' });
   useEffect(() => {
@@ -74,7 +123,35 @@ export function useScfPermission() {
     role: info.role,
     loggedIn: info.loggedIn,
     label: info.label,
-    /** 权限点判断（演示直进全放行） */
     can: (permission: ScfPermission) => can(info.role, permission),
   };
+}
+
+/* ============ 操作人身份与强制换人复核（V9.57） ============ */
+
+/** SCF 操作人身份：position 参与强制换人校验；label 为审计留痕展示文本 */
+export interface ScfOperatorIdentity {
+  /** 'both' = 演示直进（代岗，豁免换人校验） */
+  position: ScfRole;
+  label: string;
+}
+
+/** 页面取当前操作人身份（所有 SCF 侧操作函数统一入参） */
+export function getScfOperator(): ScfOperatorIdentity {
+  const info = getScfRoleInfo();
+  return { position: info.role, label: info.loggedIn ? info.label : '演示直进（代岗）' };
+}
+
+/**
+ * 强制换人复核校验（数据层第二道函数门控；页面层按钮显隐同口径复用）：
+ * 任一侧为 'both'（演示直进/代岗留痕）→ 豁免放行；
+ * 仅当两侧为同一具体岗位 → 拒绝；历史记录缺岗位字段视为可复核（种子兼容）。
+ */
+export function canSecondApprove(
+  firstPosition: ScfRole | undefined,
+  operatorPosition: ScfRole | undefined,
+): boolean {
+  if (!firstPosition || !operatorPosition) return true;
+  if (operatorPosition === 'both' || firstPosition === 'both') return true;
+  return firstPosition !== operatorPosition;
 }

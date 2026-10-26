@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useScfPermission } from '@/lib/scf-roles';
+import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { usePledgePoolConfigSignal } from '@/lib/pledge-pool-config';
 import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
@@ -20,7 +20,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  getAllReceiptsWithState, reviewRedemption, settleRedemption, simulateInstructionFailure, retryInstruction,
+  getAllReceiptsWithState, reviewRedemption, firstReviewSettlement, confirmSettlement, isRedemptionAwaitingSettleFirstReview, isRedemptionAwaitingSettleConfirm, simulateInstructionFailure, retryInstruction,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeAccruedLoanDays, getPledgeLoanTermDays,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
@@ -45,7 +45,7 @@ interface ReviewTarget {
 export default function ScfRedemptionsPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   // 角色权限（核算与回款分离）：核算审核/驳回→业务管理员；确认回款→财务管理员；演示直进全放行
-  const { can } = useScfPermission();
+  const { can, role } = useScfPermission();
   // 池钱包地址（V5.6）：确认回款弹窗展示 USDC 接收地址等
   usePledgePoolConfigSignal();
   useMpcWalletSignal();
@@ -74,6 +74,9 @@ export default function ScfRedemptionsPage() {
   const [rejectReason, setRejectReason] = useState('');
   // 确认回款弹窗
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
+  // V9.57 回款双审阶段：first=财务专员初审 / confirm=财务管理岗确认
+  const [settleStage, setSettleStage] = useState<'first' | 'confirm'>('first');
+  const [settleReviewNote, setSettleReviewNote] = useState('');
   const [settleKey, setSettleKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
 
   useEffect(() => setMounted(true), []);
@@ -182,7 +185,7 @@ export default function ScfRedemptionsPage() {
         total: totalNum,
         latestRepayDate: reviewLatestDate,
         note: reviewNote.trim() || undefined,
-      });
+      }, getScfOperator());
       toast.success('核算审核通过 · 已通知用户确认还款', {
         description: `${reviewTarget.receiptNo} 核定本息 ${formatReceiptValue(totalNum)} · 最晚还款日期 ${reviewLatestDate} · 用户按核定金额还款后请人工确认回款`,
       });
@@ -207,7 +210,7 @@ export default function ScfRedemptionsPage() {
         total: 0,
         latestRepayDate: '',
         rejectReason: rejectReason.trim(),
-      });
+      }, getScfOperator());
       toast.warning('已驳回解押申请', {
         description: `${reviewTarget.receiptNo} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
       });
@@ -224,18 +227,43 @@ export default function ScfRedemptionsPage() {
   /* ============ 确认回款 ============ */
   const handleSettle = async () => {
     if (!settleSelected) return;
+    const operator = getScfOperator();
+    // V9.57 初审视图：财务专员核对留痕（不释放代币）
+    if (settleStage === 'first') {
+      setSettleSigning(true);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const result = firstReviewSettlement(settleSelected.receipt.id, settleSelected.redemption.id, { note: settleReviewNote }, operator);
+        if (!result) {
+          toast.error('初审提交失败', { description: '该记录状态已变更，请刷新后重试' });
+          return;
+        }
+        toast.success('回款初审通过 · 待财务管理岗确认', {
+          description: '到账本息/来源钱包/TxHash 核对留痕完成 · 财务管理岗确认后释放被质押代币',
+        });
+        setSettleDialogOpen(false);
+        setSettleKey(null);
+      } finally {
+        setSettleSigning(false);
+      }
+      return;
+    }
     setSettleSigning(true);
     try {
       // V8.0：确认后链上释放动作由 RWA 代币托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitting(true);
-      settleRedemption(settleSelected.receipt.id, settleSelected.redemption.id, '汇银财务管理员');
+      const result = confirmSettlement(settleSelected.receipt.id, settleSelected.redemption.id, operator);
+      if (!result) {
+        toast.error('回款确认失败', { description: '确认岗须与初审岗不同岗位（演示直进可代岗），或该记录状态已变更' });
+        return;
+      }
       recordCustodyInstruction({
         action: '托管指令 · 解押释放代币',
         receiptNo: settleSelected.redemption.receiptNo,
         detail: `${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个代币由质押池（B）释放至商家共用地址（A）· 回款本息 ${formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} 核对无误`,
         sourcePortal: '汇银 SCF 后台',
-        confirmedBy: '汇银财务管理员',
+        confirmedBy: operator.label,
       });
       const due = getRedemptionDueAmounts(settleSelected.redemption);
       toast.success('回款确认完成 · 代币已返还，待仓库解锁凭证', {
@@ -260,13 +288,14 @@ export default function ScfRedemptionsPage() {
     toast.success(`${which === 'warehouse' ? '仓库解锁' : '代币返还'}指令重试成功`);
   };
 
-  const statusBadge = (a: string) =>
-    a === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待核算审核' }
-    : a === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待用户还款' }
-    : a === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '已驳回' }
-    : a === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '用户已还款 · 待确认回款' }
-    : a === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认完成 · 待仓库解锁凭证' }
-    : a === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
+  const statusBadge = (r: { approvalStatus: string; settleReviewedBy?: string }) =>
+    r.approvalStatus === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待核算审核' }
+    : r.approvalStatus === 'approved' ? { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '审核通过 · 待用户还款' }
+    : r.approvalStatus === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '已驳回' }
+    : r.approvalStatus === 'repaid' && isRedemptionAwaitingSettleFirstReview(r as never) ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '用户已还款 · 待回款初审' }
+    : r.approvalStatus === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '回款初审通过 · 待财务管理岗确认' }
+    : r.approvalStatus === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认完成 · 待仓库解锁凭证' }
+    : r.approvalStatus === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
     : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '回款确认完成 · 已解质押' };
 
   return (
@@ -342,7 +371,7 @@ export default function ScfRedemptionsPage() {
               const key = redemption.id;
               const isOpen = expanded === key;
               const due = getRedemptionDueAmounts(redemption);
-              const badge = statusBadge(redemption.approvalStatus);
+              const badge = statusBadge(redemption);
               return (
                 <div key={key} className="border border-gray-200 rounded-xl overflow-hidden">
                   <div
@@ -396,12 +425,28 @@ export default function ScfRedemptionsPage() {
                           <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 核算审核
                         </Button>
                       )}
-{redemption.approvalStatus === 'repaid' && can('redemption.confirm') && (
+{redemption.approvalStatus === 'repaid' && isRedemptionAwaitingSettleFirstReview(redemption) && can('redemption.first_settle') && (
                         <Button
                           size="sm"
                           className="bg-indigo-600 hover:bg-indigo-700"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSettleStage('first');
+                            setSettleReviewNote('');
+                            setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
+                            setSettleDialogOpen(true);
+                          }}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 回款初审
+                        </Button>
+                      )}
+                      {redemption.approvalStatus === 'repaid' && isRedemptionAwaitingSettleConfirm(redemption) && can('redemption.second_settle') && (role === 'both' || redemption.settleReviewedPosition !== role) && (
+                        <Button
+                          size="sm"
+                          className="bg-emerald-600 hover:bg-emerald-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSettleStage('confirm');
                             setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
@@ -701,11 +746,26 @@ export default function ScfRedemptionsPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-indigo-600" />
-              人工确认回款 · 释放代币并解锁仓库
+              {settleStage === 'first' ? '回款初审 · 核对到账与来源（财务专员）' : '人工确认回款 · 释放代币并解锁仓库（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {settleSelected && (
             <div className="space-y-4">
+              {/* V9.57 初审视图：核对备注（财务专员） / 确认视图：初审留痕（财务管理岗） */}
+              {settleStage === 'first' ? (
+                <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2">
+                  <Label className="text-xs text-indigo-800">核对备注（选填）</Label>
+                  <Input value={settleReviewNote} onChange={(e) => setSettleReviewNote(e.target.value)} placeholder="如：到账本息与来源钱包核对无误" className="h-9 text-sm" />
+                  <p className="text-[11px] text-gray-400">初审仅核对到账要素，不释放代币——财务管理岗确认后才执行释放与仓库解锁指令。</p>
+                </div>
+              ) : (
+                settleSelected.redemption.settleReviewedBy && (
+                  <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-sm space-y-1">
+                    <div className="text-xs font-medium text-indigo-700">回款初审留痕（财务专员）</div>
+                    <div className="text-xs text-gray-600">{settleSelected.redemption.settleReviewedBy} · {settleSelected.redemption.settleReviewedAt ? new Date(settleSelected.redemption.settleReviewedAt).toLocaleString('zh-CN') : ''}{settleSelected.redemption.settleReviewNote ? ` · ${settleSelected.redemption.settleReviewNote}` : ''}</div>
+                  </div>
+                )
+              )}
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{settleSelected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {settleSelected.receipt.ownerCompany}</span></span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(settleSelected.redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
@@ -764,10 +824,17 @@ export default function ScfRedemptionsPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
-            <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
-              {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
-              {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放代币并解锁仓库'}
-            </Button>
+            {settleStage === 'first' ? (
+              <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
+                {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
+                初审通过 · 提交财务管理岗确认
+              </Button>
+            ) : (
+              <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
+                {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
+                {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放代币并解锁仓库'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

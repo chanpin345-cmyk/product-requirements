@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Warehouse, Eye, EyeOff, LogIn, AlertCircle, Lock, Loader2, User, Building2, ChevronRight, Briefcase, Wallet } from 'lucide-react';
+import { Warehouse, Eye, EyeOff, LogIn, AlertCircle, Lock, Loader2, User, Building2, ChevronRight, ClipboardCheck, ShieldCheck, FileSearch, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
-import { setScfLoginRole, type ScfRole } from '@/lib/scf-roles';
+import { setScfLoginRole, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
 /**
  * 汇银供应链金融后台 · 登录页（模拟汇银内部系统独立视觉——翡翠绿主题，区别于平台 indigo/blue）
@@ -22,7 +22,7 @@ export default function ScfLoginPage() {
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [mounted, setMounted] = useState(false);
   const [account, setAccount] = useState(SCF_DEFAULT_ACCOUNT);
-  const [role, setRole] = useState<Exclude<ScfRole, 'both'>>('business');
+  const [role, setRole] = useState<ScfPosition>('ops_specialist');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +94,7 @@ export default function ScfLoginPage() {
                 </div>
                 <p className="text-base font-bold text-gray-900">登录成功</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  正在进入 汇银供应链金融后台（{role === 'finance' ? '财务管理员' : '业务管理员'}）…
+                  正在进入 汇银供应链金融后台（{POSITION_LABELS[role]}）…
                 </p>
                 <Loader2 className="h-5 w-5 animate-spin text-emerald-600 mx-auto mt-4" />
               </div>
@@ -151,8 +151,10 @@ export default function ScfLoginPage() {
                   <Label>登录身份（岗位角色）</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {([
-                      { key: 'business' as const, icon: Briefcase, title: '业务管理员', desc: '审批 · 核算 · 参数配置' },
-                      { key: 'finance' as const, icon: Wallet, title: '财务管理员', desc: '放款 · 回款 · 链上凭证' },
+                      { key: 'ops_specialist' as const, icon: ClipboardCheck, title: '运营专员', desc: '质押初审 · 材料核验 · 解押核算' },
+                      { key: 'biz_supervisor' as const, icon: ShieldCheck, title: '业务主管', desc: '质押复核生效 · 到期处置' },
+                      { key: 'fin_specialist' as const, icon: FileSearch, title: '财务专员', desc: '放款初审 · 回款初审' },
+                      { key: 'fin_manager' as const, icon: Wallet, title: '财务管理岗', desc: '放款确认 · 回款确认 · 销毁 · 钱包' },
                     ]).map(({ key, icon: Icon, title, desc }) => (
                       <button
                         key={key}
@@ -167,7 +169,7 @@ export default function ScfLoginPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-gray-400 leading-relaxed">
-                    审批与放款分离（双人制衡）：业务管理员负责质押审批/解押核算/池参数，财务管理员负责 USDC 放款/确认回款/代币销毁。
+                    双人复核（强制换人）：质押审批由运营专员初审、业务主管复核生效；USDC 放款与确认回款由财务专员初审、财务管理岗确认执行。演示直进为超级身份，可代岗完成两道（留痕标注）。
                   </p>
                 </div>
 
