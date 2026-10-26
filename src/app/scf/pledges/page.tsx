@@ -548,7 +548,7 @@ export default function ScfPledgesPage() {
 
       {/* 审批 Dialog：人工核定金额 + 合同编号 + 合同文件上传 → 状态「已审批·待代币入池」 */}
       <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-amber-600" />
