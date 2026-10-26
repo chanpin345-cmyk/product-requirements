@@ -117,7 +117,8 @@ export default function ScfPledgesPage() {
   const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
+  // USDC 放款标记（V9.0：代币已入池·待放款 → 核验凭证 → 汇银管理员钱包凭据验证放款 → 联动记账）
+  // 历史种子 custodyReleaseRefNo 保留兼容展示
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
@@ -694,7 +695,7 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USDC 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
+      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 汇银管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
