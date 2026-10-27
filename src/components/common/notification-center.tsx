@@ -508,7 +508,7 @@ export function NotificationCenter() {
           id: 'scf-todo-2',
           type: 'warning',
           title: '代币入池 · 待放款提醒',
-          description: '「酒水饮料仓单」（WHR002）RWA 代币已由托管系统转入质押池，请核验入池凭证，无误后凭邮箱验证码与身份验证器验证码放款（汇银管理员钱包执行转账），联动记入商户钱包。',
+          description: '「酒水饮料仓单」（WHR002）RWA 代币已由托管系统转入质押池，请核验入池凭证，无误后凭邮箱验证码与身份验证器验证码放款（汇银管理员钱包执行转账）。',
           timestamp: '30分钟前',
           read: false,
           actionUrl: '/scf/pledges',

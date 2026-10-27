@@ -92,14 +92,8 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           )}
           {p.releasedHkdap > 0 && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② USDC 放款</b>：{p.custodyReleaseRefNo ? '第三方托管钱包系统（汇银线下操作）' : '汇银钱包转账'} → 你的稳定币接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="稳定币接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
+              <b className="text-gray-800">② USDC 放款</b>：汇银钱包转账 → 你的稳定币接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="稳定币接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
               {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleString('zh-CN')}` : ''}
-              {p.custodyReleaseRefNo && (
-                <>
-                  <span className="text-gray-400"> · 托管流水号 </span>
-                  <CopyableValue value={p.custodyReleaseRefNo} label="托管转账流水号" className="text-gray-400 text-[11px]" />
-                </>
-              )}
             </div>
           )}
         </div>
@@ -176,18 +170,12 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
             <Landmark className="h-3 w-3" /> 还款凭证 · 链上记录
           </div>
-          {(r.repayCustodyRefNo || r.repaidAt) && (
+          {r.repaidAt && (
             <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
-              <b className="text-gray-800">① 本息 USDC 还款转入质押池</b>：{r.repayCustodyRefNo ? '第三方托管钱包系统（线下操作）' : '商户钱包转账'} · 还款钱包
+              <b className="text-gray-800">① 本息 USDC 还款转入质押池</b>：商户钱包转账 · 还款钱包
               <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
               → 汇银质押池（{getHkdapReceiveAddress() || '—'}）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}
-              {r.repayCustodyRefNo && (
-                <>
-                  <span className="text-gray-400"> · 托管流水号 </span>
-                  <CopyableValue value={r.repayCustodyRefNo} label="托管还款流水号" className="text-gray-400 text-[11px]" />
-                </>
-              )}
             </div>
           )}
           {r.returnTxHash && (

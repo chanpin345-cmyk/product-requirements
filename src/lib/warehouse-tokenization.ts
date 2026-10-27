@@ -133,9 +133,6 @@ export interface PledgeRecord {
   transferSignerWallet?: string;
   /** 放款完成时间（V9.0：汇银管理员钱包凭据化放款，联动记入商户钱包） */
   releasedAt?: string;
-  /** 第三方托管钱包系统放款转账流水号（V9.0 起不再录入，历史种子保留展示） */
-  custodyReleaseRefNo?: string;
-  /** 放款操作岗（V9.57 语义收窄：确认放款的操作岗=财务管理岗） */
   releasedBy?: string;
   /** V9.57 放款初审操作岗标签（财务专员核验入池凭证，不转账） */
   releaseReviewedBy?: string;
@@ -586,7 +583,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     tokenTransferredAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
     transferTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}c3d4a5f6e7b8c9d1a2f4e6b8` : undefined,
     transferSignerWallet: opts.released > 0 ? CUSTODY_SYSTEM_OPERATOR : undefined,
-    custodyReleaseRefNo: opts.released > 0 ? `CUST-${(opts.approvedAmount || 0).toString().padStart(6, '0')}-HYSC` : undefined,
     releasedBy: opts.released > 0 ? '汇银质押池风控岗' : undefined,
     releasedAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
   });
@@ -683,7 +679,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 2534.12,
           latestRepayDate: daysAgo(4).slice(0, 10),
           repaidAt: daysAgo(6),
-          repayCustodyRefNo: 'CUST-R2534-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(5),
@@ -757,7 +752,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(3).slice(0, 10),
           reviewNote: '按申请日计息核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: 'CUST-R2533-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
@@ -860,7 +854,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(0).slice(0, 10),
           reviewNote: '按申请日计息 3 天核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: 'CUST-R14003-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
@@ -1042,7 +1035,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 28051.78,
           latestRepayDate: daysAgo(1).slice(0, 10),
           repaidAt: daysAgo(3),
-          repayCustodyRefNo: 'CUST-R28051-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(2),
@@ -1132,7 +1124,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 35002.33,
           latestRepayDate: daysAgo(11).slice(0, 10),
           repaidAt: daysAgo(13),
-          repayCustodyRefNo: 'CUST-R35002-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(12),
@@ -1479,7 +1470,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
             latestRepayDate: daysAgo(1).slice(0, 10),
             reviewNote: '按申请日计息核定',
             repaidAt: daysAgo(1),
-            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
             repayFromWallet: MERCHANT_SHARED_ADDRESS,
             walletMatched: true,
             instructionWarehouse: 'pending' as const,
@@ -1532,7 +1522,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
             latestRepayDate: daysAgo(0).slice(0, 10),
             reviewNote: '按申请日计息核定',
             repaidAt: daysAgo(1),
-            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
             repayFromWallet: MERCHANT_SHARED_ADDRESS,
             walletMatched: true,
             instructionWarehouse: 'pending' as const,
@@ -1771,7 +1760,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(0).slice(0, 10),
           reviewNote: '按申请日计息核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
           instructionWarehouse: 'pending' as const,
@@ -1836,7 +1824,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: Number((halfP + halfI).toFixed(2)),
           latestRepayDate: daysAgo(5).slice(0, 10),
           repaidAt: daysAgo(5),
-          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(4),
@@ -2951,7 +2938,6 @@ export function resubmitRedemption(
     rejectReason: undefined,
     rejectedAt: undefined,
     repaidAt: undefined,
-    repayCustodyRefNo: undefined,
     repayFromWallet: undefined,
     walletMatched: undefined,
     settledAt: undefined,

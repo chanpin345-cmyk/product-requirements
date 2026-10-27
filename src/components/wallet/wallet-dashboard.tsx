@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getMpcWalletAccount, getWalletTotalInHkdap, useMpcWalletSignal, type WalletAccountKind, type WalletTransferRecord } from '@/lib/mpc-wallet';
+import { getWalletLoginInfo, isWalletLoggedIn, logoutWallet, useWalletLoginSignal } from '@/lib/wallet-auth-session';
 import { WalletActivationPanel } from './wallet-activation-panel';
 import { WalletTransferPanel } from './wallet-transfer-panel';
 import { WalletRecordsPanel } from './wallet-records-panel';
@@ -30,6 +31,9 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const walletAccount = mounted ? getMpcWalletAccount(account) : null;
+  // V9.60 钱包登录会话
+  const loginSignal = useWalletLoginSignal();
+  void loginSignal;
   /** 资产详情视图当前展示的代币符号（null = 不在详情视图） */
   const [detailSymbol, setDetailSymbol] = useState<string | null>(null);
   /** Tab 联动控制（资产详情的收款/转账大按钮切 Tab） */
@@ -81,6 +85,15 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
                 <div className="font-semibold text-gray-900 flex items-center gap-2">
                   {accountLabel}
                   <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 text-[10px]">已激活</Badge>
+                  {/* V9.60 钱包登录会话徽标 */}
+                  {mounted && isWalletLoggedIn(account) && (() => {
+                    const info = getWalletLoginInfo(account);
+                    return info ? (
+                      <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 text-[10px]">
+                        已登录 · 剩余 {Math.max(1, Math.ceil(info.remainingMs / 60000))} 分钟
+                      </Badge>
+                    ) : null;
+                  })()}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
                   <span>钱包地址：</span>
@@ -99,6 +112,19 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
                 <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC</div>
               </div>
             </div>
+            {/* V9.60 退出钱包登录（登录态才显示） */}
+            {mounted && isWalletLoggedIn(account) && (
+              <div className="flex justify-end">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs text-gray-500 hover:text-red-600"
+                  onClick={() => { logoutWallet(account); toast.success('已退出钱包登录，后续敏感操作需重新验证'); }}
+                >
+                  <LogOut className="h-3.5 w-3.5 mr-1" /> 退出钱包登录
+                </Button>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

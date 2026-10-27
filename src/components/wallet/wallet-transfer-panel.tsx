@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletTwoFaCode, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
+import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { WalletTwoFaLockNotice, useTwoFaLock } from '@/components/wallet/wallet-twofa-lock-notice';
 import { getAllReceiptsWithState, PLEDGE_STATUS_LABELS } from '@/lib/warehouse-tokenization';
 import { recordPendingTransfer, transferDetailHref } from '@/lib/wallet-transfer-progress';
@@ -44,6 +46,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const addressInputRef = useRef<HTMLInputElement | null>(null);
   /** V9.11：凭据确认弹窗（表单校验通过 → 弹邮箱验证码 + 身份验证器验证码 → 验证后完成转账，凭据口径 V9.39） */
   const [credDialogOpen, setCredDialogOpen] = useState(false);
+  // V9.60 钱包登录：转账前置登录弹窗
+  const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [credEmailCode, setCredEmailCode] = useState('');
   const [credIssuedCode, setCredIssuedCode] = useState('');
   const [credTwoFaCode, setCredTwoFaCode] = useState('');
@@ -81,11 +85,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   if (!acct) return <p className="text-center text-sm text-gray-400 py-10">钱包未激活</p>;
 
   /** V9.11 第一步：表单校验通过 → 打开凭据确认弹窗（发送验证码） */
-  const handleConfirmTransfer = async () => {
-    setError(null);
-    if (!toAddress.trim()) { setError('请输入收款地址'); return; }
-    const amountNum = Number(amount);
-    if (!amountNum || amountNum <= 0) { setError('请输入有效的转账金额'); return; }
+  /** V9.60：打开凭据弹窗并自动发送邮箱验证码（原 handleConfirmTransfer 尾段抽出） */
+  const openCredDialog = async () => {
     setCredEmailCode('');
     setCredIssuedCode('');
     setCredTwoFaCode('');
@@ -94,6 +95,19 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     await new Promise((r) => setTimeout(r, 300));
     const result = requestWalletVerificationCode(account, acct.email);
     if (result.success) setCredIssuedCode(result.code || '');
+  };
+
+  const handleConfirmTransfer = async () => {
+    setError(null);
+    if (!toAddress.trim()) { setError('请输入收款地址'); return; }
+    const amountNum = Number(amount);
+    if (!amountNum || amountNum <= 0) { setError('请输入有效的转账金额'); return; }
+    // V9.60 钱包登录前置：未登录先弹登录验证（表单校验通过后才要求登录）
+    if (!isWalletLoggedIn(account)) {
+      setLoginDialogOpen(true);
+      return;
+    }
+    await openCredDialog();
   };
 
   /** V9.11 第二步：凭据校验（数据层复验）→ 执行转账 → 进入转账详情页看广播上链进度 */
@@ -409,6 +423,13 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
           </div>
         </DialogContent>
       </Dialog>
+      {/* V9.60 钱包登录弹窗：转账前置登录（表单校验通过后触发） */}
+      <WalletLoginDialog
+        open={loginDialogOpen}
+        onOpenChange={setLoginDialogOpen}
+        kind={account}
+        onSuccess={() => { void openCredDialog(); }}
+      />
     </div>
   );
 }
