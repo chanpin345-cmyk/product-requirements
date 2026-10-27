@@ -257,12 +257,9 @@ export default function WarehouseTokenizationPage() {
                 <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
                 <span>已授信 {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>查看授信</Button>
-                <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" asChild>
-                  <a href="/issuer/settings">企业资料</a>
-                </Button>
-              </div>
+              <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" asChild>
+                <a href="/issuer/settings">企业资料</a>
+              </Button>
             </div>
           );
         }
