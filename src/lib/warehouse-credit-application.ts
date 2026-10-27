@@ -61,37 +61,6 @@ export const CREDIT_STATUS_LABELS: Record<CreditApplicationStatus, string> = {
   rejected: '已驳回',
 };
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
-
-/** 演示种子：授信库空时惰性播种一条已授信记录（保证质押初审演示链路可跑） */
-function buildSeedApplications(): WarehouseCreditApplication[] {
-  return [
-    {
-      id: 'credit_seed_001',
-      companyName: '无锡德汇贸易有限公司',
-      companyCode: '91320200MA1DEH28X7',
-      contactEmail: 'finance@dehui-trade.com',
-      financeMaterial: { id: 'fin_seed_1', name: '2025年度审计报告.pdf', size: 1_824_768, uploadedAt: daysAgo(30), uploadedBy: '无锡仓商户' },
-      extraMaterials: [
-        { id: 'fin_seed_2', name: '纳税信用A级证明_2025.pdf', size: 512_400, uploadedAt: daysAgo(30), uploadedBy: '无锡仓商户' },
-      ],
-      expectedAmount: 2_000_000,
-      status: 'approved',
-      creditLimit: 2_000_000,
-      finalLimit: 2_000_000,
-      firstReviewedBy: '运营专员',
-      firstReviewedAt: daysAgo(29),
-      firstReviewedPosition: 'ops_specialist',
-      secondReviewedBy: '业务主管',
-      secondReviewedAt: daysAgo(28),
-      secondReviewedPosition: 'biz_supervisor',
-      round: 1,
-      submittedAt: daysAgo(30),
-      updatedAt: daysAgo(28),
-    },
-  ];
-}
-
 function readAll(): WarehouseCreditApplication[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -116,13 +85,6 @@ function writeAll(list: WarehouseCreditApplication[]) {
  */
 export function getCreditApplications(): WarehouseCreditApplication[] {
   return readAll();
-}
-
-/** 写入授信演示种子（演示重置时显式调用——保证质押审批演示链路可跑：无生效授信则初审被硬约束拦截） */
-export function seedCreditApplications() {
-  if (typeof window === 'undefined') return;
-  if (localStorage.getItem(STORAGE_KEY)) return; // 已有数据不覆盖
-  writeAll(buildSeedApplications());
 }
 
 /** 最新一条申请（任何状态） */
