@@ -96,13 +96,17 @@ export type ScfPermission =
   // 单人环节
   | 'receipt.mature'            // 到期处置决策 → 业务主管
   | 'receipt.burn'              // 自行销毁（链上操作）→ 财务管理岗
+  // 企业预授信（V9.58 · 业务线双审）
+  | 'credit.first_approve'      // 授信初审：财务资料核验 + 核定授信额度 → 运营专员
+  | 'credit.second_approve'     // 授信复核：确认/调整额度生效 → 业务主管
+  | 'credit.reject'             // 授信驳回：初审/复核两阶段均可 → 业务线两岗
   // 资产与钱包管理
   | 'pool.wallet.edit'          // 质押池接收地址编辑 → 财务管理岗
   | 'wallet.manage';            // 汇银管理员钱包创建/恢复（V9.55 语义延续）→ 财务管理岗
 
 const PERMISSIONS: Record<ScfPosition, ScfPermission[]> = {
-  ops_specialist: ['pledge.first_approve', 'pledge.reject', 'redemption.review'],
-  biz_supervisor: ['pledge.second_approve', 'pledge.reject', 'receipt.mature'],
+  ops_specialist: ['pledge.first_approve', 'pledge.reject', 'redemption.review', 'credit.first_approve', 'credit.reject'],
+  biz_supervisor: ['pledge.second_approve', 'pledge.reject', 'receipt.mature', 'credit.second_approve', 'credit.reject'],
   fin_specialist: ['pledge.first_release', 'redemption.first_settle'],
   fin_manager: ['pledge.second_release', 'redemption.second_settle', 'receipt.burn', 'pool.wallet.edit', 'wallet.manage'],
 };

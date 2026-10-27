@@ -414,6 +414,10 @@ export function NotificationCenter() {
           actionLabel: '查看审核进度',
           source: 'warehouse',
         },
+          { id: 'issuer-warehouse-7', type: 'success', title: '仓单系统：企业授信审批通过', description: '企业预授信已完成双审批：初审核定 + 复核确认，授信额度 USDC 2,000,000 生效——质押借款核定金额将以此为上限。',
+            actionUrl: '/issuer/warehouse?credit=1', actionLabel: '查看授信额度', timestamp: '2026-10-27 09:30:00', read: false, source: 'warehouse' },
+          { id: 'issuer-warehouse-8', type: 'error', title: '仓单系统：企业授信申请驳回', description: '第 2 轮授信申请被业务主管驳回：财务资料不完整，请补充近两年审计报告。请修改资料后重新提交授信申请。',
+            actionUrl: '/issuer/warehouse?credit=1', actionLabel: '修改并重新提交', timestamp: '2026-10-27 09:35:00', read: false, source: 'warehouse' },
         {
           id: 'issuer-platform-1',
           type: 'info',

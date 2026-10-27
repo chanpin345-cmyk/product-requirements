@@ -22,6 +22,7 @@ const WAREHOUSE_DEMO_KEYS = [
   'starrysea_mpc_wallet_2fa_vault',
   'starrysea_mpc_wallet_address_vault',
   'starrysea_mpc_wallet_recovery_codes_vault',
+  'starrysea_warehouse_credit_applications',
 ];
 
 export interface DemoResetResult {

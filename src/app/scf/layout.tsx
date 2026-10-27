@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,7 @@ const NAV_SECTIONS = [
     title: '质押池管理',
     items: [
       { href: '/scf/pool-wallets', label: '质押池钱包地址', icon: Landmark, financeOnly: true },
+      { href: '/scf/credits', label: '授信管理', icon: CreditCard },
       { href: '/scf/pledges', label: '质押信息', icon: Lock },
       { href: '/scf/redemptions', label: '解质押信息', icon: Unlock },
     ],

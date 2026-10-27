@@ -1,0 +1,461 @@
+'use client';
+
+/**
+ * 汇银后台 · 授信管理（V9.58）——企业预授信申请双审批：
+ * 运营专员初审（核定授信额度）→ 业务主管复核（确认/调整额度，finalLimit 生效）→ 已授信；
+ * 驳回后企业可修改资料重新提交（round 递增）。强制换人校验在数据层 canSecondApprove，
+ * 页面复核按钮对同岗位隐藏（演示直进豁免）。
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  Ban, CheckCircle2, ChevronRight, CreditCard, Loader2, Search, ShieldCheck,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
+import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
+import {
+  getCreditApplications, firstApproveCredit, secondApproveCredit, rejectCredit,
+  isCreditAwaitingFirstReview, isCreditAwaitingSecondReview,
+  useWarehouseCreditSignal,
+  type WarehouseCreditApplication,
+} from '@/lib/warehouse-credit-application';
+import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
+import { formatReceiptValue } from '@/lib/warehouse-receipts';
+
+/** 授信状态徽章（V9.58 四态） */
+function creditBadge(a: WarehouseCreditApplication): { text: string; cls: string } | null {
+  if (isCreditAwaitingFirstReview(a)) return { text: '待业务专员初审', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' };
+  if (isCreditAwaitingSecondReview(a)) return { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' };
+  if (a.status === 'approved') return { text: `已授信 ${formatReceiptValue(a.finalLimit ?? 0)}`, cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' };
+  if (a.status === 'rejected') return { text: `已驳回（第 ${a.round} 轮）`, cls: 'bg-red-100 text-red-700 hover:bg-red-100' };
+  return null;
+}
+
+function fmtTime(iso?: string) {
+  return iso ? new Date(iso).toLocaleString('zh-CN') : '—';
+}
+
+export default function ScfCreditsPage() {
+  const creditSignal = useWarehouseCreditSignal();
+  const { can, role } = useScfPermission();
+  const [mounted, setMounted] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending_first' | 'pending_second' | 'approved' | 'rejected'>('all');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // 初审弹窗
+  const [firstDialogId, setFirstDialogId] = useState<string | null>(null);
+  const [firstLimit, setFirstLimit] = useState('');
+  const [firstNote, setFirstNote] = useState('');
+  // 复核弹窗
+  const [secondDialogId, setSecondDialogId] = useState<string | null>(null);
+  const [secondLimit, setSecondLimit] = useState('');
+  const [secondNote, setSecondNote] = useState('');
+  // 驳回弹窗
+  const [rejectDialogId, setRejectDialogId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  // 资料预览
+  const [preview, setPreview] = useState<{ label: string; file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string } } | null>(null);
+
+  useEffect(() => { setMounted(true); }, []);
+
+  const allApps = useMemo(() => {
+    void creditSignal;
+    return mounted ? getCreditApplications().slice().reverse() : [];
+  }, [mounted, creditSignal]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allApps.filter((a) => {
+      if (statusFilter !== 'all' && a.status !== statusFilter) return false;
+      if (!q) return true;
+      return a.companyName.toLowerCase().includes(q) || a.companyCode.toLowerCase().includes(q);
+    });
+  }, [allApps, search, statusFilter]);
+
+  const pendingFirst = allApps.filter(isCreditAwaitingFirstReview).length;
+  const pendingSecond = allApps.filter(isCreditAwaitingSecondReview).length;
+
+  const current = (id: string | null): WarehouseCreditApplication | null =>
+    id ? allApps.find((a) => a.id === id) ?? null : null;
+  const firstTarget = current(firstDialogId);
+  const secondTarget = current(secondDialogId);
+  const rejectTarget = current(rejectDialogId);
+
+  const handleFirstApprove = async () => {
+    if (!firstTarget) return;
+    const limit = Number(firstLimit);
+    if (!Number.isFinite(limit) || limit <= 0) {
+      toast.error('请核定授信额度（USDC，需大于 0）');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const result = firstApproveCredit(firstTarget.id, { creditLimit: limit, note: firstNote }, getScfOperator());
+      if (!result) {
+        toast.error('初审提交失败', { description: '该申请状态已变更，请刷新后重试' });
+        return;
+      }
+      toast.success('授信初审通过 · 待业务主管复核', {
+        description: `${firstTarget.companyName} · 核定授信额度 ${formatReceiptValue(limit)} · 复核生效后作为质押审批额度上限`,
+      });
+      setFirstDialogId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSecondApprove = async () => {
+    if (!secondTarget) return;
+    const limit = Number(secondLimit);
+    if (!Number.isFinite(limit) || limit <= 0) {
+      toast.error('请确认授信额度（USDC，需大于 0）');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const result = secondApproveCredit(secondTarget.id, { finalLimit: limit, note: secondNote }, getScfOperator());
+      if (!result) {
+        toast.error('复核失败', { description: '复核人须与初审人不同岗位（演示直进可代岗），或该申请状态已变更' });
+        return;
+      }
+      toast.success('授信审批生效', {
+        description: `${secondTarget.companyName} · 生效授信额度 ${formatReceiptValue(limit)}（初审核定 ${formatReceiptValue(secondTarget.creditLimit ?? 0)}${limit !== (secondTarget.creditLimit ?? 0) ? ' · 主管已调整' : ''}）· 初审 ${secondTarget.firstReviewedBy} / 复核 ${getScfOperator().label}`,
+      });
+      setSecondDialogId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejectTarget) return;
+    if (!rejectReason.trim()) {
+      toast.error('请填写驳回理由');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const result = rejectCredit(rejectTarget.id, rejectReason.trim(), getScfOperator());
+      if (!result) {
+        toast.error('驳回失败', { description: '该申请状态已变更，请刷新后重试' });
+        return;
+      }
+      toast.warning('授信申请已驳回', {
+        description: `${rejectTarget.companyName} · 驳回意见：${rejectReason.trim()} · 企业可修改资料后重新提交`,
+      });
+      setRejectDialogId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openPreview = (label: string, file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }) =>
+    setPreview({ label, file });
+
+  const statusChips: { key: typeof statusFilter; label: string }[] = [
+    { key: 'all', label: `全部 ${allApps.length}` },
+    { key: 'pending_first', label: `待初审 ${pendingFirst}` },
+    { key: 'pending_second', label: `待复核 ${pendingSecond}` },
+    { key: 'approved', label: `已授信 ${allApps.filter((a) => a.status === 'approved').length}` },
+    { key: 'rejected', label: `已驳回 ${allApps.filter((a) => a.status === 'rejected').length}` },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+          <CreditCard className="h-6 w-6 text-emerald-600" />
+          授信管理
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          企业预授信申请双人审批：运营专员初审核定额度 → 业务主管复核（可调整）→ 生效后作为质押审批额度上限。
+        </p>
+      </div>
+
+      {/* 待办提示 */}
+      {(pendingFirst > 0 || pendingSecond > 0) && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-blue-800">
+            <ShieldCheck className="h-4 w-4" />
+            <span><b>{pendingFirst + pendingSecond}</b> 家企业授信待审批（初审 {pendingFirst} · 复核 {pendingSecond}）</span>
+          </div>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-base">授信申请（{filtered.length}）</CardTitle>
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索：企业名称 / 证照编码" className="h-9 pl-8 text-sm" />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {statusChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setStatusFilter(chip.key)}
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs transition-colors ${
+                  statusFilter === chip.key ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!mounted ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
+          ) : filtered.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-12">暂无授信申请——企业经发行方门户 KYB 弹窗提交后将在此显示</p>
+          ) : (
+            filtered.map((a) => {
+              const badge = creditBadge(a);
+              const isOpen = expanded === a.id;
+              return (
+                <div key={a.id} className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="w-full flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 bg-gray-50/70 hover:bg-gray-50 transition-colors text-left cursor-pointer"
+                    onClick={() => setExpanded(isOpen ? null : a.id)}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-gray-900 text-sm">{a.companyName}</span>
+                        {badge && <Badge className={badge.cls}>{badge.text}</Badge>}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-0.5">
+                        证照编码 {a.companyCode} · 联系邮箱 {a.contactEmail} · 期望额度 {a.expectedAmount ? formatReceiptValue(a.expectedAmount) : '—'} · 第 {a.round} 轮 · 提交于 {fmtTime(a.submittedAt)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {isCreditAwaitingFirstReview(a) && can('credit.first_approve') && (
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => { setFirstLimit(String(a.expectedAmount ?? '')); setFirstNote(''); setFirstDialogId(a.id); }}>
+                          初审
+                        </Button>
+                      )}
+                      {isCreditAwaitingSecondReview(a) && can('credit.second_approve') && (role === 'both' || a.firstReviewedPosition !== role) && (
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => { setSecondLimit(String(a.creditLimit ?? '')); setSecondNote(''); setSecondDialogId(a.id); }}>
+                          复核生效
+                        </Button>
+                      )}
+                      <ChevronRight className={`h-4 w-4 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="border-t border-gray-100 px-4 py-3 space-y-3 text-xs">
+                      {/* 资料清单 */}
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-medium text-gray-500">申请资料（财务资料必传 + 其他补充）</div>
+                        <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-medium text-gray-700 shrink-0">财务资料</span>
+                            <span className="text-gray-400 truncate">{a.financeMaterial.name} · {a.financeMaterial.size ? `${(a.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : '—'} · {fmtTime(a.financeMaterial.uploadedAt)}</span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', a.financeMaterial)}>预览</button>
+                            <span className="text-gray-200">|</span>
+                            <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(a.financeMaterial)}>下载</button>
+                          </div>
+                        </div>
+                        {(a.extraMaterials ?? []).map((f) => (
+                          <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-medium text-gray-700 shrink-0">补充资料</span>
+                              <span className="text-gray-400 truncate">{f.name} · {f.size ? `${(f.size / 1024 / 1024).toFixed(1)} MB` : '—'}</span>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
+                              <span className="text-gray-200">|</span>
+                              <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* 初审留痕 */}
+                      {a.firstReviewedBy && (
+                        <div className="rounded-md border border-blue-200 bg-blue-50/60 p-2.5 space-y-0.5">
+                          <div className="font-medium text-blue-800">初审留痕（运营专员）</div>
+                          <div className="text-gray-600">核定授信额度 {formatReceiptValue(a.creditLimit ?? 0)} · {a.firstReviewedBy} · {fmtTime(a.firstReviewedAt)}{a.firstReviewNote ? ` · ${a.firstReviewNote}` : ''}</div>
+                        </div>
+                      )}
+                      {/* 复核留痕 */}
+                      {a.secondReviewedBy && (
+                        <div className="rounded-md border border-emerald-200 bg-emerald-50/60 p-2.5 space-y-0.5">
+                          <div className="font-medium text-emerald-800">复核留痕（业务主管）</div>
+                          <div className="text-gray-600">生效额度 {formatReceiptValue(a.finalLimit ?? 0)} · {a.secondReviewedBy} · {fmtTime(a.secondReviewedAt)}{a.secondReviewNote ? ` · ${a.secondReviewNote}` : ''}</div>
+                        </div>
+                      )}
+                      {/* 驳回留痕 */}
+                      {a.status === 'rejected' && (
+                        <div className="rounded-md border border-red-200 bg-red-50/60 p-2.5 space-y-0.5">
+                          <div className="font-medium text-red-700">驳回留痕（{a.rejectedStage === 'second' ? '复核阶段' : '初审阶段'}）</div>
+                          <div className="text-gray-600">{a.rejectReason} · {a.rejectedBy} · {fmtTime(a.rejectedAt)}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 初审弹窗（业务专员） */}
+      <Dialog open={Boolean(firstTarget)} onOpenChange={(open) => !open && setFirstDialogId(null)}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-amber-600" />
+              授信初审 · 核定授信额度（运营专员）
+            </DialogTitle>
+          </DialogHeader>
+          {firstTarget && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">企业</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">期望授信额度</span><span className="font-medium">{firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">财务资料</span><span className="font-medium text-xs">{firstTarget.financeMaterial.name}</span></div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>核定授信额度（USDC）<span className="text-red-500">*</span></Label>
+                <Input type="number" value={firstLimit} onChange={(e) => setFirstLimit(e.target.value)} className="h-11" placeholder="预填期望额度，可调整" />
+                <p className="text-[11px] text-gray-400">生效授信额度由业务主管复核确认或调整后落定（finalLimit）——作为质押审批核定金额的硬上限。</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>初审备注（选填）</Label>
+                <Input value={firstNote} onChange={(e) => setFirstNote(e.target.value)} placeholder="如：财务资料核验无误，结合在途质押建议额度 200 万" className="h-9 text-sm" />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => { setRejectReason(''); setRejectDialogId(firstTarget?.id ?? null); }}
+            >
+              <Ban className="h-4 w-4 mr-1" /> 驳回授信申请
+            </Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleFirstApprove} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+              初审通过 · 提交业务主管复核
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 复核弹窗（业务主管 · 可调整额度） */}
+      <Dialog open={Boolean(secondTarget)} onOpenChange={(open) => !open && setSecondDialogId(null)}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-blue-600" />
+              授信复核 · 确认/调整额度（业务主管）
+            </DialogTitle>
+          </DialogHeader>
+          {secondTarget && (
+            <div className="space-y-4">
+              {/* 初审结果（只读） */}
+              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
+                <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
+                <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">财务资料</span><span className="font-medium text-xs">{secondTarget.financeMaterial.name}</span></div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>生效授信额度（USDC）<span className="text-red-500">*</span>
+                  <span className="text-[11px] font-normal text-gray-400 ml-1">可确认初审核定值或调整——以本值为质押审批硬上限</span>
+                </Label>
+                <Input type="number" value={secondLimit} onChange={(e) => setSecondLimit(e.target.value)} className="h-11" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>复核备注（选填）</Label>
+                <Input value={secondNote} onChange={(e) => setSecondNote(e.target.value)} placeholder="如：结合在途质押与风险敞口确认 / 调整为 180 万" className="h-9 text-sm" />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => { setRejectReason(''); setRejectDialogId(secondTarget?.id ?? null); }}
+            >
+              <Ban className="h-4 w-4 mr-1" /> 驳回授信申请
+            </Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSecondApprove} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
+              复核通过 · 授信生效
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 驳回弹窗（初审/复核共用） */}
+      <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectDialogId(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>驳回授信申请</DialogTitle>
+          </DialogHeader>
+          {rejectTarget && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">企业</span><span className="font-medium text-sm">{rejectTarget.companyName}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">当前阶段</span><span className="font-medium text-xs">{rejectTarget.status === 'pending_second' ? '初审通过 · 待复核' : '待初审'}</span></div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>驳回理由（必填）</Label>
+                <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="如：财务资料不完整，请补充近两年审计报告" />
+                <p className="text-[11px] text-gray-400">驳回后企业可在 KYB 弹窗按意见修改资料重新提交（新一轮申请重新走双审）。</p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogId(null)}>取消</Button>
+            <Button variant="destructive" onClick={handleReject} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Ban className="h-4 w-4 mr-1" />}
+              确认驳回
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 资料预览 */}
+      <FilePreviewDialog
+        open={preview !== null}
+        onOpenChange={(open) => !open && setPreview(null)}
+        title={preview ? `资料预览 · ${preview.label}` : '资料预览'}
+        docLabel={preview ? `${preview.label}（${preview.file.name}）` : '资料'}
+        rows={preview ? [
+          ['资料类型', preview.label],
+          ['文件名', preview.file.name],
+          ['文件大小', preview.file.size ? `${(preview.file.size / 1024 / 1024).toFixed(1)} MB` : '—'],
+          ['上传时间', fmtTime(preview.file.uploadedAt)],
+          ['上传人', preview.file.uploadedBy || '—'],
+        ] : []}
+        file={preview ? ({ name: preview.file.name, size: preview.file.size, dataUrl: preview.file.dataUrl } as PreviewableFile) : null}
+      />
+    </div>
+  );
+}

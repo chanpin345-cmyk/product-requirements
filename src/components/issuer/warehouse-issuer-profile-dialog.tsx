@@ -2,6 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { CreditCard } from 'lucide-react';
+import { PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
+import {
+  getLatestCreditApplication, getActiveCredit, submitCreditApplication, useWarehouseCreditSignal,
+  CREDIT_STATUS_LABELS, isCreditInReview,
+  type WarehouseCreditApplication, type CreditApplicationStatus,
+} from '@/lib/warehouse-credit-application';
+import { getRemainingCredit } from '@/lib/warehouse-tokenization';
+import type { PledgeExtraMaterialFile } from '@/lib/warehouse-tokenization';
 import {
   Building2, CheckCircle2, FileText, Loader2, ShieldCheck, Upload,
 } from 'lucide-react';
@@ -44,18 +53,31 @@ export function WarehouseIssuerProfileDialog({
   const [issuedEmailCode, setIssuedEmailCode] = useState('');
   const [sendingEmailCode, setSendingEmailCode] = useState(false);
   const [savedProfile, setSavedProfile] = useState<WarehouseIssuerEnterpriseProfile | null>(null);
-  /** mandatory 模式下：本次会话是否已提交成功（提交成功后才允许关闭弹窗） */
+  // V9.58 企业预授信：授信状态、申请表单
+  const creditSignal = useWarehouseCreditSignal();
+  const [financeMaterial, setFinanceMaterial] = useState<PledgeExtraMaterialFile | null>(null);
+  const [extraMaterials, setExtraMaterials] = useState<PledgeExtraMaterialFile[]>([]);
+  const [expectedAmount, setExpectedAmount] = useState('');
+  const [reapplyOpen, setReapplyOpen] = useState(false);  /** mandatory 模式下：本次会话是否已提交成功（提交成功后才允许关闭弹窗） */
   const [hasSavedThisSession, setHasSavedThisSession] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // 打开时回填已保存的企业信息
+  // 打开时回填已保存的企业信息与授信申请
   useEffect(() => {
     if (!open || !mounted) return;
     const p = getWarehouseIssuerProfile();
     setSavedProfile(p);
+    // V9.58：授信回填——驳回/重申时预填上一轮资料
+    void creditSignal;
+    const latest = getLatestCreditApplication();
+    if (latest && (latest.status === 'rejected' || latest.status === 'approved')) {
+      setFinanceMaterial(latest.financeMaterial ? { ...latest.financeMaterial } : null);
+      setExtraMaterials((latest.extraMaterials ?? []).map((f) => ({ ...f })));
+      setExpectedAmount(latest.expectedAmount ? String(latest.expectedAmount) : '');
+    }
     setCompanyName(p?.companyName || '');
     setCompanyCode(p?.companyCode || '');
     setCertFileName(p?.certificate?.fileName || '');
@@ -96,6 +118,20 @@ export function WarehouseIssuerProfileDialog({
       toast.error(codeCheck.message);
       return;
     }
+    // V9.58 授信提交判定：未申请 / 驳回重提 / 已授信重申 → 保存 KYB 时同步提交授信申请
+    const creditLatest = getLatestCreditApplication();
+    const needCreditSubmit = !creditLatest
+      || (creditLatest.status === 'rejected')
+      || (creditLatest.status === 'approved' && reapplyOpen);
+    const parsedExpected = Number(expectedAmount);
+    if (needCreditSubmit && !financeMaterial) {
+      toast.error('请上传企业财务资料（授信申请必传）');
+      return;
+    }
+    if (needCreditSubmit && expectedAmount.trim() && (!Number.isFinite(parsedExpected) || parsedExpected <= 0)) {
+      toast.error('期望授信额度需为大于 0 的数字');
+      return;
+    }
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 700));
@@ -105,9 +141,21 @@ export function WarehouseIssuerProfileDialog({
         certificate: { fileName: certFileName.trim(), size: certFileSize, uploadedAt: new Date().toISOString() },
         contactEmail: normalizedEmail,
       });
+      // V9.58：同步提交授信申请
+      let creditSubmitted = false;
+      if (needCreditSubmit && financeMaterial) {
+        const submitted = submitCreditApplication({
+          financeMaterial,
+          extraMaterials,
+          expectedAmount: expectedAmount.trim() ? parsedExpected : undefined,
+        });
+        creditSubmitted = Boolean(submitted);
+      }
       setHasSavedThisSession(true);
-      toast.success('企业信息已完善，可以发起铸币申请 / 质押 / 解质押 / 销毁', {
-        description: `${companyName.trim()} · 企业证照编码 ${companyCode.trim()} · 联系邮箱 ${normalizedEmail} 已验证归档`,
+      toast.success(creditSubmitted ? '企业信息已完善 · 授信申请已提交，待汇银业务专员初审' : '企业信息已完善，可以发起铸币申请 / 质押 / 解质押 / 销毁', {
+        description: creditSubmitted
+          ? `${companyName.trim()} · 授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 财务资料已随申请归档`
+          : `${companyName.trim()} · 企业证照编码 ${companyCode.trim()} · 联系邮箱 ${normalizedEmail} 已验证归档`,
       });
       onOpenChange(false);
     } finally {
@@ -249,6 +297,133 @@ export function WarehouseIssuerProfileDialog({
               </button>
             )}
           </div>
+
+          {/* V9.58 企业预授信（KYB 弹窗集成 · 四态） */}
+          {(() => {
+            void creditSignal;
+            const creditLatest: WarehouseCreditApplication | null = getLatestCreditApplication();
+            const activeCredit = getActiveCredit();
+            const inReview = creditLatest ? isCreditInReview(creditLatest) : false;
+            const rem = getRemainingCredit();
+            const showForm = !creditLatest || creditLatest.status === 'rejected' || (creditLatest.status === 'approved' && reapplyOpen);
+            return (
+              <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
+                    <CreditCard className="h-4 w-4 text-blue-600" /> 企业预授信申请
+                  </div>
+                  {creditLatest && (
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+                      creditLatest.status === 'approved' ? 'bg-emerald-100 text-emerald-700'
+                      : creditLatest.status === 'rejected' ? 'bg-red-100 text-red-700'
+                      : 'bg-blue-100 text-blue-700'
+                    }`}>{CREDIT_STATUS_LABELS[creditLatest.status as CreditApplicationStatus]}</span>
+                  )}
+                </div>
+
+                {/* 态一：审批中——只读进度卡，不渲染申请表单 */}
+                {creditLatest && inReview && (
+                  <div className="space-y-1.5 text-xs text-gray-600">
+                    <div>第 {creditLatest.round} 轮申请审批中 · 财务资料与补充资料已随申请归档（本轮保存仅更新企业信息）</div>
+                    {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
+                      <div>初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* 态二：已授信——额度卡 + 折叠重申 */}
+                {activeCredit && !reapplyOpen && (
+                  <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs space-y-1">
+                    <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
+                    <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USDC</span></div>
+                    <button type="button" className="text-blue-600 hover:underline" onClick={() => setReapplyOpen(true)}>调整授信额度（重新申请）→</button>
+                  </div>
+                )}
+
+                {/* 态三：驳回——红卡理由 */}
+                {creditLatest && creditLatest.status === 'rejected' && (
+                  <div className="rounded-md border border-red-200 bg-red-50/70 p-2.5 text-xs text-red-700 space-y-0.5">
+                    <div>第 {creditLatest.round} 轮被驳回（{creditLatest.rejectedStage === 'second' ? '复核阶段' : '初审阶段'}）· {creditLatest.rejectedBy}</div>
+                    <div>驳回意见：{creditLatest.rejectReason}</div>
+                    <div className="text-red-600">请按驳回意见修改资料后重新提交（下方表单已预填上一轮内容）。</div>
+                  </div>
+                )}
+
+                {/* 申请表单（未申请 / 驳回重提 / 已授信重申） */}
+                {showForm && (
+                  <div className="space-y-2.5">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">
+                        企业财务资料 <span className="text-red-500">*</span>
+                        <span className="text-[11px] font-normal text-gray-400 ml-1">审计报告 / 财报 / 纳税证明等，单份必传</span>
+                      </Label>
+                      {financeMaterial ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-gray-800 truncate">{financeMaterial.name}</div>
+                            <div className="text-[11px] text-gray-500">{financeMaterial.size ? `${(financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : '—'} · 已上传</div>
+                          </div>
+                          <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-gray-200 text-gray-600 hover:bg-gray-50">
+                            重新上传
+                            <input
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg,.webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
+                                if (f.size > 2 * 1024 * 1024) {
+                                  setFinanceMaterial({ id: `fin_${Date.now()}`, name: f.name, size: f.size, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+                                } else {
+                                  const reader = new FileReader();
+                                  reader.onload = () => setFinanceMaterial({ id: `fin_${Date.now()}`, name: f.name, size: f.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+                                  reader.readAsDataURL(f);
+                                }
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-blue-300 bg-white px-3 py-4 cursor-pointer hover:bg-blue-50/50 transition-colors">
+                          <CreditCard className="h-5 w-5 text-blue-400" />
+                          <span className="text-xs text-gray-600">点击上传企业财务资料（必传）</span>
+                          <span className="text-[11px] text-gray-400">支持 PDF / 图片，单文件不超过 200MB</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg,.webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
+                              if (f.size > 2 * 1024 * 1024) {
+                                setFinanceMaterial({ id: `fin_${Date.now()}`, name: f.name, size: f.size, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+                              } else {
+                                const reader = new FileReader();
+                                reader.onload = () => setFinanceMaterial({ id: `fin_${Date.now()}`, name: f.name, size: f.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+                                reader.readAsDataURL(f);
+                              }
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">其他补充资料 <span className="text-[11px] font-normal text-gray-400">选传 · 可多份</span></Label>
+                      <PledgeExtraMaterialsUploadList files={extraMaterials} onChange={setExtraMaterials} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">期望授信额度（USDC）<span className="text-[11px] font-normal text-gray-400">选填 · 汇银核定结果以此为准外另行评定</span></Label>
+                      <Input type="number" value={expectedAmount} onChange={(e) => setExpectedAmount(e.target.value)} placeholder="如 2000000" className="h-9 text-sm" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* 已完善标识 */}
           {savedProfile && !prevIncomplete && (

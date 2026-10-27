@@ -19,6 +19,7 @@ import {
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { getScfOperator } from '@/lib/scf-roles';
+import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getAllReceiptsWithState, firstApprovePledge, secondApprovePledge, firstReviewRelease, confirmReleasePledge, isPledgeAwaitingFirstReview, isPledgeAwaitingSecondReview, isPledgeAwaitingReleaseFirstReview, isPledgeAwaitingReleaseConfirm, rejectPledge, useWarehouseTokenizationSignal,
@@ -217,6 +218,18 @@ export default function ScfPledgesPage() {
     const term = Math.floor(Number(termInput));
     if (!term || term <= 0) {
       toast.error('请录入借款周期（天）');
+      return;
+    }
+    // V9.58 授信硬约束页面预检（数据层 firstApprovePledge 另有兜底）
+    const remPre = getRemainingCredit();
+    if (!remPre.hasCredit) {
+      toast.error('该企业暂无生效授信', { description: '请先在「授信管理」完成企业预授信审批后再审批质押' });
+      return;
+    }
+    if (amount > remPre.remaining) {
+      toast.error('超出剩余授信额度', {
+        description: `生效授信 ${formatReceiptValue(remPre.limit)} · 在途占用 ${formatReceiptValue(remPre.occupied)} · 剩余 ${formatReceiptValue(remPre.remaining)}，本笔核定 ${formatReceiptValue(amount)}`,
+      });
       return;
     }
     // V9.35 合规：借款合同 + 质押合同必传（担保合同与更多合同文件选传）
@@ -690,6 +703,24 @@ export default function ScfPledgesPage() {
                     nowrap
                   />
                 </div>
+                {/* V9.58 企业授信额度（质押核定硬上限） */}
+                {(() => {
+                  const rem = getRemainingCredit();
+                  return rem.hasCredit ? (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-gray-500 shrink-0">企业授信额度（生效 / 占用 / 剩余）</span>
+                      <span className="text-right text-xs">
+                        <span className="font-medium text-gray-800">{rem.limit.toLocaleString('zh-CN')}</span>
+                        <span className="text-gray-400 mx-1">/</span>
+                        <span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')}</span>
+                        <span className="text-gray-400 mx-1">/</span>
+                        <span className={`font-semibold ${rem.remaining >= Number(amountInput || 0) ? 'text-emerald-700' : 'text-red-600'}`}>{rem.remaining.toLocaleString('zh-CN')}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] text-red-700">该企业暂无生效授信——请先在「授信管理」完成预授信审批后再审批质押</div>
+                  );
+                })()}
                 {/* V9.52 用款计划（商户申请填写 · 人工核定参考） */}
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-500 shrink-0">用款计划（期望用款日期 / 金额需求）</span>

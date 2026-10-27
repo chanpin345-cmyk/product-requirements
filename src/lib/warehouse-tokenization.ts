@@ -11,6 +11,7 @@ import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS }
 import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletTwoFaCode, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
+import { getActiveCredit } from './warehouse-credit-application';
 
 /**
  * 仓单代币化跨门户状态层
@@ -354,6 +355,33 @@ export function getReceiptLoanTotals(state: Pick<WarehouseTokenizationState, 'pl
     totalPrincipal: released.reduce((sum, p) => sum + p.releasedHkdap, 0),
     totalInterest: released.reduce((sum, p) => sum + getPledgeFullTermInterest(p), 0),
   };
+}
+
+/* ============ 企业授信额度（V9.58 · 硬约束质押审批） ============ */
+
+/** 授信额度在途占用：各仓单当前活跃质押 approvedAmount 合计。
+ *  口径：pledged/approved/transferred/accruing/partially_redeemed（保守全额）/re_pledged 计入；
+ *  rejected（回可质押）、redeemed、burned 不计。未初审记录 approvedAmount=0 自然计 0。 */
+export function getCreditOccupiedAmount(): number {
+  return getAllReceiptsWithState()
+    .filter(({ state }) => state.pledge && ['pledged', 'approved', 'transferred', 'accruing', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus))
+    .reduce((sum, { state }) => sum + (state.pledge!.approvedAmount || 0), 0);
+}
+
+export interface CreditRemaining {
+  hasCredit: boolean;
+  limit: number;
+  occupied: number;
+  remaining: number;
+}
+
+/** 剩余授信额度 = 生效授信 finalLimit − 在途占用（无生效授信时 hasCredit=false, remaining=0） */
+export function getRemainingCredit(): CreditRemaining {
+  const credit = getActiveCredit();
+  if (!credit) return { hasCredit: false, limit: 0, occupied: 0, remaining: 0 };
+  const limit = credit.finalLimit ?? 0;
+  const occupied = getCreditOccupiedAmount();
+  return { hasCredit: true, limit, occupied, remaining: Math.max(0, limit - occupied) };
 }
 
 export interface BurnRecord {
@@ -2551,6 +2579,10 @@ export function firstApprovePledge(
   if (isPledgeAwaitingLock(pledge)) return null;
   // V9.57 门控：仅「待初审」可初审（防重复初审）
   if (!isPledgeAwaitingFirstReview(pledge)) return null;
+  // V9.58 授信硬约束（数据层兜底）：无生效授信不可初审；超剩余授信额度（在途占用+本笔）不可初审
+  const credit = getActiveCredit();
+  if (!credit) return null;
+  if (getCreditOccupiedAmount() + opts.approvedAmount > (credit.finalLimit ?? 0)) return null;
   // V9.35 合规：借款合同 + 质押合同必传（页面已置灰，此处数据层兜底）
   if (!isPledgeContractsComplete(opts.contracts)) return null;
   const record: PledgeRecord = {
@@ -2590,6 +2622,10 @@ export function secondApprovePledge(
   if (!isPledgeAwaitingSecondReview(pledge)) return null;
   // 强制换人：复核岗须与初审岗不同（演示直进豁免）
   if (!canSecondApprove(pledge.firstReviewedPosition, operator.position)) return null;
+  // V9.58 授信硬约束防御校验：初审→复核窗口期并行质押占用超限则拦截（本笔已计入 occupied）
+  const creditCheck = getActiveCredit();
+  if (!creditCheck) return null;
+  if (getCreditOccupiedAmount() > (creditCheck.finalLimit ?? 0)) return null;
   const record: PledgeRecord = {
     ...pledge,
     approvalStatus: 'approved',
