@@ -21,6 +21,10 @@ export interface WarehouseCreditApplication {
   companyName: string;
   companyCode: string;
   contactEmail: string;
+  /** 所属仓库（V9.62：汇银审核时定位商家归属——当前统一汇银无锡仓，多仓扩展预留） */
+  warehouse: string;
+  /** 商户标识（联合登录账号邮箱——多商户扩展预留；当前单商户演示为固定标识） */
+  merchantId: string;
   /** 财务资料（必传单份：审计报告/财报/纳税证明等） */
   financeMaterial: PledgeExtraMaterialFile;
   /** 其他补充资料（选传可多份） */
@@ -84,7 +88,15 @@ function writeAll(list: WarehouseCreditApplication[]) {
  * V9.59 修正：原「空库惰性播种」导致重置清空后页面一渲染种子又回填，重置语义失真）。
  */
 export function getCreditApplications(): WarehouseCreditApplication[] {
-  return readAll();
+  const list = readAll();
+  // V9.62 兼容回填：warehouse/merchantId 字段为 V9.62 新增，旧记录缺省补默认值
+  let patched = false;
+  for (const a of list) {
+    if (!a.warehouse) { a.warehouse = '汇银无锡仓'; patched = true; }
+    if (!a.merchantId) { a.merchantId = 'wuxi-merchant@huiyin-warehouse.com'; patched = true; }
+  }
+  if (patched) writeAll(list);
+  return list;
 }
 
 /** 最新一条申请（任何状态） */
@@ -134,6 +146,8 @@ export function submitCreditApplication(input: {
     companyName: profile.companyName,
     companyCode: profile.companyCode,
     contactEmail: profile.contactEmail,
+    warehouse: '汇银无锡仓',
+    merchantId: 'wuxi-merchant@huiyin-warehouse.com',
     financeMaterial: { ...input.financeMaterial },
     extraMaterials: (input.extraMaterials ?? []).map((f) => ({ ...f })),
     expectedAmount: input.expectedAmount && input.expectedAmount > 0 ? input.expectedAmount : undefined,

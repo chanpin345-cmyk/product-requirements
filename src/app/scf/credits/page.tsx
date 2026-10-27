@@ -245,7 +245,7 @@ export default function ScfCreditsPage() {
                         {badge && <Badge className={badge.cls}>{badge.text}</Badge>}
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">
-                        证照编码 {a.companyCode} · 联系邮箱 {a.contactEmail} · 期望额度 {a.expectedAmount ? formatReceiptValue(a.expectedAmount) : '—'} · 第 {a.round} 轮 · 提交于 {fmtTime(a.submittedAt)}
+                        <span className="text-gray-600 font-medium">{a.warehouse}</span> · 商家 {a.merchantId} · 证照编码 {a.companyCode} · 期望额度 {a.expectedAmount ? formatReceiptValue(a.expectedAmount) : '—'} · 第 {a.round} 轮 · 提交于 {fmtTime(a.submittedAt)}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -368,6 +368,8 @@ export default function ScfCreditsPage() {
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">企业</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">所属仓库</span><span className="font-medium text-sm">{firstTarget.warehouse}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">商家（联合登录账号）</span><span className="font-medium font-mono text-xs">{firstTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">期望授信额度</span><span className="font-medium">{firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span></div>
               </div>
@@ -440,6 +442,7 @@ export default function ScfCreditsPage() {
               {/* 初审结果（只读） */}
               <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
                 <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
+                <div className="flex justify-between"><span className="text-gray-500">所属仓库 / 商家</span><span className="font-medium text-xs">{secondTarget.warehouse} · {secondTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
               </div>
