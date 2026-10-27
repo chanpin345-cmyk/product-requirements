@@ -32,6 +32,8 @@ import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
+import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
@@ -415,6 +417,15 @@ export default function PledgePoolPage() {
   const timersRef = useRef<number[]>([]);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  // V9.60 钱包登录：还款前置登录弹窗（merchant 钱包身份确认）
+  const [repayLoginOpen, setRepayLoginOpen] = useState(false);
+  const [pendingRepayAfterLogin, setPendingRepayAfterLogin] = useState<{ receiptId: string; redemptionId: string } | null>(null);
+  /** V9.60：打开还款凭据弹窗（清空凭据 state，按钮与深链共用） */
+  const openRepayDialogWith = (receiptId: string, redemptionId: string) => {
+    setRepayDialogReceiptId(receiptId);
+    setRepayDialogRedemptionId(redemptionId);
+    setRepayEmailCode(''); setRepayIssuedCode(''); setRepayTwoFaCode('');
+  };
   const [profileComplete, setProfileComplete] = useState(true);
   /** 质押信息快捷入口弹窗（V8.3：借款本息按需查看，卡片保持紧凑） */
   const [loanInfoReceiptId, setLoanInfoReceiptId] = useState<string | null>(null);
@@ -838,11 +849,13 @@ export default function PledgePoolPage() {
       if (action === 'repay') {
         const approvedRedemption = entry.state.redemptionHistory.find((r) => r.approvalStatus === 'approved');
         if (approvedRedemption) {
-          setRepayDialogReceiptId(receiptId);
-          setRepayDialogRedemptionId(approvedRedemption.id);
-          setRepayEmailCode('');
-          setRepayIssuedCode('');
-          setRepayTwoFaCode('');
+          // V9.60 钱包登录前置：深链直达同样过登录门槛
+          if (!isWalletLoggedIn('merchant')) {
+            setPendingRepayAfterLogin({ receiptId, redemptionId: approvedRedemption.id });
+            setRepayLoginOpen(true);
+            return;
+          }
+          openRepayDialogWith(receiptId, approvedRedemption.id);
         }
       } else if (action === 'transfer') {
         if (entry.state.pledgeStatus === 'approved') {
@@ -972,6 +985,18 @@ export default function PledgePoolPage() {
 
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+
+      {/* V9.60 钱包登录弹窗：还款前置登录（登录成功接开原还款弹窗） */}
+      <WalletLoginDialog
+        open={repayLoginOpen}
+        onOpenChange={setRepayLoginOpen}
+        kind="merchant"
+        onSuccess={() => {
+          const t = pendingRepayAfterLogin;
+          setPendingRepayAfterLogin(null);
+          if (t) openRepayDialogWith(t.receiptId, t.redemptionId);
+        }}
+      />
 
       {/* 操作引导：发起质押 / 发起解质押（置于「我的质押」模块上方） */}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -1246,7 +1271,13 @@ export default function PledgePoolPage() {
                                   else { toast.warning(guardR.title, { description: guardR.description }); router.push('/issuer/warehouse/wallet'); }
                                   return;
                                 }
-                                setRepayDialogReceiptId(receipt.id); setRepayDialogRedemptionId(approvedPending.id); setRepayEmailCode(''); setRepayIssuedCode(''); setRepayTwoFaCode('');
+                                // V9.60 钱包登录前置：merchant 钱包未登录先弹登录验证
+                                if (!isWalletLoggedIn('merchant')) {
+                                  setPendingRepayAfterLogin({ receiptId: receipt.id, redemptionId: approvedPending.id });
+                                  setRepayLoginOpen(true);
+                                  return;
+                                }
+                                openRepayDialogWith(receipt.id, approvedPending.id);
                               }}>
                                 <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
                               </Button>

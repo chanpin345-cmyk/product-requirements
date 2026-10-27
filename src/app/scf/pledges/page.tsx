@@ -6,6 +6,8 @@ import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { formatWalletAmount, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
+import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
+import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,6 +52,8 @@ export default function ScfPledgesPage() {
   const [rejectReason, setRejectReason] = useState('');
   // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+  // V9.60 钱包登录：放款前置登录弹窗（huiyin 钱包身份确认）
+  const [walletLoginOpen, setWalletLoginOpen] = useState(false);
   /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
   const [releaseIssuedCode, setReleaseIssuedCode] = useState('');
@@ -371,6 +375,11 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
+                            // V9.60 钱包登录前置：huiyin 钱包未登录先弹登录验证
+                            if (!isWalletLoggedIn('huiyin')) {
+                              setWalletLoginOpen(true);
+                              return;
+                            }
                             setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
                             setReleaseDialogOpen(true);
                           }}
@@ -718,6 +727,17 @@ export default function ScfPledgesPage() {
         docLabel={previewDocLabel}
         rows={previewRows}
         file={previewFile}
+      />
+
+      {/* V9.60 钱包登录弹窗：放款前置登录（登录成功接开原放款弹窗） */}
+      <WalletLoginDialog
+        open={walletLoginOpen}
+        onOpenChange={setWalletLoginOpen}
+        kind="huiyin"
+        onSuccess={() => {
+          setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
+          setReleaseDialogOpen(true);
+        }}
       />
     </div>
   );
