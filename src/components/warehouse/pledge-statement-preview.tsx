@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * 质押对账单预览弹窗（V9.54）——「我的质押」标题栏「查看对账单」：
+ * 财务对账单预览弹窗（V9.54/V9.65）——「我的质押」标题栏「财务对账单」：
  * 三张对账表（仓单汇总/质押明细/解押明细）Tab 切换在线预览，弹窗底部可直接下载 Excel。
+ * V9.65 口径：仅展示已完结款项（质押明细=已放款记录、解押明细=已解质押终态），在途/驳回不展示。
  * 行数据与 Excel 导出同源（buildPledgeStatementTables，src/lib/pledge-statement.ts）——预览即所见所得。
  */
 
@@ -21,7 +22,7 @@ interface PledgeStatementPreviewDialogProps {
   onOpenChange: (open: boolean) => void;
   entries: PledgeStatementEntry[];
   operator?: { name?: string };
-  /** 导出范围徽章文案（V9.56）：如「筛选：已完结 · 7 张」/「全部 · 33 张」——预览与导出同范围 */
+  /** 导出范围徽章文案（V9.56）：如「筛选结果 · 7 张仓单」/「全部 · 33 张仓单」——预览与导出同范围 */
   scopeLabel?: string;
 }
 
@@ -91,7 +92,7 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
     setExporting(true);
     try {
       const result = await exportPledgeStatement(entries, operator);
-      toast.success('质押对账单已下载', { description: `${result.fileName}（${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押）` });
+      toast.success('财务对账单已下载', { description: `${result.fileName}（${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押）` });
     } catch (e) {
       toast.error('对账单生成失败', { description: e instanceof Error ? e.message : '请稍后重试' });
     } finally {
@@ -105,7 +106,7 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-            质押对账单
+            财务对账单
             {/* V9.56 导出范围徽章：预览与下载同范围 */}
             {scopeLabel && (
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">{scopeLabel}</span>

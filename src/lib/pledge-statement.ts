@@ -1,9 +1,12 @@
 'use client';
 
 /**
- * 商户质押对账单（V9.53/V9.54）——「我的质押」标题栏「查看对账单 / 下载对账单」：
+ * 商户财务对账单（V9.53/V9.54/V9.65）——「我的质押」标题栏「财务对账单」：
  * 单 xlsx 三张工作表（仓单汇总 / 质押明细 / 解押明细），含本金利息、利率、用款计划、
  * 对应商品、状态等全量对账信息（不含代币销毁记录）。
+ * V9.65 口径：仅展示已完结款项——质押明细只含已放款记录（releasedHkdap > 0），
+ * 解押明细只含已解质押终态记录（settled）；待审批/审批中/已驳回/锁仓失败/解押在途不展示，
+ * 与仓单汇总的借款本息合计（getReceiptLoanTotals 同口径）逐行勾稽一致。
  * 数据构建层（buildPledgeStatement*）预览与导出同源；exceljs 通过点击时动态 import
  * 引入——不进首屏 chunk，也避开 SSR 构建图。
  * 金额/代币/占比/天数/利率列写数值 + numFmt（客户可逐列求和勾稽）；日期/状态/商品列字符串化。
@@ -111,7 +114,7 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
       receipt.warehouse,
       { value: receipt.totalValue, numFmt: '#,##0.00' },
       WAREHOUSE_RECEIPT_STATUS_LABELS[receipt.status],
-      { value: state.pledgeHistory.length, numFmt: '0' },
+      { value: totals.loanCount, numFmt: '0' },
       { value: totals.totalPrincipal, numFmt: '#,##0.00' },
       { value: totals.totalInterest, numFmt: '#,##0.00' },
       { value: pledgedAmount, numFmt: '0.####' },
@@ -119,9 +122,9 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
     ];
   });
 
-  /* —— Sheet② 质押明细（全部历史含驳回/锁仓失败） —— */
+  /* —— Sheet② 质押明细（V9.65 已完结口径：仅已放款记录，在途/驳回/锁仓失败不展示） —— */
   const pledgeRows: StatementCell[][] = entries.flatMap(({ state }) =>
-    state.pledgeHistory.map((p) => [
+    state.pledgeHistory.filter((p) => p.releasedHkdap > 0).map((p) => [
       p.id,
       p.receiptNo,
       { value: p.tokenAmount, numFmt: '0.####' },
@@ -144,9 +147,9 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
     ]),
   );
 
-  /* —— Sheet③ 解押明细（全部记录） —— */
+  /* —— Sheet③ 解押明细（V9.65 已完结口径：仅已解质押终态，核算/还款/回款在途不展示） —— */
   const redemptionRows: StatementCell[][] = entries.flatMap(({ state }) =>
-    state.redemptionHistory.map((r) => {
+    state.redemptionHistory.filter((r) => r.approvalStatus === 'settled').map((r) => {
       const due = getRedemptionDueAmounts(r);
       return [
         r.id,
@@ -223,7 +226,7 @@ const SHEET_WIDTHS: Record<string, number[]> = {
 };
 
 /**
- * 生成并触发下载商户质押对账单（.xlsx，三张工作表）。
+ * 生成并触发下载商户财务对账单（.xlsx，三张工作表；V9.65 起仅含已完结款项）。
  * 仅在客户端点击时调用（内部动态 import('exceljs')）。
  * entries 为空时抛 Error，由调用方 toast。
  */
@@ -240,7 +243,7 @@ export async function exportPledgeStatement(
   wb.creator = 'Starrysea RWA 平台';
   wb.created = now;
 
-  const fileName = `质押对账单_${formatStamp(now)}.xlsx`;
+  const fileName = `财务对账单_${formatStamp(now)}.xlsx`;
   const operatorName = operator?.name || '无锡仓商户';
   const tables = buildPledgeStatementTables(entries, now);
 
@@ -251,7 +254,7 @@ export async function exportPledgeStatement(
     sheet.mergeCells(`A1:${lastCol}1`);
     sheet.mergeCells(`A2:${lastCol}2`);
     const titleCell = sheet.getCell('A1');
-    titleCell.value = `质押对账单 — ${table.title}`;
+    titleCell.value = `财务对账单 — ${table.title}`;
     titleCell.font = { bold: true, size: 14 };
     titleCell.alignment = { vertical: 'middle' };
     const infoCell = sheet.getCell('A2');

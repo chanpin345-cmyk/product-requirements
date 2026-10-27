@@ -1038,7 +1038,7 @@ export default function PledgePoolPage() {
 
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
-      {/* V9.54 质押对账单在线预览（数据与 Excel 导出同源） */}
+      {/* V9.54 财务对账单在线预览（V9.65 仅已完结款项 · 数据与 Excel 导出同源） */}
       <PledgeStatementPreviewDialog
         open={statementDialogOpen}
         onOpenChange={setStatementDialogOpen}
@@ -1096,17 +1096,17 @@ export default function PledgePoolPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">我的质押（{filteredTokenized.length}{(pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all') ? ` / 共 ${tokenized.length}` : ''}）</CardTitle>
-            {/* V9.56 对账单统一入口：在线查看（弹窗内可下载）——只读，跟随当前搜索与筛选范围 */}
+            {/* V9.56 对账单统一入口（V9.65 改名「财务对账单」，仅已完结款项）：在线查看（弹窗内可下载）——只读，跟随当前搜索与筛选范围 */}
             <Button
               variant="outline"
               size="sm"
               disabled={!mounted || filteredTokenized.length === 0}
-              title={`在线查看并下载 ${filteredTokenized.length} 张仓单的对账单（仓单汇总/质押明细/解押明细三表 · 弹窗内可下载 Excel）`}
+              title={`在线查看并下载 ${filteredTokenized.length} 张仓单的财务对账单（仓单汇总/质押明细/解押明细三表 · 仅已完结款项 · 弹窗内可下载 Excel）`}
               className="shrink-0 h-8 text-xs gap-1.5"
               onClick={() => setStatementDialogOpen(true)}
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              质押对账单
+              财务对账单
             </Button>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 mt-2">
