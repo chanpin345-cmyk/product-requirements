@@ -370,8 +370,35 @@ export default function ScfCreditsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">企业</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">期望授信额度</span><span className="font-medium">{firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">财务资料</span><span className="font-medium text-xs">{firstTarget.financeMaterial.name}</span></div>
               </div>
+                {/* V9.59 申请资料（预览/下载） */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-gray-500">申请资料</div>
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-gray-700 shrink-0">财务资料</span>
+                      <span className="text-gray-400 truncate">{firstTarget.financeMaterial.name}{firstTarget.financeMaterial.size ? ` · ${(firstTarget.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', firstTarget.financeMaterial)}>预览</button>
+                      <span className="text-gray-200">|</span>
+                      <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(firstTarget.financeMaterial)}>下载</button>
+                    </div>
+                  </div>
+                  {(firstTarget.extraMaterials ?? []).map((f) => (
+                    <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-gray-700 shrink-0">补充资料</span>
+                        <span className="text-gray-400 truncate">{f.name}{f.size ? ` · ${(f.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
+                        <span className="text-gray-200">|</span>
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               <div className="space-y-1.5">
                 <Label>核定授信额度（USDC）<span className="text-red-500">*</span></Label>
                 <Input type="number" value={firstLimit} onChange={(e) => setFirstLimit(e.target.value)} className="h-11" placeholder="预填期望额度，可调整" />
@@ -415,8 +442,35 @@ export default function ScfCreditsPage() {
                 <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
                 <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">财务资料</span><span className="font-medium text-xs">{secondTarget.financeMaterial.name}</span></div>
               </div>
+                {/* V9.59 申请资料（预览/下载） */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-gray-500">申请资料</div>
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-gray-700 shrink-0">财务资料</span>
+                      <span className="text-gray-400 truncate">{secondTarget.financeMaterial.name}{secondTarget.financeMaterial.size ? ` · ${(secondTarget.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', secondTarget.financeMaterial)}>预览</button>
+                      <span className="text-gray-200">|</span>
+                      <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(secondTarget.financeMaterial)}>下载</button>
+                    </div>
+                  </div>
+                  {(secondTarget.extraMaterials ?? []).map((f) => (
+                    <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-gray-700 shrink-0">补充资料</span>
+                        <span className="text-gray-400 truncate">{f.name}{f.size ? ` · ${(f.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
+                        <span className="text-gray-200">|</span>
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               <div className="space-y-1.5">
                 <Label>生效授信额度（USDC）<span className="text-red-500">*</span>
                   <span className="text-[11px] font-normal text-gray-400 ml-1">可确认初审核定值或调整——以本值为质押审批硬上限</span>
