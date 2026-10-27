@@ -24,7 +24,7 @@ import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/
 import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import {
   getCreditApplications, firstApproveCredit, secondApproveCredit, rejectCredit,
-  isCreditAwaitingFirstReview, isCreditAwaitingSecondReview,
+  isCreditAwaitingFirstReview, isCreditAwaitingSecondReview, CREDIT_STATUS_LABELS,
   useWarehouseCreditSignal,
   type WarehouseCreditApplication,
 } from '@/lib/warehouse-credit-application';
@@ -66,6 +66,8 @@ export default function ScfCreditsPage() {
   const [rejectReason, setRejectReason] = useState('');
   // 资料预览
   const [preview, setPreview] = useState<{ label: string; file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string } } | null>(null);
+  // V9.59 授信历史折叠（申请 id → 展开）
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -313,6 +315,37 @@ export default function ScfCreditsPage() {
                           <div className="text-gray-600">{a.rejectReason} · {a.rejectedBy} · {fmtTime(a.rejectedAt)}</div>
                         </div>
                       )}
+                      {/* V9.59 授信历史（该企业全部轮次，当前轮高亮） */}
+                      {(() => {
+                        const all = getCreditApplications().filter((x) => x.companyCode === a.companyCode).slice().reverse();
+                        if (all.length <= 1) return null;
+                        const open = Boolean(historyOpen[a.id]);
+                        return (
+                          <div className="pt-1">
+                            <button type="button" className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1" onClick={() => setHistoryOpen((prev) => ({ ...prev, [a.id]: !open }))}>
+                              授信历史（{all.length} 轮）
+                              <span className={`transition-transform inline-block ${open ? 'rotate-90' : ''}`}>›</span>
+                            </button>
+                            {open && (
+                              <div className="mt-2 space-y-1.5">
+                                {all.map((h) => (
+                                  <div key={h.id} className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs ${h.id === a.id ? 'border-blue-300 bg-blue-50/60' : 'border-gray-200 bg-gray-50/60'}`}>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="font-medium text-gray-700 shrink-0">第 {h.round} 轮</span>
+                                      <span className="text-gray-500 truncate">
+                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
+                                          : h.status === 'rejected' ? `已驳回（${h.rejectedStage === 'second' ? '复核' : '初审'}）· ${h.rejectReason}`
+                                          : CREDIT_STATUS_LABELS[h.status]}
+                                      </span>
+                                    </div>
+                                    <span className="text-gray-400 shrink-0">{h.firstReviewedBy ? `初审 ${h.firstReviewedBy}` : '—'}{h.secondReviewedBy ? ` · 复核 ${h.secondReviewedBy}` : ''} · {h.submittedAt ? new Date(h.submittedAt).toLocaleDateString('zh-CN') : ''}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>

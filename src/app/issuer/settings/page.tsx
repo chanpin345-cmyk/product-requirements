@@ -14,10 +14,46 @@ import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import {
-  getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview,
+  getLatestCreditApplication, getActiveCredit, getCreditApplications, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview,
   type WarehouseCreditApplication,
 } from '@/lib/warehouse-credit-application';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
+
+/** V9.59 授信历史折叠区（每轮一行：状态/生效额度或驳回意见/初审复核人/时间） */
+function creditHistoryBlock(
+  mounted: boolean,
+  currentId: string,
+  open: boolean,
+  onToggle: () => void,
+) {
+  const apps = mounted ? getCreditApplications().slice().reverse() : [];
+  if (apps.length <= 1) return null;
+  return (
+    <div className="pt-1">
+      <button type="button" className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1" onClick={onToggle}>
+        授信历史（{apps.length} 轮）
+        <span className={`transition-transform inline-block ${open ? 'rotate-90' : ''}`}>›</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-1.5">
+          {apps.map((a) => (
+            <div key={a.id} className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs ${a.id === currentId ? 'border-blue-300 bg-blue-50/60' : 'border-gray-200 bg-gray-50/60'}`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-medium text-gray-700 shrink-0">第 {a.round} 轮</span>
+                <span className="text-gray-500 truncate">
+                  {a.status === 'approved' ? `已授信 ${(a.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
+                    : a.status === 'rejected' ? `已驳回（${a.rejectedStage === 'second' ? '复核' : '初审'}）· ${a.rejectReason}`
+                    : CREDIT_STATUS_LABELS[a.status]}
+                </span>
+              </div>
+              <span className="text-gray-400 shrink-0">{a.firstReviewedBy ? `初审 ${a.firstReviewedBy}` : '—'}{a.secondReviewedBy ? ` · 复核 ${a.secondReviewedBy}` : ''} · {a.submittedAt ? new Date(a.submittedAt).toLocaleDateString('zh-CN') : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
@@ -36,6 +72,7 @@ export default function IssuerSettingsPage() {
   // V9.59 仓单业务侧：KYB 企业信息 + 企业预授信（用户资料页归档展示）
   const [kybDialogOpen, setKybDialogOpen] = useState(false);
   const [kybFocusCredit, setKybFocusCredit] = useState(false);
+  const [creditHistoryOpen, setCreditHistoryOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const creditSignal = useWarehouseCreditSignal();
   useEffect(() => { setMounted(true); }, [creditSignal]);
@@ -278,6 +315,7 @@ export default function IssuerSettingsPage() {
                     <span className="text-xs text-gray-400">初审 {creditLatest.firstReviewedBy} · 复核 {creditLatest.secondReviewedBy} · 生效于 {creditLatest.secondReviewedAt ? new Date(creditLatest.secondReviewedAt).toLocaleString('zh-CN') : ''}</span>
                     <Button variant="outline" size="sm" onClick={() => { setKybFocusCredit(true); setKybDialogOpen(true); }}>调整授信（重新申请）</Button>
                   </div>
+                  {creditHistoryBlock(mounted, creditLatest.id, creditHistoryOpen, () => setCreditHistoryOpen(!creditHistoryOpen))}
                 </div>
               );
             }
@@ -288,6 +326,7 @@ export default function IssuerSettingsPage() {
                   <Button size="sm" className="bg-red-600 hover:bg-red-700 shrink-0" onClick={() => { setKybFocusCredit(true); setKybDialogOpen(true); }}>修改并重新提交</Button>
                 </div>
                 <p className="text-xs text-gray-400">驳回人 {creditLatest.rejectedBy} · {creditLatest.rejectedAt ? new Date(creditLatest.rejectedAt).toLocaleString('zh-CN') : ''}</p>
+                {creditHistoryBlock(mounted, creditLatest.id, creditHistoryOpen, () => setCreditHistoryOpen(!creditHistoryOpen))}
               </div>
             );
           })()}
