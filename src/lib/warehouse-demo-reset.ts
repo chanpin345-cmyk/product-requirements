@@ -1,6 +1,7 @@
 'use client';
 
 import { DEMO_DATA_VERSION } from '@/lib/warehouse-tokenization';
+import { seedCreditApplications } from '@/lib/warehouse-credit-application';
 
 /**
  * 仓单代币化 · 演示数据重置
@@ -47,9 +48,12 @@ export function resetWarehouseDemoData(): DemoResetResult {
     localStorage.removeItem('starrysea_custody_ledger');
     localStorage.removeItem('starrysea_custody_instructions');
   }
-  // 广播状态事件：仓单状态机 + 质押池配置 + MPC 钱包（各门户页面监听后即时刷新为种子态）
+  // V9.59：授信演示种子显式回写（授信库空时惰性播种已废除——重置语义 = 回到明确的初始种子态）
+  seedCreditApplications();
+  // 广播状态事件：仓单状态机 + 质押池配置 + MPC 钱包 + 授信（各门户页面监听后即时刷新为种子态）
   window.dispatchEvent(new CustomEvent('starrysea-warehouse-tokenization-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   window.dispatchEvent(new CustomEvent('starrysea-pledge-pool-config-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   window.dispatchEvent(new CustomEvent('starrysea-mpc-wallet-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
+  window.dispatchEvent(new CustomEvent('starrysea-warehouse-credit-changed', { detail: { updatedAt: new Date().toISOString(), source: 'demo-reset' } }));
   return { clearedKeys, clearedCount: clearedKeys.length };
 }

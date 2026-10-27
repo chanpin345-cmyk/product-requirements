@@ -110,15 +110,19 @@ function writeAll(list: WarehouseCreditApplication[]) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 
-/** 读取全部授信申请（空库时惰性播种演示种子） */
+/**
+ * 读取全部授信申请（空库返回空数组——种子由演示重置显式写入，见 warehouse-demo-reset。
+ * V9.59 修正：原「空库惰性播种」导致重置清空后页面一渲染种子又回填，重置语义失真）。
+ */
 export function getCreditApplications(): WarehouseCreditApplication[] {
-  const list = readAll();
-  if (list.length === 0 && typeof window !== 'undefined' && !localStorage.getItem(STORAGE_KEY)) {
-    const seed = buildSeedApplications();
-    writeAll(seed);
-    return seed;
-  }
-  return list;
+  return readAll();
+}
+
+/** 写入授信演示种子（演示重置时显式调用——保证质押审批演示链路可跑：无生效授信则初审被硬约束拦截） */
+export function seedCreditApplications() {
+  if (typeof window === 'undefined') return;
+  if (localStorage.getItem(STORAGE_KEY)) return; // 已有数据不覆盖
+  writeAll(buildSeedApplications());
 }
 
 /** 最新一条申请（任何状态） */
