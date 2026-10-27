@@ -367,22 +367,21 @@ export default function ScfCreditsPage() {
           </DialogHeader>
           {firstTarget && (
             <div className="space-y-4">
-              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-                <div className="flex justify-between"><span className="text-gray-500">企业</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
+              {/* V9.63 融合：商家信息单卡（KYB 存档）——归属 + 主体信息 + 营业执照，去除两卡重复 */}
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm space-y-1.5">
+                <div className="text-xs font-medium text-emerald-700 flex items-center justify-between">
+                  <span>商家信息（KYB 存档）</span>
+                  <span className="font-normal text-gray-500">期望授信额度 {firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span>
+                </div>
+                <div className="flex justify-between"><span className="text-gray-500">商家名称</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">所属仓库</span><span className="font-medium text-sm">{firstTarget.warehouse}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">商家（联合登录账号）</span><span className="font-medium font-mono text-xs">{firstTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">期望授信额度</span><span className="font-medium">{firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span></div>
-              </div>
-              {/* V9.63 商家基础信息（KYB 存档）：营业执照预览/下载 */}
-              {(() => {
-                const p = getWarehouseIssuerProfile();
-                if (!p) return null;
-                return (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm space-y-1.5">
-                    <div className="text-xs font-medium text-emerald-700">商家基础信息（KYB 存档）</div>
-                    <div className="flex justify-between"><span className="text-gray-500">商家名称</span><span className="font-medium text-sm">{p.companyName}</span></div>
-                    <div className="flex justify-between"><span className="text-gray-500">联系邮箱</span><span className="font-medium text-xs">{p.contactEmail}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">联系邮箱</span><span className="font-medium text-xs">{firstTarget.contactEmail}</span></div>
+                {(() => {
+                  const p = getWarehouseIssuerProfile();
+                  if (!p) return null;
+                  return (
                     <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-medium text-gray-700 shrink-0">营业执照</span>
@@ -394,9 +393,9 @@ export default function ScfCreditsPage() {
                         <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile({ name: p.certificate.fileName, size: p.certificate.size, uploadedAt: p.certificate.uploadedAt, uploadedBy: p.companyName })}>下载</button>
                       </div>
                     </div>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
+              </div>
                 {/* V9.59 申请资料（预览/下载） */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-gray-500">申请资料</div>
