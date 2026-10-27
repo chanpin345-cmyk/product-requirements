@@ -35,6 +35,7 @@ export default function IssuerSettingsPage() {
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   // V9.59 仓单业务侧：KYB 企业信息 + 企业预授信（用户资料页归档展示）
   const [kybDialogOpen, setKybDialogOpen] = useState(false);
+  const [kybFocusCredit, setKybFocusCredit] = useState(false);
   const [mounted, setMounted] = useState(false);
   const creditSignal = useWarehouseCreditSignal();
   useEffect(() => { setMounted(true); }, [creditSignal]);
@@ -210,7 +211,7 @@ export default function IssuerSettingsPage() {
               return (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
                   <div className="text-sm text-amber-800">仓单代币化业务需先完善企业信息（联合登录后）——企业名称 / 证照编码 / 联系邮箱 / 企业证照</div>
-                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setKybDialogOpen(true)}>去完善</Button>
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => { setKybFocusCredit(false); setKybDialogOpen(true); }}>去完善</Button>
                 </div>
               );
             }
@@ -224,7 +225,7 @@ export default function IssuerSettingsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 完善于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
-                  <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>查看 / 更新企业信息</Button>
+                  <Button variant="outline" size="sm" onClick={() => { setKybFocusCredit(false); setKybDialogOpen(true); }}>查看 / 更新企业信息</Button>
                 </div>
               </div>
             );
@@ -248,7 +249,7 @@ export default function IssuerSettingsPage() {
               return (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
                   <div className="text-sm text-amber-800">未申请企业预授信——授信额度生效后作为质押借款核定金额的硬上限</div>
-                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => setKybDialogOpen(true)}>去申请</Button>
+                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => { setKybFocusCredit(false); setKybDialogOpen(true); }}>去申请</Button>
                 </div>
               );
             }
@@ -257,7 +258,7 @@ export default function IssuerSettingsPage() {
                 <div className="space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
                     <div className="text-sm text-blue-800">{CREDIT_STATUS_LABELS[creditLatest.status]} · 第 {creditLatest.round} 轮申请</div>
-                    <Button variant="outline" size="sm" className="shrink-0" onClick={() => setKybDialogOpen(true)}>查看进度</Button>
+                    <Button variant="outline" size="sm" className="shrink-0" onClick={() => { setKybFocusCredit(false); setKybDialogOpen(true); }}>查看进度</Button>
                   </div>
                   {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
                     <p className="text-xs text-gray-500">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</p>
@@ -275,7 +276,7 @@ export default function IssuerSettingsPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-400">初审 {creditLatest.firstReviewedBy} · 复核 {creditLatest.secondReviewedBy} · 生效于 {creditLatest.secondReviewedAt ? new Date(creditLatest.secondReviewedAt).toLocaleString('zh-CN') : ''}</span>
-                    <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>调整授信（重新申请）</Button>
+                    <Button variant="outline" size="sm" onClick={() => { setKybFocusCredit(true); setKybDialogOpen(true); }}>调整授信（重新申请）</Button>
                   </div>
                 </div>
               );
@@ -284,7 +285,7 @@ export default function IssuerSettingsPage() {
               <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
                   <div className="text-sm text-red-700">授信申请被驳回（第 {creditLatest.round} 轮 · {creditLatest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{creditLatest.rejectReason}</div>
-                  <Button size="sm" className="bg-red-600 hover:bg-red-700 shrink-0" onClick={() => setKybDialogOpen(true)}>修改并重新提交</Button>
+                  <Button size="sm" className="bg-red-600 hover:bg-red-700 shrink-0" onClick={() => { setKybFocusCredit(true); setKybDialogOpen(true); }}>修改并重新提交</Button>
                 </div>
                 <p className="text-xs text-gray-400">驳回人 {creditLatest.rejectedBy} · {creditLatest.rejectedAt ? new Date(creditLatest.rejectedAt).toLocaleString('zh-CN') : ''}</p>
               </div>
@@ -396,7 +397,7 @@ export default function IssuerSettingsPage() {
       />
 
       {/* V9.59 KYB 企业信息 / 授信弹窗（与工作台共用组件） */}
-      <WarehouseIssuerProfileDialog open={kybDialogOpen} onOpenChange={setKybDialogOpen} />
+      <WarehouseIssuerProfileDialog open={kybDialogOpen} onOpenChange={setKybDialogOpen} initialCreditFocus={kybFocusCredit} />
     </div>
   );
 }

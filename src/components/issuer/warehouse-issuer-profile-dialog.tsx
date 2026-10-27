@@ -36,10 +36,13 @@ export function WarehouseIssuerProfileDialog({
   onOpenChange,
   /** true=拦截弹窗（必须完善后才能关闭继续操作）；false=主动查看/更新 */
   mandatory = false,
+  /** V9.59：打开时自动展开授信重申表单（「调整授信」入口用——直接聚焦授信申请而非让用户再找） */
+  initialCreditFocus = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mandatory?: boolean;
+  initialCreditFocus?: boolean;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -78,12 +81,14 @@ export function WarehouseIssuerProfileDialog({
       setExtraMaterials((latest.extraMaterials ?? []).map((f) => ({ ...f })));
       setExpectedAmount(latest.expectedAmount ? String(latest.expectedAmount) : '');
     }
+    // V9.59：「调整授信」入口直达授信重申表单
+    setReapplyOpen(initialCreditFocus);
     setCompanyName(p?.companyName || '');
     setCompanyCode(p?.companyCode || '');
     setCertFileName(p?.certificate?.fileName || '');
     setCertFileSize(p?.certificate?.size);
     setContactEmail(p?.contactEmail || '');
-  }, [open, mounted]);
+  }, [open, mounted, initialCreditFocus]);
 
   /** 旧数据兼容：已保存但缺证照时仍要求补传 */
   const prevIncomplete = Boolean(savedProfile && !(savedProfile.certificate?.fileName?.trim()));

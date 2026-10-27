@@ -49,6 +49,8 @@ export default function WarehouseTokenizationPage() {
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileFocusCredit, setProfileFocusCredit] = useState(false);
+  const openProfileDialog = (focusCredit = false) => { setProfileFocusCredit(focusCredit); setProfileDialogOpen(true); };
   const [profileComplete, setProfileComplete] = useState(true);
   // V9.58 企业预授信状态卡
   const creditSignal = useWarehouseCreditSignal();
@@ -72,7 +74,7 @@ export default function WarehouseTokenizationPage() {
   useEffect(() => {
     if (!mounted) return;
     if (searchParams?.get('credit') === '1') {
-      setProfileDialogOpen(true);
+      openProfileDialog(true);
     }
   }, [mounted, searchParams]);
 
@@ -213,7 +215,7 @@ export default function WarehouseTokenizationPage() {
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => openProfileDialog()}>
             <Building2 className="h-4 w-4 mr-1" /> 立即完善
           </Button>
         </div>
@@ -270,13 +272,13 @@ export default function WarehouseTokenizationPage() {
               <div className="h-8 w-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
               <span>授信申请被驳回（第 {latest.round} 轮 · {latest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{latest.rejectReason}</span>
             </div>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>修改并重新提交</Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => openProfileDialog(true)}>修改并重新提交</Button>
           </div>
         );
       })()}
 
       {/* 企业信息完善弹窗（共用组件） */}
-      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={(open) => { setProfileDialogOpen(open); if (!open) setProfileFocusCredit(false); }} initialCreditFocus={profileFocusCredit} />
 
       {/* 仓单列表 */}
       <Card>
