@@ -28,6 +28,7 @@ import {
   useWarehouseCreditSignal,
   type WarehouseCreditApplication,
 } from '@/lib/warehouse-credit-application';
+import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
 
@@ -373,6 +374,29 @@ export default function ScfCreditsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">期望授信额度</span><span className="font-medium">{firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span></div>
               </div>
+              {/* V9.63 商家基础信息（KYB 存档）：营业执照预览/下载 */}
+              {(() => {
+                const p = getWarehouseIssuerProfile();
+                if (!p) return null;
+                return (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-sm space-y-1.5">
+                    <div className="text-xs font-medium text-emerald-700">商家基础信息（KYB 存档）</div>
+                    <div className="flex justify-between"><span className="text-gray-500">商家名称</span><span className="font-medium text-sm">{p.companyName}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-500">联系邮箱</span><span className="font-medium text-xs">{p.contactEmail}</span></div>
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-gray-700 shrink-0">营业执照</span>
+                        <span className="text-gray-400 truncate">{p.certificate.fileName}{p.certificate.size ? ` · ${(p.certificate.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('营业执照（KYB 存档）', { name: p.certificate.fileName, size: p.certificate.size, uploadedAt: p.certificate.uploadedAt, uploadedBy: p.companyName })}>预览</button>
+                        <span className="text-gray-200">|</span>
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile({ name: p.certificate.fileName, size: p.certificate.size, uploadedAt: p.certificate.uploadedAt, uploadedBy: p.companyName })}>下载</button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
                 {/* V9.59 申请资料（预览/下载） */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-gray-500">申请资料</div>
@@ -444,6 +468,22 @@ export default function ScfCreditsPage() {
                 <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
                 <div className="flex justify-between"><span className="text-gray-500">所属仓库 / 商家</span><span className="font-medium text-xs">{secondTarget.warehouse} · {secondTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
+                {(() => {
+                  const p = getWarehouseIssuerProfile();
+                  return p ? (
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-gray-700 shrink-0">营业执照</span>
+                        <span className="text-gray-400 truncate">{p.certificate.fileName}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('营业执照（KYB 存档）', { name: p.certificate.fileName, size: p.certificate.size, uploadedAt: p.certificate.uploadedAt, uploadedBy: p.companyName })}>预览</button>
+                        <span className="text-gray-200">|</span>
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile({ name: p.certificate.fileName, size: p.certificate.size, uploadedAt: p.certificate.uploadedAt, uploadedBy: p.companyName })}>下载</button>
+                      </div>
+                    </div>
+                  ) : null;
+                })()}
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
               </div>
                 {/* V9.59 申请资料（预览/下载） */}
