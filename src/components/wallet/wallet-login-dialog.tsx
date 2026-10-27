@@ -83,9 +83,7 @@ export function WalletLoginDialog({ open, onOpenChange, kind, walletLabel, onSuc
         setError(result.message || '登录失败，请重试');
         return;
       }
-      toast.success('钱包登录成功 · 会话 30 分钟', {
-        description: `${label}登录会话已建立——后续敏感操作需按原流程输入操作凭据（邮箱验证码 + 身份验证器动态码）完成交易确认`,
-      });
+      toast.success('钱包登录成功 · 会话 30 分钟');
       onOpenChange(false);
       onSuccess();
     } finally {
@@ -99,15 +97,11 @@ export function WalletLoginDialog({ open, onOpenChange, kind, walletLabel, onSuc
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-600" />
-            钱包登录验证
+            钱包登录验证 · {label}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          {/* 说明区 */}
-          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600 leading-relaxed">
-            为保障钱包资产安全，进行放款 / 还款 / 转账等敏感操作前，需先完成钱包登录。本次登录向 <b>{label}</b> 绑定邮箱发送验证码以确认操作身份；登录后执行具体操作时，仍需按原流程输入邮箱验证码与身份验证器动态码完成交易确认。
-          </div>
-          {/* 绑定邮箱 */}
+          {/* 绑定邮箱（说明性文案已清理——登录即身份确认） */}
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-gray-500 shrink-0">绑定邮箱</span>
             <span className="font-mono text-xs text-gray-800">{email || '（未激活——请先激活钱包）'}</span>

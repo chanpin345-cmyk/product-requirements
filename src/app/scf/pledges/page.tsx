@@ -50,7 +50,7 @@ export default function ScfPledgesPage() {
   const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // USDC 放款标记（代币已入池·待放款 → 核验凭证 → 第三方托管钱包系统线下转账 → 后台标记已放款）
+  // USDC 放款标记（V9.0：核验凭证 → 汇银管理员钱包凭据验证放款 → 联动记账）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   // V9.60 钱包登录：放款前置登录弹窗（huiyin 钱包身份确认）
   const [walletLoginOpen, setWalletLoginOpen] = useState(false);
@@ -449,7 +449,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
-                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.custodyReleaseRefNo ? ` · 托管流水号 ${pledge.custodyReleaseRefNo}` : ''}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
                           <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款</span>
@@ -570,7 +570,7 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USDC 放款标记 Dialog：核验入池凭证 → 第三方托管钱包系统线下转账 → 录入托管流水号标记已放款 */}
+      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 汇银管理员钱包凭据验证放款 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -646,7 +646,7 @@ export default function ScfPledgesPage() {
                   </div>
                 )}
               </div>
-              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */}
+              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码） */}
               <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5">
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">

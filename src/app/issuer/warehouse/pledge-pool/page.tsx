@@ -706,7 +706,7 @@ export default function PledgePoolPage() {
         });
       } else {
         toast.success('质押申请已提交，等待汇银质押池后台审核（人工定价）', {
-          description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 放款将经第三方托管钱包系统转至登记的接收钱包`,
+          description: `选定 ${selections.length} 个品类 · 价值占比 ${totalShare.toFixed(4)}% · 对应 ${formatTokenAmount(totalShare / 100)} 个代币（系统自动计算）· 放款将经汇银管理员钱包转至登记的接收钱包`,
         });
       }
       setPledgeDialogOpen(false);
@@ -1228,11 +1228,11 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 代币已入池 · 待汇银放款（核验凭证后经第三方托管钱包系统线下转账，后台标记已放款） */}
+                  {/* 代币已入池 · 待汇银放款（V9.0：核验凭证后由汇银管理员钱包凭据化放款） */}
                   {state.pledgeStatus === 'transferred' && pledge && (
                     <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700 flex items-center gap-2">
                       <Landmark className="h-4 w-4 shrink-0" />
-                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经第三方托管钱包系统放款 USDC 至你登记的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
+                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经汇银管理员钱包放款 USDC 至你登记的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
                     </div>
                   )}
 
@@ -1405,7 +1405,7 @@ export default function PledgePoolPage() {
               <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
-              {/* 稳定币接收钱包地址：汇银放款时经第三方托管钱包系统转账至该地址 */}
+              {/* 稳定币接收钱包地址：汇银放款时经汇银管理员钱包转账至该地址 */}
               {/* V9.0：稳定币接收钱包地址由商户钱包自动提供（只读展示） */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
                 <div className="font-medium">稳定币接收钱包地址（商户钱包 · 自动）</div>

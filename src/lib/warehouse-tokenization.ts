@@ -98,7 +98,7 @@ export interface PledgeRecord {
   annualRate?: number;
   /** 借款周期（天 · 汇银审批时人工录入，预填申请的质押期限可修改；undefined 回退 termDays） */
   loanTermDays?: number;
-  /** 发行方提交质押申请时录入的稳定币（USDC）接收钱包地址——汇银放款时经第三方托管钱包系统转账至该地址 */
+  /** 发行方提交质押申请时登记的稳定币（USDC）接收钱包地址——V9.0 起放款由汇银管理员钱包转账至该地址 */
   stablecoinWalletAddress?: string;
   startedAt: string;
   approvedAt?: string;
@@ -115,10 +115,8 @@ export interface PledgeRecord {
   transferTxHash?: string;
   /** 签名钱包（插件钱包/WalletConnect 选择） */
   transferSignerWallet?: string;
-  /** 放款完成时间（汇银后台标记，转账由第三方托管钱包系统线下完成） */
+  /** 放款完成时间（V9.0：汇银管理员钱包凭据化放款） */
   releasedAt?: string;
-  /** 第三方托管钱包系统放款转账流水号（线下操作完成后回填，标记已放款时录入） */
-  custodyReleaseRefNo?: string;
   /** 放款操作岗（SCF 后台标记已放款的操作人） */
   releasedBy?: string;
   /** 仓库锁仓回执状态（提交即锁仓，仓库系统异步回执；PRD 8.1 超时重试最多 3 次）：
@@ -152,7 +150,7 @@ export interface RedemptionRecord {
   repaidAmount: number;
   /** 用户申请时期望的还款日期（ISO date · YYYY-MM-DD） */
   requestedRepayDate?: string;
-  /** 用户申请时录入的还款钱包地址（本息 USDC 由第三方托管钱包系统从该地址转账至质押池） */
+  /** 用户还款钱包地址（V9.0 起自动取商户 MPC 地址，本息由商户钱包转账至质押池） */
   repayWalletAddress?: string;
   /**
    * 人工审核流状态：
@@ -181,10 +179,8 @@ export interface RedemptionRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
-  /** 用户标记已还款的时间（转账由第三方托管钱包系统线下完成） */
+  /** 用户标记已还款的时间（V9.0：商户钱包凭据化转账） */
   repaidAt?: string;
-  /** 第三方托管钱包系统还款转账流水号（线下操作完成后回填，标记已还款时录入） */
-  repayCustodyRefNo?: string;
   /** 还款发起钱包（用户申请时登记的还款钱包地址 · 汇银确认回款时人工核对） */
   repayFromWallet?: string;
   /** 钱包地址一致性校验结果（还款钱包地址须与质押申请时的钱包地址一致，汇银确认回款时人工核对） */
@@ -452,11 +448,10 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
     loanTermDays: opts.approved ? (opts.loanTermDays ?? 90) : undefined,
     startedAt: daysAgo(opts.startedDaysAgo),
     approvedAt: opts.approvedDaysAgo !== undefined ? daysAgo(opts.approvedDaysAgo) : undefined,
-    // 已放款的记录补凭证：托管指令转代币入池（RWA 托管系统执行）+ 汇银经第三方托管钱包系统放款（线下，回填托管流水号）
+    // 已放款的记录补凭证：托管指令转代币入池（RWA 托管系统执行）+ 汇银管理员钱包放款（V9.0 凭据化）
     tokenTransferredAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
     transferTxHash: opts.released > 0 ? `0x${(opts.approvedAmount || 0).toString(16).padStart(6, '0')}c3d4a5f6e7b8c9d1a2f4e6b8` : undefined,
     transferSignerWallet: opts.released > 0 ? CUSTODY_SYSTEM_OPERATOR : undefined,
-    custodyReleaseRefNo: opts.released > 0 ? `CUST-${(opts.approvedAmount || 0).toString().padStart(6, '0')}-HYSC` : undefined,
     releasedBy: opts.released > 0 ? '汇银质押池风控岗' : undefined,
     releasedAt: opts.released > 0 ? daysAgo(Math.max(0, (opts.approvedDaysAgo ?? opts.startedDaysAgo) - 1)) : undefined,
   });
@@ -553,7 +548,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 2534.12,
           latestRepayDate: daysAgo(4).slice(0, 10),
           repaidAt: daysAgo(6),
-          repayCustodyRefNo: 'CUST-R2534-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(5),
@@ -627,7 +621,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(3).slice(0, 10),
           reviewNote: '按申请日计息核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: 'CUST-R2533-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
@@ -730,7 +723,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(0).slice(0, 10),
           reviewNote: '按申请日计息 3 天核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: 'CUST-R14003-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
@@ -912,7 +904,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 28051.78,
           latestRepayDate: daysAgo(1).slice(0, 10),
           repaidAt: daysAgo(3),
-          repayCustodyRefNo: 'CUST-R28051-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(2),
@@ -1002,7 +993,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: 35002.33,
           latestRepayDate: daysAgo(11).slice(0, 10),
           repaidAt: daysAgo(13),
-          repayCustodyRefNo: 'CUST-R35002-HYSC',
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(12),
@@ -1349,7 +1339,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
             latestRepayDate: daysAgo(1).slice(0, 10),
             reviewNote: '按申请日计息核定',
             repaidAt: daysAgo(1),
-            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
             repayFromWallet: MERCHANT_SHARED_ADDRESS,
             walletMatched: true,
             instructionWarehouse: 'pending' as const,
@@ -1402,7 +1391,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
             latestRepayDate: daysAgo(0).slice(0, 10),
             reviewNote: '按申请日计息核定',
             repaidAt: daysAgo(1),
-            repayCustodyRefNo: `CUST-R${approvedAmount}-HYSC`,
             repayFromWallet: MERCHANT_SHARED_ADDRESS,
             walletMatched: true,
             instructionWarehouse: 'pending' as const,
@@ -1641,7 +1629,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           latestRepayDate: daysAgo(0).slice(0, 10),
           reviewNote: '按申请日计息核定',
           repaidAt: daysAgo(1),
-          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           walletMatched: true,
           instructionWarehouse: 'pending' as const,
@@ -1706,7 +1693,6 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedTotalAmount: Number((halfP + halfI).toFixed(2)),
           latestRepayDate: daysAgo(5).slice(0, 10),
           repaidAt: daysAgo(5),
-          repayCustodyRefNo: `CUST-R${halfP}-HYSC`,
           repayFromWallet: MERCHANT_SHARED_ADDRESS,
           repayWalletAddress: MERCHANT_SHARED_ADDRESS,
           settledAt: daysAgo(4),
@@ -2030,12 +2016,12 @@ export function recordTokenTransferred(
 }
 
 /**
- * 汇银后台标记已放款：核验用户已质押代币入池凭证后，放款转账由第三方托管钱包系统线下完成
+ * 汇银后台标记已放款（V9.0 凭据化）：核验用户已质押代币入池凭证后，放款由汇银管理员钱包执行
  * （核定金额 USDC 转账至用户登记的稳定币接收钱包地址），回填托管流水号 → 计息开始，完成质押流程。
  */
 /**
- * 汇银后台标记已放款（放款转账由第三方托管钱包系统在线下完成，本系统只做凭证核验与状态标记）：
- * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，经第三方托管钱包系统将核定金额 USDC
+ * 汇银后台标记已放款（V9.0 凭据化：汇银管理员钱包凭据验证后直接放款）：
+ * 风控岗核验代币入池凭证（签名钱包/TxHash/入池时间）无误后，凭邮箱验证码与身份验证器验证码将核定金额 USDC
  * 转账至发行方质押申请时登记的稳定币接收钱包地址 → 在后台录入托管转账流水号并标记「已放款」→ 计息开始。
  */
 export function releasePledgeHkdap(
@@ -2214,7 +2200,6 @@ export function resubmitRedemption(
     rejectReason: undefined,
     rejectedAt: undefined,
     repaidAt: undefined,
-    repayCustodyRefNo: undefined,
     repayFromWallet: undefined,
     walletMatched: undefined,
     settledAt: undefined,
