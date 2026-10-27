@@ -218,21 +218,7 @@ export default function WarehouseTokenizationPage() {
           </Button>
         </div>
       )}
-      {mounted && profileComplete && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-          <div className="flex items-center gap-3 text-sm">
-            <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <Building2 className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="font-medium text-gray-900">企业信息已完善</span>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>
-            查看企业信息
-          </Button>
-        </div>
-      )}
+      {/* V9.59：KYB 已完善态不再单独展示横幅——完整企业信息融入「用户资料」页（/issuer/settings），工作台仅保留授信状态卡 */}
 
       {/* V9.58 企业预授信状态卡（KYB 已完善后显示 · 四态） */}
       {mounted && profileComplete && (() => {
@@ -269,7 +255,12 @@ export default function WarehouseTokenizationPage() {
                 <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
                 <span>已授信 {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
               </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>查看授信</Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>查看授信</Button>
+                <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" asChild>
+                  <a href="/issuer/settings">企业资料</a>
+                </Button>
+              </div>
             </div>
           );
         }

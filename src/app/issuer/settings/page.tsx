@@ -1,16 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Calendar, Globe, Eye } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Calendar, Globe, Eye, CreditCard } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
+import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
+import {
+  getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview,
+  type WarehouseCreditApplication,
+} from '@/lib/warehouse-credit-application';
+import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 
 function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
@@ -26,6 +33,11 @@ function getDocTypeLabel(docType?: string): string {
 export default function IssuerSettingsPage() {
   const { user } = useAuth();
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
+  // V9.59 仓单业务侧：KYB 企业信息 + 企业预授信（用户资料页归档展示）
+  const [kybDialogOpen, setKybDialogOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const creditSignal = useWarehouseCreditSignal();
+  useEffect(() => { setMounted(true); }, [creditSignal]);
   const [previewMaterial, setPreviewMaterial] = useState<MaterialPreviewData | null>(null);
   const issuerUser = user?.role === 'issuer' ? (user as IssuerUser) : null;
 
@@ -183,6 +195,104 @@ export default function IssuerSettingsPage() {
         </CardContent>
       </Card>
 
+      {/* V9.59 仓单业务侧：KYB 企业信息卡 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-1.5">
+            <Building2 className="h-4 w-4 text-emerald-600" /> 企业信息（仓单代币化 · KYB）
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(() => {
+            void mounted;
+            const profile = getWarehouseIssuerProfile();
+            if (!profile) {
+              return (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                  <div className="text-sm text-amber-800">仓单代币化业务需先完善企业信息（联合登录后）——企业名称 / 证照编码 / 联系邮箱 / 企业证照</div>
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setKybDialogOpen(true)}>去完善</Button>
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2 text-sm">
+                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业名称</span><span className="font-medium text-gray-900 text-right">{profile.companyName}</span></div>
+                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业证照编码</span><span className="font-medium font-mono text-xs text-gray-900 text-right">{profile.companyCode}</span></div>
+                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">联系邮箱</span><span className="font-medium text-gray-900 text-right">{profile.contactEmail}</span></div>
+                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业证照</span><span className="font-medium text-gray-900 text-right">{profile.certificate.fileName}</span></div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 完善于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
+                  <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>查看 / 更新企业信息</Button>
+                </div>
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
+
+      {/* V9.59 仓单业务侧：企业预授信卡（四态完整展示） */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-1.5">
+            <CreditCard className="h-4 w-4 text-blue-600" /> 企业预授信（汇银 · 质押借款额度上限）
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(() => {
+            const creditLatest: WarehouseCreditApplication | null = mounted ? getLatestCreditApplication() : null;
+            const active = mounted ? getActiveCredit() : null;
+            const rem = mounted ? getRemainingCredit() : { hasCredit: false, limit: 0, occupied: 0, remaining: 0 };
+            if (!creditLatest) {
+              return (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                  <div className="text-sm text-amber-800">未申请企业预授信——授信额度生效后作为质押借款核定金额的硬上限</div>
+                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => setKybDialogOpen(true)}>去申请</Button>
+                </div>
+              );
+            }
+            if (isCreditInReview(creditLatest)) {
+              return (
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
+                    <div className="text-sm text-blue-800">{CREDIT_STATUS_LABELS[creditLatest.status]} · 第 {creditLatest.round} 轮申请</div>
+                    <Button variant="outline" size="sm" className="shrink-0" onClick={() => setKybDialogOpen(true)}>查看进度</Button>
+                  </div>
+                  {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
+                    <p className="text-xs text-gray-500">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</p>
+                  )}
+                </div>
+              );
+            }
+            if (active) {
+              return (
+                <div className="space-y-2">
+                  <div className="grid gap-3 sm:grid-cols-3 text-sm">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2"><div className="text-xs text-gray-500">生效授信额度</div><div className="font-bold text-emerald-800 text-base">{rem.limit.toLocaleString('zh-CN')} USDC</div></div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">在途占用</div><div className="font-semibold text-gray-800">{rem.occupied.toLocaleString('zh-CN')} USDC</div></div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">剩余可用</div><div className={`font-bold ${rem.remaining > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{rem.remaining.toLocaleString('zh-CN')} USDC</div></div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-gray-400">初审 {creditLatest.firstReviewedBy} · 复核 {creditLatest.secondReviewedBy} · 生效于 {creditLatest.secondReviewedAt ? new Date(creditLatest.secondReviewedAt).toLocaleString('zh-CN') : ''}</span>
+                    <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>调整授信（重新申请）</Button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+                  <div className="text-sm text-red-700">授信申请被驳回（第 {creditLatest.round} 轮 · {creditLatest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{creditLatest.rejectReason}</div>
+                  <Button size="sm" className="bg-red-600 hover:bg-red-700 shrink-0" onClick={() => setKybDialogOpen(true)}>修改并重新提交</Button>
+                </div>
+                <p className="text-xs text-gray-400">驳回人 {creditLatest.rejectedBy} · {creditLatest.rejectedAt ? new Date(creditLatest.rejectedAt).toLocaleString('zh-CN') : ''}</p>
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">企业材料状态</CardTitle>
@@ -284,6 +394,9 @@ export default function IssuerSettingsPage() {
         onOpenChange={(open) => !open && setPreviewMaterial(null)}
         material={previewMaterial}
       />
+
+      {/* V9.59 KYB 企业信息 / 授信弹窗（与工作台共用组件） */}
+      <WarehouseIssuerProfileDialog open={kybDialogOpen} onOpenChange={setKybDialogOpen} />
     </div>
   );
 }
