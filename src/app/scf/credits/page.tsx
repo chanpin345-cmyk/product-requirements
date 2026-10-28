@@ -25,8 +25,9 @@ import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import {
   getCreditApplications, firstApproveCredit, secondApproveCredit, rejectCredit,
   isCreditAwaitingFirstReview, isCreditAwaitingSecondReview, CREDIT_STATUS_LABELS,
+  CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS,
   useWarehouseCreditSignal,
-  type WarehouseCreditApplication,
+  type WarehouseCreditApplication, type CreditCompanyRegion,
 } from '@/lib/warehouse-credit-application';
 import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
@@ -36,13 +37,93 @@ import { formatReceiptValue } from '@/lib/warehouse-receipts';
 function creditBadge(a: WarehouseCreditApplication): { text: string; cls: string } | null {
   if (isCreditAwaitingFirstReview(a)) return { text: '待业务专员初审', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' };
   if (isCreditAwaitingSecondReview(a)) return { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' };
-  if (a.status === 'approved') return { text: `已授信 ${formatReceiptValue(a.finalLimit ?? 0)}`, cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' };
+  if (a.status === 'approved') return { text: `已授信 ${formatReceiptValue(a.finalLimit ?? 0)}${a.finalAnnualRate ? ` · ${a.finalAnnualRate}%` : ''}${a.finalTermDays ? ` · ${a.finalTermDays} 天` : ''}`, cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' };
   if (a.status === 'rejected') return { text: `已驳回（第 ${a.round} 轮）`, cls: 'bg-red-100 text-red-700 hover:bg-red-100' };
   return null;
 }
 
 function fmtTime(iso?: string) {
   return iso ? new Date(iso).toLocaleString('zh-CN') : '—';
+}
+
+/** 公司所属地区标签（V9.67 修订三：旧记录无地区按「未标注」显示） */
+function regionLabel(a: WarehouseCreditApplication): string {
+  return a.companyRegion ? CREDIT_REGION_LABELS[a.companyRegion] : '未标注地区';
+}
+
+/**
+ * 按地区文件清单渲染申请文件行（V9.67 修订三）：
+ * 清单项逐行展示（必须/可选/可后补徽章 + note），已传显示文件名+预览/下载，未传显示「未上传」占位；
+ * 旧记录（无 regionFiles）回退展示历史 financeMaterial/extraMaterials。
+ */
+function CreditRegionFilesList({ a, openPreview, downloadMaterialFile }: {
+  a: WarehouseCreditApplication;
+  openPreview: (label: string, file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }) => void;
+  downloadMaterialFile: (file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }) => void;
+}) {
+  if (a.regionFiles && a.companyRegion) {
+    const list = CREDIT_REGION_FILE_LISTS[a.companyRegion];
+    return (
+      <div className="rounded-md border border-gray-200 bg-white divide-y divide-gray-100">
+        {list.map((item) => {
+          const file = a.regionFiles?.find((e) => e.key === item.key)?.file;
+          const kindBadge = item.kind === 'required'
+            ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
+            : item.kind === 'optional'
+              ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
+              : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
+          return (
+            <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
+                {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
+                {kindBadge}
+              </div>
+              {file ? (
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="text-gray-400 truncate max-w-[180px]">{file.name}{file.size ? ` · ${(file.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                  <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(item.label, file)}>预览</button>
+                  <span className="text-gray-200">|</span>
+                  <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(file)}>下载</button>
+                </div>
+              ) : (
+                <span className="text-[11px] text-gray-300 shrink-0">未上传</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  // 旧记录回退：历史 financeMaterial + extraMaterials
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-medium text-gray-700 shrink-0">财务资料</span>
+          <span className="text-gray-400 truncate">{a.financeMaterial.name} · {a.financeMaterial.size ? `${(a.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : '—'} · {fmtTime(a.financeMaterial.uploadedAt)}</span>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', a.financeMaterial)}>预览</button>
+          <span className="text-gray-200">|</span>
+          <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(a.financeMaterial)}>下载</button>
+        </div>
+      </div>
+      {(a.extraMaterials ?? []).map((f) => (
+        <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-medium text-gray-700 shrink-0">补充资料</span>
+            <span className="text-gray-400 truncate">{f.name} · {f.size ? `${(f.size / 1024 / 1024).toFixed(1)} MB` : '—'}</span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
+            <span className="text-gray-200">|</span>
+            <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function ScfCreditsPage() {
@@ -57,10 +138,15 @@ export default function ScfCreditsPage() {
   // 初审弹窗
   const [firstDialogId, setFirstDialogId] = useState<string | null>(null);
   const [firstLimit, setFirstLimit] = useState('');
+  /** V9.67 修订三：授信审批结果三要素——额度/利率（% 年化）/期限（天） */
+  const [firstRate, setFirstRate] = useState('');
+  const [firstTerm, setFirstTerm] = useState('');
   const [firstNote, setFirstNote] = useState('');
   // 复核弹窗
   const [secondDialogId, setSecondDialogId] = useState<string | null>(null);
   const [secondLimit, setSecondLimit] = useState('');
+  const [secondRate, setSecondRate] = useState('');
+  const [secondTerm, setSecondTerm] = useState('');
   const [secondNote, setSecondNote] = useState('');
   // 驳回弹窗
   const [rejectDialogId, setRejectDialogId] = useState<string | null>(null);
@@ -105,7 +191,7 @@ export default function ScfCreditsPage() {
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const result = firstApproveCredit(firstTarget.id, { creditLimit: limit, note: firstNote }, getScfOperator());
+      const result = firstApproveCredit(firstTarget.id, { creditLimit: limit, annualRate: Number(firstRate) || undefined, termDays: Number(firstTerm) || undefined, note: firstNote }, getScfOperator());
       if (!result) {
         toast.error('初审提交失败', { description: '该申请状态已变更，请刷新后重试' });
         return;
@@ -129,7 +215,7 @@ export default function ScfCreditsPage() {
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const result = secondApproveCredit(secondTarget.id, { finalLimit: limit, note: secondNote }, getScfOperator());
+      const result = secondApproveCredit(secondTarget.id, { finalLimit: limit, finalAnnualRate: Number(secondRate) || undefined, finalTermDays: Number(secondTerm) || undefined, note: secondNote }, getScfOperator());
       if (!result) {
         toast.error('复核失败', { description: '复核人须与初审人不同岗位（演示直进可代岗），或该申请状态已变更' });
         return;
@@ -246,17 +332,17 @@ export default function ScfCreditsPage() {
                         {badge && <Badge className={badge.cls}>{badge.text}</Badge>}
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">
-                        <span className="text-gray-600 font-medium">{a.warehouse}</span> · 商家 {a.merchantId} · 证照编码 {a.companyCode} · 期望额度 {a.expectedAmount ? formatReceiptValue(a.expectedAmount) : '—'} · 第 {a.round} 轮 · 提交于 {fmtTime(a.submittedAt)}
+                        <span className="text-gray-600 font-medium">{a.warehouse}</span> · 商家 {a.merchantId} · {regionLabel(a)}{a.contactPerson ? ` · 负责人 ${a.contactPerson}（${a.contactTitle || '—'}）` : ''} · 证照编码 {a.companyCode} · 期望额度 {a.expectedAmount ? formatReceiptValue(a.expectedAmount) : '—'} · 第 {a.round} 轮 · 提交于 {fmtTime(a.submittedAt)}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                       {isCreditAwaitingFirstReview(a) && can('credit.first_approve') && (
-                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => { setFirstLimit(String(a.expectedAmount ?? '')); setFirstNote(''); setFirstDialogId(a.id); }}>
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => { setFirstLimit(String(a.expectedAmount ?? '')); setFirstRate('8.5'); setFirstTerm('180'); setFirstNote(''); setFirstDialogId(a.id); }}>
                           初审
                         </Button>
                       )}
                       {isCreditAwaitingSecondReview(a) && can('credit.second_approve') && (role === 'both' || a.firstReviewedPosition !== role) && (
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => { setSecondLimit(String(a.creditLimit ?? '')); setSecondNote(''); setSecondDialogId(a.id); }}>
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => { setSecondLimit(String(a.creditLimit ?? '')); setSecondRate(String(a.creditAnnualRate ?? '')); setSecondTerm(String(a.creditTermDays ?? '')); setSecondNote(''); setSecondDialogId(a.id); }}>
                           复核生效
                         </Button>
                       )}
@@ -266,33 +352,10 @@ export default function ScfCreditsPage() {
 
                   {isOpen && (
                     <div className="border-t border-gray-100 px-4 py-3 space-y-3 text-xs">
-                      {/* 资料清单 */}
+                      {/* 资料清单（V9.67 修订三：按公司所属地区展示对应清单） */}
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-medium text-gray-500">申请资料（财务资料必传 + 其他补充）</div>
-                        <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-medium text-gray-700 shrink-0">财务资料</span>
-                            <span className="text-gray-400 truncate">{a.financeMaterial.name} · {a.financeMaterial.size ? `${(a.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : '—'} · {fmtTime(a.financeMaterial.uploadedAt)}</span>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', a.financeMaterial)}>预览</button>
-                            <span className="text-gray-200">|</span>
-                            <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(a.financeMaterial)}>下载</button>
-                          </div>
-                        </div>
-                        {(a.extraMaterials ?? []).map((f) => (
-                          <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-medium text-gray-700 shrink-0">补充资料</span>
-                              <span className="text-gray-400 truncate">{f.name} · {f.size ? `${(f.size / 1024 / 1024).toFixed(1)} MB` : '—'}</span>
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
-                              <span className="text-gray-200">|</span>
-                              <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
-                            </div>
-                          </div>
-                        ))}
+                        <div className="text-[11px] font-medium text-gray-500">申请资料（公司所属地区：{regionLabel(a)} · 必须项必传，可选/可后补按需）</div>
+                        <CreditRegionFilesList a={a} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                       </div>
 
                       {/* 初审留痕 */}
@@ -378,6 +441,8 @@ export default function ScfCreditsPage() {
                 <div className="flex justify-between"><span className="text-gray-500">商家（联合登录账号）</span><span className="font-medium font-mono text-xs">{firstTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">联系邮箱</span><span className="font-medium text-xs">{firstTarget.contactEmail}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">公司所属地区</span><span className="font-medium text-xs">{regionLabel(firstTarget)}</span></div>
+                {firstTarget.contactPerson && <div className="flex justify-between"><span className="text-gray-500">授信负责人</span><span className="font-medium text-xs">{firstTarget.contactPerson} · {firstTarget.contactPhone || '—'} · {firstTarget.contactTitle || '—'}</span></div>}
                 {(() => {
                   const p = getWarehouseIssuerProfile();
                   if (!p) return null;
@@ -396,38 +461,28 @@ export default function ScfCreditsPage() {
                   );
                 })()}
               </div>
-                {/* V9.59 申请资料（预览/下载） */}
+                {/* V9.59 申请资料（V9.67 修订三：按公司所属地区展示对应清单） */}
                 <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-gray-500">申请资料</div>
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium text-gray-700 shrink-0">财务资料</span>
-                      <span className="text-gray-400 truncate">{firstTarget.financeMaterial.name}{firstTarget.financeMaterial.size ? ` · ${(firstTarget.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', firstTarget.financeMaterial)}>预览</button>
-                      <span className="text-gray-200">|</span>
-                      <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(firstTarget.financeMaterial)}>下载</button>
-                    </div>
-                  </div>
-                  {(firstTarget.extraMaterials ?? []).map((f) => (
-                    <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium text-gray-700 shrink-0">补充资料</span>
-                        <span className="text-gray-400 truncate">{f.name}{f.size ? ` · ${(f.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
-                        <span className="text-gray-200">|</span>
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
-                      </div>
-                    </div>
-                  ))}
+                  <div className="text-xs font-medium text-gray-500">申请资料（公司所属地区：{regionLabel(firstTarget)}）</div>
+                  <CreditRegionFilesList a={firstTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
                 <Label>核定授信额度（USDC）<span className="text-red-500">*</span></Label>
                 <Input type="number" value={firstLimit} onChange={(e) => setFirstLimit(e.target.value)} className="h-11" placeholder="预填期望额度，可调整" />
                 <p className="text-[11px] text-gray-400">生效授信额度由业务主管复核确认或调整后落定（finalLimit）——作为质押审批核定金额的硬上限。</p>
+              </div>
+              {/* V9.67 修订三：授信审批结果三要素——利率 / 期限 */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>授信利率（% 年化）<span className="text-red-500">*</span></Label>
+                  <Input type="number" step="0.1" value={firstRate} onChange={(e) => setFirstRate(e.target.value)} className="h-11" placeholder="如 8.5" />
+                  <p className="text-[11px] text-gray-400">预填质押池参数默认利率，可按企业资信调整。</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>授信期限（天）<span className="text-red-500">*</span></Label>
+                  <Input type="number" value={firstTerm} onChange={(e) => setFirstTerm(e.target.value)} className="h-11" placeholder="如 180" />
+                  <p className="text-[11px] text-gray-400">授信有效期，复核生效后按此计算到期日。</p>
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>初审备注（选填）</Label>
@@ -466,7 +521,9 @@ export default function ScfCreditsPage() {
               <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
                 <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
                 <div className="flex justify-between"><span className="text-gray-500">所属仓库 / 商家</span><span className="font-medium text-xs">{secondTarget.warehouse} · {secondTarget.merchantId}</span></div>
+                {secondTarget.contactPerson && <div className="flex justify-between"><span className="text-gray-500">授信负责人</span><span className="font-medium text-xs">{secondTarget.contactPerson} · {secondTarget.contactPhone || '—'} · {secondTarget.contactTitle || '—'}</span></div>}
                 <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">初审核定利率 / 期限</span><span className="font-semibold text-blue-900">{secondTarget.creditAnnualRate ? `${secondTarget.creditAnnualRate}%` : '—'} · {secondTarget.creditTermDays ? `${secondTarget.creditTermDays} 天` : '—'}</span></div>
                 {(() => {
                   const p = getWarehouseIssuerProfile();
                   return p ? (
@@ -485,39 +542,31 @@ export default function ScfCreditsPage() {
                 })()}
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
               </div>
-                {/* V9.59 申请资料（预览/下载） */}
+                {/* V9.59 申请资料（V9.67 修订三：按公司所属地区展示对应清单） */}
                 <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-gray-500">申请资料</div>
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium text-gray-700 shrink-0">财务资料</span>
-                      <span className="text-gray-400 truncate">{secondTarget.financeMaterial.name}{secondTarget.financeMaterial.size ? ` · ${(secondTarget.financeMaterial.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('企业财务资料', secondTarget.financeMaterial)}>预览</button>
-                      <span className="text-gray-200">|</span>
-                      <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(secondTarget.financeMaterial)}>下载</button>
-                    </div>
-                  </div>
-                  {(secondTarget.extraMaterials ?? []).map((f) => (
-                    <div key={f.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium text-gray-700 shrink-0">补充资料</span>
-                        <span className="text-gray-400 truncate">{f.name}{f.size ? ` · ${(f.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview('补充资料', f)}>预览</button>
-                        <span className="text-gray-200">|</span>
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(f)}>下载</button>
-                      </div>
-                    </div>
-                  ))}
+                  <div className="text-xs font-medium text-gray-500">申请资料（公司所属地区：{regionLabel(secondTarget)}）</div>
+                  <CreditRegionFilesList a={secondTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
                 <Label>生效授信额度（USDC）<span className="text-red-500">*</span>
                   <span className="text-[11px] font-normal text-gray-400 ml-1">可确认初审核定值或调整——以本值为质押审批硬上限</span>
                 </Label>
                 <Input type="number" value={secondLimit} onChange={(e) => setSecondLimit(e.target.value)} className="h-11" />
+              </div>
+              {/* V9.67 修订三：复核确认/调整利率与期限（预填初审核定值） */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>授信利率（% 年化）<span className="text-red-500">*</span>
+                    <span className="text-[11px] font-normal text-gray-400 ml-1">预填初审核定值，可调整</span>
+                  </Label>
+                  <Input type="number" step="0.1" value={secondRate} onChange={(e) => setSecondRate(e.target.value)} className="h-11" placeholder="如 8.5" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>授信期限（天）<span className="text-red-500">*</span>
+                    <span className="text-[11px] font-normal text-gray-400 ml-1">预填初审核定值，可调整</span>
+                  </Label>
+                  <Input type="number" value={secondTerm} onChange={(e) => setSecondTerm(e.target.value)} className="h-11" placeholder="如 180" />
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label>复核备注（选填）</Label>

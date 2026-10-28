@@ -15,6 +15,43 @@ import { getWarehouseIssuerProfile } from './warehouse-issuer-profile';
 
 export type CreditApplicationStatus = 'pending_first' | 'pending_second' | 'approved' | 'rejected';
 
+/** 公司所属地区（V9.67 修订三：授信文件按地区区分——香港公司 / 内地公司两套清单） */
+export type CreditCompanyRegion = 'hk' | 'mainland';
+
+/** 两套授信申请文件清单（V9.67 修订三）：required=必须（提交校验）；optional=可选；supplement=可后补 */
+export const CREDIT_REGION_FILE_LISTS: Record<CreditCompanyRegion, { key: string; label: string; kind: 'required' | 'optional' | 'supplement'; note?: string }[]> = {
+  hk: [
+    { key: 'hk_cert', label: '公司注册证', kind: 'required' },
+    { key: 'hk_br', label: '商业登记证', kind: 'required' },
+    { key: 'hk_ar', label: '周年申报表', kind: 'required' },
+    { key: 'hk_directors', label: '股东及董事证明凭证', kind: 'required', note: '身份证/护照' },
+    { key: 'hk_orders', label: '最近六个月三套采销订单及付款记录', kind: 'required' },
+    { key: 'hk_shop_orders', label: '平台店铺销售订单', kind: 'optional' },
+    { key: 'hk_bank', label: '最近六个月主要银行流水/支付平台流水', kind: 'required' },
+    { key: 'hk_brand', label: '品牌授权书或链路证明', kind: 'required' },
+    { key: 'hk_financials', label: '一年财务报表及近期报表', kind: 'optional' },
+  ],
+  mainland: [
+    { key: 'ml_license', label: '营业执照', kind: 'required' },
+    { key: 'ml_charter', label: '公司章程', kind: 'required' },
+    { key: 'ml_lease', label: '办公室租约', kind: 'required' },
+    { key: 'ml_directors', label: '股东及董事证明凭证', kind: 'required', note: '身份证/护照' },
+    { key: 'ml_bank', label: '六个月银行流水', kind: 'optional' },
+    { key: 'ml_credit', label: '公司、个人股东及董事个人征信报告', kind: 'supplement' },
+  ],
+};
+
+export const CREDIT_REGION_LABELS: Record<CreditCompanyRegion, string> = {
+  hk: '香港公司',
+  mainland: '内地公司',
+};
+
+/** 授信申请文件条目：清单 key + 上传文件（未传 = undefined） */
+export interface CreditRegionFileEntry {
+  key: string;
+  file?: PledgeExtraMaterialFile;
+}
+
 export interface WarehouseCreditApplication {
   id: string;
   /** 企业三要素（KYB 提交时自动带入） */
@@ -25,17 +62,35 @@ export interface WarehouseCreditApplication {
   warehouse: string;
   /** 商户标识（联合登录账号邮箱——多商户扩展预留；当前单商户演示为固定标识） */
   merchantId: string;
-  /** 财务资料（必传单份：审计报告/财报/纳税证明等） */
+  /** 公司所属地区（V9.67 修订三：香港公司 / 内地公司——决定授信文件清单） */
+  companyRegion?: CreditCompanyRegion;
+  /** 负责人姓名（V9.67 修订三：授信申请负责人信息，必填） */
+  contactPerson?: string;
+  /** 负责人手机号（必填） */
+  contactPhone?: string;
+  /** 负责人职务（必填） */
+  contactTitle?: string;
+  /** 按地区清单上传的授信文件（key 对应 CREDIT_REGION_FILE_LISTS；未传项 file 为 undefined） */
+  regionFiles?: CreditRegionFileEntry[];
+  /** 财务资料（V9.67 修订三前口径：单份必传；保留字段兼容历史记录展示，新申请不再单独上传） */
   financeMaterial: PledgeExtraMaterialFile;
-  /** 其他补充资料（选传可多份） */
+  /** 其他补充资料（选传可多份；历史口径，保留兼容） */
   extraMaterials: PledgeExtraMaterialFile[];
   /** 期望授信额度（USDC，选填参考值） */
   expectedAmount?: number;
   status: CreditApplicationStatus;
   /** 初审核定授信额度（初审通过落，复核前的建议值） */
   creditLimit?: number;
+  /** 初审建议授信利率（% 年化 · V9.67 修订三） */
+  creditAnnualRate?: number;
+  /** 初审建议授信期限（天 · V9.67 修订三） */
+  creditTermDays?: number;
   /** 复核确认生效额度（approved 落；>0 才计为生效授信——质押审批硬约束上限） */
   finalLimit?: number;
+  /** 生效授信利率（% 年化 · 复核确认或调整落，V9.67 修订三） */
+  finalAnnualRate?: number;
+  /** 生效授信期限（天 · 复核确认或调整落，V9.67 修订三） */
+  finalTermDays?: number;
   firstReviewedBy?: string;
   firstReviewedAt?: string;
   firstReviewedPosition?: ScfOperatorRole;
@@ -133,8 +188,11 @@ export function isCreditInReview(a: WarehouseCreditApplication): boolean {
  * 企业三要素从 KYB profile 带入；审批中不可重复提交（返回 null）。
  */
 export function submitCreditApplication(input: {
-  financeMaterial: PledgeExtraMaterialFile;
-  extraMaterials: PledgeExtraMaterialFile[];
+  companyRegion: CreditCompanyRegion;
+  contactPerson: string;
+  contactPhone: string;
+  contactTitle: string;
+  regionFiles: CreditRegionFileEntry[];
   expectedAmount?: number;
 }): WarehouseCreditApplication | null {
   const profile = getWarehouseIssuerProfile();
@@ -148,8 +206,14 @@ export function submitCreditApplication(input: {
     contactEmail: profile.contactEmail,
     warehouse: '汇银无锡仓',
     merchantId: 'wuxi-merchant@huiyin-warehouse.com',
-    financeMaterial: { ...input.financeMaterial },
-    extraMaterials: (input.extraMaterials ?? []).map((f) => ({ ...f })),
+    companyRegion: input.companyRegion,
+    contactPerson: input.contactPerson.trim(),
+    contactPhone: input.contactPhone.trim(),
+    contactTitle: input.contactTitle.trim(),
+    regionFiles: (input.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined })),
+    // 历史口径兼容：financeMaterial 落第一份已传文件，保证旧展示路径（SCF 列表行等）不空
+    financeMaterial: (input.regionFiles.find((e) => e.file)?.file ?? { id: `fin_${Date.now()}`, name: '—', uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' }) as PledgeExtraMaterialFile,
+    extraMaterials: [],
     expectedAmount: input.expectedAmount && input.expectedAmount > 0 ? input.expectedAmount : undefined,
     status: 'pending_first',
     round: latest ? latest.round + 1 : 1,
@@ -160,10 +224,10 @@ export function submitCreditApplication(input: {
   return record;
 }
 
-/** 授信初审（运营专员）：财务资料核验 + 核定授信额度 → 进入待业务主管复核 */
+/** 授信初审（运营专员）：文件核验 + 核定授信额度/利率/期限（V9.67 修订三三要素）→ 进入待业务主管复核 */
 export function firstApproveCredit(
   id: string,
-  opts: { creditLimit: number; note?: string },
+  opts: { creditLimit: number; annualRate?: number; termDays?: number; note?: string },
   operator: ScfOperatorIdentity,
 ): WarehouseCreditApplication | null {
   const list = readAll();
@@ -174,6 +238,8 @@ export function firstApproveCredit(
     ...target,
     status: 'pending_second',
     creditLimit: Math.round(opts.creditLimit),
+    creditAnnualRate: opts.annualRate && opts.annualRate > 0 ? opts.annualRate : undefined,
+    creditTermDays: opts.termDays && opts.termDays > 0 ? Math.round(opts.termDays) : undefined,
     firstReviewedBy: operator.label,
     firstReviewedAt: new Date().toISOString(),
     firstReviewedPosition: operator.position,
@@ -185,11 +251,11 @@ export function firstApproveCredit(
 }
 
 /**
- * 授信复核（业务主管）：强制换人（须与初审岗不同，演示直进豁免）→ 确认或调整额度落 finalLimit，授信生效。
+ * 授信复核（业务主管）：强制换人（须与初审岗不同，演示直进豁免）→ 确认或调整额度/利率/期限落 final*，授信生效。
  */
 export function secondApproveCredit(
   id: string,
-  opts: { finalLimit: number; note?: string },
+  opts: { finalLimit: number; finalAnnualRate?: number; finalTermDays?: number; note?: string },
   operator: ScfOperatorIdentity,
 ): WarehouseCreditApplication | null {
   const list = readAll();
@@ -201,6 +267,8 @@ export function secondApproveCredit(
     ...target,
     status: 'approved',
     finalLimit: Math.round(opts.finalLimit),
+    finalAnnualRate: opts.finalAnnualRate && opts.finalAnnualRate > 0 ? opts.finalAnnualRate : undefined,
+    finalTermDays: opts.finalTermDays && opts.finalTermDays > 0 ? Math.round(opts.finalTermDays) : undefined,
     secondReviewedBy: operator.label,
     secondReviewedAt: new Date().toISOString(),
     secondReviewedPosition: operator.position,
