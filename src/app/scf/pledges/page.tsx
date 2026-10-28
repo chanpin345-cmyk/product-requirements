@@ -23,6 +23,8 @@ import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/component
 import { getScfOperator } from '@/lib/scf-roles';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+// V9.66 汇银侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
+import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 import {
   getAllReceiptsWithState, firstApprovePledge, secondApprovePledge, firstReviewRelease, confirmReleasePledge, isPledgeAwaitingFirstReview, isPledgeAwaitingSecondReview, isPledgeAwaitingReleaseFirstReview, isPledgeAwaitingReleaseConfirm, rejectPledge, useWarehouseTokenizationSignal,
   getPledgeFullTermInterest, getPledgeAnnualRate, getPledgeLoanTermDays, PLEDGE_CONTRACT_LABELS, type PledgeContractFile,
@@ -128,6 +130,8 @@ export default function ScfPledgesPage() {
   const [releaseReviewNote, setReleaseReviewNote] = useState('');
   // V9.60 钱包登录：放款前置登录弹窗（huiyin 钱包身份确认）
   const [walletLoginOpen, setWalletLoginOpen] = useState(false);
+  // V9.66 汇银侧财务对账单：预览弹窗（与商户侧同口径）
+  const [statementDialogOpen, setStatementDialogOpen] = useState(false);
   // V9.57 质押复核弹窗（业务主管只读确认）
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
@@ -173,6 +177,21 @@ export default function ScfPledgesPage() {
   }, [mounted, warehouseSignal]);
 
   const selected = useMemo(() => records.find((r) => r.receipt.id === selectedReceiptId) || null, [records, selectedReceiptId]);
+
+  // V9.66 汇银侧财务对账单数据源：全部含质押历史的仓单（与商户侧同一 buildPledgeStatementTables 口径，
+  // 仅已完结款项；范围跟随当前搜索筛选——搜索命中仓单号/质押单号/商家名称时收窄）
+  const statementEntries = useMemo(() => {
+    if (!mounted) return [];
+    const all = getAllReceiptsWithState().filter(({ state }) => state.pledgeHistory.length > 0);
+    const q = receiptFilter.trim();
+    if (!q) return all;
+    return all.filter(({ receipt, state }) =>
+      receipt.receiptNo.toLowerCase().includes(q.toLowerCase())
+      || receipt.name.toLowerCase().includes(q.toLowerCase())
+      || receipt.ownerCompany.toLowerCase().includes(q.toLowerCase())
+      || state.pledgeHistory.some((p) => p.id.toLowerCase().includes(q.toLowerCase())),
+    );
+  }, [mounted, warehouseSignal, receiptFilter]);
 
   /**
    * V9.21：放款转账报价——付款钱包（汇银管理员 MPC 钱包）余额 / Gas / 目标链 / 合计扣减。
@@ -391,6 +410,18 @@ export default function ScfPledgesPage() {
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <CardTitle className="text-base">质押记录（{filteredRecords.length}{(receiptFilter.trim() || statusFilter !== 'all') ? ` / 共 ${records.length}` : ''}）</CardTitle>
+            {/* V9.66 汇银侧财务对账单：与商户侧同口径（仅已完结款项 · 弹窗内可下载 Excel），范围跟随当前搜索 */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!mounted || statementEntries.length === 0}
+              title={`在线查看并下载 ${statementEntries.length} 张仓单的财务对账单（仓单汇总/质押明细/解押明细/逾期处置四表 · 仅已完结款项 · 弹窗内可下载 Excel）`}
+              className="shrink-0 h-8 text-xs gap-1.5"
+              onClick={() => setStatementDialogOpen(true)}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              财务对账单
+            </Button>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-64">
                 <Input
@@ -1065,6 +1096,15 @@ export default function ScfPledgesPage() {
           setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
           setReleaseDialogOpen(true);
         }}
+      />
+
+      {/* V9.66 汇银侧财务对账单预览弹窗：与商户侧同口径（仅已完结款项 · 四表 · 支持导出期间） */}
+      <PledgeStatementPreviewDialog
+        open={statementDialogOpen}
+        onOpenChange={setStatementDialogOpen}
+        entries={statementEntries}
+        operator={{ name: getScfOperator().label }}
+        scopeLabel={`${receiptFilter.trim() ? '筛选结果' : '全部'} · ${statementEntries.length} 张仓单`}
       />
     </div>
   );

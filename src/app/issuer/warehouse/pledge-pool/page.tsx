@@ -946,12 +946,12 @@ export default function PledgePoolPage() {
         total: redeemTotal,
       };
       if (resubmitRedemptionId) {
-        resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        resubmitRedemption(selectedRedeemReceiptId, resubmitRedemptionId, selections, payload, { requestedRepayDate: redeemRepayDate, pledgeId: selectedRedeemPledgeId ?? undefined });
         toast.success('解质押申请已重新提交，等待汇银核算审核', {
           description: `修改后 ${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户钱包转出 · 应还本息以汇银核算结果为准`,
         });
       } else {
-        redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate });
+        redeemPledge(selectedRedeemReceiptId, selections, payload, { requestedRepayDate: redeemRepayDate, pledgeId: selectedRedeemPledgeId ?? undefined });
         toast.success('解质押申请已提交，等待汇银管理员核算审核', {
           description: `${selections.length} 个品类 · 期望还款日期 ${redeemRepayDate} · 还款将自商户钱包转出 · 应还本息以汇银核算结果为准，审核通过后请按核定金额还款`,
         });

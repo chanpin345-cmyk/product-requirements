@@ -219,6 +219,8 @@ export interface RedemptionRecord {
   receiptId: string;
   receiptNo: string;
   receiptName: string;
+  /** 关联质押单号（V9.66：解押第 2 步所选质押单——借款笔级借贷勾稽；undefined=历史种子/旧数据，按仓单号对齐） */
+  pledgeId?: string;
   /** 解押代币数量（按品类价值占比自动计算） */
   redeemedTokenAmount: number;
   /** 解押价值占比合计（%） */
@@ -283,6 +285,8 @@ export interface RedemptionRecord {
   settleReviewNote?: string;
   /** 质押池 → 用户钱包 RWA 代币转账 txHash（链上解押返还记录） */
   returnTxHash?: string;
+  /** 还款 USDC 转账 txHash（V9.66：商户钱包 → 汇银收款地址，确认还款时落库；undefined=历史种子未存） */
+  repayTxHash?: string;
   /** 双指令执行状态（汇银确认回款后执行）：① 仓库解锁（V9.29 起由仓库后台上传解锁仓凭证置 done） + ② 代币返还记录上链；failed=跨系统异步执行失败，可重试 */
   instructionWarehouse: 'pending' | 'done' | 'failed';
   instructionPlatform: 'pending' | 'done' | 'failed';
@@ -2861,7 +2865,7 @@ export function redeemPledge(
   receiptId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string },
+  opts: { requestedRepayDate: string; pledgeId?: string },
   operator = '无锡仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
@@ -2877,6 +2881,7 @@ export function redeemPledge(
     receiptId,
     receiptNo: receipt.receiptNo,
     receiptName: receipt.name,
+    pledgeId: opts.pledgeId,
     redeemedTokenAmount: valueShare / 100,
     redeemedValueShare: valueShare,
     principalAmount: amounts.principal,
@@ -2906,7 +2911,7 @@ export function resubmitRedemption(
   redemptionId: string,
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
-  opts: { requestedRepayDate: string },
+  opts: { requestedRepayDate: string; pledgeId?: string },
   operator = '无锡仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -3039,12 +3044,15 @@ export function confirmRedemptionRepayment(
   if (!transferResult.success) return null;
   // 新流程商户必用自己 MPC 地址还款，地址一致性恒一致（字段保留兼容历史种子）
   const walletMatched = true;
+  // V9.66：还款转账哈希在落库前取（本次转账记录即含 txHash）
+  const repayRecord = transferResult.account?.transfers.find((t) => t.txHash && t.note === `解押还款 · ${target.receiptNo}`);
   const record: RedemptionRecord = {
     ...target,
     approvalStatus: 'repaid',
     repaidAt: nowIso(),
     repayFromWallet: merchantWallet.mpcAddress,
     walletMatched,
+    repayTxHash: repayRecord?.txHash || target.repayTxHash,
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -3053,7 +3061,6 @@ export function confirmRedemptionRepayment(
   });
   syncReceiptStatus(receiptId);
   // V9.24：登记链上进度——还款提交后进转账详情页看广播/出块/确认全过程
-  const repayRecord = transferResult.account?.transfers.find((t) => t.txHash && t.note === `解押还款 · ${target.receiptNo}`);
   const repayReceipt = getReceiptById(receiptId);
   const pending = recordPendingTransfer({
     walletRecordId: repayRecord?.id,

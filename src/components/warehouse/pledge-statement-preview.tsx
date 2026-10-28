@@ -83,16 +83,52 @@ function PreviewTable({ table }: { table: StatementTable }) {
 export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, operator, scopeLabel }: PledgeStatementPreviewDialogProps) {
   const [activeKey, setActiveKey] = useState('summary');
   const [exporting, setExporting] = useState(false);
+  // V9.66 导出期间：空 = 全部历史；预设本月/上月 + 自定义起止
+  const [periodFrom, setPeriodFrom] = useState('');
+  const [periodTo, setPeriodTo] = useState('');
   const now = useMemo(() => new Date(), [open]); // 打开时的时间快照（与导出缺省口径一致）
 
-  const tables = useMemo(() => (open && entries.length > 0 ? buildPledgeStatementTables(entries, now) : []), [open, entries, now]);
+  const dateRange = useMemo(
+    () => (periodFrom || periodTo ? { from: periodFrom, to: periodTo } : undefined),
+    [periodFrom, periodTo],
+  );
+
+  const applyPeriodPreset = (preset: 'all' | 'thisMonth' | 'lastMonth') => {
+    if (preset === 'all') {
+      setPeriodFrom('');
+      setPeriodTo('');
+      return;
+    }
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    if (preset === 'thisMonth') {
+      setPeriodFrom(`${y}-${String(m + 1).padStart(2, '0')}-01`);
+      setPeriodTo(`${y}-${String(m + 1).padStart(2, '0')}-${new Date(y, m + 1, 0).getDate()}`);
+    } else {
+      const lm = m === 0 ? 11 : m - 1;
+      const ly = m === 0 ? y - 1 : y;
+      setPeriodFrom(`${ly}-${String(lm + 1).padStart(2, '0')}-01`);
+      setPeriodTo(`${ly}-${String(lm + 1).padStart(2, '0')}-${new Date(ly, lm + 1, 0).getDate()}`);
+    }
+  };
+
+  const periodActive = !!(periodFrom || periodTo);
+  const periodLabel = periodActive ? `期间 ${periodFrom || '起始'} ~ ${periodTo || '今日'}` : '全部历史';
+
+  const tables = useMemo(
+    () => (open && entries.length > 0 ? buildPledgeStatementTables(entries, now, dateRange) : []),
+    [open, entries, now, dateRange],
+  );
   const active = tables.find((t) => t.key === activeKey) ?? tables[0];
 
   const handleDownload = async () => {
     setExporting(true);
     try {
-      const result = await exportPledgeStatement(entries, operator);
-      toast.success('财务对账单已下载', { description: `${result.fileName}（${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押）` });
+      const result = await exportPledgeStatement(entries, operator, undefined, dateRange);
+      toast.success('财务对账单已下载', {
+        description: `${result.fileName}（${result.receiptCount} 张仓单 · ${result.pledgeCount} 笔质押 · ${result.redemptionCount} 笔解押${result.overdueCount > 0 ? ` · ${result.overdueCount} 笔逾期处置` : ''} · ${periodLabel}）`,
+      });
     } catch (e) {
       toast.error('对账单生成失败', { description: e instanceof Error ? e.message : '请稍后重试' });
     } finally {
@@ -118,6 +154,52 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
           <div className="py-12 text-center text-sm text-gray-400">当前筛选范围内没有可查看的仓单</div>
         ) : (
           <div className="space-y-3">
+            {/* V9.66 导出期间：预设 + 自定义起止（完结时间锚定：质押=放款时间 / 解押=解质押完成时间） */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-gray-500">导出期间</span>
+              {([['all', '全部历史'], ['thisMonth', '本月'], ['lastMonth', '上月']] as const).map(([preset, label]) => {
+                const isPresetActive = preset === 'all' ? !periodActive : false;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => applyPeriodPreset(preset)}
+                    className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
+                      (preset === 'all' && !periodActive) ? 'bg-emerald-600 text-white font-medium' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  value={periodFrom}
+                  onChange={(e) => setPeriodFrom(e.target.value)}
+                  className="h-7 rounded-md border border-gray-300 px-2 text-xs text-gray-700"
+                />
+                <span className="text-xs text-gray-400">至</span>
+                <input
+                  type="date"
+                  value={periodTo}
+                  onChange={(e) => setPeriodTo(e.target.value)}
+                  className="h-7 rounded-md border border-gray-300 px-2 text-xs text-gray-700"
+                />
+                {(periodFrom || periodTo) && (
+                  <button
+                    type="button"
+                    onClick={() => { setPeriodFrom(''); setPeriodTo(''); }}
+                    className="text-xs text-gray-400 hover:text-gray-600 underline underline-offset-2"
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+              {periodActive && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">{periodLabel}</span>
+              )}
+            </div>
             {/* 三表 Tab */}
             <div className="flex items-center gap-1.5 flex-wrap">
               {tables.map((t) => (

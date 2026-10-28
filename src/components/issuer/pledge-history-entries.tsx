@@ -122,6 +122,7 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
       <div className="flex flex-wrap items-center gap-2">
         <Unlock className="h-4 w-4 text-blue-600" />
         <span className="text-xs text-gray-400 font-mono">{receiptNo}</span>
+        {r.pledgeId && <span className="text-xs text-gray-400 font-mono">关联质押单 {r.pledgeId}</span>}
         <Badge className={statusBadge.cls}>{statusBadge.text}</Badge>
         <span className="text-xs text-gray-400 ml-auto">
           {r.settledAt ? `解质押完成 ${new Date(r.settledAt).toLocaleString('zh-CN')}` : r.approvalStatus === 'rejected' && r.rejectedAt ? `驳回 ${new Date(r.rejectedAt).toLocaleString('zh-CN')}` : `申请 ${new Date(r.redeemedAt).toLocaleString('zh-CN')}`}
