@@ -11,7 +11,7 @@ import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS }
 import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletTwoFaCode, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
-import { getActiveCredit } from './warehouse-credit-application';
+import { getActiveCredit, getCreditValidity } from './warehouse-credit-application';
 
 /**
  * 仓单代币化跨门户状态层
@@ -407,6 +407,36 @@ export function getRemainingCredit(): CreditRemaining {
   const limit = credit.finalLimit ?? 0;
   const occupied = getCreditOccupiedAmount();
   return { hasCredit: true, limit, occupied, remaining: Math.max(0, limit - occupied) };
+}
+
+/**
+ * 质押审批授信门控判定（V9.67 修订四）：单笔与多笔累计双维度。
+ * ① 单笔超授信总额：approvedAmount > finalLimit；
+ * ② 累计超授信总额：在途占用（活跃质押 approvedAmount 合计）+ 本笔核定 > finalLimit。
+ * 供 SCF 审批弹窗实时提醒+禁用审批，数据层初审/复核生效处兜底 return null。
+ */
+export interface CreditHeadroom {
+  ok: boolean;
+  /** single=单笔超授信总额；cumulative=多笔累计超授信总额；none=通过 */
+  mode: 'none' | 'single' | 'cumulative';
+  /** 授信总额 */
+  limit: number;
+  /** 在途占用（不含本笔） */
+  occupied: number;
+  /** 本笔核定金额 */
+  amount: number;
+  /** 超限金额 */
+  excess: number;
+}
+
+export function getCreditHeadroomForAmount(amount: number): CreditHeadroom {
+  const credit = getActiveCredit();
+  const limit = credit?.finalLimit ?? 0;
+  const occupied = getCreditOccupiedAmount();
+  if (!credit) return { ok: false, mode: 'single', limit: 0, occupied, amount, excess: amount };
+  if (amount > limit) return { ok: false, mode: 'single', limit, occupied, amount, excess: amount - limit };
+  if (occupied + amount > limit) return { ok: false, mode: 'cumulative', limit, occupied, amount, excess: occupied + amount - limit };
+  return { ok: true, mode: 'none', limit, occupied, amount, excess: 0 };
 }
 
 export interface BurnRecord {
@@ -2429,6 +2459,9 @@ export function submitPledge(
   const config = getPledgePoolConfig();
   const receipt = getReceiptById(receiptId);
   if (!receipt) return null;
+  // V9.67 修订四：授信有效期门控（数据层兜底）——只能在授信有效期内发起质押借款申请
+  const creditValidity = getCreditValidity();
+  if (!creditValidity.hasCredit || !creditValidity.withinTerm) return null;
   // V9.0：稳定币接收钱包地址由商户 MPC 钱包自动注入（未激活拦截在页面层，此处兜底）
   const walletAddress = getWalletMpcAddress('merchant');
   if (!walletAddress) return null;

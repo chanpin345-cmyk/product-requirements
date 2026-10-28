@@ -166,6 +166,41 @@ export function getActiveCredit(): WarehouseCreditApplication | null {
   return latest && latest.status === 'approved' && (latest.finalLimit ?? 0) > 0 ? latest : null;
 }
 
+/** 授信生效时刻（复核通过时间）→ 到期时刻 = 生效时刻 + finalTermDays 天；无期限视为长期有效 */
+export function getCreditExpiry(credit: WarehouseCreditApplication): Date | null {
+  if (!credit.finalTermDays || credit.finalTermDays <= 0 || !credit.secondReviewedAt) return null;
+  return new Date(new Date(credit.secondReviewedAt).getTime() + credit.finalTermDays * 86400000);
+}
+
+export interface CreditValidity {
+  /** 是否存在生效授信 */
+  hasCredit: boolean;
+  /** 是否在授信有效期内（无限期授信恒 true；已过期 false） */
+  withinTerm: boolean;
+  /** 到期时刻（无限期 = null） */
+  expiresAt: Date | null;
+  /** 剩余有效天数（向上取整；已过期 0） */
+  remainingDays: number;
+  /** 生效授信记录（可能已过期——页面据此提示重新申请） */
+  credit: WarehouseCreditApplication | null;
+}
+
+/** 授信有效期状态（V9.67 修订四）：商户发起质押借款前检查——过期需重新完成授信申请 */
+export function getCreditValidity(nowMs = Date.now()): CreditValidity {
+  const credit = getActiveCredit();
+  if (!credit) return { hasCredit: false, withinTerm: false, expiresAt: null, remainingDays: 0, credit: null };
+  const expiresAt = getCreditExpiry(credit);
+  if (!expiresAt) return { hasCredit: true, withinTerm: true, expiresAt: null, remainingDays: Infinity, credit };
+  const remainingMs = expiresAt.getTime() - nowMs;
+  return {
+    hasCredit: true,
+    withinTerm: remainingMs > 0,
+    expiresAt,
+    remainingDays: remainingMs > 0 ? Math.ceil(remainingMs / 86400000) : 0,
+    credit,
+  };
+}
+
 /* ============ 派生谓词（页面按钮显隐/徽章用） ============ */
 
 export function isCreditAwaitingFirstReview(a: WarehouseCreditApplication): boolean {

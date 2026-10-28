@@ -21,7 +21,7 @@ import {
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
 import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { getScfOperator } from '@/lib/scf-roles';
-import { getRemainingCredit } from '@/lib/warehouse-tokenization';
+import { getRemainingCredit, getCreditHeadroomForAmount } from '@/lib/warehouse-tokenization';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 // V9.66 汇银侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
@@ -790,6 +790,20 @@ export default function ScfPledgesPage() {
               <div className="space-y-1.5">
                 <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
+                {/* V9.67 修订四：单笔与多笔累计双维度授信门控——超限实时提醒且不可审批通过（触发重新调整授信结果） */}
+                {(() => {
+                  const amount = Number(amountInput);
+                  if (!amount || amount <= 0) return null;
+                  const head = getCreditHeadroomForAmount(amount);
+                  if (head.ok) return null;
+                  return (
+                    <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
+                      <div className="font-medium">{head.mode === 'single' ? '单笔核定金额超出授信总额' : '多笔累计超出授信总额'}</div>
+                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USDC）</div>
+                      <div>无法审批通过——请对该商户重新调整授信结果（授信管理 → 调整额度）后再审批，或降低本笔核定金额。</div>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -866,7 +880,7 @@ export default function ScfPledgesPage() {
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
             </Button>
-            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleApprove} disabled={submitting}>
+            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleApprove} disabled={submitting || (Number(amountInput) > 0 && !getCreditHeadroomForAmount(Number(amountInput)).ok)}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               初审通过 · 提交业务主管复核
             </Button>
@@ -902,6 +916,17 @@ export default function ScfPledgesPage() {
               </div>
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
+              {/* V9.67 修订四：复核生效前再校验授信门控（初审→复核窗口期授信可能已调整/占用变化） */}
+              {(() => {
+                const head = getCreditHeadroomForAmount(selected?.pledge.approvedAmount ?? 0);
+                if (head.ok) return null;
+                return (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
+                    <div className="font-medium">该笔核定已超出授信总额（{head.mode === 'single' ? '单笔超限' : '多笔累计超限'}）</div>
+                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USDC）——无法审批生效，请重新调整授信结果后复核。</div>
+                  </div>
+                );
+              })()}
             </div>
           )}
           <DialogFooter>
@@ -912,7 +937,7 @@ export default function ScfPledgesPage() {
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
             </Button>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSecondApprove} disabled={submitting}>
+            <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSecondApprove} disabled={submitting || !getCreditHeadroomForAmount(selected?.pledge.approvedAmount ?? 0).ok}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
               复核通过 · 审批生效
             </Button>

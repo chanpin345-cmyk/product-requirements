@@ -6,7 +6,7 @@ import { CreditCard } from 'lucide-react';
 import { PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 import {
   getLatestCreditApplication, getActiveCredit, submitCreditApplication, useWarehouseCreditSignal,
-  CREDIT_STATUS_LABELS, isCreditInReview, CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS,
+  CREDIT_STATUS_LABELS, isCreditInReview, CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS, getCreditValidity,
   type WarehouseCreditApplication, type CreditApplicationStatus, type CreditCompanyRegion, type CreditRegionFileEntry,
 } from '@/lib/warehouse-credit-application';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
@@ -329,26 +329,30 @@ export function WarehouseIssuerProfileDialog({
             )}
           </div>
 
-          {/* V9.58 企业预授信（KYB 弹窗集成 · 四态） */}
+          {/* V9.58 企业预授信（KYB 弹窗集成 · 五态：审批中 / 已授信有效 / 已授信过期 / 驳回 / 未申请） */}
           {(() => {
             void creditSignal;
             const creditLatest: WarehouseCreditApplication | null = getLatestCreditApplication();
             const activeCredit = getActiveCredit();
             const inReview = creditLatest ? isCreditInReview(creditLatest) : false;
             const rem = getRemainingCredit();
-            const showForm = !creditLatest || creditLatest.status === 'rejected' || (creditLatest.status === 'approved' && reapplyOpen);
+            // V9.67 修订四：授信有效期态——过期时徽章红显「授信已过期」+ 过期卡引导重新申请（表单自动展开）
+            const validity = getCreditValidity();
+            const creditExpired = Boolean(creditLatest && creditLatest.status === 'approved' && !validity.withinTerm);
+            const showForm = !creditLatest || creditLatest.status === 'rejected' || creditExpired || (creditLatest.status === 'approved' && reapplyOpen);
             return (
-              <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3 space-y-3">
+              <div className={`rounded-lg border p-3 space-y-3 ${creditExpired ? 'border-red-200 bg-red-50/40' : 'border-blue-200 bg-blue-50/40'}`}>
                 <div className="flex items-center justify-between">
                   <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
-                    <CreditCard className="h-4 w-4 text-blue-600" /> 企业预授信申请
+                    <CreditCard className={`h-4 w-4 ${creditExpired ? 'text-red-600' : 'text-blue-600'}`} /> 企业预授信申请
                   </div>
                   {creditLatest && (
                     <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                      creditLatest.status === 'approved' ? 'bg-emerald-100 text-emerald-700'
+                      creditExpired ? 'bg-red-100 text-red-700'
+                      : creditLatest.status === 'approved' ? 'bg-emerald-100 text-emerald-700'
                       : creditLatest.status === 'rejected' ? 'bg-red-100 text-red-700'
                       : 'bg-blue-100 text-blue-700'
-                    }`}>{CREDIT_STATUS_LABELS[creditLatest.status as CreditApplicationStatus]}</span>
+                    }`}>{creditExpired ? '授信已过期' : CREDIT_STATUS_LABELS[creditLatest.status as CreditApplicationStatus]}</span>
                   )}
                 </div>
 
@@ -362,12 +366,22 @@ export function WarehouseIssuerProfileDialog({
                   </div>
                 )}
 
-                {/* 态二：已授信——额度卡 + 折叠重申 */}
-                {activeCredit && !reapplyOpen && (
+                {/* 态二：已授信（有效期内）——额度卡 + 折叠重申 */}
+                {activeCredit && !reapplyOpen && !creditExpired && (
                   <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs space-y-1">
                     <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
                     <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USDC</span></div>
+                    {validity.expiresAt && <div className="flex justify-between"><span className="text-gray-500">有效期</span><span className="text-gray-800">至 {validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 {validity.remainingDays} 天）</span></div>}
                     <button type="button" className="text-blue-600 hover:underline" onClick={() => setReapplyOpen(true)}>调整授信额度（重新申请）→</button>
+                  </div>
+                )}
+
+                {/* 态二 B（V9.67 修订四）：已授信但已过期——红色过期卡引导重新申请（表单已自动展开） */}
+                {creditExpired && (
+                  <div className="rounded-md border border-red-200 bg-red-50/70 p-2.5 text-xs text-red-700 space-y-0.5">
+                    <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
+                    <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
+                    <div className="text-red-600">请在下方重新提交授信申请（公司所属地区 + 负责人 + 授信文件），汇银重新审批生效后方可发起质押借款。</div>
                   </div>
                 )}
 

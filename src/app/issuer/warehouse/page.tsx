@@ -26,7 +26,7 @@ import {
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
-import { getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
+import { getLatestCreditApplication, getActiveCredit, getCreditValidity, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
 import { CreditCard as CreditCardIcon } from 'lucide-react';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { MintMaterialsUploadList, WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
@@ -254,11 +254,17 @@ export default function WarehouseTokenizationPage() {
           );
         }
         if (latest.status === 'approved' && active) {
+          // V9.67 修订四：有效期展示（finalTermDays 生效日起算）——过期红字提示重新申请
+          const validity = getCreditValidity();
+          const termText = validity.expiresAt
+            ? ` · 有效期至 ${validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 ${validity.remainingDays} 天）`
+            : ' · 长期有效';
+          const expired = validity.hasCredit && !validity.withinTerm;
           return (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-              <div className="flex items-center gap-3 text-sm text-emerald-800">
-                <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
-                <span>已授信 {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 ${expired ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-emerald-50/60'}`}>
+              <div className={`flex items-center gap-3 text-sm ${expired ? 'text-red-800' : 'text-emerald-800'}`}>
+                <div className={`h-8 w-8 rounded-lg text-white flex items-center justify-center shrink-0 ${expired ? 'bg-red-600' : 'bg-emerald-600'}`}><CreditCardIcon className="h-4 w-4" /></div>
+                <span>{expired ? '授信已过期' : '已授信'} {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
               </div>
               <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" asChild>
                 <a href="/issuer/settings">企业资料</a>

@@ -24,6 +24,7 @@ import {
   isMintMaterialsComplete,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
+import { getCreditValidity } from '@/lib/warehouse-credit-application';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
@@ -692,6 +693,20 @@ export default function PledgePoolPage() {
       router.push('/issuer/warehouse/wallet');
       return;
     }
+    // V9.67 修订四：授信有效期门控——只能在授信有效期内发起质押借款申请，过期提醒先完成授信申请
+    const validity = getCreditValidity();
+    if (!validity.hasCredit) {
+      toast.warning('尚未完成授信申请', { description: '质押借款需以生效授信为前提——请先完成企业预授信申请，待汇银审批生效后再发起质押' });
+      setProfileDialogOpen(true);
+      return;
+    }
+    if (!validity.withinTerm) {
+      toast.warning('授信已过期', {
+        description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}，已不在有效期内——请重新完成授信申请（汇银重新审批生效后即可发起质押借款）`,
+      });
+      setProfileDialogOpen(true);
+      return;
+    }
     setPledgeStep(1);
     setSelectedPledgeReceiptId(preselectReceiptId || null);
     setPledgeDrafts([]);
@@ -737,6 +752,14 @@ export default function PledgePoolPage() {
     const parsedFundAmount = Number(fundAmount);
     if (!fundDate || !Number.isFinite(parsedFundAmount) || parsedFundAmount <= 0) {
       toast.error('请填写用款计划（期望用款日期与金额需求）');
+      return;
+    }
+    // V9.67 修订四：提交时再校验授信有效期（弹窗打开后授信可能过期）
+    const validity = getCreditValidity();
+    if (!validity.hasCredit || !validity.withinTerm) {
+      toast.warning('授信已过期或未生效', { description: '请重新完成授信申请后再发起质押借款' });
+      setSubmitting(false);
+      setProfileDialogOpen(true);
       return;
     }
     setSubmitting(true);
