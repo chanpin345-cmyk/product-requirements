@@ -571,7 +571,12 @@ export default function PledgePoolPage() {
   };
 
   /** 可发起质押：已交付且当前未质押（从未质押/已解押/再质押） */
-  const pledgeable = tokenized.filter(({ state }) => ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus));
+  // V9.68 修订：可质押列表排除已销毁（无 RWA 代币可押）与货权归汇银（可押 0 的 redeemed 逾期处置单）
+  const pledgeable = tokenized.filter(({ state }) =>
+    ['available', 'redeemed', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus)
+    && state.pledgeStatus !== 'burned'
+    && state.ownership !== 'held_by_huiyin',
+  );
   /** 可发起解质押：仅已放款（商户已收到 USDC，贷款成立）——质押审批中/待入池/待放款均在流程中，不可解押；且无进行中的解押申请（待审核/待还款/待确认回款/待仓库解锁凭证均在途）（V8.13 · V9.29 补待解锁在途） */
   const redeemable = tokenized.filter(({ state }) =>
     state.pledgeStatus === 'accruing'
