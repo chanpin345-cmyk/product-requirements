@@ -1112,13 +1112,13 @@ const taskCenterCard = (
                 {task.status === 'rejected' && (
                   <Button size="sm" variant="destructive" onClick={() => openTaskDialog(task)}>
                     <Upload className="mr-1 h-4 w-4" />
-                    重新处理并提交
+                    {isWarehouseMintTask(task) ? '重新启动自动化部署' : '重新处理并提交'}
                   </Button>
                 )}
                 {task.status !== 'completed' && task.status !== 'submitted' && task.status !== 'review' && task.status !== 'rejected' && (
                   <Button size="sm" onClick={() => openTaskDialog(task)}>
                     <Upload className="mr-1 h-4 w-4" />
-                    上传并提交审核
+                    {isWarehouseMintTask(task) ? '启动自动化部署' : '上传并提交审核'}
                   </Button>
                 )}
                 <Button
@@ -1931,7 +1931,7 @@ const onboardingRecord = registeredIntermediary
 	                      }}
 	                    >
 	                      <Upload className="mr-1 h-4 w-4" />
-	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isWarehouseMintTask(selectedTask) ? '完成铸币交付并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
+	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isWarehouseMintTask(selectedTask) ? '执行自动化部署并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
 	                    </Button>
                   </div>
                 </div>
