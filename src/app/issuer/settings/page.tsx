@@ -15,6 +15,7 @@ import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issu
 import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import {
   getLatestCreditApplication, getActiveCredit, getCreditApplications, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview,
+  getCreditValidity, CREDIT_REGION_LABELS,
   type WarehouseCreditApplication,
 } from '@/lib/warehouse-credit-application';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
@@ -304,12 +305,30 @@ export default function IssuerSettingsPage() {
               );
             }
             if (active) {
+              // V9.67 修订四：授信信息完整展示——三要素（额度/利率/期限）+ 占用/剩余/有效期 + 地区/负责人；过期红卡化
+              const validity = getCreditValidity();
+              const expired = !validity.withinTerm;
               return (
                 <div className="space-y-2">
                   <div className="grid gap-3 sm:grid-cols-3 text-sm">
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2"><div className="text-xs text-gray-500">生效授信额度</div><div className="font-bold text-emerald-800 text-base">{rem.limit.toLocaleString('zh-CN')} USDC</div></div>
+                    <div className={`rounded-lg border px-3 py-2 ${expired ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/60'}`}>
+                      <div className="text-xs text-gray-500">生效授信额度</div>
+                      <div className={`font-bold text-base ${expired ? 'text-red-800' : 'text-emerald-800'}`}>{rem.limit.toLocaleString('zh-CN')} USDC</div>
+                    </div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">授信利率</div><div className={`font-bold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{active.finalAnnualRate ? `${active.finalAnnualRate}% 年化` : '—'}</div></div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">授信期限</div><div className={`font-bold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{active.finalTermDays ? `${active.finalTermDays} 天` : '长期有效'}</div></div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3 text-sm">
                     <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">在途占用</div><div className="font-semibold text-gray-800">{rem.occupied.toLocaleString('zh-CN')} USDC</div></div>
                     <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">剩余可用</div><div className={`font-bold ${rem.remaining > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{rem.remaining.toLocaleString('zh-CN')} USDC</div></div>
+                    <div className={`rounded-lg border px-3 py-2 ${expired ? 'border-red-200 bg-red-50/60' : 'border-gray-200'}`}>
+                      <div className="text-xs text-gray-500">授信有效期</div>
+                      <div className={`font-semibold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{validity.expiresAt ? `至 ${validity.expiresAt.toLocaleDateString('zh-CN')}（剩 ${validity.remainingDays} 天）` : '长期有效'}</div>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    公司所属地区：{creditLatest.companyRegion ? CREDIT_REGION_LABELS[creditLatest.companyRegion] : '未标注'}
+                    {creditLatest.contactPerson && <> · 授信负责人：{creditLatest.contactPerson}（{creditLatest.contactTitle || '—'} · {creditLatest.contactPhone || '—'}）</>}
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-400">初审 {creditLatest.firstReviewedBy} · 复核 {creditLatest.secondReviewedBy} · 生效于 {creditLatest.secondReviewedAt ? new Date(creditLatest.secondReviewedAt).toLocaleString('zh-CN') : ''}</span>
