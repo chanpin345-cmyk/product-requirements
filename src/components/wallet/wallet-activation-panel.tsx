@@ -693,7 +693,7 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
 
       {/* V9.46：恢复码弹窗——MFA 设备丢失时的唯一兜底；仅「我已保存恢复码」可关闭并正式开始创建（不可 ESC / 遮罩跳过） */}
       <Dialog open={recoveryDialogOpen} onOpenChange={() => { /* 强制经「我已保存恢复码」确认，不提供跳过 */ }}>
-        <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+        <DialogContent className="sm:max-w-lg max-h-[88vh] overflow-y-auto" showCloseButton={false}>
           <div className="space-y-4">
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-gray-900 flex items-center gap-1.5">

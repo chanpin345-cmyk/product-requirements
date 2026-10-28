@@ -239,7 +239,7 @@ export function TwoFactorLoginDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[88vh] overflow-y-auto">
         <DialogHeader className="text-center">
           <div className={cn('mx-auto mb-4 w-14 h-14 rounded-2xl flex items-center justify-center', colors.bg)}>
             <Shield className={cn('w-7 h-7', colors.text)} />

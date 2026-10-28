@@ -342,7 +342,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
 
       {/* V9.11：转账凭据确认弹窗（邮箱验证码 + 身份验证器验证码，V9.39） */}
       <Dialog open={credDialogOpen} onOpenChange={(open) => !open && setCredDialogOpen(false)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>转账安全验证</DialogTitle>
           </DialogHeader>
@@ -394,7 +394,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
 
       {/* V9.4：联系人选择弹框（选择后自动填入收款地址） */}
       <Dialog open={contactPickerOpen} onOpenChange={setContactPickerOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>选择联系人</DialogTitle>
           </DialogHeader>

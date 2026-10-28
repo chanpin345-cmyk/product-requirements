@@ -196,7 +196,7 @@ export function WarehouseIssuerProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (mandatory && !hasSavedThisSession) return; onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-lg" onPointerDownOutside={(e) => { if (mandatory) e.preventDefault(); }} onEscapeKeyDown={(e) => { if (mandatory) e.preventDefault(); }}>
+      <DialogContent className="sm:max-w-lg max-h-[88vh] overflow-y-auto" onPointerDownOutside={(e) => { if (mandatory) e.preventDefault(); }} onEscapeKeyDown={(e) => { if (mandatory) e.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-emerald-600" />

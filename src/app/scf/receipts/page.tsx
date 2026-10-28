@@ -323,7 +323,7 @@ export default function ScfReceiptsPage() {
 
       {/* 到期处置确认 Dialog */}
       <Dialog open={matureDialogOpen} onOpenChange={setMatureDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Gavel className="h-5 w-5 text-amber-600" />
@@ -351,7 +351,7 @@ export default function ScfReceiptsPage() {
 
       {/* 汇银自行销毁 Dialog */}
       <Dialog open={burnDialogOpen} onOpenChange={setBurnDialogOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-red-600" />
