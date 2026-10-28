@@ -318,6 +318,30 @@ export function getPledgeAnnualRate(p: PledgeRecord): number {
   return p.annualRate ?? getPledgePoolConfig().annualRate;
 }
 
+/* ============ 仓单商品剩余效期（V9.67 · 全站展示） ============ */
+
+/**
+ * 单商品剩余效期（天）：到期日 − 今日（自然日向下取整）。
+ * 非负正常显示；负数（已过期）返回 0 并由展示层标「已过期」；无到期日返回 null（显示 —）。
+ * nowMs 由调用方传入页面挂载快照，避免渲染期直调 Date.now 造成 hydration 不一致。
+ */
+export function getItemRemainingShelfDays(expiryDate?: string | null, nowMs = Date.now()): number | null {
+  if (!expiryDate) return null;
+  const expiryMs = new Date(expiryDate).getTime();
+  if (Number.isNaN(expiryMs)) return null;
+  // 自然日差：到期日按当日 24:00 计（到期日当天仍有效），向下取整
+  const days = Math.floor((expiryMs + 86400000 - nowMs) / 86400000);
+  return Math.max(0, days);
+}
+
+/** 剩余效期中文标签（展示层统一口径，V9.67 修订：一律按天数展示、无「剩余」前缀——列头已表达语义）：null=—；0=已过期；n=n 天 */
+export function formatRemainingShelfDays(expiryDate?: string | null, nowMs = Date.now()): string {
+  const days = getItemRemainingShelfDays(expiryDate, nowMs);
+  if (days === null) return '—';
+  if (days === 0) return '已过期';
+  return `${days} 天`;
+}
+
 /** 质押借款周期（天）：汇银审批录入值，undefined 回退申请的质押期限 */
 export function getPledgeLoanTermDays(p: PledgeRecord): number {
   return p.loanTermDays ?? p.termDays;

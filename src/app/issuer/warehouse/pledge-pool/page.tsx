@@ -20,6 +20,7 @@ import {
 import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS, PLEDGE_CONTRACT_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
+  getItemRemainingShelfDays, formatRemainingShelfDays,
   isMintMaterialsComplete,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
@@ -116,6 +117,8 @@ function ItemSelectionTable({
   availableHint?: string;
   mode?: 'pledge' | 'redeem';
 }) {
+  /** V9.67 剩余效期计算的时间锚点（组件级挂载快照，防 hydration 不一致） */
+  const [shelfNowTs] = useState(() => Date.now());
   const selections = buildSelections(receipt, drafts);
   const totalShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
   const tokenAmount = totalShare / 100;
@@ -138,6 +141,7 @@ function ItemSelectionTable({
               <th className="px-3 py-2 font-medium">项目目录</th>
               <th className="px-3 py-2 font-medium">批次</th>
               <th className="px-3 py-2 font-medium">效期</th>
+              <th className="px-3 py-2 font-medium">剩余效期</th>
               <th className="px-3 py-2 font-medium text-right">{totalColumnLabel}</th>
               <th className="px-3 py-2 font-medium text-right">{availableColumnLabel}</th>
               <th className="px-3 py-2 font-medium w-32">数量</th>
@@ -168,6 +172,9 @@ function ItemSelectionTable({
                   </td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs font-mono">{item.batchNo || '—'}</td>
                   <td className="px-3 py-2.5 text-gray-500 text-xs">{item.expiryDate}</td>
+                  <td className="px-3 py-2.5 text-xs">
+                    <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, shelfNowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, shelfNowTs)}</span>
+                  </td>
                   <td className="px-3 py-2.5 text-right text-gray-500">
                     {totalQty} {item.unit}
                     {mode !== 'redeem' && lockedQty > 0 && (
@@ -1721,6 +1728,7 @@ export default function PledgePoolPage() {
                     <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
                       <th className="py-2 pr-3 font-medium">项目目录</th>
                       <th className="py-2 pr-3 font-medium">效期</th>
+                      <th className="py-2 pr-3 font-medium">剩余效期</th>
                       <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
                       <th className="py-2 font-medium text-right">报关价总估值</th>
                     </tr>
@@ -1730,6 +1738,9 @@ export default function PledgePoolPage() {
                       <tr key={i} className="border-b border-gray-50 last:border-0">
                         <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
                         <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                        <td className="py-2 pr-3 text-xs">
+                          <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                        </td>
                         <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                         <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
                       </tr>

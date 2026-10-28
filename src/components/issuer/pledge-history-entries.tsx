@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import {
   getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeFullTermInterest,
-  type PledgeRecord, type RedemptionRecord,
+  type PledgeRecord, type RedemptionRecord, formatRemainingShelfDays,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import type { PledgePoolConfig } from '@/lib/pledge-pool-config';
@@ -63,7 +63,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
       <div className="flex flex-wrap gap-1.5">
         {p.lockedItems.map((li) => (
           <span key={li.itemName} className="text-[11px] bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 text-gray-700">
-            {li.itemName}（{li.batchNo || '无批次'}） × {li.quantity}{li.unit}（{li.valueShare.toFixed(4)}%）
+            {li.itemName}（{li.batchNo || '无批次'}） × {li.quantity}{li.unit}（{li.valueShare.toFixed(4)}%）· {formatRemainingShelfDays(li.expiryDate)}
           </span>
         ))}
       </div>

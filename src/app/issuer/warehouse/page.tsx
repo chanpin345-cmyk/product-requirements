@@ -20,6 +20,7 @@ import {
   getAllReceiptsWithState, getWarehouseBadgeLabel, submitMintApplication,
   isMintMaterialsComplete,
   useWarehouseTokenizationSignal,
+  getItemRemainingShelfDays, formatRemainingShelfDays,
   type MintMaterials,
 } from '@/lib/warehouse-tokenization';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
@@ -45,6 +46,8 @@ export default function WarehouseTokenizationPage() {
   useWarehouseTokenizationSignal();
   const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
+  /** V9.67 剩余效期计算的时间锚点（挂载快照，防 hydration 不一致） */
+  const [nowTs] = useState(() => Date.now());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
@@ -415,6 +418,7 @@ export default function WarehouseTokenizationPage() {
                           <th className="px-4 py-2 font-medium">项目目录</th>
                           <th className="px-4 py-2 font-medium">批次</th>
                           <th className="px-4 py-2 font-medium">效期</th>
+                          <th className="px-4 py-2 font-medium">剩余效期</th>
                           <th className="px-4 py-2 font-medium text-right">数量</th>
                           <th className="px-4 py-2 font-medium text-right">报关单价</th>
                           <th className="px-4 py-2 font-medium text-right">报关价总估值</th>
@@ -426,6 +430,9 @@ export default function WarehouseTokenizationPage() {
                             <td className="px-4 py-2.5 text-gray-800">{item.itemName}</td>
                             <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                             <td className="px-4 py-2.5 text-gray-500">{item.expiryDate}</td>
+                            <td className="px-4 py-2.5 text-xs">
+                              <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                            </td>
                             <td className="px-4 py-2.5 text-right text-gray-700">{item.quantity} {item.unit}</td>
                             <td className="px-4 py-2.5 text-right text-gray-500">{formatReceiptValue(item.unitPrice)}</td>
                             <td className="px-4 py-2.5 text-right font-medium text-gray-800">{formatReceiptValue(item.subtotal)}</td>

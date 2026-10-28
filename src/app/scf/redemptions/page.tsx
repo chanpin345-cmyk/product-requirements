@@ -22,6 +22,7 @@ import {
 import {
   getAllReceiptsWithState, reviewRedemption, firstReviewSettlement, confirmSettlement, isRedemptionAwaitingSettleFirstReview, isRedemptionAwaitingSettleConfirm, simulateInstructionFailure, retryInstruction,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeAccruedLoanDays, getPledgeLoanTermDays,
+  getItemRemainingShelfDays, formatRemainingShelfDays,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -51,6 +52,8 @@ export default function ScfRedemptionsPage() {
   useMpcWalletSignal();
   const [settleSigning, setSettleSigning] = useState(false);
   const [mounted, setMounted] = useState(false);
+  /** V9.67 剩余效期计算的时间锚点（挂载快照，防 hydration 不一致） */
+  const [nowTs] = useState(() => Date.now());
   const [expanded, setExpanded] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** 按仓单筛选（仓单号 / 仓单名称模糊匹配，空 = 全部） */
@@ -556,6 +559,7 @@ export default function ScfRedemptionsPage() {
                                 <th className="py-2 pr-4 font-medium">项目目录</th>
                                 <th className="py-2 pr-4 font-medium">批次</th>
                                 <th className="py-2 pr-4 font-medium">效期</th>
+                                <th className="py-2 pr-4 font-medium">剩余效期</th>
                                 <th className="py-2 pr-4 font-medium text-right">解锁数量</th>
                                 <th className="py-2 pr-4 font-medium text-right">报关价总估值</th>
                               </tr>
@@ -566,6 +570,9 @@ export default function ScfRedemptionsPage() {
                                   <td className="py-2.5 pr-4 text-gray-800">{item.itemName}</td>
                                   <td className="py-2.5 pr-4 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                                   <td className="py-2.5 pr-4 text-gray-500">{item.expiryDate}</td>
+                                  <td className="py-2.5 pr-4 text-xs">
+                                    <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                                  </td>
                                   <td className="py-2.5 pr-4 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                                   <td className="py-2.5 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
                                 </tr>
@@ -652,6 +659,7 @@ export default function ScfRedemptionsPage() {
                         <th className="py-2 pr-3 font-medium">项目目录</th>
                         <th className="py-2 pr-3 font-medium">批次</th>
                         <th className="py-2 pr-3 font-medium">效期</th>
+                      <th className="py-2 pr-3 font-medium">剩余效期</th>
                         <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
                         <th className="py-2 pr-3 font-medium text-right">报关单价</th>
                         <th className="py-2 font-medium text-right">报关价总估值</th>
@@ -663,6 +671,12 @@ export default function ScfRedemptionsPage() {
                           <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
                           <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                           <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                          <td className="py-2 pr-3 text-xs">
+                            <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                          </td>
+                          <td className="py-2 pr-3 text-xs">
+                            <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                          </td>
                           <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                           <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
                           <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
@@ -792,6 +806,7 @@ export default function ScfRedemptionsPage() {
                       <th className="py-2 pr-3 font-medium">项目目录</th>
                       <th className="py-2 pr-3 font-medium">批次</th>
                       <th className="py-2 pr-3 font-medium">效期</th>
+                      <th className="py-2 pr-3 font-medium">剩余效期</th>
                       <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
                       <th className="py-2 pr-3 font-medium text-right">报关单价</th>
                       <th className="py-2 font-medium text-right">报关价总估值</th>
@@ -803,6 +818,9 @@ export default function ScfRedemptionsPage() {
                         <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
                         <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
                         <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+                        <td className="py-2 pr-3 text-xs">
+                          <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+                        </td>
                         <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                         <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
                         <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>

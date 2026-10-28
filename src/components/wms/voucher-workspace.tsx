@@ -31,6 +31,7 @@ import { formatReceiptValue, formatTokenAmount, type WarehouseReceipt } from '@/
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
   submitLockVoucher, reportLockFailure, submitUnlockVoucher,
+  formatRemainingShelfDays,
   type ItemSelection, type PledgeRecord, type RedemptionRecord,
   type WarehouseVoucherFile,
 } from '@/lib/warehouse-tokenization';
@@ -116,7 +117,7 @@ export function useWmsVoucherData() {
   return data;
 }
 
-/** 锁定/解锁商品明细 chips（与质押池页同口径：品名（批次）× 数量单位 · 效期） */
+/** 锁定/解锁商品明细 chips（与质押池页同口径：品名（批次）× 数量单位 · 效期 · 剩余效期） */
 function ItemChips({ label, items }: { label: string; items: ItemSelection[] }) {
   if (!items?.length) return null;
   return (
@@ -124,7 +125,7 @@ function ItemChips({ label, items }: { label: string; items: ItemSelection[] }) 
       <span className="text-xs text-gray-400 shrink-0">{label}：</span>
       {items.map((li, idx) => (
         <Badge key={`${li.itemName}-${idx}`} variant="outline" className="bg-white text-[11px] font-normal text-gray-600">
-          {li.itemName}（{li.batchNo || '无批次'}）× {li.quantity}{li.unit} · 效期 {li.expiryDate}
+          {li.itemName}（{li.batchNo || '无批次'}）× {li.quantity}{li.unit} · 效期 {li.expiryDate} · {formatRemainingShelfDays(li.expiryDate)}
         </Badge>
       ))}
     </div>

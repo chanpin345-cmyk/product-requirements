@@ -7,11 +7,13 @@
  * 过去的记录推导结果自然落在「链上成功」，展示与实时转账同一视觉语言。
  */
 
+import { useState } from 'react';
 import { Check, CheckCircle2, Circle, Gem, Layers, Loader2, Radio, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { ExplorerLink } from '@/components/warehouse/explorer-link';
 import { formatWalletAmount, getWalletChain } from '@/lib/mpc-wallet';
+import { formatRemainingShelfDays, getItemRemainingShelfDays } from '@/lib/warehouse-tokenization';
 import type { TransferProgress, TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 
 /** 头部金额 + 阶段徽标 + 进度条（详情页整卡展示；记录弹窗紧凑版） */
@@ -201,6 +203,8 @@ export function TransferBizSection({ fields }: { fields: TransferOnChainFields }
 
 /** 关联仓单信息（与仓单关联的转账展示）：字段 + 商品明细表 */
 export function TransferWarehouseSection({ warehouse }: { warehouse: TransferWarehouseSnapshot }) {
+  /** V9.67 剩余效期计算的时间锚点（挂载快照，防 hydration 不一致） */
+  const [shelfNowTs] = useState(() => Date.now());
   return (
     <div className="space-y-2.5 text-sm">
       <DetailRow label="仓单号"><span className="font-mono font-medium text-sm">{warehouse.receiptNo}</span></DetailRow>
@@ -229,6 +233,7 @@ export function TransferWarehouseSection({ warehouse }: { warehouse: TransferWar
                   <th className="px-3 py-2 font-medium">项目目录</th>
                   <th className="px-3 py-2 font-medium">批次</th>
                   <th className="px-3 py-2 font-medium">效期</th>
+                  <th className="px-3 py-2 font-medium">剩余效期</th>
                   <th className="px-3 py-2 font-medium text-right">数量</th>
                 </tr>
               </thead>
@@ -238,6 +243,9 @@ export function TransferWarehouseSection({ warehouse }: { warehouse: TransferWar
                     <td className="px-3 py-2 text-gray-800">{item.itemName}</td>
                     <td className="px-3 py-2 text-gray-500 font-mono">{item.batchNo || '—'}</td>
                     <td className="px-3 py-2 text-gray-500">{item.expiryDate || '—'}</td>
+                    <td className="px-3 py-2 text-xs">
+                      <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, shelfNowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, shelfNowTs)}</span>
+                    </td>
                     <td className="px-3 py-2 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
                   </tr>
                 ))}
