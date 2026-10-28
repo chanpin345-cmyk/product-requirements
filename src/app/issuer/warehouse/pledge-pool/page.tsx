@@ -1304,7 +1304,7 @@ export default function PledgePoolPage() {
                         {pledge.contracts?.length ? <> · 审批合同 <b>{pledge.contracts.length}</b> 份</> : pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
                         <span className="block text-xs text-blue-800/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
                         <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
-                          稳定币收款地址（放款接收）：<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币收款地址" className="text-[11px]" />
+                          接收钱包（放款 USDC 接收）：<CopyableValue value={pledge.stablecoinWalletAddress || '' } label="接收钱包地址" className="text-[11px]" />
                         </span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
@@ -1325,7 +1325,7 @@ export default function PledgePoolPage() {
                   {state.pledgeStatus === 'transferred' && pledge && (
                     <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-700 flex items-center gap-2">
                       <Landmark className="h-4 w-4 shrink-0" />
-                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经汇银管理员钱包放款 USDC 至你登记的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
+                      <span>RWA 代币已签名转入汇银质押池（{pledge.transferSignerWallet || '钱包'}）· 等待汇银质押池风控岗核验入池凭证，核验无误后经汇银管理员钱包放款 USDC 至你的接收钱包（<CopyableValue value={pledge.stablecoinWalletAddress || ''} label="稳定币接收钱包地址" className="text-xs" />），放款后计息开始</span>
                     </div>
                   )}
 
@@ -1354,8 +1354,9 @@ export default function PledgePoolPage() {
                             <div key={approvedPending.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
                               <div className="text-blue-800">
                                 <b>汇银核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
-                                <span className="flex flex-wrap items-center gap-x-1 text-blue-800 mt-0.5 text-xs">
-                                  还款钱包地址（申请时登记）：<CopyableValue value={approvedPending.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />
+                                <span className="flex flex-wrap items-center gap-x-4 text-blue-800 mt-0.5 text-xs">
+                                  <span className="inline-flex items-center gap-x-1">发送钱包（商户 MPC）：<CopyableValue value={approvedPending.repayWalletAddress || getWalletMpcAddress('merchant') || ''} label="发送钱包地址" className="text-[11px]" /></span>
+                                  <span className="inline-flex items-center gap-x-1">接收钱包（质押池）：<CopyableValue value={getHkdapReceiveAddress() || ''} label="接收钱包地址" className="text-[11px]" /></span>
                                 </span>
                               </div>
                               <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
@@ -1383,6 +1384,10 @@ export default function PledgePoolPage() {
                             <Landmark className="h-4 w-4 shrink-0 mt-0.5" />
                             <span className="min-w-0">
                               本息 {formatReceiptValue(repaidPending.repaidAmount)} 已转入质押池 · 等待汇银人工确认回款
+                              <span className="flex flex-wrap items-center gap-x-4 text-indigo-600/90 mt-0.5 text-xs">
+                                <span className="inline-flex items-center gap-x-1">发送钱包（商户 MPC）：<CopyableValue value={repaidPending.repayFromWallet || repaidPending.repayWalletAddress || ''} label="发送钱包地址" className="text-[11px] break-all" /></span>
+                                <span className="inline-flex items-center gap-x-1">接收钱包（质押池）：<CopyableValue value={getHkdapReceiveAddress() || ''} label="接收钱包地址" className="text-[11px]" /></span>
+                              </span>
                               {pledge && <span className="block text-xs text-indigo-500/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>}
                             </span>
                           </div>
@@ -1545,7 +1550,7 @@ export default function PledgePoolPage() {
               {/* 稳定币接收钱包地址：汇银放款时经汇银管理员钱包转账至该地址 */}
               {/* V9.0：稳定币接收钱包地址由商户钱包自动提供（只读展示） */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
-                <div className="font-medium">稳定币接收钱包地址（商户钱包 · 自动）</div>
+                <div className="font-medium">接收钱包（商户 MPC · 自动，放款 USDC 接收）</div>
                 <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="稳定币接收钱包地址" className="text-sm" />
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -1683,8 +1688,8 @@ export default function PledgePoolPage() {
               <div className="space-y-1.5">
                 {/* V9.0：还款钱包地址由商户钱包自动提供（只读展示） */}
                 <div className="space-y-1.5">
-                  <Label>还款钱包地址（商户钱包 · 自动）</Label>
-                  <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="还款钱包地址" className="text-sm" />
+                  <Label>发送钱包（商户 MPC · 自动）</Label>
+                  <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="发送钱包地址" className="text-sm" />
                 </div>
               </div>
               <div className="flex items-center justify-between">

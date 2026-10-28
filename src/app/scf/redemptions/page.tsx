@@ -485,7 +485,7 @@ export default function ScfRedemptionsPage() {
                         {redemption.repaidAt && (
                           <div className="text-xs text-gray-600 flex flex-wrap items-center gap-x-1">
                             <b className="text-gray-800">③ 用户还款</b>：本息 <b className="text-gray-800">{formatReceiptValue(due.total)}</b> 转入质押池
-                            （还款钱包 <CopyableValue value={redemption.repayFromWallet || redemption.repayWalletAddress || ''} label="还款钱包地址" className="text-[11px]" />）
+                            （发送钱包 <CopyableValue value={redemption.repayFromWallet || redemption.repayWalletAddress || ''} label="发送钱包地址" className="text-[11px]" /> · 接收钱包 <CopyableValue value={getHkdapReceiveAddress() || ''} label="接收钱包地址" className="text-[11px]" />）
                             {redemption.repaidAt ? ` · ${new Date(redemption.repaidAt).toLocaleString('zh-CN')}` : ''}
                             
                           </div>
@@ -614,7 +614,7 @@ export default function ScfRedemptionsPage() {
                   <div className="flex justify-between"><span className="text-gray-500">申请解押</span><span className="font-medium">{formatTokenAmount(redemption.redeemedTokenAmount)} 个（占比 {redemption.redeemedValueShare.toFixed(4)}%）</span></div>
                   <div className="flex justify-between"><span className="text-gray-500">期望还款日期</span><span className="font-medium">{redemption.requestedRepayDate || '—'}</span></div>
                   <div className="flex justify-between gap-3 items-center">
-                    <span className="text-gray-500 shrink-0">还款钱包地址（用户申请登记）</span>
+                    <span className="text-gray-500 shrink-0">发送钱包（商户 MPC）</span>
                     <CopyableValue
                       value={redemption.repayWalletAddress || ''}
                       label="还款钱包地址"
@@ -789,9 +789,9 @@ export default function ScfRedemptionsPage() {
                 <div className="flex justify-between border-t border-gray-100 pt-1"><span className="text-gray-500">到账本息</span><span className="font-bold text-blue-700">{formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} </span></div>
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">还款方式</span><span className="font-medium text-xs">商户钱包转账</span></div>
                 <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">还款来源钱包</span>
+                  <span className="text-gray-500 shrink-0">发送钱包（商户 MPC）</span>
                   <span className="font-medium text-xs text-right flex items-center gap-2 justify-end min-w-0">
-                    <CopyableValue value={settleSelected.redemption.repayFromWallet || settleSelected.redemption.repayWalletAddress || ''} label="还款来源钱包" className="text-xs" nowrap />
+                    <CopyableValue value={settleSelected.redemption.repayFromWallet || settleSelected.redemption.repayWalletAddress || ''} label="发送钱包地址" className="text-xs" nowrap />
                     {settleSelected.redemption.walletMatched === false && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 text-[10px] shrink-0">不一致 · 需核实</Badge>}
                   </span>
                 </div>
