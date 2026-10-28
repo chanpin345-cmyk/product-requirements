@@ -410,18 +410,6 @@ export default function ScfPledgesPage() {
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <CardTitle className="text-base">质押记录（{filteredRecords.length}{(receiptFilter.trim() || statusFilter !== 'all') ? ` / 共 ${records.length}` : ''}）</CardTitle>
-            {/* V9.66 汇银侧财务对账单：与商户侧同口径（仅已完结款项 · 弹窗内可下载 Excel），范围跟随当前搜索 */}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!mounted || statementEntries.length === 0}
-              title={`在线查看并下载 ${statementEntries.length} 张仓单的财务对账单（仓单汇总/质押明细/解押明细/逾期处置四表 · 仅已完结款项 · 弹窗内可下载 Excel）`}
-              className="shrink-0 h-8 text-xs gap-1.5"
-              onClick={() => setStatementDialogOpen(true)}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              财务对账单
-            </Button>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-64">
                 <Input
@@ -457,6 +445,18 @@ export default function ScfPledgesPage() {
                   </button>
                 ))}
               </div>
+              {/* V9.66 汇银侧财务对账单：与商户侧同口径（仅已完结款项 · 弹窗内可下载 Excel），范围跟随当前搜索——置于筛选行最右 */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!mounted || statementEntries.length === 0}
+                title={`在线查看并下载 ${statementEntries.length} 张仓单的财务对账单（仓单汇总/质押明细/解押明细/逾期处置四表 · 仅已完结款项 · 弹窗内可下载 Excel）`}
+                className="shrink-0 h-8 text-xs gap-1.5 sm:ml-auto"
+                onClick={() => setStatementDialogOpen(true)}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                财务对账单
+              </Button>
             </div>
           </div>
         </CardHeader>
