@@ -10,6 +10,7 @@
 
 import { hasWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import { isWalletActivated } from '@/lib/mpc-wallet';
+import { getLatestCreditApplication, getCreditValidity, isCreditInReview } from '@/lib/warehouse-credit-application';
 
 export type IssuerActionGuardResult = {
   ok: boolean;
@@ -37,4 +38,58 @@ export function checkIssuerActionGuard(): IssuerActionGuardResult {
     };
   }
   return { ok: true, blocker: null, title: '', description: '' };
+}
+
+/**
+ * 授信分层门控（V9.68）：
+ * ① 新用户（无授信申请 / 审批中）——铸币 / 质押 / 解质押均需完成 KYB + 授信审批生效；
+ * ② 已授信但失效（额度耗尽 / 过期）——仅拦质押，可申请铸币 / 解质押 / 钱包 / 销毁。
+ * opensDialog=true 时调用方负责打开授信/KYB 弹窗（此处只判定）。
+ */
+export type CreditGateAction = 'mint' | 'pledge' | 'redeem';
+
+export function checkCreditGate(action: CreditGateAction): { ok: boolean; title: string; description: string; noCreditAtAll: boolean } {
+  const validity = getCreditValidity();
+  const latest = getLatestCreditApplication();
+  if (validity.hasCredit && validity.withinTerm) return { ok: true, title: '', description: '', noCreditAtAll: false };
+  const noCreditAtAll = !latest || isCreditInReview(latest);
+  if (noCreditAtAll) {
+    return {
+      ok: false,
+      title: '请先完成授信申请',
+      description: '新用户需先完善企业信息（KYB）并提交授信申请，待汇银审批生效后方可' + (action === 'mint' ? '发起铸币申请' : action === 'pledge' ? '发起质押借款' : '发起解质押'),
+      noCreditAtAll: true,
+    };
+  }
+  // 已授信但失效：仅质押被拦（铸币/解质押放行）
+  if (action === 'pledge') {
+    const expired = validity.hasCredit && !validity.withinTerm;
+    const exhausted = validity.hasCredit && validity.withinTerm && getRemainingCreditSafe() <= 0;
+    if (expired) {
+      return {
+        ok: false,
+        title: '授信已过期',
+        description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}——在获得有效授信审批之前不能发起新的质押借款（可申请铸币 / 解质押 / 使用钱包 / 销毁代币），请重新完成授信申请`,
+        noCreditAtAll: false,
+      };
+    }
+    if (exhausted) {
+      return {
+        ok: false,
+        title: '授信额度已用尽',
+        description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——在获得有效授信审批之前不能发起新的质押借款（可申请铸币 / 解质押 / 使用钱包 / 销毁代币），请调整授信额度`,
+        noCreditAtAll: false,
+      };
+    }
+  }
+  return { ok: true, title: '', description: '', noCreditAtAll: false };
+}
+
+/** 剩余授信（避免模块环：占用计算在 tokenization 侧，本模块被其 import——运行时由 tokenization 注册 resolver） */
+function getRemainingCreditSafe(): number {
+  const validity = getCreditValidity();
+  if (!validity.credit) return 0;
+  const resolveOccupied = (globalThis as { __creditOccupiedResolver?: () => number }).__creditOccupiedResolver;
+  if (!resolveOccupied) return validity.credit.finalLimit ?? 0;
+  return Math.max(0, (validity.credit.finalLimit ?? 0) - resolveOccupied());
 }

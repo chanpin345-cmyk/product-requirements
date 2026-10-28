@@ -439,6 +439,11 @@ export function getCreditHeadroomForAmount(amount: number): CreditHeadroom {
   return { ok: true, mode: 'none', limit, occupied, amount, excess: 0 };
 }
 
+// V9.68：向 issuer-action-guard 注册在途占用 resolver（guard 被本模块 import，避免模块环）
+if (typeof window !== 'undefined') {
+  (globalThis as { __creditOccupiedResolver?: () => number }).__creditOccupiedResolver = getCreditOccupiedAmount;
+}
+
 export interface BurnRecord {
   id: string;
   receiptId: string;

@@ -20,6 +20,7 @@ import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
+import { getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 
 /**
@@ -39,6 +40,11 @@ export default function TokenBurnPage() {
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [burnAmount, setBurnAmount] = useState('1');
   const [submitting, setSubmitting] = useState(false);
+  // V9.68 销毁前置校验：邮箱验证码（钱包绑定邮箱 · 10 分钟有效 · 演示回显）
+  const [emailCode, setEmailCode] = useState('');
+  const [issuedCode, setIssuedCode] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => setMounted(true), []);
   // 企业信息完善状态（同工作台/质押池口径）
@@ -104,6 +110,16 @@ export default function TokenBurnPage() {
     }
     if (amount > max + 1e-9) {
       toast.error(`销毁数量超出未质押代币余额（最多 ${formatTokenAmount(max)} 个）`);
+      return;
+    }
+    // V9.68：销毁前置邮箱验证码校验（钱包绑定邮箱 · 独立于授信状态——失效商户也可销毁，但需验证身份）
+    const wallet = getMpcWalletAccount('merchant');
+    if (!wallet) {
+      toast.error('钱包未激活，无法销毁代币');
+      return;
+    }
+    if (!validateWalletVerificationCode('merchant', wallet.email, emailCode).valid) {
+      toast.error('请输入正确的邮箱验证码', { description: '销毁代币需先向钱包绑定邮箱发送验证码并验证身份' });
       return;
     }
     setSubmitting(true);
@@ -256,6 +272,51 @@ export default function TokenBurnPage() {
                   value={burnAmount}
                   onChange={(e) => setBurnAmount(e.target.value)}
                 />
+              </div>
+              {/* V9.68 销毁前置校验：邮箱验证码（身份验证——不区分授信状态，销毁均需验证） */}
+              <div className="space-y-1.5">
+                <Label>
+                  邮箱验证码 <span className="text-red-500">*</span>
+                  <span className="text-[11px] font-normal text-gray-400 ml-1">销毁前身份验证（钱包绑定邮箱）</span>
+                </Label>
+                <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
+                  <Input
+                    value={emailCode}
+                    onChange={(e) => setEmailCode(e.target.value)}
+                    placeholder="输入 6 位验证码"
+                    maxLength={6}
+                    className="h-10 font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10"
+                    disabled={sendingCode || cooldown > 0}
+                    onClick={async () => {
+                      const wallet = getMpcWalletAccount('merchant');
+                      if (!wallet) { toast.error('钱包未激活'); return; }
+                      setSendingCode(true);
+                      try {
+                        await new Promise((r) => setTimeout(r, 400));
+                        const result = requestWalletVerificationCode('merchant', wallet.email);
+                        if (!result.success) { toast.error(result.message); return; }
+                        setIssuedCode(result.code || '');
+                        setEmailCode(result.code || '');
+                        setCooldown(60);
+                        const timer = setInterval(() => setCooldown((c) => { if (c <= 1) { clearInterval(timer); return 0; } return c - 1; }), 1000);
+                      } finally {
+                        setSendingCode(false);
+                      }
+                    }}
+                  >
+                    {sendingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : cooldown > 0 ? `${cooldown}s` : '发送验证码'}
+                  </Button>
+                </div>
+                {issuedCode && (
+                  <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                    验证码：<span className="font-mono font-semibold">{issuedCode}</span>（演示环境回显，10 分钟内有效）
+                  </p>
+                )}
               </div>
             </div>
           )}

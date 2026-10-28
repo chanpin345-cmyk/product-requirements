@@ -33,7 +33,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
-import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
+import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
@@ -693,17 +693,10 @@ export default function PledgePoolPage() {
       router.push('/issuer/warehouse/wallet');
       return;
     }
-    // V9.67 修订四：授信有效期门控——只能在授信有效期内发起质押借款申请，过期提醒先完成授信申请
-    const validity = getCreditValidity();
-    if (!validity.hasCredit) {
-      toast.warning('尚未完成授信申请', { description: '质押借款需以生效授信为前提——请先完成企业预授信申请，待汇银审批生效后再发起质押' });
-      setProfileDialogOpen(true);
-      return;
-    }
-    if (!validity.withinTerm) {
-      toast.warning('授信已过期', {
-        description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}，已不在有效期内——请重新完成授信申请（汇银重新审批生效后即可发起质押借款）`,
-      });
+    // V9.68 授信分层门控②：新用户（无授信/审批中）或失效（过期/额度耗尽）均不能发起新的质押借款
+    const creditGate = checkCreditGate('pledge');
+    if (!creditGate.ok) {
+      toast.warning(creditGate.title, { description: creditGate.description });
       setProfileDialogOpen(true);
       return;
     }
@@ -827,6 +820,13 @@ export default function PledgePoolPage() {
       }
       toast.warning(guard.title, { description: `${guard.description}（解押还款将由你的钱包自动转出本息）` });
       router.push('/issuer/warehouse/wallet');
+      return;
+    }
+    // V9.68 授信分层门控③：新用户（无授信/审批中）解质押也需有效授信；失效商户放行（可解押已借部分）
+    const creditGate = checkCreditGate('redeem');
+    if (!creditGate.ok) {
+      toast.warning(creditGate.title, { description: creditGate.description });
+      setProfileDialogOpen(true);
       return;
     }
     setRedeemStep(1);

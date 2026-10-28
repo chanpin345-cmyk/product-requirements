@@ -24,7 +24,7 @@ import {
   type MintMaterials,
 } from '@/lib/warehouse-tokenization';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
-import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
+import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { getLatestCreditApplication, getActiveCredit, getCreditValidity, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
 import { CreditCard as CreditCardIcon } from 'lucide-react';
@@ -140,6 +140,13 @@ export default function WarehouseTokenizationPage() {
       }
       toast.warning(guard.title, { description: guard.description });
       router.push('/issuer/warehouse/wallet');
+      return;
+    }
+    // V9.68 授信分层门控①：新用户（无授信/审批中）需先完成 KYB + 授信审批生效才能铸币
+    const creditGate = checkCreditGate('mint');
+    if (!creditGate.ok) {
+      toast.warning(creditGate.title, { description: creditGate.description });
+      setProfileDialogOpen(true);
       return;
     }
     setSelectedReceiptId(receiptId);
