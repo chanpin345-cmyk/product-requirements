@@ -19,6 +19,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/file-preview';
+import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { getScfOperator } from '@/lib/scf-roles';
 import { getRemainingCredit, getCreditHeadroomForAmount } from '@/lib/warehouse-tokenization';
@@ -914,6 +915,24 @@ export default function ScfPledgesPage() {
                   <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">初审合同</span><span className="text-xs text-right truncate">{selected.pledge.contracts.map((c) => `${PLEDGE_CONTRACT_LABELS[c.kind]}·${c.name}`).join('；')}</span></div>
                 )}
               </div>
+              {/* V9.69：初审合同逐份预览/下载——财务主管复核时可查看财务专员初审时上传的合同 */}
+              {selected.pledge.contracts && selected.pledge.contracts.length > 0 && (
+                <div className="rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
+                  {selected.pledge.contracts.map((c, i) => (
+                    <div key={`${c.kind}-${i}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-gray-700 shrink-0">{PLEDGE_CONTRACT_LABELS[c.kind]}</span>
+                        <span className="text-gray-400 truncate">{c.name}{c.size ? ` · ${(c.size / 1024).toFixed(0)} KB` : ''}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(selected.pledge.approvedAmount)], ['签署日期', selected.pledge.approvedAt ? new Date(selected.pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']])}>预览</button>
+                        <span className="text-gray-200">|</span>
+                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(c)}>下载</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
               {/* V9.67 修订四：复核生效前再校验授信门控（初审→复核窗口期授信可能已调整/占用变化） */}
@@ -968,59 +987,69 @@ export default function ScfPledgesPage() {
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
               </div>
-              {/* V9.21：转账信息——转账金额 / 付款钱包余额 / Gas 费 / 收款钱包 / 目标链（本期 EVM，预留多链·L2） */}
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
-                <div className="text-xs font-medium text-emerald-900">转账信息</div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-gray-500">转账金额</span>
-                  <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.amount)}` : '—'}</span>
-                </div>
-                <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">付款钱包</span>
-                  <CopyableValue
-                    value={releaseQuote?.walletAddress || '（汇银管理员钱包未激活）'}
-                    label="付款钱包地址（汇银管理员 MPC 钱包）"
-                    className="justify-end text-right text-xs"
-                    nowrap
-                  />
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">账户余额</span>
-                  <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.balance)}` : '—'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">预估手续费</span>
-                  <span className="font-medium font-mono">
-                    {releaseQuote ? `${formatWalletAmount(releaseQuote.gasFee)} ${releaseQuote.symbol}` : '—'}
-                    <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-emerald-100 pt-1.5">
-                  <span className="text-gray-500">合计扣减</span>
-                  <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.totalDebit)}` : '—'}</span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">目标链</span>
-                  <span className="text-right text-xs text-gray-700">
-                    <span className="font-medium text-gray-900">{releaseQuote?.chain.badge || '—'}</span>
-                    {releaseQuote ? ` · ${releaseQuote.chain.name}` : ''}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">收款钱包</span>
-                  <CopyableValue
-                    value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
-                    label="收款钱包地址（用户登记的稳定币接收钱包）"
-                    className="justify-end text-right text-xs"
-                    nowrap
-                  />
-                </div>
-                {releaseQuote && !releaseQuote.sufficient && (
-                  <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700">
-                    {releaseQuote.blockMessage}
+              {/* V9.69 放款展示收口：初审（财务专员）只展示转账金额与质押信息——不展示余额/手续费/收付款地址/目标链（去 Web3 化文案）；确认放款（财务管理岗）展示完整转账要素（余额校验口径不变） */}
+              {releaseStage === 'first' ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
+                  <div className="text-xs font-medium text-emerald-900">转账信息</div>
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-gray-500">转账金额</span>
+                    <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.amount)}` : '—'}</span>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
+                  <div className="text-xs font-medium text-emerald-900">转账信息</div>
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-gray-500">转账金额</span>
+                    <span className="font-bold text-emerald-700 text-base">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.amount)}` : '—'}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-gray-500 shrink-0">付款钱包</span>
+                    <CopyableValue
+                      value={releaseQuote?.walletAddress || '（汇银管理员钱包未激活）'}
+                      label="付款钱包地址（汇银管理员 MPC 钱包）"
+                      className="justify-end text-right text-xs"
+                      nowrap
+                    />
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">账户余额</span>
+                    <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.balance)}` : '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">预估手续费</span>
+                    <span className="font-medium font-mono">
+                      {releaseQuote ? `${formatWalletAmount(releaseQuote.gasFee)} ${releaseQuote.symbol}` : '—'}
+                      <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-emerald-100 pt-1.5">
+                    <span className="text-gray-500">合计扣减</span>
+                    <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.totalDebit)}` : '—'}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-gray-500 shrink-0">目标链</span>
+                    <span className="text-right text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">{releaseQuote?.chain.badge || '—'}</span>
+                      {releaseQuote ? ` · ${releaseQuote.chain.name}` : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-gray-500 shrink-0">收款钱包</span>
+                    <CopyableValue
+                      value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
+                      label="收款钱包地址（用户登记的稳定币接收钱包）"
+                      className="justify-end text-right text-xs"
+                      nowrap
+                    />
+                  </div>
+                  {releaseQuote && !releaseQuote.sufficient && (
+                    <div className="rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700">
+                      {releaseQuote.blockMessage}
+                    </div>
+                  )}
+                </div>
+              )}
               {/* V9.34 合规审核 + V9.37：铸币五类材料 + 锁仓凭证 + 业务管理员审批合同（预览/下载） */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} includeContracts />
               {/* V9.57 初审视图：备注输入（财务专员核验结论） */}
