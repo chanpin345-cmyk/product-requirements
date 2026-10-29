@@ -34,6 +34,7 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
+import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
@@ -428,6 +429,8 @@ export default function PledgePoolPage() {
   const timersRef = useRef<number[]>([]);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  // V9.69：授信申请专用弹窗（与 KYB 拆分——授信门控拦截时打开）
+  const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   // V9.60 钱包登录：还款前置登录弹窗（merchant 钱包身份确认）
   const [repayLoginOpen, setRepayLoginOpen] = useState(false);
   const [pendingRepayAfterLogin, setPendingRepayAfterLogin] = useState<{ receiptId: string; redemptionId: string } | null>(null);
@@ -702,7 +705,7 @@ export default function PledgePoolPage() {
     const creditGate = checkCreditGate('pledge');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
-      setProfileDialogOpen(true);
+      setCreditApplyDialogOpen(true);
       return;
     }
     setPledgeStep(1);
@@ -757,7 +760,7 @@ export default function PledgePoolPage() {
     if (!validity.hasCredit || !validity.withinTerm) {
       toast.warning('授信已过期或未生效', { description: '请重新完成授信申请后再发起质押借款' });
       setSubmitting(false);
-      setProfileDialogOpen(true);
+      setCreditApplyDialogOpen(true);
       return;
     }
     setSubmitting(true);
@@ -831,7 +834,7 @@ export default function PledgePoolPage() {
     const creditGate = checkCreditGate('redeem');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
-      setProfileDialogOpen(true);
+      setCreditApplyDialogOpen(true);
       return;
     }
     setRedeemStep(1);
@@ -1081,6 +1084,9 @@ export default function PledgePoolPage() {
         operator={{ name: filteredTokenized[0]?.receipt.ownerCompany }}
         scopeLabel={`${pledgeSearchQuery.trim() || pledgeStatusFilter !== 'all' ? '筛选结果' : '全部'} · ${filteredTokenized.length} 张仓单`}
       />
+
+      {/* V9.69：授信申请专用弹窗（授信门控拦截时打开） */}
+      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
       {/* V9.60 钱包登录弹窗：还款前置登录（登录成功接开原还款弹窗） */}
       <WalletLoginDialog
