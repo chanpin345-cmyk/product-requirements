@@ -400,6 +400,16 @@ export interface CreditRemaining {
   remaining: number;
 }
 
+/**
+ * 仓单质押材料固化判定（V9.70）：
+ * 首笔质押审批通过（pledgeHistory 任一记录 approvalStatus==='approved' 且仓库锁仓凭证/审批留痕成立）即彻底固化
+ * ——此后该仓单任何新质押的材料只读（传错后果自负口径：铸币时已提示确保材料正确）。
+ * 首押审批通过前（含首押审批中/驳回重提），材料可重新上传修改（唯一一次机会）。
+ */
+export function isPledgeMaterialsLocked(state: Pick<WarehouseTokenizationState, 'pledgeHistory'>): boolean {
+  return state.pledgeHistory.some((p) => p.approvalStatus === 'approved');
+}
+
 /** 剩余授信额度 = 生效授信 finalLimit − 在途占用（无生效授信时 hasCredit=false, remaining=0） */
 export function getRemainingCredit(): CreditRemaining {
   const credit = getActiveCredit();

@@ -21,7 +21,7 @@ import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS, PLEDGE_CONTRACT_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
   getItemRemainingShelfDays, formatRemainingShelfDays,
-  isMintMaterialsComplete,
+  isMintMaterialsComplete, isPledgeMaterialsLocked,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 import { getCreditValidity, getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
@@ -458,6 +458,8 @@ export default function PledgePoolPage() {
   const [pledgeDrafts, setPledgeDrafts] = useState<SelectionDraft[]>([]);
   // V9.50 质押申请材料：五类快照（初值=铸币存档）+ 补充材料（可增删改）
   const [pledgeMaterials, setPledgeMaterials] = useState<MintMaterials>({});
+  // V9.70：该仓单质押材料是否已固化（首押审批通过）——固化后材料只读
+  const [materialsLocked, setMaterialsLocked] = useState(false);
   const [pledgeExtraMaterials, setPledgeExtraMaterials] = useState<PledgeExtraMaterialFile[]>([]);
   // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考
   const [fundDate, setFundDate] = useState('');
@@ -719,6 +721,7 @@ export default function PledgePoolPage() {
     setPledgeDrafts([]);
     setPledgeMaterials({});
     setPledgeExtraMaterials([]);
+    setMaterialsLocked(false);
     setFundDate('');
     setFundAmount('');
     setSimulateLockFail(false);
@@ -733,6 +736,9 @@ export default function PledgePoolPage() {
     }
     setPledgeDrafts(initDrafts(target.receipt));
     // V9.50：材料快照初值 = 铸币存档逐份浅拷贝（快照副本，不回写铸币存档）；补充材料置空
+    // V9.70：首押判定——仓单无任何审批通过的质押 = 首押，材料可修改（唯一一次）；已固化则只读
+    const locked = isPledgeMaterialsLocked(target.state);
+    setMaterialsLocked(locked);
     setPledgeMaterials(Object.fromEntries(
       Object.entries(target.state.mintMaterials ?? {}).map(([k, f]) => [k, { ...f }]),
     ) as MintMaterials);
@@ -810,6 +816,8 @@ export default function PledgePoolPage() {
       }),
     );
     // V9.50：材料预填——上一轮质押材料快照优先，缺省回落铸币存档；补充材料浅拷贝
+    // V9.70：首押审批通过后材料固化（isPledgeMaterialsLocked）——后续质押预填已固化快照且只读
+    setMaterialsLocked(isPledgeMaterialsLocked(target.state));
     setPledgeMaterials((() => {
       const base = rec.pledgeMaterials ?? target.state.mintMaterials ?? {};
       return Object.fromEntries(Object.entries(base).map(([k, f]) => [k, { ...f }])) as MintMaterials;
@@ -1613,7 +1621,13 @@ export default function PledgePoolPage() {
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押" />
               {/* V9.50 质押申请材料：五类快照（初值=铸币存档，可替换）+ 补充材料（选传可多份） */}
-              <MintMaterialsUploadList materials={pledgeMaterials} onChange={setPledgeMaterials} title="质押申请材料（铸币材料快照 · 五类必传）" />
+              <MintMaterialsUploadList
+                materials={pledgeMaterials}
+                onChange={setPledgeMaterials}
+                title={materialsLocked ? '质押申请材料（已固化 · 铸币材料快照）' : '质押申请材料（铸币材料快照 · 五类必传）'}
+                readOnly={materialsLocked}
+                hint={materialsLocked ? '该仓单首笔质押已审批通过，质押材料已固化——此后基于该仓单的任何新质押均不可修改材料（传错后果自负，铸币时已提示确保材料正确）。' : '首笔质押审批通过后材料将固化——此后该仓单的新质押不可再修改（唯一一次修改机会，请确保材料正确）。'}
+              />
               <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
               {/* V9.52 用款计划（单笔 · 必填）：期望用款日期 + 金额需求——供汇银业务管理员人工核定参考 */}
               <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-2">

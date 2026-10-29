@@ -187,7 +187,10 @@ export default function WarehouseTokenizationPage() {
         status: 'assigned',
         deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],
       });
-      toast.success('铸币申请已提交，已通知合约技术服务机构（Starry）');
+      // V9.70：铸币材料固化口径提示——传错后果自负
+      toast.success('铸币申请已提交，已通知合约技术服务机构（Starry）', {
+        description: '请确保五类材料真实准确：材料将随仓单固化，仅首笔质押审批通过前可修改一次，传错后果自负',
+      });
       setDialogOpen(false);
       setSelectedReceiptId(null);
     } finally {

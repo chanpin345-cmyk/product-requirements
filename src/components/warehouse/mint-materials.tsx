@@ -55,12 +55,16 @@ async function readFileAsDataUrl(f: File): Promise<string | undefined> {
  * 每行 = 材料名 + 上传/重传按钮 + 已上传态（文件名/大小/预览/移除）。
  * V9.50：title 可选参数——质押弹窗复用时标题改「质押申请材料」。
  */
-export function MintMaterialsUploadList({ materials, onChange, title = '铸币申请材料' }: {
+export function MintMaterialsUploadList({ materials, onChange, title = '铸币申请材料', readOnly = false, hint }: {
   materials: MintMaterials;
   /** 函数式更新——多文件连续/并发上传时避免以渲染期旧快照互相覆盖 */
   onChange: (updater: (prev: MintMaterials) => MintMaterials) => void;
   /** 上下文标题（质押弹窗传「质押申请材料」） */
   title?: string;
+  /** V9.70 只读态：首押审批通过后材料固化——后续质押仅可查看不可替换 */
+  readOnly?: boolean;
+  /** 提示文案（只读=固化提示；可编辑=首押唯一一次提示） */
+  hint?: string;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
@@ -86,9 +90,12 @@ export function MintMaterialsUploadList({ materials, onChange, title = '铸币�
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-gray-800">{title} <span className="text-red-500">*</span></div>
+        <div className="text-sm font-medium text-gray-800">{title}{!readOnly && <span className="text-red-500"> *</span>}</div>
         <div className="text-[11px] text-gray-400">{MINT_MATERIAL_KEYS.filter((k) => materials[k]).length} / {MINT_MATERIAL_KEYS.length} 已上传</div>
       </div>
+      {hint && (
+        <div className={`rounded-md border px-2.5 py-1.5 text-[11px] ${readOnly ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-sky-200 bg-sky-50 text-sky-700'}`}>{hint}</div>
+      )}
       {MINT_MATERIAL_KEYS.map((key) => {
         const file = materials[key];
         return (
@@ -115,16 +122,18 @@ export function MintMaterialsUploadList({ materials, onChange, title = '铸币�
                     <Eye className="h-3.5 w-3.5 mr-0.5" /> 预览
                   </Button>
                 )}
-                <label className={`inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border transition-colors ${file ? 'border-gray-200 text-gray-600 hover:bg-gray-50' : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}>
-                  {busyKey === key ? '读取中…' : file ? '重新上传' : '上传'}
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp"
-                    className="hidden"
-                    disabled={busyKey === key}
-                    onChange={(e) => { void handlePick(key, e.target.files?.[0]); e.target.value = ''; }}
-                  />
-                </label>
+                {!readOnly && (
+                  <label className={`inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border transition-colors ${file ? 'border-gray-200 text-gray-600 hover:bg-gray-50' : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}>
+                    {busyKey === key ? '读取中…' : file ? '重新上传' : '上传'}
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp"
+                      className="hidden"
+                      disabled={busyKey === key}
+                      onChange={(e) => { void handlePick(key, e.target.files?.[0]); e.target.value = ''; }}
+                    />
+                  </label>
+                )}
               </div>
             </div>
           </div>
