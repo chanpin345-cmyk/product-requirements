@@ -989,7 +989,7 @@ export default function ScfPledgesPage() {
                   <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.balance)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Gas 费</span>
+                  <span className="text-gray-500">预估手续费</span>
                   <span className="font-medium font-mono">
                     {releaseQuote ? `${formatWalletAmount(releaseQuote.gasFee)} ${releaseQuote.symbol}` : '—'}
                     <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>

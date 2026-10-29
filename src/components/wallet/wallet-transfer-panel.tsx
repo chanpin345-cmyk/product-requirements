@@ -38,9 +38,8 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** V9.5：gas 档位（slow/recommended/fast，对应不同费率）与自定义费额 */
-  const [gasTier, setGasTier] = useState<'slow' | 'recommended' | 'fast'>('recommended');
-  const [gasFee, setGasFee] = useState('0.0001');
+  /** V9.68 修订三：gas 档位选择下线——统一按推荐档固定「预估手续费」，用户不再选择/输入 */
+  const [gasFee, setGasFee] = useState(String(GAS_BASE_FEE));
   /** V9.4：联系人选择弹框 */
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
@@ -290,44 +289,10 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
             </div>
             <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
           </div>
-          {/* V9.5：gas 费区块（借鉴 BTCking——三档速度 + 矿工费换算，去掉代付） */}
-          <div className="space-y-1.5">
-            <Label>Gas 费</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {GAS_TIERS.map((tier) => {
-                const tierFee = Number((GAS_BASE_FEE * tier.multiplier).toFixed(4));
-                const active = gasTier === tier.key;
-                return (
-                  <button
-                    key={tier.key}
-                    type="button"
-                    className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-2 py-2.5 transition-colors ${active ? 'border-sky-400 bg-sky-50/60' : 'border-gray-200 bg-gray-50/60 hover:border-gray-300'}`}
-                    onClick={() => { setGasTier(tier.key); setGasFee(String(tierFee)); }}
-                  >
-                    {active && (
-                      <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-sky-400 text-white flex items-center justify-center">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
-                    <span className={`text-sm font-medium ${active ? 'text-sky-700' : 'text-gray-500'}`}>{tier.label}</span>
-                    <span className={`text-[11px] ${active ? 'text-sky-600' : 'text-gray-400'}`}>{tierFee} {assetSymbol}/B</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span>矿工费</span>
-              <Input
-                type="number"
-                min={0}
-                step="0.0001"
-                value={gasFee}
-                onChange={(e) => setGasFee(e.target.value)}
-                className="h-7 w-24 font-mono text-xs"
-                placeholder="0.0001"
-              />
-              <span>{assetSymbol}</span>
-            </div>
+          {/* V9.68 修订三：Gas 费改为「预估手续费」固定展示——不再提供档位选择与自定义矿工费输入 */}
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2.5">
+            <span className="text-sm text-gray-500">预估手续费</span>
+            <span className="font-mono text-sm font-medium text-gray-800">{gasFee} {assetSymbol}</span>
           </div>
           <div className="space-y-1.5">
             <Label>备注（选填）</Label>
@@ -351,7 +316,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
             <div className="rounded-lg bg-gray-50 border border-gray-200 p-2.5 space-y-1 text-xs">
               <div className="flex justify-between"><span className="text-gray-500">转出资产</span><span className="font-medium">{assetSymbol} {Number(amount || 0).toLocaleString()}</span></div>
               <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">收款地址</span><span className="font-mono text-right break-all">{toAddress || '—'}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">Gas 费</span><span className="font-mono">{gasFee} {assetSymbol}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">预估手续费</span><span className="font-mono">{gasFee} {assetSymbol}</span></div>
               {pendingRedemption && <div className="flex justify-between"><span className="text-gray-500">业务关联</span><span className="text-[11px] text-emerald-700">解押还款 · {pendingRedemption.receiptNo}</span></div>}
             </div>
             <div className="space-y-1.5">
@@ -435,11 +400,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
 }
 
 /** V9.5：gas 档位定义（费率以转出代币计价；slow 0.5x / recommended 1x / fast 2x 基准费率） */
-const GAS_TIERS: Array<{ key: 'slow' | 'recommended' | 'fast'; label: string; multiplier: number }> = [
-  { key: 'slow', label: '慢', multiplier: 0.5 },
-  { key: 'recommended', label: '推荐', multiplier: 1 },
-  { key: 'fast', label: '快', multiplier: 2 },
-];
 const GAS_BASE_FEE = 0.0001;
 
 /** 种子伪 QR SVG（模式照 two-factor-auth-settings.tsx，seed=mpcAddress） */

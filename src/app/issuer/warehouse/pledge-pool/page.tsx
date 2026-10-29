@@ -1802,7 +1802,7 @@ export default function PledgePoolPage() {
                   <span className="font-medium">{repayQuote ? `${repayQuote.symbol} ${formatWalletAmount(repayQuote.balance)}` : '—'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Gas 费</span>
+                  <span className="text-gray-500">预估手续费</span>
                   <span className="font-medium font-mono">
                     {repayQuote ? `${formatWalletAmount(repayQuote.gasFee)} ${repayQuote.symbol}` : '—'}
                     <span className="text-gray-400 font-normal font-sans ml-1">（{repayQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>

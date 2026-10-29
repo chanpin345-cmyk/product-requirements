@@ -191,7 +191,7 @@ export function TransferBizSection({ fields }: { fields: TransferOnChainFields }
       <DetailRow label="付款方"><span className="font-medium text-xs">{fields.fromLabel}</span></DetailRow>
       <DetailRow label="收款方"><span className="font-medium text-xs">{fields.toLabel}</span></DetailRow>
       <DetailRow label="转账金额"><span className="font-medium">{fields.symbol} {formatWalletAmount(fields.amount)}</span></DetailRow>
-      <DetailRow label="Gas 费"><span className="font-mono text-xs">{formatWalletAmount(fields.gasFee)} {fields.symbol}</span></DetailRow>
+      <DetailRow label="预估手续费"><span className="font-mono text-xs">{formatWalletAmount(fields.gasFee)} {fields.symbol}</span></DetailRow>
       <DetailRow label="合计扣减">
         <span className="font-medium">{fields.symbol} {formatWalletAmount(fields.gasSponsor === 'sponsored' ? fields.amount : fields.amount + fields.gasFee)}</span>
       </DetailRow>
