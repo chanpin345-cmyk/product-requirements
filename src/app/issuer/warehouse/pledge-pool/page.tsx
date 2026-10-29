@@ -24,7 +24,9 @@ import {
   isMintMaterialsComplete,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
-import { getCreditValidity } from '@/lib/warehouse-credit-application';
+import { getCreditValidity, getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
+import { getRemainingCredit } from '@/lib/warehouse-tokenization';
+import { CreditCard as CreditCardIcon } from 'lucide-react';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
@@ -35,6 +37,7 @@ import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
+import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
@@ -431,6 +434,9 @@ export default function PledgePoolPage() {
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   // V9.69：授信申请专用弹窗（与 KYB 拆分——授信门控拦截时打开）
   const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
+  // V9.69：授信状态卡（从工作台迁入——借款/还款页是授信消费场景）+ 进度/申请弹窗
+  const creditSignal = useWarehouseCreditSignal();
+  const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   // V9.60 钱包登录：还款前置登录弹窗（merchant 钱包身份确认）
   const [repayLoginOpen, setRepayLoginOpen] = useState(false);
   const [pendingRepayAfterLogin, setPendingRepayAfterLogin] = useState<{ receiptId: string; redemptionId: string } | null>(null);
@@ -1054,6 +1060,61 @@ export default function PledgePoolPage() {
         </div>
       </div>
 
+      {/* V9.69 企业预授信状态卡（从工作台迁入 · 五态）——借款/还款页是授信消费场景 */}
+      {mounted && profileComplete && (() => {
+        void creditSignal;
+        const latest: WarehouseCreditApplication | null = getLatestCreditApplication();
+        const active = getActiveCredit();
+        const rem = getRemainingCredit();
+        if (!latest) {
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <div className="flex items-center gap-3 text-sm text-amber-800">
+                <div className="h-8 w-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
+                <span>申请企业预授信——授信额度生效后作为质押借款核定上限</span>
+              </div>
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请</Button>
+            </div>
+          );
+        }
+        if (isCreditInReview(latest)) {
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+              <div className="flex items-center gap-3 text-sm text-blue-800">
+                <div className="h-8 w-8 rounded-lg bg-blue-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
+                <span>{CREDIT_STATUS_LABELS[latest.status]} · 第 {latest.round} 轮申请审批中</span>
+              </div>
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditProgressDialogOpen(true)}>查看进度</Button>
+            </div>
+          );
+        }
+        if (latest.status === 'approved' && active) {
+          const validity = getCreditValidity();
+          const termText = validity.expiresAt
+            ? ` · 有效期至 ${validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 ${validity.remainingDays} 天）`
+            : ' · 长期有效';
+          const expired = validity.hasCredit && !validity.withinTerm;
+          return (
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 ${expired ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-emerald-50/60'}`}>
+              <div className={`flex items-center gap-3 text-sm ${expired ? 'text-red-800' : 'text-emerald-800'}`}>
+                <div className={`h-8 w-8 rounded-lg text-white flex items-center justify-center shrink-0 ${expired ? 'bg-red-600' : 'bg-emerald-600'}`}><CreditCardIcon className="h-4 w-4" /></div>
+                <span>{expired ? '授信已过期' : '已授信'} {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
+              </div>
+              <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" onClick={() => setCreditApplyDialogOpen(true)}>调整授信</Button>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+            <div className="flex items-center gap-3 text-sm text-red-700">
+              <div className="h-8 w-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
+              <span>授信申请被驳回（第 {latest.round} 轮 · {latest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{latest.rejectReason}</span>
+            </div>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>修改并重新提交</Button>
+          </div>
+        );
+      })()}
+
       {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截质押/解质押/入池/还款） */}
       {mounted && !profileComplete && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
@@ -1087,6 +1148,7 @@ export default function PledgePoolPage() {
 
       {/* V9.69：授信申请专用弹窗（授信门控拦截时打开） */}
       <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
+      <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
 
       {/* V9.60 钱包登录弹窗：还款前置登录（登录成功接开原还款弹窗） */}
       <WalletLoginDialog

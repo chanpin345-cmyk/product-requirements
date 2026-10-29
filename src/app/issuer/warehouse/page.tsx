@@ -28,8 +28,6 @@ import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-gua
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
-import { getLatestCreditApplication, getActiveCredit, getCreditValidity, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
-import { CreditCard as CreditCardIcon } from 'lucide-react';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { MintMaterialsUploadList, WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
@@ -61,7 +59,6 @@ export default function WarehouseTokenizationPage() {
   const openProfileDialog = () => { setProfileDialogOpen(true); };
   const [profileComplete, setProfileComplete] = useState(true);
   // V9.58 企业预授信状态卡
-  const creditSignal = useWarehouseCreditSignal();
   const searchParams = useSearchParams();
   const [submitting, setSubmitting] = useState(false);
   /** V9.28 铸币申请材料（五类随附单据，提交申请必传齐全） */
@@ -237,64 +234,7 @@ export default function WarehouseTokenizationPage() {
       )}
       {/* V9.59：KYB 已完善态不再单独展示横幅——完整企业信息融入「用户资料」页（/issuer/settings），工作台仅保留授信状态卡 */}
 
-      {/* V9.58 企业预授信状态卡（KYB 已完善后显示 · 四态） */}
-      {mounted && profileComplete && (() => {
-        void creditSignal;
-        const latest: WarehouseCreditApplication | null = getLatestCreditApplication();
-        const active = getActiveCredit();
-        const rem = getRemainingCredit();
-        if (!latest) {
-          return (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-              <div className="flex items-center gap-3 text-sm text-amber-800">
-                <div className="h-8 w-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
-                <span>申请企业预授信——授信额度生效后作为质押借款核定上限</span>
-              </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请</Button>
-            </div>
-          );
-        }
-        if (isCreditInReview(latest)) {
-          return (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-              <div className="flex items-center gap-3 text-sm text-blue-800">
-                <div className="h-8 w-8 rounded-lg bg-blue-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
-                <span>{CREDIT_STATUS_LABELS[latest.status]} · 第 {latest.round} 轮申请审批中</span>
-              </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditProgressDialogOpen(true)}>查看进度</Button>
-            </div>
-          );
-        }
-        if (latest.status === 'approved' && active) {
-          // V9.67 修订四：有效期展示（finalTermDays 生效日起算）——过期红字提示重新申请
-          const validity = getCreditValidity();
-          const termText = validity.expiresAt
-            ? ` · 有效期至 ${validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 ${validity.remainingDays} 天）`
-            : ' · 长期有效';
-          const expired = validity.hasCredit && !validity.withinTerm;
-          return (
-            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 ${expired ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-emerald-50/60'}`}>
-              <div className={`flex items-center gap-3 text-sm ${expired ? 'text-red-800' : 'text-emerald-800'}`}>
-                <div className={`h-8 w-8 rounded-lg text-white flex items-center justify-center shrink-0 ${expired ? 'bg-red-600' : 'bg-emerald-600'}`}><CreditCardIcon className="h-4 w-4" /></div>
-                <span>{expired ? '授信已过期' : '已授信'} {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
-              </div>
-              <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" asChild>
-                <a href="/issuer/settings">企业资料</a>
-              </Button>
-            </div>
-          );
-        }
-        return (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-            <div className="flex items-center gap-3 text-sm text-red-700">
-              <div className="h-8 w-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
-              <span>授信申请被驳回（第 {latest.round} 轮 · {latest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{latest.rejectReason}</span>
-            </div>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>修改并重新提交</Button>
-          </div>
-        );
-      })()}
-
+      {/* V9.69：授信状态卡迁至「仓单借款/还款」页（授信消费场景）——工作台不再展示 */}
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
       {/* V9.68 修订：授信进度弹窗（查看进度专用） */}
