@@ -26,6 +26,7 @@ import {
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
 import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { getLatestCreditApplication, getActiveCredit, getCreditValidity, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
 import { CreditCard as CreditCardIcon } from 'lucide-react';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
@@ -52,6 +53,8 @@ export default function WarehouseTokenizationPage() {
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  // V9.68 修订：授信进度专用弹窗（查看进度——不渲染 KYB 全表单）
+  const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   const [profileFocusCredit, setProfileFocusCredit] = useState(false);
   const openProfileDialog = (focusCredit = false) => { setProfileFocusCredit(focusCredit); setProfileDialogOpen(true); };
   const [profileComplete, setProfileComplete] = useState(true);
@@ -256,7 +259,7 @@ export default function WarehouseTokenizationPage() {
                 <div className="h-8 w-8 rounded-lg bg-blue-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
                 <span>{CREDIT_STATUS_LABELS[latest.status]} · 第 {latest.round} 轮申请审批中</span>
               </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setProfileDialogOpen(true)}>查看进度</Button>
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditProgressDialogOpen(true)}>查看进度</Button>
             </div>
           );
         }
@@ -292,6 +295,8 @@ export default function WarehouseTokenizationPage() {
 
       {/* 企业信息完善弹窗（共用组件） */}
       <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={(open) => { setProfileDialogOpen(open); if (!open) setProfileFocusCredit(false); }} initialCreditFocus={profileFocusCredit} />
+      {/* V9.68 修订：授信进度弹窗（查看进度专用） */}
+      <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
 
       {/* 仓单列表 */}
       <Card>
