@@ -166,9 +166,10 @@ export function WarehouseIssuerProfileDialog({
         certificate: { fileName: certFileName.trim(), size: certFileSize, uploadedAt: new Date().toISOString() },
         contactEmail: normalizedEmail,
       });
-      // V9.58：同步提交授信申请
+      // V9.58：同步提交授信申请（V9.68 修复：V9.67 修订三改按地区清单后，financeMaterial 仅回填时才有值——
+      // 首申用户恒 null 导致授信静默不提交；改以必传文件校验已通过为条件，提交时再防重复）
       let creditSubmitted = false;
-      if (needCreditSubmit && financeMaterial) {
+      if (needCreditSubmit) {
         const submitted = submitCreditApplication({
           companyRegion,
           contactPerson,
@@ -181,6 +182,10 @@ export function WarehouseIssuerProfileDialog({
           expectedAmount: expectedAmount.trim() ? parsedExpected : undefined,
         });
         creditSubmitted = Boolean(submitted);
+        if (!submitted) {
+          // 提交失败（数据层守卫拒绝）——显式报错而非静默吞掉
+          toast.error('授信申请提交失败', { description: '请检查资料后重试；若多次失败请刷新页面后重新提交' });
+        }
       }
       setHasSavedThisSession(true);
       toast.success(creditSubmitted ? '企业信息已完善 · 授信申请已提交，待汇银业务专员初审' : '企业信息已完善，可以发起铸币申请 / 质押 / 解质押 / 销毁', {
