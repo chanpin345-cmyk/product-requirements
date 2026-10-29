@@ -540,7 +540,8 @@ export default function ScfCreditsPage() {
                     </div>
                   ) : null;
                 })()}
-                <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}{secondTarget.firstReviewNote ? ` · ${secondTarget.firstReviewNote}` : ''}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}</span></div>
+                {secondTarget.firstReviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">初审意见</span><span className="text-xs text-right text-blue-800">{secondTarget.firstReviewNote}</span></div>}
               </div>
                 {/* V9.59 申请资料（V9.67 修订三：按公司所属地区展示对应清单） */}
                 <div className="space-y-1.5">

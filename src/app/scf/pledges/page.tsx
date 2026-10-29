@@ -1060,6 +1060,16 @@ export default function ScfPledgesPage() {
                   <p className="text-[11px] text-gray-400">初审仅核验入池凭证与放款要素，不执行转账——财务管理岗确认（凭据验证）后才真实放款。</p>
                 </div>
               )}
+              {/* V9.69：确认视图展示放款初审留痕（财务专员核验意见——财务管理岗确认前可见） */}
+              {releaseStage === 'confirm' && selected.pledge.releaseReviewedBy && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-sm space-y-1">
+                  <div className="text-xs font-medium text-indigo-700 flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> 放款初审留痕（财务专员）</div>
+                  <div className="text-xs text-gray-600">
+                    {selected.pledge.releaseReviewedBy} · {selected.pledge.releaseReviewedAt ? new Date(selected.pledge.releaseReviewedAt).toLocaleString('zh-CN') : ''}
+                    {selected.pledge.releaseReviewNote ? ` · ${selected.pledge.releaseReviewNote}` : ''}
+                  </div>
+                </div>
+              )}
               {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入——仅确认视图 */}
               <div className={`rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5 ${releaseStage === 'first' ? 'hidden' : ''}`}>
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
