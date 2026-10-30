@@ -43,6 +43,7 @@ export const PLEDGE_APPROVAL_LABELS: Record<PledgeRecord['approvalStatus'], stri
   pending: '待审批',
   approved: '已审批通过',
   rejected: '已驳回',
+  cancelled: '已撤销',
 };
 
 /** 仓库锁仓回执状态中文标签（undefined 按既有口径视为已锁仓） */

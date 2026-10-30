@@ -35,6 +35,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           : p.tokenTransferredAt ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100'
           : p.approvalStatus === 'approved' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
           : p.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700 hover:bg-red-100'
+          : p.approvalStatus === 'cancelled' ? (p.cancelUnlockPending ? 'bg-amber-100 text-amber-800 hover:bg-amber-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-100')
           : 'bg-amber-100 text-amber-800 hover:bg-amber-100'
         }>
           {p.lockStatus === 'failed' ? '仓库锁仓失败'
@@ -43,6 +44,7 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
            : p.tokenTransferredAt ? '代币已入池 · 待放款'
            : p.approvalStatus === 'approved' ? '已审批 · 待代币入池'
            : p.approvalStatus === 'rejected' ? '审批被驳回'
+           : p.approvalStatus === 'cancelled' ? (p.cancelUnlockPending ? '已撤销 · 仓库解锁中' : '已撤销 · 货权已释放')
            : '质押池审核中（人工定价）'}
         </Badge>
         <span className="text-xs text-gray-400 ml-auto">{new Date(p.startedAt).toLocaleString('zh-CN')}</span>
@@ -67,6 +69,21 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           </span>
         ))}
       </div>
+      {/* V9.71 撤销流程：撤销时间/驳回关联 + 仓库解锁凭证（撤销中占位/完成展示） */}
+      {p.approvalStatus === 'cancelled' && (
+        <div className="space-y-1">
+          <div className="text-[11px] text-gray-500">
+            用户撤销（驳回后未重新提交）：撤销于 <b className="text-gray-700">{p.cancelledAt ? new Date(p.cancelledAt).toLocaleString('zh-CN') : '—'}</b>{p.rejectReason ? ` · 原驳回理由：${p.rejectReason}` : ''}
+          </div>
+          {p.cancelUnlockPending ? (
+            <div className="text-[11px] text-amber-600">仓库解除锁仓中——请耐心等待仓库上传解锁仓凭证（上传后货权释放，可重新发起新质押）</div>
+          ) : p.cancelUnlockVoucher ? (
+            <div className="text-[11px] text-gray-500">
+              仓库解锁仓凭证：<b className="text-gray-700">{p.cancelUnlockVoucher.name}</b> · {new Date(p.cancelUnlockedAt || p.cancelUnlockVoucher.uploadedAt).toLocaleString('zh-CN')} · {p.cancelUnlockVoucher.uploadedBy}
+            </div>
+          ) : null}
+        </div>
+      )}
       {/* V9.29：仓库锁仓凭证（WMS 后台上传；待锁仓时显示占位） */}
       {p.lockStatus === 'pending' ? (
         <div className="text-[11px] text-amber-600">仓库锁仓凭证：待仓库后台上传</div>

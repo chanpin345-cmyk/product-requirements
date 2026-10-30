@@ -53,9 +53,10 @@ export default function PledgeHistoryPage() {
       for (const p of state.pledgeHistory) {
         const released = p.releasedHkdap > 0;
         const rejected = p.approvalStatus === 'rejected';
+        const cancelled = p.approvalStatus === 'cancelled';
         const lockFailed = p.lockStatus === 'failed';
-        if (!released && !rejected && !lockFailed) continue;
-        result.push({ key: `p_${p.id}`, receiptNo: receipt.receiptNo, receiptId: receipt.id, receiptName: receipt.name, tokenSymbol, at: released ? (p.releasedAt || p.startedAt) : (p.rejectedAt || p.lockFailedAt || p.startedAt), kind: 'pledge', record: p, walletAddress: state.issuerWalletAddress });
+        if (!released && !rejected && !cancelled && !lockFailed) continue;
+        result.push({ key: `p_${p.id}`, receiptNo: receipt.receiptNo, receiptId: receipt.id, receiptName: receipt.name, tokenSymbol, at: released ? (p.releasedAt || p.startedAt) : cancelled ? (p.cancelledAt || p.startedAt) : (p.rejectedAt || p.lockFailedAt || p.startedAt), kind: 'pledge', record: p, walletAddress: state.issuerWalletAddress });
       }
       for (const r of state.redemptionHistory) {
         const settled = r.approvalStatus === 'settled';

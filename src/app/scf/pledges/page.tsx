@@ -484,6 +484,7 @@ export default function ScfPledgesPage() {
                 isPending && awaitingFirst ? { text: '待初审（人工定价）', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' } :
                 isPending && awaitingSecond ? { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
+                pledge.approvalStatus === 'cancelled' ? { text: '已撤销', cls: 'bg-gray-100 text-gray-500 hover:bg-gray-100' } :
                 currentStatus === 'approved' ? { text: '已审批 · 待代币入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 currentStatus === 'transferred' && awaitingReleaseFirst ? { text: '代币已入池 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
                 currentStatus === 'transferred' && awaitingReleaseConfirm ? { text: '代币已入池 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
@@ -670,6 +671,9 @@ export default function ScfPledgesPage() {
                         )}
                         {pledge.rejectReason && (
                           <span className="inline-flex items-center gap-1 text-red-600"><Ban className="h-3 w-3" />驳回理由：{pledge.rejectReason}{pledge.rejectedAt ? `（${new Date(pledge.rejectedAt).toLocaleString('zh-CN')}）` : ''}</span>
+                        )}
+                        {pledge.approvalStatus === 'cancelled' && (
+                          <span className="inline-flex items-center gap-1 text-gray-500"><XCircle className="h-3 w-3" />已撤销{pledge.cancelledAt ? `（${new Date(pledge.cancelledAt).toLocaleString('zh-CN')}）` : ''}{pledge.cancelUnlockPending ? ' · 仓库解除锁仓中' : pledge.cancelUnlockVoucher ? ' · 仓库已解锁货权' : ''}</span>
                         )}
                         {pledge.approvedAt && (
                           <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" />审批通过 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>

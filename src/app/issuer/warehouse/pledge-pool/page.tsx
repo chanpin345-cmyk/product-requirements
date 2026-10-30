@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, TableProperties, FileSpreadsheet,
-  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2,
+  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CheckCircle2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS, PLEDGE_CONTRACT_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
   getItemRemainingShelfDays, formatRemainingShelfDays,
-  isMintMaterialsComplete, isPledgeMaterialsLocked,
+  isMintMaterialsComplete, isPledgeMaterialsLocked, cancelPledge,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 import { getCreditValidity, getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
@@ -437,6 +437,8 @@ export default function PledgePoolPage() {
   // V9.69：授信状态卡（从工作台迁入——借款/还款页是授信消费场景）+ 进度/申请弹窗
   const creditSignal = useWarehouseCreditSignal();
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
+  // V9.71：撤销被驳回质押申请（确认弹窗目标）
+  const [cancelTarget, setCancelTarget] = useState<{ receiptId: string; pledgeId: string; rejectReason?: string } | null>(null);
   // V9.60 钱包登录：还款前置登录弹窗（merchant 钱包身份确认）
   const [repayLoginOpen, setRepayLoginOpen] = useState(false);
   const [pendingRepayAfterLogin, setPendingRepayAfterLogin] = useState<{ receiptId: string; redemptionId: string } | null>(null);
@@ -527,10 +529,14 @@ export default function PledgePoolPage() {
         || ps === 'approved'
         || state.redemptionHistory.some((r) => r.approvalStatus === 'approved')
       );
-      case 'pledge_ongoing': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps);
+      case 'pledge_ongoing': return ['pledged', 'approved', 'transferred', 'accruing'].includes(ps)
+        // V9.71 撤销中（仓库解除锁仓在途）也归质押进行中
+        || (ps === 'pledged' && state.pledge?.approvalStatus === 'cancelled' && state.pledge.cancelUnlockPending === true);
       case 'redeem_ongoing': return state.redemptionHistory.some((r) => ['pending_review', 'approved', 'repaid', 'awaiting_unlock'].includes(r.approvalStatus));
       case 'available': return ps === 'available';
-      case 'finished': return ['redeemed', 'partially_redeemed', 're_pledged', 'burned'].includes(ps) || state.ownership === 'held_by_huiyin';
+      case 'finished': return ['redeemed', 'partially_redeemed', 're_pledged', 'burned'].includes(ps) || state.ownership === 'held_by_huiyin'
+        // V9.71 已撤销（解锁完成，货权已释放）
+        || (state.pledge?.approvalStatus === 'cancelled' && state.pledge.cancelUnlockPending !== true);
       default: return true;
     }
   };
@@ -1156,6 +1162,48 @@ export default function PledgePoolPage() {
 
       {/* V9.69：授信申请专用弹窗（授信门控拦截时打开） */}
       <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
+
+      {/* V9.71：撤销被驳回质押申请确认弹窗 */}
+      <Dialog open={cancelTarget !== null} onOpenChange={(open) => !open && setCancelTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-red-500" />
+              撤销质押申请
+            </DialogTitle>
+          </DialogHeader>
+          {cancelTarget && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
+                <div className="font-medium">撤销后该笔质押申请将终止（不可恢复）</div>
+                {cancelTarget.rejectReason && <div className="mt-1">驳回理由：{cancelTarget.rejectReason}</div>}
+              </div>
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-xs text-blue-700 space-y-1">
+                <div>撤销后仓库将解除货品锁仓——请耐心等待仓库上传解锁仓凭证，货权释放后可重新发起新质押。</div>
+                <div className="text-gray-500">撤销前可先「修改并重新提交」原申请（保留原质押单号）。</div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelTarget(null)}>取消</Button>
+            <Button
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => {
+                if (!cancelTarget) return;
+                const next = cancelPledge(cancelTarget.receiptId, cancelTarget.pledgeId);
+                if (!next) {
+                  toast.error('撤销失败', { description: '该质押申请状态已变更，请刷新后重试' });
+                  return;
+                }
+                toast.success('质押申请已撤销', { description: '仓库正在解除货品锁仓中，请耐心等待——仓库上传解锁仓凭证后货权释放，可重新发起新质押' });
+                setCancelTarget(null);
+              }}
+            >
+              确认撤销
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
 
       {/* V9.60 钱包登录弹窗：还款前置登录（登录成功接开原还款弹窗） */}
@@ -1395,7 +1443,32 @@ export default function PledgePoolPage() {
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
                         </Button>
+                        <Button size="sm" variant="outline" className="border-gray-300 text-gray-600 hover:bg-gray-50" onClick={() => setCancelTarget({ receiptId: receipt.id, pledgeId: pledge.id, rejectReason: pledge.rejectReason })}>
+                          撤销申请
+                        </Button>
                       </div>
+                    </div>
+                  )}
+
+                  {/* V9.71 质押申请已撤销 · 仓库解除锁仓中（货品仍锁仓，等仓库上传解锁凭证） */}
+                  {pledge?.approvalStatus === 'cancelled' && pledge.cancelUnlockPending && (
+                    <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
+                      <div className="text-blue-700 flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        <b>质押申请已撤销</b>：仓库正在解除货品锁仓中，请耐心等待
+                      </div>
+                      <div className="mt-1 text-xs text-blue-600/80">撤销时间 {pledge.cancelledAt ? new Date(pledge.cancelledAt).toLocaleString('zh-CN') : '—'} · 仓库上传解锁仓凭证后货权释放，可重新发起新质押</div>
+                    </div>
+                  )}
+
+                  {/* V9.71 质押申请已撤销 · 仓库已解锁货权（终态留痕） */}
+                  {pledge?.approvalStatus === 'cancelled' && !pledge.cancelUnlockPending && (
+                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
+                      <div className="text-gray-700 flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" />
+                        <b>质押申请已撤销</b>：仓库已解除货品锁仓{pledge.cancelUnlockVoucher ? `（解锁凭证：${pledge.cancelUnlockVoucher.name}）` : ''}，可重新发起新质押
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">撤销时间 {pledge.cancelledAt ? new Date(pledge.cancelledAt).toLocaleString('zh-CN') : '—'}{pledge.cancelUnlockedAt ? ` · 解锁完成 ${new Date(pledge.cancelUnlockedAt).toLocaleString('zh-CN')}` : ''}</div>
                     </div>
                   )}
 

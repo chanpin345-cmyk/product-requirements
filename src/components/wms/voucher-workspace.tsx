@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, CheckCircle2, ChevronRight, Download, Eye, FileText,
-  Lock, PackageOpen, Search, Unlock, Upload,
+  Lock, PackageOpen, Search, Unlock, Upload, XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import { formatReceiptValue, formatTokenAmount, type WarehouseReceipt } from '@/
 import {
   getAllReceiptsWithState, useWarehouseTokenizationSignal,
   submitLockVoucher, reportLockFailure, submitUnlockVoucher,
+  submitPledgeCancelUnlockVoucher,
   formatRemainingShelfDays,
   type ItemSelection, type PledgeRecord, type RedemptionRecord,
   type WarehouseVoucherFile,
@@ -52,6 +53,9 @@ export interface VoucherRow {
 /** 待锁仓行 / 待解锁行 */
 export interface LockPendingRow { receipt: WarehouseReceipt; pledge: PledgeRecord; tokenSymbol?: string }
 export interface UnlockPendingRow { receipt: WarehouseReceipt; redemption: RedemptionRecord }
+
+/** V9.71 质押撤销解锁待办行：用户撤销被驳回质押申请，仓库解除锁仓中 */
+export interface PledgeCancelRow { receipt: WarehouseReceipt; pledge: PledgeRecord }
 
 /** 读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档）——与 mint-materials 同口径 */
 async function readFileAsDataUrl(f: File): Promise<string | undefined> {
@@ -82,6 +86,7 @@ export function useWmsVoucherData() {
       mounted: false,
       lockRows: [] as LockPendingRow[],
       unlockRows: [] as UnlockPendingRow[],
+      pledgeCancelRows: [] as PledgeCancelRow[],
       lockVouchers: [] as VoucherRow[],
       unlockVouchers: [] as VoucherRow[],
     };
@@ -89,11 +94,14 @@ export function useWmsVoucherData() {
     const all = getAllReceiptsWithState();
     const lock: LockPendingRow[] = [];
     const unlock: UnlockPendingRow[] = [];
+    const pledgeCancelRows: PledgeCancelRow[] = [];
     const lockVouchers: VoucherRow[] = [];
     const unlockVouchers: VoucherRow[] = [];
     all.forEach(({ receipt, state }) => {
       state.pledgeHistory.forEach((p) => {
         if (p.lockStatus === 'pending') lock.push({ receipt, pledge: p, tokenSymbol: state.mintDelivery?.tokenSymbol });
+        // V9.71 质押撤销解锁：用户撤销被驳回质押申请，仓库上传解锁凭证完成撤销
+        if (p.approvalStatus === 'cancelled' && p.cancelUnlockPending) pledgeCancelRows.push({ receipt, pledge: p });
         // 已交锁仓凭证：仅 locked（failed 不显示凭证）
         if (p.lockVoucher && p.lockStatus === 'locked') {
           lockVouchers.push({ key: `lock-${p.id}`, kind: 'lock', receiptNo: p.receiptNo, recordId: p.id, file: p.lockVoucher });
@@ -110,7 +118,8 @@ export function useWmsVoucherData() {
     unlock.sort((a, b) => (b.redemption.settledAt || '').localeCompare(a.redemption.settledAt || ''));
     lockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
     unlockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
-    return { mounted: true, lockRows: lock, unlockRows: unlock, lockVouchers, unlockVouchers };
+    pledgeCancelRows.sort((a, b) => (b.pledge.cancelledAt || '').localeCompare(a.pledge.cancelledAt || ''));
+    return { mounted: true, lockRows: lock, unlockRows: unlock, pledgeCancelRows, lockVouchers, unlockVouchers };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, signal]);
 
@@ -409,11 +418,13 @@ export function VoucherRecordsPage({ mode }: { mode: 'lock' | 'unlock' }) {
 
 /** 凭证页共享工作区：待办清单（搜索+分页）+ 已交凭证超链接入口 + 上传/失败回执/预览弹窗 */
 export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
-  const { mounted, lockRows, unlockRows, lockVouchers, unlockVouchers } = useWmsVoucherData();
+  const { mounted, lockRows, unlockRows, pledgeCancelRows, lockVouchers, unlockVouchers } = useWmsVoucherData();
 
   // 弹窗目标态（非空即打开）
   const [lockTarget, setLockTarget] = useState<LockPendingRow | null>(null);
   const [unlockTarget, setUnlockTarget] = useState<UnlockPendingRow | null>(null);
+  // V9.71 质押撤销解锁目标
+  const [pledgeCancelTarget, setPledgeCancelTarget] = useState<PledgeCancelRow | null>(null);
   const [failTarget, setFailTarget] = useState<LockPendingRow | null>(null);
   // 待办清单搜索 + 分页（V9.32）
   const [search, setSearch] = useState('');
@@ -449,6 +460,18 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
     }
     toast.success('解锁仓凭证已上传 · 货权已释放，解质押流程完成');
     setUnlockTarget(null);
+    return true;
+  };
+
+  // V9.71 质押撤销解锁：仓库上传解锁凭证，完成用户撤销质押单需求
+  const handlePledgeCancelUnlockConfirm = (t: PledgeCancelRow, voucher: WarehouseVoucherFile) => {
+    const next = submitPledgeCancelUnlockVoucher(t.receipt.id, t.pledge.id, voucher, OPERATOR);
+    if (!next) {
+      toast.error('上传失败', { description: '该撤销申请状态已变更，请刷新后重试' });
+      return false;
+    }
+    toast.success('解锁仓凭证已上传 · 质押撤销完成，货物回「可质押」');
+    setPledgeCancelTarget(null);
     return true;
   };
 
@@ -591,6 +614,44 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         </CardContent>
       </Card>
 
+      {/* V9.71 质押撤销解锁：用户撤销被驳回质押申请，仓库上传解锁凭证完成撤销 */}
+      {!isLock && pledgeCancelRows.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <XCircle className="h-4 w-4 text-red-500" />
+              质押撤销解锁
+              <Badge className="bg-red-50 text-red-700 border-red-200 hover:bg-red-50 font-normal">{pledgeCancelRows.length}</Badge>
+            </CardTitle>
+            <p className="text-xs text-gray-500 mt-1">商户撤销了被驳回的质押申请——货品锁仓待本仓解除；上传解锁仓凭证后货权释放，撤销流程完成。</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {pledgeCancelRows.map(({ receipt, pledge }) => (
+              <div key={pledge.id} className="rounded-lg border border-red-200 bg-red-50/30 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
+                    <Field label="质押单 ID"><span className="font-mono">{pledge.id}</span></Field>
+                    <Field label="仓单号"><span className="font-mono">{receipt.receiptNo}</span></Field>
+                    <Field label="归属商家">{receipt.ownerCompany}</Field>
+                    <Field label="撤销时间">{pledge.cancelledAt ? fmtTime(pledge.cancelledAt) : '—'}</Field>
+                  </div>
+                  <div className="flex items-center shrink-0">
+                    <Button
+                      size="sm"
+                      className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                      onClick={() => setPledgeCancelTarget({ receipt, pledge })}
+                    >
+                      <Upload className="h-3.5 w-3.5 mr-1" /> 上传解锁仓凭证
+                    </Button>
+                  </div>
+                </div>
+                {pledge.lockedItems.length > 0 && <div className="mt-2"><ItemChips label="锁定商品" items={pledge.lockedItems} /></div>}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* 已交凭证记录超链接入口（V9.32：点击进入记录页，搜索+分页） */}
       <Link href={`/wms/${isLock ? 'lock' : 'unlock'}-vouchers/submitted`} className="block group">
         <Card className="transition-colors hover:border-emerald-300 hover:bg-emerald-50/30">
@@ -638,6 +699,16 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         hint="上传货物解锁放行的凭证（出库放行单/解封确认单等）。上传后货权释放，解质押流程完成。"
         noPlaceholder="如 WMS-UNLOCK-2026-0001"
         onConfirm={(voucher) => (unlockTarget ? handleUnlockConfirm(unlockTarget, voucher) : false)}
+      />
+
+      {/* V9.71 质押撤销解锁凭证上传弹窗 */}
+      <VoucherUploadDialog
+        open={pledgeCancelTarget !== null}
+        onOpenChange={(open) => !open && setPledgeCancelTarget(null)}
+        title={pledgeCancelTarget ? `质押撤销 · 上传解锁仓凭证 · ${pledgeCancelTarget.receipt.receiptNo}` : '质押撤销 · 上传解锁仓凭证'}
+        hint="商户已撤销该笔被驳回的质押申请——上传货物解锁放行凭证（出库放行单/解封确认单等）完成撤销，货权释放后商户可重新发起新质押。"
+        noPlaceholder="如 WMS-UNLOCK-2026-0002"
+        onConfirm={(voucher) => (pledgeCancelTarget ? handlePledgeCancelUnlockConfirm(pledgeCancelTarget, voucher) : false)}
       />
     </div>
   );

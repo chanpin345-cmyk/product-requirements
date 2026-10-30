@@ -90,8 +90,18 @@ export interface PledgeRecord {
   referenceAmount?: number;
   /** 已释放 USDC */
   releasedHkdap: number;
-  /** 质押审批状态（仅质押需审批）：pending=待审批；approved=通过；rejected=驳回（可修改重新提交） */
-  approvalStatus: 'pending' | 'approved' | 'rejected';
+  /** 质押审批状态（仅质押需审批）：pending=待审批；approved=通过；rejected=驳回（可修改重新提交或撤销）；cancelled=用户撤销（仓库解除锁仓后货权释放） */
+  approvalStatus: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  /** V9.71 撤销：仓库解除锁仓中（撤销后 true，仓库上传解锁凭证置 false） */
+  cancelUnlockPending?: boolean;
+  /** V9.71 撤销：仓库上传的解锁仓凭证（撤销流程完成凭证） */
+  cancelUnlockVoucher?: WarehouseVoucherFile;
+  /** V9.71 撤销：仓库完成解锁时间 */
+  cancelUnlockedAt?: string;
+  /** V9.71 撤销：用户撤销时间 */
+  cancelledAt?: string;
+  /** V9.71 撤销：撤销操作方（发行方） */
+  cancelledBy?: string;
   /** 锁仓明细快照（品类+数量+价值占比——锁仓仅发生在质押期间） */
   lockedItems: ItemSelection[];
   /** 质押期限（天） */
@@ -2724,6 +2734,68 @@ export function rejectPledge(receiptId: string, reason: string, operator: ScfOpe
     pledge,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.71 用户撤销被驳回的质押申请：approvalStatus → 'cancelled'，仓库解除锁仓中。
+ * pledgeStatus 保持 'pledged'（货品仍锁仓，等仓库上传解锁凭证后货权释放）；
+ * 仓库上传解锁凭证（submitPledgeCancelUnlockVoucher）后回 'available' 可重新质押。
+ */
+export function cancelPledge(receiptId: string, pledgeId: string, operator = '无锡仓商户') {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.pledgeHistory.find((p) => p.id === pledgeId);
+  if (!target || target.approvalStatus !== 'rejected') return null;
+  const record: PledgeRecord = {
+    ...target,
+    approvalStatus: 'cancelled',
+    cancelledAt: nowIso(),
+    cancelledBy: operator,
+    cancelUnlockPending: true,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledgeId ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    // 货品仍锁仓中（仓库解除锁仓在途）——不回可质押，等仓库上传解锁凭证
+    pledgeStatus: 'pledged',
+    pledge: state.pledge?.id === pledgeId ? record : state.pledge,
+    pledgeHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.71 仓库上传质押撤销的解锁仓凭证：解除锁仓完成 → pledgeStatus 回 'available'（货权释放，可重新质押）。
+ * approvalStatus 保持 'cancelled'（终态）；state.pledge 引用清除。
+ */
+export function submitPledgeCancelUnlockVoucher(
+  receiptId: string,
+  pledgeId: string,
+  voucher: WarehouseVoucherFile,
+  operator = '汇银无锡仓 · 仓库管理员',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.pledgeHistory.find((p) => p.id === pledgeId);
+  if (!target || target.approvalStatus !== 'cancelled' || !target.cancelUnlockPending) return null;
+  const record: PledgeRecord = {
+    ...target,
+    cancelUnlockPending: false,
+    cancelUnlockVoucher: voucher,
+    cancelUnlockedAt: nowIso(),
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledgeId ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    // 解锁完成 → 货权释放回「可质押」，可重新发起新质押
+    pledgeStatus: 'available',
+    // 当前质押引用清除（该笔已撤销，仓单回空闲态）
+    pledge: state.pledge?.id === pledgeId ? undefined : state.pledge,
+    pledgeHistory: history,
+    lastUpdatedBy: operator,
   });
   syncReceiptStatus(receiptId);
   return next;
