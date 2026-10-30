@@ -90,7 +90,8 @@ export type ScfPermission =
   | 'pledge.first_release'      // 放款初审：入池凭证核验（不转账）→ 财务专员
   | 'pledge.second_release'     // 放款确认：凭据验证 + 真实转账 → 财务管理岗
   // 解质押
-  | 'redemption.review'         // 解押核算审核（单人）→ 运营专员
+  | 'redemption.review'         // 解押核算初审：核定本息（V9.74 双审）→ 运营专员
+  | 'redemption.second_review'  // 解押核算复核：初审结果确认生效（V9.74 双审）→ 业务主管
   | 'redemption.first_settle'   // 回款初审：到账核对（不释放）→ 财务专员
   | 'redemption.second_settle'  // 回款确认：释放代币 + 通知仓库解锁 → 财务管理岗
   // 单人环节
@@ -106,7 +107,7 @@ export type ScfPermission =
 
 const PERMISSIONS: Record<ScfPosition, ScfPermission[]> = {
   ops_specialist: ['pledge.first_approve', 'pledge.reject', 'redemption.review', 'credit.first_approve', 'credit.reject'],
-  biz_supervisor: ['pledge.second_approve', 'pledge.reject', 'receipt.mature', 'credit.second_approve', 'credit.reject'],
+  biz_supervisor: ['pledge.second_approve', 'pledge.reject', 'redemption.second_review', 'receipt.mature', 'credit.second_approve', 'credit.reject'],
   fin_specialist: ['pledge.first_release', 'redemption.first_settle'],
   fin_manager: ['pledge.second_release', 'redemption.second_settle', 'receipt.burn', 'pool.wallet.edit', 'wallet.manage'],
 };

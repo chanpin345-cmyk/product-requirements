@@ -36,14 +36,6 @@ interface ReviewTarget {
   ownerCompany: string;
   redemptionId: string;
   stateIssuerWallet?: string;
-  /** V9.74 复核视图只读展示：初审核定结果 */
-  approvedTotalAmount?: number;
-  approvedPrincipal?: number;
-  approvedInterest?: number;
-  reviewedAt?: string;
-  reviewNote?: string;
-  latestRepayDate?: string;
-  reviewedBy?: string;
 }
 
 /**
@@ -69,9 +61,10 @@ export default function ScfRedemptionsPage() {
   /** 状态筛选 */
   const [statusFilter, setStatusFilter] = useState('all');
 
-  // 核算审核弹窗（V9.74 双人核算：first=业务专员初审核定 / second=业务主管复核确认）
+  // 核算初审弹窗（V9.74 双人核算：初审提交后关闭，复核由业务主管在列表行「核算复核」按钮打开独立复核弹窗）
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  const [reviewStage, setReviewStage] = useState<'first' | 'second'>('first');
+  const [secondReviewKey, setSecondReviewKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
+  const [secondReviewDialogOpen, setSecondReviewDialogOpen] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
   const [reviewPrincipal, setReviewPrincipal] = useState('');
   const [reviewInterest, setReviewInterest] = useState('');
@@ -148,9 +141,6 @@ export default function ScfRedemptionsPage() {
   const openReviewDialog = (t: ReviewTarget) => {
     const entry = records.find((r) => r.receipt.id === t.receiptId && r.redemption.id === t.redemptionId);
     if (!entry) return;
-    if (t.approvedTotalAmount === undefined && entry.redemption.approvedTotalAmount !== undefined) {
-      t = { ...t, approvedTotalAmount: entry.redemption.approvedTotalAmount, approvedPrincipal: entry.redemption.approvedPrincipal, approvedInterest: entry.redemption.approvedInterest, reviewedAt: entry.redemption.reviewedAt, reviewNote: entry.redemption.reviewNote, latestRepayDate: entry.redemption.latestRepayDate, reviewedBy: entry.redemption.reviewedBy };
-    }
     setReviewTarget(t);
     setReviewDialogOpen(true);
     // 金额由业务管理员人工核算填写：本金预填事实数据（已放款本金按解押占比折算），
@@ -205,8 +195,9 @@ export default function ScfRedemptionsPage() {
       toast.success('核算初审通过 · 待业务主管复核', {
         description: `${reviewTarget.receiptNo} 核定本息 ${formatReceiptValue(totalNum)} · 最晚还款日期 ${reviewLatestDate} · 业务主管复核确认后用户按核定金额还款`,
       });
-      setReviewStage('second');
-      setSecondReviewNote('');
+      // 初审提交后关闭弹窗——复核由业务主管在列表行「核算复核」按钮打开（对齐质押审批双审交互）
+      setReviewDialogOpen(false);
+      setReviewTarget(null);
     } finally {
       setSubmitting(false);
     }
@@ -214,20 +205,21 @@ export default function ScfRedemptionsPage() {
 
   // V9.74 核算复核（业务主管）：强制换人（数据层校验），确认核定结果 → approved
   const handleSecondReview = async () => {
-    if (!reviewTarget) return;
+    if (!secondReviewKey) return;
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      const result = secondReviewRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, { note: secondReviewNote.trim() || undefined }, getScfOperator());
+      const result = secondReviewRedemption(secondReviewKey.receiptId, secondReviewKey.redemptionId, { note: secondReviewNote.trim() || undefined }, getScfOperator());
       if (!result) {
         toast.error('复核失败', { description: '复核人须与初审岗不同岗位（演示直进可代岗），或该记录状态已变更' });
         return;
       }
+      const entry = records.find((r) => r.receipt.id === secondReviewKey.receiptId && r.redemption.id === secondReviewKey.redemptionId);
       toast.success('核算复核通过 · 已通知用户确认还款', {
-        description: `${reviewTarget.receiptNo} 核定本息 ${formatReceiptValue(reviewTarget.approvedTotalAmount ?? 0)} · 最晚还款日期 ${reviewTarget.latestRepayDate || '—'} · 初审 ${reviewTarget.reviewedBy} / 复核 ${getScfOperator().label}`,
+        description: `${entry?.receipt.receiptNo ?? ''} 核定本息 ${formatReceiptValue(entry?.redemption.approvedTotalAmount ?? 0)} · 最晚还款日期 ${entry?.redemption.latestRepayDate || '—'} · 初审 ${entry?.redemption.reviewedBy ?? ''} / 复核 ${getScfOperator().label}`,
       });
-      setReviewDialogOpen(false);
-      setReviewTarget(null);
+      setSecondReviewDialogOpen(false);
+      setSecondReviewKey(null);
     } finally {
       setSubmitting(false);
     }
@@ -463,6 +455,21 @@ export default function ScfRedemptionsPage() {
                           <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 核算审核
                         </Button>
                       )}
+{/* V9.74 核算复核（业务主管）：换人校验——同岗位隐藏，演示直进豁免；弹窗实时读取核定结果 */}
+{redemption.approvalStatus === 'pending_second_review' && can('redemption.second_review') && (role === 'both' || redemption.reviewedPosition !== role) && (
+                        <Button
+                          size="sm"
+                          className="bg-blue-600 hover:bg-blue-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSecondReviewKey({ receiptId: receipt.id, redemptionId: redemption.id });
+                            setSecondReviewNote('');
+                            setSecondReviewDialogOpen(true);
+                          }}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 核算复核
+                        </Button>
+                      )}
 {redemption.approvalStatus === 'repaid' && isRedemptionAwaitingSettleFirstReview(redemption) && can('redemption.first_settle') && (
                         <Button
                           size="sm"
@@ -634,7 +641,7 @@ export default function ScfRedemptionsPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-amber-600" />
-              {reviewStage === 'first' ? '解押申请核算审核 · 业务专员初审核定' : '解押申请核算复核 · 业务主管确认生效'}
+              解押申请核算审核 · 业务专员初审核定
             </DialogTitle>
           </DialogHeader>
           {reviewTarget && (() => {
@@ -751,37 +758,60 @@ export default function ScfRedemptionsPage() {
               </div>
             );
           })()}
-          <DialogFooter className={reviewStage === 'second' ? 'flex-col items-stretch gap-3 sm:items-stretch' : ''}>
-            {reviewStage === 'first' ? (
-              <>
-                {/* V9.36：核算审核弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
-                <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
-                  <XCircle className="h-4 w-4 mr-1" /> 驳回申请
-                </Button>
-                <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleApprove} disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-                  初审通过 · 提交业务主管复核
-                </Button>
-              </>
-            ) : (
-              <>
-                {/* V9.74 复核视图：初审结果只读 + 复核备注 */}
-                <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1.5 text-left">
+          <DialogFooter className="flex-col items-stretch gap-3 sm:items-stretch">
+            {/* V9.36：核算审核弹窗去掉「取消」，直接展示驳回 + 初审通过两个决策动作；初审提交后弹窗关闭（V9.74 双审，复核走列表行「核算复核」按钮） */}
+            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectDialogOpen(true); }}>
+              <XCircle className="h-4 w-4 mr-1" /> 驳回申请
+            </Button>
+            <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleApprove} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+              初审通过 · 提交业务主管复核
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* V9.74 核算复核 Dialog（业务主管）：事实信息 + 初审结果只读卡（实时读取核定结果）+ 复核备注 */}
+      <Dialog open={secondReviewDialogOpen} onOpenChange={setSecondReviewDialogOpen}>
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-blue-600" />
+              解押申请核算复核 · 业务主管确认生效
+            </DialogTitle>
+          </DialogHeader>
+          {(() => {
+            if (!secondReviewKey) return null;
+            const entry = records.find((r) => r.receipt.id === secondReviewKey.receiptId && r.redemption.id === secondReviewKey.redemptionId);
+            if (!entry) return null;
+            const { redemption } = entry;
+            return (
+              <div className="space-y-4">
+                <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                  <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{entry.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {entry.receipt.ownerCompany}</span></span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(redemption.redeemedAt).toLocaleString('zh-CN')}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">申请解押</span><span className="font-medium">{formatTokenAmount(redemption.redeemedTokenAmount)} 个（占比 {redemption.redeemedValueShare.toFixed(4)}%）</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">期望还款日期</span><span className="font-medium">{redemption.requestedRepayDate || '—'}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">已放款本金（在押占比折算）</span><span className="font-medium">{formatReceiptValue(redemption.principalAmount)}</span></div>
+                </div>
+                <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1.5">
                   <div className="text-xs font-medium text-blue-700 flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> 初审结果（业务专员已核定 · 本复核不接受改价，需调整请驳回退回重审）</div>
-                  <div className="flex justify-between"><span className="text-gray-500">初审核定本息</span><span className="font-semibold text-blue-900">{formatReceiptValue(reviewTarget?.approvedTotalAmount ?? 0)}（本金 {formatReceiptValue(reviewTarget?.approvedPrincipal ?? 0)} + 利息 {formatReceiptValue(reviewTarget?.approvedInterest ?? 0)}）</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="text-xs">{reviewTarget?.latestRepayDate || '—'}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{reviewTarget?.reviewedBy} · {reviewTarget?.reviewedAt ? new Date(reviewTarget.reviewedAt).toLocaleString('zh-CN') : ''}{reviewTarget?.reviewNote ? ` · ${reviewTarget.reviewNote}` : ''}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">初审核定本息</span><span className="font-semibold text-blue-900">{formatReceiptValue(redemption.approvedTotalAmount ?? 0)}（本金 {formatReceiptValue(redemption.approvedPrincipal ?? 0)} + 利息 {formatReceiptValue(redemption.approvedInterest ?? 0)}）</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">最晚还款日期</span><span className="text-xs">{redemption.latestRepayDate || '—'}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{redemption.reviewedBy ?? '—'} · {redemption.reviewedAt ? new Date(redemption.reviewedAt).toLocaleString('zh-CN') : ''}{redemption.reviewNote ? ` · ${redemption.reviewNote}` : ''}</span></div>
                   <div className="space-y-1.5 pt-1">
                     <Label className="text-xs">复核备注（选填）</Label>
                     <Input value={secondReviewNote} onChange={(e) => setSecondReviewNote(e.target.value)} placeholder="如：核定口径无误，同意按核定本息通知还款" className="h-9 text-sm" />
                   </div>
                 </div>
-                <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleSecondReview} disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-                  复核通过 · 按核定金额通知还款
-                </Button>
-              </>
-            )}
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleSecondReview} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+              复核通过 · 按核定金额通知还款
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
