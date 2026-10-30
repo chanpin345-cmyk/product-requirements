@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Landmark, Loader2, Lock, Unlock, TableProperties, FileSpreadsheet,
-  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CheckCircle2,
+  Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CheckCircle2, Clock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -1552,11 +1552,13 @@ export default function PledgePoolPage() {
                   {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 待仓库解锁凭证 / 驳回重提 */}
                   {(() => {
                     const pendingReviews = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_review');
+                    // V9.74 核算初审通过待业务主管复核（用户侧只读横幅，无操作）
+                    const secondReviewPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_second_review');
                     const approvedPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'approved');
                     const repaidPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid');
                     const awaitingUnlocks = state.redemptionHistory.filter((r) => r.approvalStatus === 'awaiting_unlock');
                     const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
-                    if (pendingReviews.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected) return null;
+                    if (pendingReviews.length === 0 && secondReviewPendings.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected) return null;
                     return (
                       <div className="space-y-2">
                         {pendingReviews.map((pendingReview) => (
@@ -1565,6 +1567,15 @@ export default function PledgePoolPage() {
                             <span className="min-w-0">
                               解押申请审核中：{formatTokenAmount(pendingReview.redeemedTokenAmount)} 个代币 · 期望还款 {pendingReview.requestedRepayDate || '—'}
                               {pledge && <span className="block text-xs text-amber-600/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>}
+                            </span>
+                          </div>
+                        ))}
+                        {secondReviewPendings.map((secondReviewPending) => (
+                          <div key={secondReviewPending.id} className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
+                            <Clock className="h-4 w-4 shrink-0 mt-0.5" />
+                            <span className="min-w-0">
+                              核算初审通过：核定本息 {formatReceiptValue(secondReviewPending.approvedTotalAmount || 0)} · 最晚还款 {secondReviewPending.latestRepayDate || '—'} · 待业务主管复核
+                              <span className="block text-xs text-amber-600/80 mt-0.5">复核确认后请按核定金额还款（初审 {secondReviewPending.reviewedBy}）</span>
                             </span>
                           </div>
                         ))}

@@ -255,11 +255,21 @@ export interface RedemptionRecord {
    * settled=仓库已上传解锁仓凭证，完成解锁仓流程（终态）；
    * cancelled=异常冻结（风控核实中，正常流程不出现）
    */
-  approvalStatus: 'pending_review' | 'approved' | 'rejected' | 'repaid' | 'awaiting_unlock' | 'settled' | 'cancelled';
-  /** 汇银核算审核时间 */
+  approvalStatus: 'pending_review' | 'pending_second_review' | 'approved' | 'rejected' | 'repaid' | 'awaiting_unlock' | 'settled' | 'cancelled';
+  /** 汇银核算初审时间（V9.74 双人核算：业务专员初审 → 业务主管复核确认） */
   reviewedAt?: string;
-  /** 汇银审核操作岗 */
+  /** 汇银核算初审操作岗（业务专员） */
   reviewedBy?: string;
+  /** V9.74 核算初审岗位 key（强制换人校验依据） */
+  reviewedPosition?: ScfOperatorRole;
+  /** V9.74 核算复核时间（业务主管确认后落） */
+  secondReviewedAt?: string;
+  /** V9.74 核算复核操作岗（业务主管） */
+  secondReviewedBy?: string;
+  /** V9.74 核算复核岗位 key */
+  secondReviewedPosition?: ScfOperatorRole;
+  /** V9.74 核算复核备注 */
+  secondReviewNote?: string;
   /** 汇银核定本金（人工核算，可能与预估不同） */
   approvedPrincipal?: number;
   /** 汇银核定利息 */
@@ -3141,6 +3151,11 @@ export function resubmitRedemption(
  * 核定应还本金/利息/本息合计金额 + 最晚还款日期（均可人工调整，不自动采信系统预估）→ 通过；
  * 或填写理由驳回（发行方可修改后重新提交）。
  */
+/**
+ * V9.74 解押核算拆双人复核：
+ * 初审（业务专员）：核定本金/利息/本息合计 + 最晚还款日期 → 'pending_second_review'（留痕不接受后续改价）；
+ * 复核（业务主管）：确认核定结果（强制换人）→ 'approved'（用户可还款）。驳回任一阶段均可（rejected，可修改重提）。
+ */
 export function reviewRedemption(
   receiptId: string,
   redemptionId: string,
@@ -3154,9 +3169,10 @@ export function reviewRedemption(
   const record: RedemptionRecord = decision.approved
     ? {
         ...target,
-        approvalStatus: 'approved',
+        approvalStatus: 'pending_second_review',
         reviewedAt: nowIso(),
         reviewedBy: operator.label,
+        reviewedPosition: operator.position,
         approvedPrincipal: decision.principal ?? target.principalAmount,
         approvedInterest: decision.interest ?? target.interestAmount,
         approvedTotalAmount: decision.total,
@@ -3168,6 +3184,7 @@ export function reviewRedemption(
         approvalStatus: 'rejected',
         reviewedAt: nowIso(),
         reviewedBy: operator.label,
+        reviewedPosition: operator.position,
         rejectReason: decision.rejectReason || '核算不通过',
         rejectedAt: nowIso(),
       };
@@ -3178,6 +3195,43 @@ export function reviewRedemption(
   });
   syncReceiptStatus(receiptId);
   return next;
+}
+
+/**
+ * V9.74 解押核算复核（业务主管）：强制换人（须与初审岗不同，演示直进豁免）；
+ * 确认核定结果（可调整不涉及——本复核不接受改价，需调整请驳回退回重审）→ 'approved'。
+ */
+export function secondReviewRedemption(
+  receiptId: string,
+  redemptionId: string,
+  opts: { note?: string },
+  operator: ScfOperatorIdentity,
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'pending_second_review');
+  if (!target) return null;
+  if (!canSecondApprove(target.reviewedPosition, operator.position)) return null;
+  const record: RedemptionRecord = {
+    ...target,
+    approvalStatus: 'approved',
+    secondReviewedAt: nowIso(),
+    secondReviewedBy: operator.label,
+    secondReviewedPosition: operator.position,
+    secondReviewNote: opts.note?.trim() || undefined,
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/** V9.74 解押核算待复核判定 */
+export function isRedemptionAwaitingSecondReview(r: RedemptionRecord): boolean {
+  return r.approvalStatus === 'pending_second_review';
 }
 
 /**
@@ -3526,6 +3580,7 @@ export function getWarehouseBadgeLabel(state: WarehouseTokenizationState): strin
 export function getRedemptionStatusLabel(status: RedemptionRecord['approvalStatus']): string {
   switch (status) {
     case 'pending_review': return '待汇银核算审核';
+    case 'pending_second_review': return '核算初审通过 · 待业务主管复核';
     case 'approved': return '审核通过 · 待还款';
     case 'rejected': return '审核被驳回 · 可修改重提';
     case 'repaid': return '已还款 · 待汇银确认回款';
