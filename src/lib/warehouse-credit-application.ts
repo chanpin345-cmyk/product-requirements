@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 import type { PledgeExtraMaterialFile } from './warehouse-tokenization';
-import { getWarehouseIssuerProfile } from './warehouse-issuer-profile';
+import { getWarehouseIssuerProfile, ensureIssuerProfileFromSheet, type IssuerCustomerSheet } from './warehouse-issuer-profile';
 
 export type CreditApplicationStatus = 'pending_first' | 'pending_second' | 'approved' | 'rejected';
 
@@ -241,7 +241,13 @@ export function submitCreditApplication(input: {
   contactTitle: string;
   regionFiles: CreditRegionFileEntry[];
   expectedAmount?: number;
+  /** V9.75 修订二：客户信息及资料清单（提交时归档为 KYB 存档——新用户首申无历史存档） */
+  customerSheet?: IssuerCustomerSheet;
 }): WarehouseCreditApplication | null {
+  // V9.75 修订二：KYB 存档随授信申请归档（原「先 KYB 后授信」前置取消——存档由本函数生成）
+  if (input.customerSheet?.hkCompany && input.customerSheet?.mainlandCompany) {
+    ensureIssuerProfileFromSheet(input.customerSheet);
+  }
   const profile = getWarehouseIssuerProfile();
   if (!profile) return null;
   const latest = getLatestCreditApplication();

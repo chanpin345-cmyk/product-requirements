@@ -21,7 +21,7 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
-import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
+import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 
 /**
  * 代币销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
@@ -34,7 +34,7 @@ export default function TokenBurnPage() {
   const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
   /** 企业信息完善状态（联合登录后未完善不可销毁） */
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
   const [burnDialogOpen, setBurnDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
@@ -83,12 +83,12 @@ export default function TokenBurnPage() {
   };
 
   const openBurnDialog = (receiptId: string) => {
-    // 拦截：未完善企业信息（名称/编码/证照）不可销毁代币
+    // 拦截（V9.75 修订二）：企业信息（授信申请随附归档）未完善不可销毁代币——KYB 拦截改开授信申请弹窗
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setProfileDialogOpen(true);
-        toast.warning(guard.title, { description: `${guard.description}——方可销毁代币` });
+        setCreditApplyDialogOpen(true);
+        toast.warning('请先完成授信申请', { description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料——方可销毁代币' });
         return;
       }
       toast.warning(guard.title, { description: guard.description });
@@ -153,7 +153,7 @@ export default function TokenBurnPage() {
         </h1>
       </div>
 
-      {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截销毁） */}
+      {/* V9.75 修订二：未完善提示改授信导向（客户信息清单随授信申请提交，KYB 弹窗下线） */}
       {mounted && !profileComplete && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
           <div className="flex items-start gap-3">
@@ -161,20 +161,20 @@ export default function TokenBurnPage() {
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="font-semibold text-gray-900">请先完成授信申请</div>
               <div className="text-xs text-gray-600 mt-0.5">
-                需先完善企业名称、企业证照编码并上传企业证照——未完善前不能销毁代币
+                新用户登录后第一件事：提交授信申请（含客户信息及资料清单与两套申请材料）——审批生效前不能销毁代币
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
-            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 去申请授信
           </Button>
         </div>
       )}
 
-      {/* 企业信息完善弹窗（共用组件） */}
-      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+      {/* V9.75 修订二：授信申请弹窗（客户信息清单随申请提交） */}
+      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
       {/* 可销毁代币 */}
       <Card>

@@ -43,7 +43,6 @@ import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { WalletTwoFaLockNotice } from '@/components/wallet/wallet-twofa-lock-notice';
 import { transferDetailHref } from '@/lib/wallet-transfer-progress';
-import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { MintMaterialsUploadList, PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 
@@ -431,7 +430,6 @@ export default function PledgePoolPage() {
   /** 深链定时器（滚动/高亮清除），卸载时统一清理 */
   const timersRef = useRef<number[]>([]);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   // V9.69：授信申请专用弹窗（与 KYB 拆分——授信门控拦截时打开）
   const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   // V9.69：授信状态卡（从工作台迁入——借款/还款页是授信消费场景）+ 进度/申请弹窗
@@ -709,7 +707,7 @@ export default function PledgePoolPage() {
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setProfileDialogOpen(true);
+        setCreditApplyDialogOpen(true);
         toast.warning(guard.title, { description: `${guard.description}——方可发起质押` });
         return;
       }
@@ -844,7 +842,7 @@ export default function PledgePoolPage() {
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setProfileDialogOpen(true);
+        setCreditApplyDialogOpen(true);
         toast.warning(guard.title, { description: `${guard.description}——方可发起解质押` });
         return;
       }
@@ -952,7 +950,7 @@ export default function PledgePoolPage() {
       const guard = checkIssuerActionGuard();
       if (!guard.ok) {
         if (guard.blocker === 'profile') {
-          setProfileDialogOpen(true);
+          setCreditApplyDialogOpen(true);
           toast.warning(guard.title, { description: guard.description });
         } else {
           toast.warning(guard.title, { description: guard.description });
@@ -1131,7 +1129,7 @@ export default function PledgePoolPage() {
         );
       })()}
 
-      {/* 企业信息未完善提示（联合登录后一次性完善，未完善拦截质押/解质押/入池/还款） */}
+      {/* V9.75 修订二：未完善提示改授信导向（客户信息清单随授信申请提交，KYB 弹窗下线） */}
       {mounted && !profileComplete && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
           <div className="flex items-start gap-3">
@@ -1139,20 +1137,19 @@ export default function PledgePoolPage() {
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="font-semibold text-gray-900">请先完成授信申请</div>
               <div className="text-xs text-gray-600 mt-0.5">
-                需先完善企业名称、企业证照编码并上传企业证照——未完善前不能发起质押 / 解质押 / 转币入池 / 确认还款
+                新用户登录后第一件事：提交授信申请（含客户信息及资料清单——香港/内地双公司信息与股东管理层明细，及两套申请材料）——审批生效前不能发起质押 / 解质押 / 转币入池 / 确认还款
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setProfileDialogOpen(true)}>
-            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 去申请授信
           </Button>
         </div>
       )}
 
-      {/* 企业信息完善弹窗（共用组件） */}
-      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+      {/* V9.75 修订二：KYB 弹窗下线——客户信息及资料清单并入授信申请弹窗 */}
       {/* V9.54 财务对账单在线预览（V9.65 仅已完结款项 · 数据与 Excel 导出同源） */}
       <PledgeStatementPreviewDialog
         open={statementDialogOpen}
@@ -1530,7 +1527,7 @@ export default function PledgePoolPage() {
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         const guardT = checkIssuerActionGuard();
                         if (!guardT.ok) {
-                          if (guardT.blocker === 'profile') { setProfileDialogOpen(true); toast.warning(guardT.title, { description: '完善企业名称 / 企业证照编码 / 企业证照后，方可发起转币入池指令' }); }
+                          if (guardT.blocker === 'profile') { setCreditApplyDialogOpen(true); toast.warning(guardT.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可发起转币入池指令' }); }
                           else { toast.warning(guardT.title, { description: guardT.description }); router.push('/issuer/warehouse/wallet'); }
                           return;
                         }
@@ -1593,7 +1590,7 @@ export default function PledgePoolPage() {
                               <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                                 const guardR = checkIssuerActionGuard();
                                 if (!guardR.ok) {
-                                  if (guardR.blocker === 'profile') { setProfileDialogOpen(true); toast.warning(guardR.title, { description: '完善企业名称 / 企业证照编码 / 企业证照后，方可确认还款' }); }
+                                  if (guardR.blocker === 'profile') { setCreditApplyDialogOpen(true); toast.warning(guardR.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可确认还款' }); }
                                   else { toast.warning(guardR.title, { description: guardR.description }); router.push('/issuer/warehouse/wallet'); }
                                   return;
                                 }

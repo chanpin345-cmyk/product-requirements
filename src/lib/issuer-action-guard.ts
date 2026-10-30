@@ -25,8 +25,8 @@ export function checkIssuerActionGuard(): IssuerActionGuardResult {
     return {
       ok: false,
       blocker: 'profile',
-      title: '请先完善企业信息',
-      description: '需录入企业名称、企业证照编码并上传企业证照后，方可继续操作',
+      title: '请先完成授信申请',
+      description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料',
     };
   }
   if (!isWalletActivated('merchant')) {

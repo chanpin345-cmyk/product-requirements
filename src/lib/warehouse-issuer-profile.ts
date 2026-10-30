@@ -101,31 +101,46 @@ export function getWarehouseIssuerProfile(): WarehouseIssuerEnterpriseProfile | 
   }
 }
 
-/** 是否已完成企业信息完善（V9.75：四项 + 双主体公司信息与管理层清单齐全——旧存档缺 _v=2 需重新提交） */
+/** 是否已完成企业信息完善（V9.75 修订二：KYB 弹窗下线——存档由授信申请自动生成，判据 = _v=2 + 双公司名齐） */
 export function hasWarehouseIssuerProfile(): boolean {
   const p = getWarehouseIssuerProfile();
   if (!p) return false;
-  if (!(p.companyName.trim() && p.companyCode.trim() && p.certificate?.fileName?.trim() && p.contactEmail?.trim())) return false;
-  // V9.75：双主体清单完整判据——_v=2 + 双公司名称齐 + 至少一行有效管理层信息（姓名+证件号）
   if (p._v !== KYB_PROFILE_VERSION) return false;
-  if (!(p.hkCompany?.companyName.trim() && p.mainlandCompany?.companyName.trim())) return false;
-  return (p.managementRows ?? []).some(isValidShareholderRow);
+  return Boolean(p.hkCompany?.companyName.trim() && p.mainlandCompany?.companyName.trim());
 }
 
-/** 保存企业信息（V9.75 入参含双主体公司与管理层清单；校验通过后调用） */
-export function saveWarehouseIssuerProfile(input: Omit<WarehouseIssuerEnterpriseProfile, 'completedAt'>): WarehouseIssuerEnterpriseProfile {
+/** 客户信息及资料清单（V9.75 修订二：随授信申请提交并归档） */
+export interface IssuerCustomerSheet {
+  hkCompany: IssuerCompanyEntityInfo;
+  mainlandCompany: IssuerCompanyEntityInfo;
+  managementRows: IssuerShareholderRow[];
+}
+
+/**
+ * 授信申请提交时自动生成/更新企业信息存档（V9.75 修订二）：
+ * companyName 取内地公司名；证照编码/邮箱等旧字段沿用已存值（KYB 弹窗已下线，不再单独录入）。
+ */
+export function ensureIssuerProfileFromSheet(sheet: IssuerCustomerSheet): WarehouseIssuerEnterpriseProfile {
+  const existing = getWarehouseIssuerProfile();
   const record: WarehouseIssuerEnterpriseProfile = {
-    ...input,
-    contactEmail: input.contactEmail.trim().toLowerCase(),
-    certificate: { ...input.certificate, uploadedAt: new Date().toISOString() },
-    // V9.75：双主体清单落库——管理层空行过滤
+    companyName: sheet.mainlandCompany.companyName.trim(),
+    companyCode: existing?.companyCode ?? '',
+    certificate: existing?.certificate ?? { fileName: '客户信息及资料清单（随授信申请归档）', uploadedAt: new Date().toISOString() },
+    contactEmail: existing?.contactEmail ?? '',
     _v: KYB_PROFILE_VERSION,
-    managementRows: (input.managementRows ?? []).filter(isValidShareholderRow),
+    hkCompany: sheet.hkCompany,
+    mainlandCompany: sheet.mainlandCompany,
+    managementRows: sheet.managementRows.filter(isValidShareholderRow),
     completedAt: new Date().toISOString(),
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: record.completedAt } }));
   return record;
+}
+
+/** 保存企业信息（V9.75 修订二：入参 = 客户信息及资料清单；companyName 自动取内地公司名，旧字段沿用已存值） */
+export function saveWarehouseIssuerProfile(input: IssuerCustomerSheet): WarehouseIssuerEnterpriseProfile {
+  return ensureIssuerProfileFromSheet(input);
 }
 
 /** 清除企业信息（演示重置用） */

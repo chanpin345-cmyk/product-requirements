@@ -25,7 +25,6 @@ import {
 } from '@/lib/warehouse-tokenization';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
-import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
@@ -51,12 +50,10 @@ export default function WarehouseTokenizationPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   // V9.68 修订：授信进度专用弹窗（查看进度——不渲染 KYB 全表单）
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   // V9.69：授信申请专用弹窗（与 KYB 拆分）
   const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
-  const openProfileDialog = () => { setProfileDialogOpen(true); };
   const [profileComplete, setProfileComplete] = useState(true);
   // V9.58 企业预授信状态卡
   const searchParams = useSearchParams();
@@ -131,20 +128,20 @@ export default function WarehouseTokenizationPage() {
   const isHuiyinMerchant = user?.email === 'wuxi-merchant@huiyin-warehouse.com';
 
   const handleOpenDialog = (receiptId: string) => {
-    // 拦截（V9.12 统一守卫）：企业信息 → 钱包激活 双前置
+    // 拦截（V9.75 修订二）：企业信息（授信申请随附归档）→ 钱包激活 双前置——KYB 拦截改开授信申请弹窗
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       setSelectedReceiptId(receiptId);
       if (guard.blocker === 'profile') {
-        setProfileDialogOpen(true);
-        toast.warning(guard.title, { description: `${guard.description}——方可发起铸币申请` });
+        setCreditApplyDialogOpen(true);
+        toast.warning('请先完成授信申请', { description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料' });
         return;
       }
       toast.warning(guard.title, { description: guard.description });
       router.push('/issuer/warehouse/wallet');
       return;
     }
-    // V9.68 授信分层门控①：新用户（无授信/审批中）需先完成 KYB + 授信审批生效才能铸币
+    // V9.68 授信分层门控①：新用户（无授信/审批中）需先完成授信审批生效才能铸币
     const creditGate = checkCreditGate('mint');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
@@ -216,7 +213,7 @@ export default function WarehouseTokenizationPage() {
         )}
       </div>
 
-      {/* 企业信息（联合登录后需完善：企业名称 / 企业编码 / 企业证照；未完善不可发起铸币/质押） */}
+      {/* V9.75 修订二：登录后第一件事是申请授信——客户信息清单随授信申请提交（KYB 弹窗下线） */}
       {mounted && !profileComplete && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
           <div className="flex items-start gap-3">
@@ -224,22 +221,19 @@ export default function WarehouseTokenizationPage() {
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <div className="font-semibold text-gray-900">完善企业信息</div>
+              <div className="font-semibold text-gray-900">请先完成授信申请</div>
               <div className="text-xs text-gray-600 mt-0.5">
-                联合登录后需先完善企业名称、企业证照编码并上传企业证照——未完善前不能发起铸币申请 / 质押 / 解质押 / 销毁
+                新用户登录后第一件事：提交授信申请（含客户信息及资料清单——香港/内地双公司信息与股东管理层明细，及两套申请材料）——审批生效前不能发起铸币 / 质押 / 解质押 / 销毁
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => openProfileDialog()}>
-            <Building2 className="h-4 w-4 mr-1" /> 立即完善
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+            <Building2 className="h-4 w-4 mr-1" /> 去申请授信
           </Button>
         </div>
       )}
       {/* V9.59：KYB 已完善态不再单独展示横幅——完整企业信息融入「用户资料」页（/issuer/settings），工作台仅保留授信状态卡 */}
-
-      {/* V9.69：授信状态卡迁至「仓单借款/还款」页（授信消费场景）——工作台不再展示 */}
-      {/* 企业信息完善弹窗（共用组件） */}
-      <WarehouseIssuerProfileDialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen} />
+      {/* V9.75 修订二：KYB 弹窗下线——客户信息及资料清单并入授信申请弹窗（profileDialogOpen 仅保留兼容占位，不再触发） */}
       {/* V9.68 修订：授信进度弹窗（查看进度专用） */}
       <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
       <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />

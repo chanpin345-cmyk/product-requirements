@@ -11,8 +11,8 @@ import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } f
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
-import { WarehouseIssuerProfileDialog } from '@/components/issuer/warehouse-issuer-profile-dialog';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
+import { IssuerKybInfoPanel } from '@/components/warehouse/issuer-kyb-info-panel';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import {
@@ -73,7 +73,6 @@ export default function IssuerSettingsPage() {
   const { user } = useAuth();
   const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   // V9.59 仓单业务侧：KYB 企业信息 + 企业预授信（用户资料页归档展示）
-  const [kybDialogOpen, setKybDialogOpen] = useState(false);
   // V9.69：授信申请/进度专用弹窗（与 KYB 拆分）
   const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
@@ -238,49 +237,39 @@ export default function IssuerSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* V9.59 仓单业务侧：KYB 企业信息卡 */}
+      {/* V9.59 仓单业务侧：KYB 企业信息卡（V9.75 修订二：客户信息清单随授信申请归档，本卡只读展示） */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-1.5">
-            <Building2 className="h-4 w-4 text-emerald-600" /> 企业信息（仓单代币化 · KYB）
+            <Building2 className="h-4 w-4 text-emerald-600" /> 客户信息及资料清单（仓单代币化 · 随授信申请归档）
           </CardTitle>
         </CardHeader>
         <CardContent>
           {(() => {
             void mounted;
             const profile = getWarehouseIssuerProfile();
-            if (!profile) {
+            if (!profile || profile._v !== 2 || !profile.hkCompany || !profile.mainlandCompany) {
               return (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-                  <div className="text-sm text-amber-800">仓单代币化业务需先完善企业信息（联合登录后）——企业名称 / 证照编码 / 联系邮箱 / 企业证照</div>
-                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setKybDialogOpen(true)}>去完善</Button>
+                  <div className="text-sm text-amber-800">尚未提交客户信息及资料清单——请在「企业预授信申请」中填写（新用户登录后第一件事）</div>
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请授信</Button>
                 </div>
               );
             }
             return (
               <div className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2 text-sm">
-                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业名称</span><span className="font-medium text-gray-900 text-right">{profile.companyName}</span></div>
-                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业证照编码</span><span className="font-medium font-mono text-xs text-gray-900 text-right">{profile.companyCode}</span></div>
-                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">联系邮箱</span><span className="font-medium text-gray-900 text-right">{profile.contactEmail}</span></div>
-                  <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业证照</span><span className="font-medium text-gray-900 text-right">{profile.certificate.fileName}</span></div>
+                <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-medium text-gray-700">清单摘要：</span>
+                  <span>香港公司 {profile.hkCompany.companyName || '—'}</span>
+                  <span className="text-gray-300">·</span>
+                  <span>内地公司 {profile.mainlandCompany.companyName || '—'}</span>
+                  <span className="text-gray-300">·</span>
+                  <span>股东/管理层 {(profile.managementRows ?? []).filter((r) => r.name.trim() && r.idNumber.trim()).length} 人</span>
                 </div>
-                {/* V9.75：双主体客户信息清单摘要（旧存档缺省提示重新完善） */}
-                {profile._v === 2 && profile.hkCompany && profile.mainlandCompany ? (
-                  <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-medium text-gray-700">客户信息及资料清单：</span>
-                    <span>香港公司 {profile.hkCompany.companyName || '—'}</span>
-                    <span className="text-gray-300">·</span>
-                    <span>内地公司 {profile.mainlandCompany.companyName || '—'}</span>
-                    <span className="text-gray-300">·</span>
-                    <span>股东/管理层 {(profile.managementRows ?? []).filter((r) => r.name.trim() && r.idNumber.trim()).length} 人</span>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">KYB 存档为旧版结构（缺客户信息及资料清单）——请点击下方按钮重新完善</div>
-                )}
+                <IssuerKybInfoPanel />
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 完善于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
-                  <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>查看 / 更新企业信息</Button>
+                  <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 归档于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
+                  <Button variant="outline" size="sm" onClick={() => setCreditApplyDialogOpen(true)}>更新（随授信申请重新提交）</Button>
                 </div>
               </div>
             );
@@ -472,8 +461,7 @@ export default function IssuerSettingsPage() {
       />
 
       {/* V9.59 KYB 企业信息 / 授信弹窗（与工作台共用组件） */}
-      <WarehouseIssuerProfileDialog open={kybDialogOpen} onOpenChange={setKybDialogOpen} />
-      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
+            <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
       <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
     </div>
   );

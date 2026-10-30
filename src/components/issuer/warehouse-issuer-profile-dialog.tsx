@@ -2,17 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CreditCard } from 'lucide-react';
-import { PledgeExtraMaterialsUploadList } from '@/components/warehouse/mint-materials';
 import {
-  getLatestCreditApplication, getActiveCredit, submitCreditApplication, useWarehouseCreditSignal,
-  CREDIT_STATUS_LABELS, isCreditInReview, CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS, getCreditValidity,
-  type WarehouseCreditApplication, type CreditApplicationStatus, type CreditCompanyRegion, type CreditRegionFileEntry,
-} from '@/lib/warehouse-credit-application';
-import { getRemainingCredit } from '@/lib/warehouse-tokenization';
-import type { PledgeExtraMaterialFile } from '@/lib/warehouse-tokenization';
+  getWarehouseIssuerProfile, saveWarehouseIssuerProfile,
+  ISSUER_SHAREHOLDER_GROUP_LABELS,
+  type WarehouseIssuerEnterpriseProfile,
+  type IssuerCompanyEntityInfo, type IssuerShareholderRow, type IssuerShareholderGroup,
+} from '@/lib/warehouse-issuer-profile';
 import {
-  Building2, CheckCircle2, FileText, Loader2, ShieldCheck, Upload,
+  Building2, CheckCircle2, Loader2, ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,17 +17,11 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  getWarehouseIssuerProfile, saveWarehouseIssuerProfile,
-  requestIssuerEmailCode, validateIssuerEmailCode,
-  ISSUER_SHAREHOLDER_GROUP_LABELS,
-  type WarehouseIssuerEnterpriseProfile,
-  type IssuerCompanyEntityInfo, type IssuerShareholderRow, type IssuerShareholderGroup,
-} from '@/lib/warehouse-issuer-profile';
 
 /**
  * 仓单代币化 · 发行方企业信息完善弹窗（三个仓单页共用）
- * 联合登录后首次操作前需完善：企业名称 / 企业证照编码 / 企业证照上传 / 联系邮箱（V9.20，需邮箱验证码验证）。
+ * V9.75 修订一：表单收敛为「客户信息及资料清单」——香港/内地双公司基本信息 + 股东和主要管理层明细表；
+ * 原企业名称/证照编码/联系邮箱/企业证照四项不再单独录入（存档自动回填内地公司名，旧值保留兼容展示）。
  * 已完善时打开可查看/更新。
  */
 export function WarehouseIssuerProfileDialog({
@@ -48,15 +39,6 @@ export function WarehouseIssuerProfileDialog({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [companyName, setCompanyName] = useState('');
-  const [companyCode, setCompanyCode] = useState('');
-  const [certFileName, setCertFileName] = useState('');
-  const [certFileSize, setCertFileSize] = useState<number | undefined>(undefined);
-  /** V9.20：联系邮箱 + 验证码 */
-  const [contactEmail, setContactEmail] = useState('');
-  const [emailCode, setEmailCode] = useState('');
-  const [issuedEmailCode, setIssuedEmailCode] = useState('');
-  const [sendingEmailCode, setSendingEmailCode] = useState(false);
   const [savedProfile, setSavedProfile] = useState<WarehouseIssuerEnterpriseProfile | null>(null);
   /** mandatory 模式下：本次会话是否已提交成功（提交成功后才允许关闭弹窗） */
   const [hasSavedThisSession, setHasSavedThisSession] = useState(false);
@@ -84,16 +66,11 @@ export function WarehouseIssuerProfileDialog({
     setMounted(true);
   }, []);
 
-  // 打开时回填已保存的企业信息（V9.75 扩展字段旧存档缺省 → 空态）
+  // 打开时回填已保存的客户信息清单（旧存档缺省 → 空态）
   useEffect(() => {
     if (!open || !mounted) return;
     const p = getWarehouseIssuerProfile();
     setSavedProfile(p);
-    setCompanyName(p?.companyName || '');
-    setCompanyCode(p?.companyCode || '');
-    setCertFileName(p?.certificate?.fileName || '');
-    setCertFileSize(p?.certificate?.size);
-    setContactEmail(p?.contactEmail || '');
     setHkCompany(p?.hkCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
     setMainlandCompany(p?.mainlandCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
     // 默认 4 行（香港/内地 × 董事/股东 各一行）；已保存存档回填真实行
@@ -102,39 +79,7 @@ export function WarehouseIssuerProfileDialog({
     })));
   }, [open, mounted]);
 
-  /** 旧数据兼容：已保存但缺证照时仍要求补传 */
-  const prevIncomplete = Boolean(savedProfile && !(savedProfile.certificate?.fileName?.trim()));
-
-  const handlePickFile = () => {
-    // 演示：模拟选择证照文件（真实环境走 input[type=file]）
-    setCertFileName('营业执照_正本.pdf');
-    setCertFileSize(2_411_520);
-  };
-
   const handleSubmit = async () => {
-    if (!companyName.trim()) {
-      toast.error('请录入企业名称');
-      return;
-    }
-    if (!companyCode.trim()) {
-      toast.error('请录入企业证照编码');
-      return;
-    }
-    if (!certFileName.trim()) {
-      toast.error('请上传企业证照');
-      return;
-    }
-    // V9.20：联系邮箱 + 验证码校验
-    const normalizedEmail = contactEmail.trim().toLowerCase();
-    if (!normalizedEmail || !normalizedEmail.includes('@')) {
-      toast.error('请录入有效的联系邮箱');
-      return;
-    }
-    const codeCheck = validateIssuerEmailCode(normalizedEmail, emailCode);
-    if (!codeCheck.valid) {
-      toast.error(codeCheck.message);
-      return;
-    }
     // V9.75：双主体公司信息逐项必填校验
     for (const [label, entity] of [
       ['香港公司', hkCompany],
@@ -154,18 +99,10 @@ export function WarehouseIssuerProfileDialog({
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 700));
-      saveWarehouseIssuerProfile({
-        companyName: companyName.trim(),
-        companyCode: companyCode.trim().toUpperCase(),
-        certificate: { fileName: certFileName.trim(), size: certFileSize, uploadedAt: new Date().toISOString() },
-        contactEmail: normalizedEmail,
-        hkCompany,
-        mainlandCompany,
-        managementRows: validRows,
-      });
+      const record = saveWarehouseIssuerProfile({ hkCompany, mainlandCompany, managementRows: validRows });
       setHasSavedThisSession(true);
-      toast.success('企业信息已完善（含客户信息及资料清单）', {
-        description: `${companyName.trim()} · 香港/内地双公司信息与股东管理层清单已归档 · 联系邮箱 ${normalizedEmail} 已验证`,
+      toast.success('客户信息及资料清单已归档', {
+        description: `${record.mainlandCompany?.companyName ?? ''} · 香港/内地双公司信息与股东管理层清单已完善`,
       });
       onOpenChange(false);
     } finally {
@@ -179,135 +116,11 @@ export function WarehouseIssuerProfileDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-emerald-600" />
-            {savedProfile && !prevIncomplete ? '企业信息（已完善 · 可更新）' : '完善企业信息'}
+            {savedProfile && savedProfile._v === 2 ? '客户信息及资料清单（已完善 · 可更新）' : '完善企业信息（客户信息及资料清单）'}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* 企业名称 */}
-          <div className="space-y-1.5">
-            <Label htmlFor="wh-issuer-name">
-              企业名称 <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="wh-issuer-name"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="请录入营业执照上的企业全称"
-              className="h-10"
-            />
-          </div>
-
-          {/* 企业证照编码 */}
-          <div className="space-y-1.5">
-            <Label htmlFor="wh-issuer-code">
-              企业证照编码 <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="wh-issuer-code"
-              value={companyCode}
-              onChange={(e) => setCompanyCode(e.target.value)}
-              placeholder="请录入企业证照编码"
-              className="h-10"
-            />
-          </div>
-
-          {/* V9.20：联系邮箱 + 验证码 */}
-          <div className="space-y-1.5">
-            <Label htmlFor="wh-issuer-email">
-              联系邮箱 <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="wh-issuer-email"
-              type="email"
-              value={contactEmail}
-              onChange={(e) => { setContactEmail(e.target.value); setIssuedEmailCode(''); }}
-              placeholder="如 finance@company.com"
-              className="h-10"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="wh-issuer-email-code">
-              邮箱验证码 <span className="text-red-500">*</span>
-            </Label>
-            <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
-              <Input
-                id="wh-issuer-email-code"
-                value={emailCode}
-                onChange={(e) => setEmailCode(e.target.value)}
-                placeholder="输入 6 位验证码"
-                maxLength={6}
-                className="h-10 font-mono"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10"
-                disabled={sendingEmailCode}
-                onClick={async () => {
-                  const normalized = contactEmail.trim().toLowerCase();
-                  if (!normalized || !normalized.includes('@')) {
-                    toast.error('请先录入有效的联系邮箱');
-                    return;
-                  }
-                  setSendingEmailCode(true);
-                  try {
-                    await new Promise((r) => setTimeout(r, 400));
-                    const result = requestIssuerEmailCode(normalized);
-                    if (!result.success) {
-                      toast.error(result.message);
-                      return;
-                    }
-                    setIssuedEmailCode(result.code || '');
-                    setEmailCode(result.code || '');
-                  } finally {
-                    setSendingEmailCode(false);
-                  }
-                }}
-              >
-                {sendingEmailCode ? <Loader2 className="h-4 w-4 animate-spin" /> : '发送验证码'}
-              </Button>
-            </div>
-            {issuedEmailCode && (
-              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                验证码：<span className="font-mono font-semibold">{issuedEmailCode}</span>（演示环境回显，10 分钟内有效）
-              </p>
-            )}
-          </div>
-
-          {/* 企业证照 */}
-          <div className="space-y-1.5">
-            <Label>
-              企业证照上传 <span className="text-red-500">*</span>
-            </Label>
-            {certFileName ? (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-sm text-gray-800 truncate">{certFileName}</div>
-                    <div className="text-[11px] text-gray-400">
-                      {certFileSize ? `${(certFileSize / 1024 / 1024).toFixed(1)} MB · ` : ''}已上传
-                    </div>
-                  </div>
-                </div>
-                <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={handlePickFile}>
-                  <Upload className="h-3.5 w-3.5 mr-1" /> 重新上传
-                </Button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handlePickFile}
-                className="w-full rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/50"
-              >
-                <Upload className="mx-auto h-6 w-6 text-gray-400" />
-                <div className="mt-2 text-sm text-gray-600">点击上传营业执照 / 企业证照</div>
-                <div className="mt-1 text-[11px] text-gray-400">支持 PDF / 图片，单文件不能超过 200MB</div>
-              </button>
-            )}
-          </div>
-
           {/* V9.75 区块①：公司基本信息（香港 / 内地双主体） */}
           <div className="rounded-lg border border-gray-200 overflow-hidden">
             <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-600">公司基本信息（香港公司 + 内地公司）</div>
@@ -394,9 +207,8 @@ export function WarehouseIssuerProfileDialog({
             </div>
           </div>
 
-          {/* V9.69：授信申请拆为独立动作——本弹窗只管 KYB 企业信息；授信进度/申请见独立「授信申请」弹窗 */}
           {/* 已完善标识 */}
-          {savedProfile && !prevIncomplete && (
+          {savedProfile && savedProfile._v === 2 && (
             <div className="flex items-center gap-2 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-500">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
               完善于 {new Date(savedProfile.completedAt).toLocaleString('zh-CN')}
@@ -410,7 +222,7 @@ export function WarehouseIssuerProfileDialog({
           )}
           <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleSubmit} disabled={submitting}>
             {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
-            {savedProfile && !prevIncomplete ? '保存更新' : '确认完善并归档'}
+            {savedProfile && savedProfile._v === 2 ? '保存更新' : '确认完善并归档'}
           </Button>
         </DialogFooter>
       </DialogContent>

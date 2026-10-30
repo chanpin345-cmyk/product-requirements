@@ -1,14 +1,13 @@
 'use client';
 
 /**
- * 企业预授信申请弹窗（V9.69）——与 KYB 企业信息完善拆为两个独立动作：
- * KYB 弹窗只管企业四项（名称/编码/证照/邮箱）；本弹窗管授信申请全生命周期：
- * 未申请（申请表单：地区/负责人/文件清单/期望额度）· 审批中（进度）· 已授信（额度卡+重申）·
- * 过期（红卡+表单自动展开）· 驳回（理由+表单预填重提）。
- * 从原 warehouse-issuer-profile-dialog 的授信区整体迁移（V9.67 修订三/四的全部交互保留）。
+ * 企业预授信申请弹窗（V9.69 独立动作；V9.75 修订二为用户登录后第一件事）：
+ * 表单 = 客户信息及资料清单（香港/内地双公司基本信息 + 股东和主要管理层明细表，随申请归档 KYB 存档）
+ * + 负责人三字段 + 香港/内地两套材料清单并列上传 + 期望额度。
+ * 全生命周期：未申请（申请表单）· 审批中（进度）· 已授信（额度卡+重申）· 过期（红卡+表单自动展开）· 驳回（理由+表单预填重提）。
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CreditCard, CheckCircle2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -22,7 +21,19 @@ import {
   CREDIT_STATUS_LABELS, isCreditInReview, CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS, getCreditValidity,
   type WarehouseCreditApplication, type CreditApplicationStatus, type CreditCompanyRegion, type CreditRegionFileEntry,
 } from '@/lib/warehouse-credit-application';
+import {
+  ensureIssuerProfileFromSheet, getWarehouseIssuerProfile, ISSUER_SHAREHOLDER_GROUP_LABELS,
+  type IssuerCompanyEntityInfo, type IssuerShareholderRow, type IssuerShareholderGroup,
+} from '@/lib/warehouse-issuer-profile';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
+
+const getIssuerProfile = () => {
+  try {
+    return getWarehouseIssuerProfile();
+  } catch {
+    return null;
+  }
+};
 
 export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm = false }: {
   open: boolean;
@@ -40,6 +51,21 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
   const [regionFiles, setRegionFiles] = useState<CreditRegionFileEntry[]>([]);
   const [expectedAmount, setExpectedAmount] = useState('');
   const [reapplyOpen, setReapplyOpen] = useState(false);
+  /** V9.75 修订二：客户信息及资料清单（随授信申请提交并归档） */
+  const [hkCompany, setHkCompany] = useState<IssuerCompanyEntityInfo>({ companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+  const [mainlandCompany, setMainlandCompany] = useState<IssuerCompanyEntityInfo>({ companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+  const [managementRows, setManagementRows] = useState<IssuerShareholderRow[]>([]);
+  const rowIdRef = useRef(0);
+  const nextRowId = () => `sh_${rowIdRef.current++}`;
+  const addRow = (group: IssuerShareholderGroup) => {
+    setManagementRows((rows) => [...rows, { id: nextRowId(), group, name: '', idNumber: '', shareholdingPercent: '', contact: '', address: '', isController: false }]);
+  };
+  const updateRow = (id: string, patch: Partial<IssuerShareholderRow>) => {
+    setManagementRows((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+  const removeRow = (id: string) => {
+    setManagementRows((rows) => rows.filter((r) => r.id !== id));
+  };
 
   useEffect(() => setMounted(true), []);
 
@@ -49,18 +75,30 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
     void creditSignal;
     const latest = getLatestCreditApplication();
     if (latest && (latest.status === 'rejected' || latest.status === 'approved')) {
+      const p = getIssuerProfile();
       setContactPerson(latest.contactPerson || '');
       setContactPhone(latest.contactPhone || '');
       setContactTitle(latest.contactTitle || '');
       setExpectedAmount(latest.expectedAmount ? String(latest.expectedAmount) : '');
       setRegionFiles((latest.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined })));
+      setHkCompany(p?.hkCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+      setMainlandCompany(p?.mainlandCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+      setManagementRows(p?.managementRows ?? (['hk_director', 'hk_shareholder', 'mainland_director', 'mainland_shareholder'] as IssuerShareholderGroup[]).map((g, i) => ({
+        id: `sh_default_${i}`, group: g, name: '', idNumber: '', shareholdingPercent: '', contact: '', address: '', isController: false,
+      })));
     } else if (!latest) {
-      // 未申请：重置为空表单
+      // 未申请：重置为空表单（客户清单回填 KYB 存档，无则空态 + 默认 4 行）
+      const p = getIssuerProfile();
       setContactPerson('');
       setContactPhone('');
       setContactTitle('');
       setExpectedAmount('');
       setRegionFiles([]);
+      setHkCompany(p?.hkCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+      setMainlandCompany(p?.mainlandCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
+      setManagementRows(p?.managementRows ?? (['hk_director', 'hk_shareholder', 'mainland_director', 'mainland_shareholder'] as IssuerShareholderGroup[]).map((g, i) => ({
+        id: `sh_default_${i}`, group: g, name: '', idNumber: '', shareholdingPercent: '', contact: '', address: '', isController: false,
+      })));
     }
     setReapplyOpen(initialFocusForm);
   }, [open, mounted, initialFocusForm, creditSignal]);
@@ -76,6 +114,21 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
       return;
     }
     const parsedExpected = Number(expectedAmount);
+    // V9.75 修订二：客户信息及资料清单逐项校验（双公司 8 字段 + ≥1 行管理层）
+    for (const [label, entity] of [
+      ['香港公司', hkCompany],
+      ['内地公司', mainlandCompany],
+    ] as const) {
+      if (!entity.companyName.trim()) { toast.error(`请录入${label}名称`); return; }
+      if (!entity.registeredCapital.trim()) { toast.error(`请录入${label}注册资本`); return; }
+      if (!entity.registeredAddress.trim()) { toast.error(`请录入${label}注册地址`); return; }
+      if (!entity.foundedAt.trim()) { toast.error(`请录入${label}成立时间`); return; }
+    }
+    const validRows = managementRows.filter((r) => r.name.trim() && r.idNumber.trim());
+    if (validRows.length === 0) {
+      toast.error('请至少填写一行股东/管理层信息（姓名与身份证号码/统一社会信用代码）');
+      return;
+    }
     if (!contactPerson.trim()) { toast.error('请录入授信负责人姓名'); return; }
     if (!contactPhone.trim()) { toast.error('请录入负责人手机号'); return; }
     if (!contactTitle.trim()) { toast.error('请录入负责人职务'); return; }
@@ -106,13 +159,15 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
           file: regionFiles.find((e) => e.key === item.key)?.file,
         })),
         expectedAmount: expectedAmount.trim() ? parsedExpected : undefined,
+        // V9.75 修订二：客户信息及资料清单随申请归档（数据层生成 KYB 存档，解除各页完善拦截）
+        customerSheet: { hkCompany, mainlandCompany, managementRows: validRows },
       });
       if (!submitted) {
         toast.error('授信申请提交失败', { description: '请检查资料后重试；若多次失败请刷新页面后重新提交' });
         return;
       }
       toast.success('授信申请已提交，待汇银业务专员初审', {
-        description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 香港/内地双公司材料已随申请归档 · 必传文件已齐备`,
+        description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 客户信息清单与香港/内地双公司材料已随申请归档 · 必传文件已齐备`,
       });
       onOpenChange(false);
     } finally {
@@ -197,6 +252,93 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
               {/* 申请表单（未申请 / 驳回重提 / 过期重申 / 已授信重申） */}
               {showForm && (
                 <div className="space-y-2.5">
+                  {/* V9.75 修订二：客户信息及资料清单（随授信申请提交并归档 KYB 存档） */}
+                  <div className="rounded-lg border border-gray-200 overflow-hidden">
+                    <div className="px-2.5 py-1.5 bg-gray-50 text-xs font-medium text-gray-600">客户信息及资料清单（香港公司 + 内地公司）</div>
+                    <div className="p-2.5 space-y-2.5">
+                      {/* 双主体公司基本信息 */}
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {([
+                          ['香港公司', hkCompany, setHkCompany] as const,
+                          ['内地公司', mainlandCompany, setMainlandCompany] as const,
+                        ]).map(([label, entity, setEntity]) => (
+                          <div key={label} className="rounded-lg border border-gray-200 p-2.5 space-y-2">
+                            <div className="text-xs font-semibold text-gray-700">{label}</div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px]">公司名称 <span className="text-red-500">*</span></Label>
+                              <Input value={entity.companyName} onChange={(e) => setEntity({ ...entity, companyName: e.target.value })} placeholder="注册证书上的公司全称" className="h-8 text-sm" />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px]">注册资本 <span className="text-red-500">*</span></Label>
+                              <Input value={entity.registeredCapital} onChange={(e) => setEntity({ ...entity, registeredCapital: e.target.value })} placeholder="如 1,000 万港元 / 5,000 万元人民币" className="h-8 text-sm" />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px]">注册地址 <span className="text-red-500">*</span></Label>
+                              <Input value={entity.registeredAddress} onChange={(e) => setEntity({ ...entity, registeredAddress: e.target.value })} placeholder="注册地址" className="h-8 text-sm" />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[11px]">成立时间 <span className="text-red-500">*</span></Label>
+                              <Input type="date" value={entity.foundedAt} onChange={(e) => setEntity({ ...entity, foundedAt: e.target.value })} className="h-8 text-sm" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {/* 股东和主要管理层明细（可加行） */}
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-2.5 py-1.5 bg-gray-50 text-[11px] font-medium text-gray-600 flex items-center justify-between">
+                          <span>公司股东和主要管理层</span>
+                          <span className="text-[10px] font-normal text-gray-400">董事及股东信息可加行填写完整</span>
+                        </div>
+                        <div className="p-2.5 space-y-2">
+                          {managementRows.map((row) => (
+                            <div key={row.id} className="rounded-lg border border-gray-200 p-2 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex gap-1 flex-wrap">
+                                  {(Object.keys(ISSUER_SHAREHOLDER_GROUP_LABELS) as IssuerShareholderGroup[]).map((g) => (
+                                    <button key={g} type="button"
+                                      onClick={() => updateRow(row.id, { group: g })}
+                                      className={`rounded px-2 py-0.5 text-[11px] transition-colors ${row.group === g ? 'bg-blue-600 text-white font-medium' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
+                                    >{ISSUER_SHAREHOLDER_GROUP_LABELS[g]}</button>
+                                  ))}
+                                </div>
+                                <button type="button" onClick={() => removeRow(row.id)} className="text-[11px] text-red-500 hover:text-red-600 shrink-0">删除</button>
+                              </div>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                                <div className="space-y-1">
+                                  <Label className="text-[11px]">姓名 / 名称 <span className="text-red-500">*</span></Label>
+                                  <Input value={row.name} onChange={(e) => updateRow(row.id, { name: e.target.value })} placeholder="姓名或机构名称" className="h-8 text-sm" />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[11px]">身份证号码 / 统一社会信用代码 <span className="text-red-500">*</span></Label>
+                                  <Input value={row.idNumber} onChange={(e) => updateRow(row.id, { idNumber: e.target.value })} placeholder="身份证号或社会信用代码" className="h-8 text-sm font-mono" />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[11px]">所持股份比例 %</Label>
+                                  <Input value={row.shareholdingPercent} onChange={(e) => updateRow(row.id, { shareholdingPercent: e.target.value })} placeholder="如 30" className="h-8 text-sm" />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[11px]">联系电话 / 邮箱</Label>
+                                  <Input value={row.contact} onChange={(e) => updateRow(row.id, { contact: e.target.value })} placeholder="联系电话 / 邮箱" className="h-8 text-sm" />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[11px]">住址</Label>
+                                  <Input value={row.address} onChange={(e) => updateRow(row.id, { address: e.target.value })} placeholder="住址" className="h-8 text-sm" />
+                                </div>
+                                <label className="flex items-center gap-1.5 text-xs text-gray-600 pt-1">
+                                  <input type="checkbox" checked={row.isController} onChange={(e) => updateRow(row.id, { isController: e.target.checked })} className="rounded border-gray-300" />
+                                  是否实控人
+                                </label>
+                              </div>
+                            </div>
+                          ))}
+                          <button type="button" onClick={() => addRow('hk_shareholder')}
+                            className="w-full rounded-lg border border-dashed border-gray-300 bg-gray-50 py-1.5 text-xs text-gray-500 hover:border-blue-400 hover:text-blue-600">
+                            + 添加一行
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                   {/* 授信负责人 */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">授信负责人 <span className="text-red-500">*</span>
