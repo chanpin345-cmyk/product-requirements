@@ -25,11 +25,12 @@ import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import {
   getCreditApplications, firstApproveCredit, secondApproveCredit, rejectCredit,
   isCreditAwaitingFirstReview, isCreditAwaitingSecondReview, CREDIT_STATUS_LABELS,
-  CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS,
+  CREDIT_REGION_FILE_LISTS, CREDIT_REGION_LABELS, creditRegionsOf,
   useWarehouseCreditSignal,
   type WarehouseCreditApplication, type CreditCompanyRegion,
 } from '@/lib/warehouse-credit-application';
 import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
+import { IssuerKybInfoPanel } from '@/components/warehouse/issuer-kyb-info-panel';
 import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
 
@@ -46,7 +47,7 @@ function fmtTime(iso?: string) {
   return iso ? new Date(iso).toLocaleString('zh-CN') : '—';
 }
 
-/** 公司所属地区标签（V9.67 修订三：旧记录无地区按「未标注」显示） */
+/** 公司所属地区标签（V9.67 修订三：旧记录无地区按「未标注」显示；V9.75 both = 双公司并列） */
 function regionLabel(a: WarehouseCreditApplication): string {
   return a.companyRegion ? CREDIT_REGION_LABELS[a.companyRegion] : '未标注地区';
 }
@@ -54,7 +55,7 @@ function regionLabel(a: WarehouseCreditApplication): string {
 /**
  * 按地区文件清单渲染申请文件行（V9.67 修订三）：
  * 清单项逐行展示（必须/可选/可后补徽章 + note），已传显示文件名+预览/下载，未传显示「未上传」占位；
- * 旧记录（无 regionFiles）回退展示历史 financeMaterial/extraMaterials。
+ * V9.75：companyRegion='both' → 香港/内地两套清单并列各自小标题渲染；旧记录（无 regionFiles）回退展示历史 financeMaterial/extraMaterials。
  */
 function CreditRegionFilesList({ a, openPreview, downloadMaterialFile }: {
   a: WarehouseCreditApplication;
@@ -62,33 +63,45 @@ function CreditRegionFilesList({ a, openPreview, downloadMaterialFile }: {
   downloadMaterialFile: (file: { name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }) => void;
 }) {
   if (a.regionFiles && a.companyRegion) {
-    const list = CREDIT_REGION_FILE_LISTS[a.companyRegion];
+    const regions = creditRegionsOf(a.companyRegion);
     return (
-      <div className="rounded-md border border-gray-200 bg-white divide-y divide-gray-100">
-        {list.map((item) => {
-          const file = a.regionFiles?.find((e) => e.key === item.key)?.file;
-          const kindBadge = item.kind === 'required'
-            ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
-            : item.kind === 'optional'
-              ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
-              : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
+      <div className="space-y-2">
+        {regions.map((region) => {
+          const list = CREDIT_REGION_FILE_LISTS[region];
           return (
-            <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
-                {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
-                {kindBadge}
-              </div>
-              {file ? (
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-gray-400 truncate max-w-[180px]">{file.name}{file.size ? ` · ${(file.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                  <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(item.label, file)}>预览</button>
-                  <span className="text-gray-200">|</span>
-                  <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(file)}>下载</button>
-                </div>
-              ) : (
-                <span className="text-[11px] text-gray-300 shrink-0">未上传</span>
+            <div key={region}>
+              {regions.length > 1 && (
+                <div className={`text-[11px] font-medium px-2.5 py-1 rounded-t-md border border-b-0 ${region === 'hk' ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>{CREDIT_REGION_LABELS[region]}材料</div>
               )}
+              <div className={`rounded-md border border-gray-200 bg-white divide-y divide-gray-100 ${regions.length > 1 ? 'rounded-t-none' : ''}`}>
+                {list.map((item) => {
+                  const file = a.regionFiles?.find((e) => e.key === item.key)?.file;
+                  const kindBadge = item.kind === 'required'
+                    ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
+                    : item.kind === 'optional'
+                      ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
+                      : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
+                  return (
+                    <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
+                        {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
+                        {kindBadge}
+                      </div>
+                      {file ? (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-gray-400 truncate max-w-[180px]">{file.name}{file.size ? ` · ${(file.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+                          <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(item.label, file)}>预览</button>
+                          <span className="text-gray-200">|</span>
+                          <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(file)}>下载</button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-gray-300 shrink-0">未上传</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
@@ -460,8 +473,10 @@ export default function ScfCreditsPage() {
                     </div>
                   );
                 })()}
+                {/* V9.75：客户信息及资料清单（KYB 存档）——双主体公司信息 + 股东管理层明细 */}
+                <IssuerKybInfoPanel />
               </div>
-                {/* V9.59 申请资料（V9.67 修订三：按公司所属地区展示对应清单） */}
+                {/* V9.59 申请资料（V9.75：both = 香港/内地双清单并列） */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-gray-500">申请资料（公司所属地区：{regionLabel(firstTarget)}）</div>
                   <CreditRegionFilesList a={firstTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
@@ -540,10 +555,12 @@ export default function ScfCreditsPage() {
                     </div>
                   ) : null;
                 })()}
+                {/* V9.75：客户信息及资料清单（KYB 存档）——双主体公司信息 + 股东管理层明细 */}
+                <IssuerKybInfoPanel />
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{secondTarget.firstReviewedBy} · {fmtTime(secondTarget.firstReviewedAt)}</span></div>
                 {secondTarget.firstReviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">初审意见</span><span className="text-xs text-right text-blue-800">{secondTarget.firstReviewNote}</span></div>}
               </div>
-                {/* V9.59 申请资料（V9.67 修订三：按公司所属地区展示对应清单） */}
+                {/* V9.59 申请资料（V9.75：both = 香港/内地双清单并列） */}
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-gray-500">申请资料（公司所属地区：{regionLabel(secondTarget)}）</div>
                   <CreditRegionFilesList a={secondTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />

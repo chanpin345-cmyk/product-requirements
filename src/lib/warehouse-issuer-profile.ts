@@ -6,8 +6,54 @@ import { useEffect, useState } from 'react';
  * 仓单代币化 · 发行方企业信息数据层
  * 用户经汇银无锡仓第三方联合登录后，需先完善企业信息才能发起铸币申请 / 质押 / 解质押 / 销毁：
  * ① 企业名称 ② 企业证照编码 ③ 企业证照上传 ④ 联系邮箱（V9.20，需邮箱验证码验证）。
+ * V9.75：扩展「客户信息及资料清单」双主体——香港公司 + 内地公司基本信息（名称/注册资本/
+ * 注册地址/成立时间）与股东和主要管理层明细表（董事/股东 × 姓名/证件号/持股/联系方式/住址/实控人）。
  * 仿 pledge-pool-config 模式：localStorage 持久化 + 自定义事件跨页面广播。
  */
+
+/** V9.75 双主体公司基本信息 */
+export interface IssuerCompanyEntityInfo {
+  /** 公司名称 */
+  companyName: string;
+  /** 注册资本 */
+  registeredCapital: string;
+  /** 注册地址 */
+  registeredAddress: string;
+  /** 成立时间（YYYY-MM-DD） */
+  foundedAt: string;
+}
+
+/** 管理层行分组：香港/内地公司 × 董事/股东 */
+export type IssuerShareholderGroup = 'hk_director' | 'hk_shareholder' | 'mainland_director' | 'mainland_shareholder';
+
+/** V9.75 股东和主要管理层明细表行 */
+export interface IssuerShareholderRow {
+  id: string;
+  group: IssuerShareholderGroup;
+  /** 姓名 / 名称 */
+  name: string;
+  /** 身份证号码 / 统一社会信用代码 */
+  idNumber: string;
+  /** 所持股份比例 %（选填） */
+  shareholdingPercent: string;
+  /** 联系电话 / 邮箱 */
+  contact: string;
+  /** 住址 */
+  address: string;
+  /** 是否实控人 */
+  isController: boolean;
+}
+
+/** 分组标签（展示/弹窗共用） */
+export const ISSUER_SHAREHOLDER_GROUP_LABELS: Record<IssuerShareholderGroup, string> = {
+  hk_director: '香港公司董事',
+  hk_shareholder: '香港公司股东',
+  mainland_director: '内地公司董事',
+  mainland_shareholder: '内地公司股东',
+};
+
+/** KYB 存档结构版本（V9.75 引入 _v=2：双主体 + 管理层清单；旧存档视为未完善需重新提交） */
+const KYB_PROFILE_VERSION = 2;
 
 export interface WarehouseIssuerEnterpriseProfile {
   /** 企业名称 */
@@ -22,8 +68,21 @@ export interface WarehouseIssuerEnterpriseProfile {
   };
   /** 联系邮箱（V9.20：企业信息第四项，需邮箱验证码验证后归档） */
   contactEmail: string;
+  /** V9.75 结构版本（缺省 = 旧存档） */
+  _v?: number;
+  /** 香港公司基本信息（V9.75） */
+  hkCompany?: IssuerCompanyEntityInfo;
+  /** 内地公司基本信息（V9.75） */
+  mainlandCompany?: IssuerCompanyEntityInfo;
+  /** 股东和主要管理层明细（V9.75，空行已在保存时过滤） */
+  managementRows?: IssuerShareholderRow[];
   /** 提交完善的时间 */
   completedAt: string;
+}
+
+/** 管理层行是否已填写有效（姓名 + 证件号齐全） */
+function isValidShareholderRow(r: IssuerShareholderRow): boolean {
+  return Boolean(r.name.trim() && r.idNumber.trim());
 }
 
 const STORAGE_KEY = 'starrysea_warehouse_issuer_profile';
@@ -42,18 +101,26 @@ export function getWarehouseIssuerProfile(): WarehouseIssuerEnterpriseProfile | 
   }
 }
 
-/** 是否已完成企业信息完善（四项齐全——V9.20 起含联系邮箱） */
+/** 是否已完成企业信息完善（V9.75：四项 + 双主体公司信息与管理层清单齐全——旧存档缺 _v=2 需重新提交） */
 export function hasWarehouseIssuerProfile(): boolean {
   const p = getWarehouseIssuerProfile();
-  return Boolean(p && p.companyName.trim() && p.companyCode.trim() && p.certificate?.fileName?.trim() && p.contactEmail?.trim());
+  if (!p) return false;
+  if (!(p.companyName.trim() && p.companyCode.trim() && p.certificate?.fileName?.trim() && p.contactEmail?.trim())) return false;
+  // V9.75：双主体清单完整判据——_v=2 + 双公司名称齐 + 至少一行有效管理层信息（姓名+证件号）
+  if (p._v !== KYB_PROFILE_VERSION) return false;
+  if (!(p.hkCompany?.companyName.trim() && p.mainlandCompany?.companyName.trim())) return false;
+  return (p.managementRows ?? []).some(isValidShareholderRow);
 }
 
-/** 保存企业信息（四项校验通过后调用） */
+/** 保存企业信息（V9.75 入参含双主体公司与管理层清单；校验通过后调用） */
 export function saveWarehouseIssuerProfile(input: Omit<WarehouseIssuerEnterpriseProfile, 'completedAt'>): WarehouseIssuerEnterpriseProfile {
   const record: WarehouseIssuerEnterpriseProfile = {
     ...input,
     contactEmail: input.contactEmail.trim().toLowerCase(),
     certificate: { ...input.certificate, uploadedAt: new Date().toISOString() },
+    // V9.75：双主体清单落库——管理层空行过滤
+    _v: KYB_PROFILE_VERSION,
+    managementRows: (input.managementRows ?? []).filter(isValidShareholderRow),
     completedAt: new Date().toISOString(),
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(record));

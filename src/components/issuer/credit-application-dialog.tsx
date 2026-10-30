@@ -33,8 +33,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
   const creditSignal = useWarehouseCreditSignal();
   const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // V9.67 修订三：按公司所属地区上传不同文件清单 + 负责人信息
-  const [companyRegion, setCompanyRegion] = useState<CreditCompanyRegion>('hk');
+  // V9.75：去掉地区切换——香港/内地两套材料清单并列同时上传，新提交固定 companyRegion='both'
   const [contactPerson, setContactPerson] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [contactTitle, setContactTitle] = useState('');
@@ -50,7 +49,6 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
     void creditSignal;
     const latest = getLatestCreditApplication();
     if (latest && (latest.status === 'rejected' || latest.status === 'approved')) {
-      setCompanyRegion(latest.companyRegion ?? 'hk');
       setContactPerson(latest.contactPerson || '');
       setContactPhone(latest.contactPhone || '');
       setContactTitle(latest.contactTitle || '');
@@ -58,7 +56,6 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
       setRegionFiles((latest.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined })));
     } else if (!latest) {
       // 未申请：重置为空表单
-      setCompanyRegion('hk');
       setContactPerson('');
       setContactPhone('');
       setContactTitle('');
@@ -82,11 +79,14 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
     if (!contactPerson.trim()) { toast.error('请录入授信负责人姓名'); return; }
     if (!contactPhone.trim()) { toast.error('请录入负责人手机号'); return; }
     if (!contactTitle.trim()) { toast.error('请录入负责人职务'); return; }
-    const list = CREDIT_REGION_FILE_LISTS[companyRegion];
-    const missing = list.filter((item) => item.kind === 'required' && !regionFiles.find((e) => e.key === item.key && e.file));
-    if (missing.length > 0) {
-      toast.error(`请上传${CREDIT_REGION_LABELS[companyRegion]}必传文件：${missing.map((m) => m.label).join('、')}`);
-      return;
+    // V9.75：香港/内地两套清单并列——required 合集校验，按区提示
+    for (const region of ['hk', 'mainland'] as const) {
+      const list = CREDIT_REGION_FILE_LISTS[region];
+      const missing = list.filter((item) => item.kind === 'required' && !regionFiles.find((e) => e.key === item.key && e.file));
+      if (missing.length > 0) {
+        toast.error(`请上传${CREDIT_REGION_LABELS[region]}必传文件：${missing.map((m) => m.label).join('、')}`);
+        return;
+      }
     }
     if (expectedAmount.trim() && (!Number.isFinite(parsedExpected) || parsedExpected <= 0)) {
       toast.error('期望授信额度需为大于 0 的数字');
@@ -95,12 +95,13 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
     setSubmitting(true);
     try {
       await new Promise((r) => setTimeout(r, 700));
+      const allItems = [...CREDIT_REGION_FILE_LISTS.hk, ...CREDIT_REGION_FILE_LISTS.mainland];
       const submitted = submitCreditApplication({
-        companyRegion,
+        companyRegion: 'both',
         contactPerson,
         contactPhone,
         contactTitle,
-        regionFiles: CREDIT_REGION_FILE_LISTS[companyRegion].map((item) => ({
+        regionFiles: allItems.map((item) => ({
           key: item.key,
           file: regionFiles.find((e) => e.key === item.key)?.file,
         })),
@@ -111,7 +112,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
         return;
       }
       toast.success('授信申请已提交，待汇银业务专员初审', {
-        description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 公司所属地区 ${CREDIT_REGION_LABELS[companyRegion]} · 必传文件已随申请归档`,
+        description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 香港/内地双公司材料已随申请归档 · 必传文件已齐备`,
       });
       onOpenChange(false);
     } finally {
@@ -196,28 +197,6 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
               {/* 申请表单（未申请 / 驳回重提 / 过期重申 / 已授信重申） */}
               {showForm && (
                 <div className="space-y-2.5">
-                  {/* 公司所属地区 */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">公司所属地区 <span className="text-red-500">*</span>
-                      <span className="text-[11px] font-normal text-gray-400 ml-1">决定授信申请文件清单（香港公司 / 内地公司两套）</span>
-                    </Label>
-                    <div className="flex gap-2">
-                      {(Object.keys(CREDIT_REGION_LABELS) as CreditCompanyRegion[]).map((region) => (
-                        <button
-                          key={region}
-                          type="button"
-                          onClick={() => { if (companyRegion !== region) { setCompanyRegion(region); setRegionFiles([]); } }}
-                          className={`flex-1 rounded-md border px-3 py-2 text-xs transition-colors ${
-                            companyRegion === region
-                              ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
-                              : 'border-gray-200 bg-white text-gray-600 hover:border-blue-300'
-                          }`}
-                        >
-                          {CREDIT_REGION_LABELS[region]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                   {/* 授信负责人 */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">授信负责人 <span className="text-red-500">*</span>
@@ -229,58 +208,73 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                       <Input value={contactTitle} onChange={(e) => setContactTitle(e.target.value)} placeholder="职务" className="h-9 text-sm" />
                     </div>
                   </div>
-                  {/* 授信申请文件 */}
+                  {/* V9.75：授信申请文件——香港/内地两套清单并列同时上传（无需切换地区） */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs">授信申请文件
-                      <span className="text-[11px] font-normal text-gray-400 ml-1">必须项全部上传后可提交 · 可选/可后补项按需</span>
+                    <Label className="text-xs">授信申请文件 <span className="text-red-500">*</span>
+                      <span className="text-[11px] font-normal text-gray-400 ml-1">香港公司与内地公司两套材料均需上传 · 必须项全部上传后可提交 · 可选/可后补项按需</span>
                     </Label>
-                    <div className="rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
-                      {CREDIT_REGION_FILE_LISTS[companyRegion].map((item) => {
-                        const entry = regionFiles.find((e) => e.key === item.key);
-                        const file = entry?.file;
-                        const kindBadge = item.kind === 'required'
-                          ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
-                          : item.kind === 'optional'
-                            ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
-                            : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
-                        const applyFile = (f: File) => {
-                          if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
-                          if (f.size > 2 * 1024 * 1024) {
-                            setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
-                          } else {
-                            const reader = new FileReader();
-                            reader.onload = () => setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
-                            reader.readAsDataURL(f);
-                          }
-                        };
-                        return (
-                          <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
-                              {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
-                              {kindBadge}
-                            </div>
-                            {file ? (
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-[11px] text-emerald-700 flex items-center gap-1 max-w-[140px]">
-                                  <CheckCircle2 className="h-3 w-3 shrink-0" />
-                                  <span className="truncate">{file.name}</span>
-                                </span>
-                                <label className="text-[11px] text-sky-600 hover:underline cursor-pointer">
-                                  重传
-                                  <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
-                                </label>
-                              </div>
-                            ) : (
-                              <label className="text-[11px] px-2 py-0.5 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer shrink-0">
-                                上传
-                                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
-                              </label>
-                            )}
+                    {([
+                      ['香港公司材料', 'hk', 'border-sky-200 bg-sky-50 text-sky-800'],
+                      ['内地公司材料', 'mainland', 'border-emerald-200 bg-emerald-50 text-emerald-800'],
+                    ] as const).map(([title, region, headCls]) => {
+                      const list = CREDIT_REGION_FILE_LISTS[region];
+                      const uploadedCount = list.filter((item) => regionFiles.find((e) => e.key === item.key && e.file)).length;
+                      return (
+                        <div key={region} className="rounded-lg border border-gray-200 overflow-hidden">
+                          <div className={`px-2.5 py-1.5 text-xs font-medium flex items-center justify-between border-b ${headCls}`}>
+                            <span>{title}</span>
+                            <span className="text-[11px] font-normal">{uploadedCount} / {list.length} 已上传</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div className="divide-y divide-gray-100 bg-white">
+                            {list.map((item) => {
+                              const entry = regionFiles.find((e) => e.key === item.key);
+                              const file = entry?.file;
+                              const kindBadge = item.kind === 'required'
+                                ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
+                                : item.kind === 'optional'
+                                  ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
+                                  : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
+                              const applyFile = (f: File) => {
+                                if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
+                                if (f.size > 2 * 1024 * 1024) {
+                                  setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
+                                } else {
+                                  const reader = new FileReader();
+                                  reader.onload = () => setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
+                                  reader.readAsDataURL(f);
+                                }
+                              };
+                              return (
+                                <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
+                                    {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
+                                    {kindBadge}
+                                  </div>
+                                  {file ? (
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <span className="text-[11px] text-emerald-700 flex items-center gap-1 max-w-[140px]">
+                                        <CheckCircle2 className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">{file.name}</span>
+                                      </span>
+                                      <label className="text-[11px] text-sky-600 hover:underline cursor-pointer">
+                                        重传
+                                        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
+                                      </label>
+                                    </div>
+                                  ) : (
+                                    <label className="text-[11px] px-2 py-0.5 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer shrink-0">
+                                      上传
+                                      <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
+                                    </label>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                   {/* 期望额度 */}
                   <div className="space-y-1">

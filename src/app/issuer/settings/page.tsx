@@ -265,6 +265,19 @@ export default function IssuerSettingsPage() {
                   <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">联系邮箱</span><span className="font-medium text-gray-900 text-right">{profile.contactEmail}</span></div>
                   <div className="flex justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2"><span className="text-gray-500 shrink-0">企业证照</span><span className="font-medium text-gray-900 text-right">{profile.certificate.fileName}</span></div>
                 </div>
+                {/* V9.75：双主体客户信息清单摘要（旧存档缺省提示重新完善） */}
+                {profile._v === 2 && profile.hkCompany && profile.mainlandCompany ? (
+                  <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium text-gray-700">客户信息及资料清单：</span>
+                    <span>香港公司 {profile.hkCompany.companyName || '—'}</span>
+                    <span className="text-gray-300">·</span>
+                    <span>内地公司 {profile.mainlandCompany.companyName || '—'}</span>
+                    <span className="text-gray-300">·</span>
+                    <span>股东/管理层 {(profile.managementRows ?? []).filter((r) => r.name.trim() && r.idNumber.trim()).length} 人</span>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">KYB 存档为旧版结构（缺客户信息及资料清单）——请点击下方按钮重新完善</div>
+                )}
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 完善于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
                   <Button variant="outline" size="sm" onClick={() => setKybDialogOpen(true)}>查看 / 更新企业信息</Button>

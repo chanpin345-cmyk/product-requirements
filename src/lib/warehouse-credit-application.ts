@@ -15,11 +15,11 @@ import { getWarehouseIssuerProfile } from './warehouse-issuer-profile';
 
 export type CreditApplicationStatus = 'pending_first' | 'pending_second' | 'approved' | 'rejected';
 
-/** 公司所属地区（V9.67 修订三：授信文件按地区区分——香港公司 / 内地公司两套清单） */
-export type CreditCompanyRegion = 'hk' | 'mainland';
+/** 公司所属地区（V9.67 修订三：授信文件按地区区分——香港公司 / 内地公司两套清单；V9.75 起新申请固定 both 双清单并列上传） */
+export type CreditCompanyRegion = 'hk' | 'mainland' | 'both';
 
-/** 两套授信申请文件清单（V9.67 修订三）：required=必须（提交校验）；optional=可选；supplement=可后补 */
-export const CREDIT_REGION_FILE_LISTS: Record<CreditCompanyRegion, { key: string; label: string; kind: 'required' | 'optional' | 'supplement'; note?: string }[]> = {
+/** 两套授信申请文件清单（V9.67 修订三）：required=必须（提交校验）；optional=可选；supplement=可后补；V9.75 起 both 为并列展示态（清单取 hk+mainland，无独立条目） */
+export const CREDIT_REGION_FILE_LISTS: Pick<Record<CreditCompanyRegion, { key: string; label: string; kind: 'required' | 'optional' | 'supplement'; note?: string }[]>, 'hk' | 'mainland'> = {
   hk: [
     { key: 'hk_cert', label: '公司注册证', kind: 'required' },
     { key: 'hk_br', label: '商业登记证', kind: 'required' },
@@ -44,7 +44,13 @@ export const CREDIT_REGION_FILE_LISTS: Record<CreditCompanyRegion, { key: string
 export const CREDIT_REGION_LABELS: Record<CreditCompanyRegion, string> = {
   hk: '香港公司',
   mainland: '内地公司',
+  both: '香港公司 + 内地公司',
 };
+
+/** V9.75：参与双清单并列展示的地区键（both = 香港 + 内地各渲染一套） */
+export function creditRegionsOf(region: CreditCompanyRegion): Exclude<CreditCompanyRegion, 'both'>[] {
+  return region === 'mainland' ? ['mainland'] : ['hk', 'mainland'];
+}
 
 /** 授信申请文件条目：清单 key + 上传文件（未传 = undefined） */
 export interface CreditRegionFileEntry {
