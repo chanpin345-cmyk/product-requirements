@@ -59,25 +59,41 @@ export function checkCreditGate(action: CreditGateAction): { ok: boolean; title:
   // ※ 审批中且无有效授信 = 新用户首次申请场景（isCreditInReview）→ 拦截并提示审批中
   const hasValidCredit = validity.hasCredit && validity.withinTerm && getRemainingCreditSafe() > 0;
   if (hasValidCredit) return { ok: true, title: '', description: '', noCreditAtAll: false };
-  // V9.72：失效授信（过期/额度用尽）优先于「审批中」判定——用户有失效授信时应看到失效原因，
-  // 而非被重申申请的「审批中」文案覆盖（重申场景：旧授信失效 + 新申请审批中并存）
-  const hasCreditHistory = validity.hasCredit; // 有 approved 记录（可能已过期）
-  if (hasCreditHistory && action === 'pledge') {
+  // V9.73：失效授信（过期/额度用尽）拦截**质押与铸币**——铸币产生新的可质押资产，
+  // 失效授信下应提示用户先申请授信；解质押放行（已有借款的退出动作，不新增敞口）
+  const hasCreditHistory = validity.hasCredit; // 有 approved 记录（可能已过期/用尽）
+  if (hasCreditHistory && (action === 'pledge' || action === 'mint')) {
     const expired = !validity.withinTerm;
     const exhausted = validity.withinTerm && getRemainingCreditSafe() <= 0;
     if (expired) {
+      if (action === 'mint') {
+        return {
+          ok: false,
+          title: '授信已过期',
+          description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}——授信失效期间不能发起新的铸币申请，请先重新申请授信（汇银审批生效后方可铸币）；解质押 / 使用钱包 / 销毁代币不受影响`,
+          noCreditAtAll: false,
+        };
+      }
       return {
         ok: false,
         title: '授信已过期',
-        description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}——在获得有效授信审批之前不能发起新的质押借款（可申请铸币 / 解质押 / 使用钱包 / 销毁代币），请重新完成授信申请`,
+        description: `授信有效期至 ${validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}——在获得有效授信审批之前不能发起新的质押借款（可申请解质押 / 使用钱包 / 销毁代币），请重新完成授信申请`,
         noCreditAtAll: false,
       };
     }
     if (exhausted) {
+      if (action === 'mint') {
+        return {
+          ok: false,
+          title: '授信额度已用尽',
+          description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——授信额度用尽期间不能发起新的铸币申请，请先调整授信额度或重新申请授信；解质押 / 使用钱包 / 销毁代币不受影响`,
+          noCreditAtAll: false,
+        };
+      }
       return {
         ok: false,
         title: '授信额度已用尽',
-        description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——在获得有效授信审批之前不能发起新的质押借款（可申请铸币 / 解质押 / 使用钱包 / 销毁代币），请调整授信额度`,
+        description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——在获得有效授信审批之前不能发起新的质押借款（可申请解质押 / 使用钱包 / 销毁代币），请调整授信额度`,
         noCreditAtAll: false,
       };
     }
