@@ -162,8 +162,14 @@ export function getLatestCreditApplication(): WarehouseCreditApplication | null 
 
 /** 当前生效授信：最新 status==='approved' 且 finalLimit > 0 */
 export function getActiveCredit(): WarehouseCreditApplication | null {
-  const latest = getLatestCreditApplication();
-  return latest && latest.status === 'approved' && (latest.finalLimit ?? 0) > 0 ? latest : null;
+  // V9.72：有效授信 = 最近一条**已生效**的申请（finalLimit>0）——重申场景下最新一条可能是审批中的新申请，
+  // 但旧的生效授信在重新审批期间仍可用（用户持有效授信额度时铸币/质押/解质押不拦截）。
+  // 旧实现只看最后一条 → 重申时 hasCredit 误判 false → 有效授信用户被拦截，与 V9.72 门控口径矛盾。
+  for (let i = readAll().length - 1; i >= 0; i--) {
+    const a = readAll()[i];
+    if (a.status === 'approved' && (a.finalLimit ?? 0) > 0) return a;
+  }
+  return null;
 }
 
 /** 授信生效时刻（复核通过时间）→ 到期时刻 = 生效时刻 + finalTermDays 天；无期限视为长期有效 */

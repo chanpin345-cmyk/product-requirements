@@ -273,6 +273,9 @@ export interface RedemptionRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
+  /** V9.72 用户撤销被驳回解押申请：撤销时间/操作方（cancelled 终态） */
+  cancelledAt?: string;
+  cancelledBy?: string;
   /** 用户标记已还款的时间（V9.0：商户钱包凭据化转账） */
   repaidAt?: string;
   /** 第三方托管钱包系统还款转账流水号（V9.0 起不再录入，历史种子保留展示） */
@@ -3050,6 +3053,30 @@ export function redeemPledge(
 }
 
 /** 被驳回的解质押申请：发行方修改品类/数量与期望还款日期后重新提交（复用原记录 id，重置审核链） */
+/**
+ * V9.72 用户撤销被驳回的解押申请：approvalStatus → 'cancelled'（终态，无需仓库配合——
+ * 解押申请本身未产生锁仓，货品锁仓仍在原质押上不受影响）。
+ */
+export function cancelRedemption(receiptId: string, redemptionId: string, operator = '无锡仓商户') {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'rejected');
+  if (!target) return null;
+  const record: RedemptionRecord = {
+    ...target,
+    approvalStatus: 'cancelled',
+    cancelledAt: nowIso(),
+    cancelledBy: operator,
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
 export function resubmitRedemption(
   receiptId: string,
   redemptionId: string,
@@ -3057,8 +3084,7 @@ export function resubmitRedemption(
   amounts: { principal: number; interest: number; total: number },
   opts: { requestedRepayDate: string; pledgeId?: string },
   operator = '无锡仓商户',
-) {
-  const state = getWarehouseTokenizationState(receiptId);
+) {  const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   // V9.0：还款钱包地址自动取商户 MPC 钱包地址
   const walletAddress = getWalletMpcAddress('merchant');

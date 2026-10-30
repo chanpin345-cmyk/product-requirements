@@ -21,7 +21,7 @@ import {
   getAllReceiptsWithState, submitPledge, redeemPledge, resubmitRedemption, confirmRedemptionRepayment, recordTokenTransferred, PLEDGE_STATUS_LABELS, PLEDGE_CONTRACT_LABELS,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
   getItemRemainingShelfDays, formatRemainingShelfDays,
-  isMintMaterialsComplete, isPledgeMaterialsLocked, cancelPledge,
+  isMintMaterialsComplete, isPledgeMaterialsLocked, cancelPledge, cancelRedemption,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 import { getCreditValidity, getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
@@ -439,6 +439,8 @@ export default function PledgePoolPage() {
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   // V9.71：撤销被驳回质押申请（确认弹窗目标）
   const [cancelTarget, setCancelTarget] = useState<{ receiptId: string; pledgeId: string; rejectReason?: string } | null>(null);
+  // V9.72：撤销被驳回解押申请（确认弹窗目标）
+  const [cancelRedemptionTarget, setCancelRedemptionTarget] = useState<{ receiptId: string; redemptionId: string; rejectReason?: string } | null>(null);
   // V9.60 钱包登录：还款前置登录弹窗（merchant 钱包身份确认）
   const [repayLoginOpen, setRepayLoginOpen] = useState(false);
   const [pendingRepayAfterLogin, setPendingRepayAfterLogin] = useState<{ receiptId: string; redemptionId: string } | null>(null);
@@ -1163,6 +1165,47 @@ export default function PledgePoolPage() {
       {/* V9.69：授信申请专用弹窗（授信门控拦截时打开） */}
       <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
+      {/* V9.72：撤销被驳回解押申请确认弹窗（无需仓库配合——直接终态） */}
+      <Dialog open={cancelRedemptionTarget !== null} onOpenChange={(open) => !open && setCancelRedemptionTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-red-500" />
+              撤销解押申请
+            </DialogTitle>
+          </DialogHeader>
+          {cancelRedemptionTarget && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
+                <div className="font-medium">撤销后该笔解押申请将终止（不可恢复），可重新发起新的解押申请</div>
+                {cancelRedemptionTarget.rejectReason && <div className="mt-1">驳回理由：{cancelRedemptionTarget.rejectReason}</div>}
+              </div>
+              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600">
+                解押申请不涉及仓库锁仓变动——撤销即时生效，无需仓库后台配合。
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelRedemptionTarget(null)}>取消</Button>
+            <Button
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => {
+                if (!cancelRedemptionTarget) return;
+                const next = cancelRedemption(cancelRedemptionTarget.receiptId, cancelRedemptionTarget.redemptionId);
+                if (!next) {
+                  toast.error('撤销失败', { description: '该解押申请状态已变更，请刷新后重试' });
+                  return;
+                }
+                toast.success('解押申请已撤销', { description: '该笔申请已终止，可重新发起新的解押申请' });
+                setCancelRedemptionTarget(null);
+              }}
+            >
+              确认撤销
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* V9.71：撤销被驳回质押申请确认弹窗 */}
       <Dialog open={cancelTarget !== null} onOpenChange={(open) => !open && setCancelTarget(null)}>
         <DialogContent className="sm:max-w-md">
@@ -1589,9 +1632,22 @@ export default function PledgePoolPage() {
                               <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedRedemption(receipt.id, rejected.id)}>
                                 <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
                               </Button>
+                              <Button size="sm" variant="outline" className="border-gray-300 text-gray-600 hover:bg-gray-50" onClick={() => setCancelRedemptionTarget({ receiptId: receipt.id, redemptionId: rejected.id, rejectReason: rejected.rejectReason })}>
+                                撤销申请
+                              </Button>
                             </div>
                           </div>
                         )}
+                        {/* V9.72 解押申请已撤销（用户撤销被驳回申请 · 终态留痕） */}
+                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'cancelled' && r.cancelledBy === '无锡仓商户').map((r) => (
+                          <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
+                            <div className="text-gray-700 flex items-center gap-2">
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" />
+                              <b>解押申请已撤销</b>：该笔解押申请已由用户撤销终止
+                            </div>
+                            <div className="mt-1 text-xs text-gray-500">撤销时间 {r.cancelledAt ? new Date(r.cancelledAt).toLocaleString('zh-CN') : '—'}{r.rejectReason ? ` · 原驳回理由：${r.rejectReason}` : ''}</div>
+                          </div>
+                        ))}
                       </div>
                     );
                   })()}
