@@ -1,10 +1,11 @@
 'use client';
 
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, UserRound } from 'lucide-react';
 import {
   getWarehouseIssuerProfile,
   ISSUER_SHAREHOLDER_GROUP_LABELS,
 } from '@/lib/warehouse-issuer-profile';
+import { getLatestCreditApplication, CREDIT_REGION_LABELS } from '@/lib/warehouse-credit-application';
 
 /**
  * 客户信息及资料清单（KYB 存档）共享展示面板（V9.75）
@@ -26,6 +27,27 @@ export function IssuerKybInfoPanel() {
         客户信息及资料清单（KYB 存档）
       </div>
       <div className="p-3 space-y-3">
+        {/* V9.75 修订三：授信负责人（随最近一次授信申请归档） */}
+        {(() => {
+          const creditLatest = getLatestCreditApplication();
+          if (!creditLatest?.contactPerson) return null;
+          return (
+            <div className="rounded-md border border-gray-100 bg-gray-50/60 px-2.5 py-2 text-xs space-y-0.5">
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500 shrink-0 flex items-center gap-1"><UserRound className="h-3.5 w-3.5 text-blue-600" />授信负责人（最近一次申请）</span>
+                <span className="text-gray-800 font-medium text-right">{creditLatest.contactPerson}（{creditLatest.contactTitle || '—'} · {creditLatest.contactPhone || '—'}）</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">申请轮次 / 时间</span>
+                <span className="text-gray-800">第 {creditLatest.round} 轮 · {creditLatest.submittedAt ? new Date(creditLatest.submittedAt).toLocaleString('zh-CN') : '—'}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">公司所属地区</span>
+                <span className="text-gray-800">{creditLatest.companyRegion ? CREDIT_REGION_LABELS[creditLatest.companyRegion] : '未标注'}</span>
+              </div>
+            </div>
+          );
+        })()}
         {/* 双公司基本信息（两栏紧凑） */}
         <div className="grid gap-3 sm:grid-cols-2">
           {entities.map(({ label, e }) => (
