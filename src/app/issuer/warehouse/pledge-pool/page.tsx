@@ -1811,7 +1811,6 @@ export default function PledgePoolPage() {
                 onChange={setPledgeMaterials}
                 title="质押申请材料（铸币材料快照 · 五类 · 仅预览）"
                 readOnly
-                hint={materialsLocked ? '该仓单首笔质押已审批通过，质押材料已固化——此后基于该仓单的任何新质押均不可修改材料。' : '质押申请随附铸币材料快照（仅预览）——如需更正请先更正铸币材料，本弹窗仅可修改/添加补充材料与用款计划。'}
               />
               <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
               {/* V9.52 用款计划（单笔 · 必填）：期望用款日期 + 金额需求——供汇银业务管理员人工核定参考 */}
