@@ -41,6 +41,51 @@ interface ReviewTarget {
 }
 
 /**
+ * 申请解押商品明细表（V9.80）：项目目录/批次/效期/剩余效期/解锁数量/报关单价/总估值。
+ * 四个审核弹窗共用——核算初审/核算复核/回款初审/回款确认（业务专员→业务主管→财务专员→财务管理岗）均可见商户该笔解押的商品信息。
+ */
+function RedemptionItemsTable({ items, title = '申请解押明细' }: {
+  items: import('@/lib/warehouse-tokenization').ItemSelection[];
+  title?: string;
+}) {
+  /** V9.67 剩余效期计算的时间锚点（组件级挂载快照，防 hydration 不一致） */
+  const [nowTs] = useState(() => Date.now());
+  return (
+    <div className="rounded-lg border border-gray-200 overflow-hidden">
+      <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">{title}</div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
+            <th className="py-2 pr-3 font-medium">项目目录</th>
+            <th className="py-2 pr-3 font-medium">批次</th>
+            <th className="py-2 pr-3 font-medium">效期</th>
+            <th className="py-2 pr-3 font-medium">剩余效期</th>
+            <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
+            <th className="py-2 pr-3 font-medium text-right">报关单价</th>
+            <th className="py-2 font-medium text-right">报关价总估值</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, i) => (
+            <tr key={i} className="border-b border-gray-50 last:border-0">
+              <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
+              <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
+              <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
+              <td className="py-2 pr-3 text-xs">
+                <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+              </td>
+              <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+              <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
+              <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
  * 解质押信息（汇银供应链金融后台）
  * 人工审核流：① 用户提交解押申请（品类/数量 + 期望还款日期）→ ② 汇银管理员核算审核（核定本息合计 + 最晚还款日期，可驳回）
  * → ③ 用户确认还款 → ④ 汇银人工确认回款（核对到账金额与来源钱包地址）→ 释放被质押 RWA 代币 + 同步通知仓库解锁。
@@ -720,40 +765,8 @@ export default function ScfRedemptionsPage() {
                     </div>
                   </div>
                 )}
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
-                  <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">申请解押明细</div>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
-                        <th className="py-2 pr-3 font-medium">项目目录</th>
-                        <th className="py-2 pr-3 font-medium">批次</th>
-                        <th className="py-2 pr-3 font-medium">效期</th>
-                      <th className="py-2 pr-3 font-medium">剩余效期</th>
-                        <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
-                        <th className="py-2 pr-3 font-medium text-right">报关单价</th>
-                        <th className="py-2 font-medium text-right">报关价总估值</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {redemption.unlockedItems.map((item, i) => (
-                        <tr key={i} className="border-b border-gray-50 last:border-0">
-                          <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
-                          <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
-                          <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
-                          <td className="py-2 pr-3 text-xs">
-                            <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
-                          </td>
-                          <td className="py-2 pr-3 text-xs">
-                            <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
-                          </td>
-                          <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
-                          <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
-                          <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                {/* V9.80：申请解押商品明细（四弹窗共享组件） */}
+                <RedemptionItemsTable items={redemption.unlockedItems} />
                 {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（V9.77 含审批合同，预览/下载） */}
                 <ReceiptReviewFilesPanel receiptId={reviewTarget.receiptId} includeContracts />
                 <PledgeContractsPanel receiptId={reviewTarget.receiptId} />
@@ -832,6 +845,8 @@ export default function ScfRedemptionsPage() {
                     <Input value={secondReviewNote} onChange={(e) => setSecondReviewNote(e.target.value)} placeholder="如：核定口径无误，同意按核定本息通知还款" className="h-9 text-sm" />
                   </div>
                 </div>
+                {/* V9.80：申请解押商品明细（复核可见商户该笔解押的商品信息） */}
+                <RedemptionItemsTable items={redemption.unlockedItems} />
                 {/* V9.77：审批合同面板——复核时可预览/下载汇银审批上传的合同 */}
                 <PledgeContractsPanel receiptId={secondReviewKey.receiptId} />
               </div>
@@ -921,37 +936,8 @@ export default function ScfRedemptionsPage() {
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" nowrap /></div>
                                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
-              <div className="rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">仓单解锁明细</div>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-left text-xs text-gray-400">
-                      <th className="py-2 pr-3 font-medium">项目目录</th>
-                      <th className="py-2 pr-3 font-medium">批次</th>
-                      <th className="py-2 pr-3 font-medium">效期</th>
-                      <th className="py-2 pr-3 font-medium">剩余效期</th>
-                      <th className="py-2 pr-3 font-medium text-right">解锁数量</th>
-                      <th className="py-2 pr-3 font-medium text-right">报关单价</th>
-                      <th className="py-2 font-medium text-right">报关价总估值</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {settleSelected.redemption.unlockedItems.map((item, i) => (
-                      <tr key={i} className="border-b border-gray-50 last:border-0">
-                        <td className="py-2 pr-3 text-gray-800">{item.itemName}</td>
-                        <td className="py-2 pr-3 text-gray-500 font-mono text-xs">{item.batchNo || '—'}</td>
-                        <td className="py-2 pr-3 text-gray-500">{item.expiryDate}</td>
-                        <td className="py-2 pr-3 text-xs">
-                          <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
-                        </td>
-                        <td className="py-2 pr-3 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
-                        <td className="py-2 pr-3 text-right text-gray-500">{formatReceiptValue(item.unitPrice ?? 0)}</td>
-                        <td className="py-2 text-right text-emerald-700 font-medium">{formatReceiptValue((item.unitPrice ?? 0) * item.quantity)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {/* V9.80：申请解押商品明细（回款初审/确认可见商户该笔解押的商品信息） */}
+              <RedemptionItemsTable items={settleSelected.redemption.unlockedItems} title="仓单解锁明细" />
               {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.37 补业务管理员审批合同 */}
               <ReceiptReviewFilesPanel receiptId={settleSelected.receipt.id} includeContracts />
             </div>
