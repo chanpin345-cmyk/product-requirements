@@ -1805,13 +1805,13 @@ export default function PledgePoolPage() {
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
                 lockedLabel="在押"
                 lockedItemsMode={isResubmittingPledge} />
-              {/* V9.50 质押申请材料：五类快照（初值=铸币存档，可替换）+ 补充材料（选传可多份） */}
+              {/* V9.78 修订二：质押申请材料（铸币材料快照 · 五类）一律只读预览——不可修改/重传，仅补充材料可改；V9.70 固化规则保留（判据不变） */}
               <MintMaterialsUploadList
                 materials={pledgeMaterials}
                 onChange={setPledgeMaterials}
-                title={materialsLocked ? '质押申请材料（已固化 · 铸币材料快照）' : '质押申请材料（铸币材料快照 · 五类必传）'}
-                readOnly={materialsLocked}
-                hint={materialsLocked ? '该仓单首笔质押已审批通过，质押材料已固化——此后基于该仓单的任何新质押均不可修改材料（传错后果自负，铸币时已提示确保材料正确）。' : '首笔质押审批通过后材料将固化——此后该仓单的新质押不可再修改（唯一一次修改机会，请确保材料正确）。'}
+                title="质押申请材料（铸币材料快照 · 五类 · 仅预览）"
+                readOnly
+                hint={materialsLocked ? '该仓单首笔质押已审批通过，质押材料已固化——此后基于该仓单的任何新质押均不可修改材料。' : '质押申请随附铸币材料快照（仅预览）——如需更正请先更正铸币材料，本弹窗仅可修改/添加补充材料与用款计划。'}
               />
               <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
               {/* V9.52 用款计划（单笔 · 必填）：期望用款日期 + 金额需求——供汇银业务管理员人工核定参考 */}
