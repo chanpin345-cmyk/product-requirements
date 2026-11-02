@@ -108,6 +108,8 @@ function ItemSelectionTable({
   availableHint = '',
   /** 场景模式：pledge=可质押（余量=仓单量−在押量）；redeem=可解质押（总量/余量均以在押量为准） */
   mode = 'pledge',
+  /** V9.78 驳回重提锁仓模式：仓库已锁仓——品类勾选与数量只读（不可改），仅可改补充材料/用款计划 */
+  lockedItemsMode = false,
 }: {
   receipt: WarehouseReceipt;
   drafts: SelectionDraft[];
@@ -120,6 +122,8 @@ function ItemSelectionTable({
   availableColumnLabel?: string;
   availableHint?: string;
   mode?: 'pledge' | 'redeem';
+  /** V9.78 驳回重提锁仓模式 */
+  lockedItemsMode?: boolean;
 }) {
   /** V9.67 剩余效期计算的时间锚点（组件级挂载快照，防 hydration 不一致） */
   const [shelfNowTs] = useState(() => Date.now());
@@ -165,10 +169,15 @@ function ItemSelectionTable({
               return (
                 <tr key={item.itemName} className={`border-b border-gray-50 last:border-0 ${draft.checked ? 'bg-emerald-50/40' : ''}`}>
                   <td className="px-3 py-2.5">
-                    <Checkbox
-                      checked={draft.checked}
-                      onCheckedChange={(v) => update(item.itemName, { checked: v === true, quantity: v ? String(quantityCap) : draft.quantity })}
-                    />
+                    {lockedItemsMode ? (
+                      // V9.78 锁仓模式：勾选只读（复选框禁用，保留勾选态）
+                      <Checkbox checked={draft.checked} disabled />
+                    ) : (
+                      <Checkbox
+                        checked={draft.checked}
+                        onCheckedChange={(v) => update(item.itemName, { checked: v === true, quantity: v ? String(quantityCap) : draft.quantity })}
+                      />
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="text-gray-800">{item.itemName}</div>
@@ -195,7 +204,7 @@ function ItemSelectionTable({
                       min={0}
                       max={quantityCap}
                       value={draft.checked ? draft.quantity : ''}
-                      disabled={!draft.checked}
+                      disabled={!draft.checked || lockedItemsMode}
                       onChange={(e) => update(item.itemName, { quantity: e.target.value })}
                       className="h-8 text-sm"
                     />
@@ -527,6 +536,8 @@ export default function PledgePoolPage() {
   const [submitting, setSubmitting] = useState(false);
   /** 发起质押弹窗演示开关：模拟仓库锁仓异步回执失败（V7.5） */
   const [simulateLockFail, setSimulateLockFail] = useState(false);
+  /** V9.78 驳回重提：仓库已锁仓——品类/数量只读，仅补充材料/用款计划可改 */
+  const [isResubmittingPledge, setIsResubmittingPledge] = useState(false);
   /** 「我的质押」列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [pledgeSearchQuery, setPledgeSearchQuery] = useState('');
   const [pledgeStatusFilter, setPledgeStatusFilter] = useState('all');
@@ -761,6 +772,7 @@ export default function PledgePoolPage() {
     setFundDate('');
     setFundAmount('');
     setSimulateLockFail(false);
+    setIsResubmittingPledge(false);
     setPledgeDialogOpen(true);
   };
 
@@ -862,6 +874,8 @@ export default function PledgePoolPage() {
     // V9.52：用款计划预填上一轮（驳回重提沿用可修改；缺省回落首次默认值）
     setFundDate(rec.requestedFundDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
     setFundAmount(String(rec.requestedFundAmount || referenceAmountOf(target.state, target.receipt)));
+    // V9.78：驳回重提——仓库已锁仓，品类/数量只读（仅补充材料与用款计划可改）
+    setIsResubmittingPledge(true);
     setPledgeStep(2);
     setPledgeDialogOpen(true);
   };
@@ -1502,7 +1516,7 @@ export default function PledgePoolPage() {
                         <XCircle className="h-4 w-4 shrink-0" />
                         <b>审批被驳回</b>：{pledge.rejectReason || '未填写理由'}{pledge.rejectedAt ? `（${new Date(pledge.rejectedAt).toLocaleString('zh-CN')}）` : ''}
                       </div>
-                                            <div className="mt-1 text-xs text-gray-500">可修改品类/数量及申请材料后重新提交</div>
+                                            <div className="mt-1 text-xs text-gray-500">仓库已锁仓——可补充材料、修改用款计划后重新提交（品类与数量不可改）</div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => reopenRejectedPledge(receipt.id)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" /> 修改并重新提交
@@ -1789,7 +1803,8 @@ export default function PledgePoolPage() {
               </div>
               <ItemSelectionTable receipt={selectedPledge.receipt} drafts={pledgeDrafts} onChange={setPledgeDrafts}
                 lockedQuantities={computeLockedQuantities(selectedPledge.state)}
-                lockedLabel="在押" />
+                lockedLabel="在押"
+                lockedItemsMode={isResubmittingPledge} />
               {/* V9.50 质押申请材料：五类快照（初值=铸币存档，可替换）+ 补充材料（选传可多份） */}
               <MintMaterialsUploadList
                 materials={pledgeMaterials}
@@ -1835,21 +1850,25 @@ export default function PledgePoolPage() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 flex-wrap">
-                  <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择质押单</Button>
+                  {!isResubmittingPledge && (
+                    <Button variant="ghost" onClick={() => setPledgeStep(1)}>← 重新选择质押单</Button>
+                  )}
                   {/* 演示开关（V7.5）：模拟仓库锁仓异步回执失败 */}
-                  <label className="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={simulateLockFail}
-                      onChange={(e) => setSimulateLockFail(e.target.checked)}
-                      className="accent-gray-400"
-                    />
-                    模拟仓库锁仓失败
-                  </label>
+                  {!isResubmittingPledge && (
+                    <label className="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={simulateLockFail}
+                        onChange={(e) => setSimulateLockFail(e.target.checked)}
+                        className="accent-gray-400"
+                      />
+                      模拟仓库锁仓失败
+                    </label>
+                  )}
                 </div>
                 <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handlePledge} disabled={submitting}>
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
-                  确认计算结果并提交质押审核
+                  {isResubmittingPledge ? '确认重新提交质押审核' : '确认计算结果并提交质押审核'}
                 </Button>
               </div>
             </div>
