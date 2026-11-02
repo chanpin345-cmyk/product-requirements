@@ -27,6 +27,7 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { ReceiptReviewFilesPanel } from '@/components/warehouse/receipt-review-files';
+import { PledgeContractsPanel } from '@/components/warehouse/pledge-contracts-panel';
 
 /** SCF 待审核解押申请行（审批弹窗数据） */
 interface ReviewTarget {
@@ -727,8 +728,9 @@ export default function ScfRedemptionsPage() {
                     </tbody>
                   </table>
                 </div>
-                {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载） */}
-                <ReceiptReviewFilesPanel receiptId={reviewTarget.receiptId} />
+                {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（V9.77 含审批合同，预览/下载） */}
+                <ReceiptReviewFilesPanel receiptId={reviewTarget.receiptId} includeContracts />
+                <PledgeContractsPanel receiptId={reviewTarget.receiptId} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label>核定本金（USDC）</Label>
@@ -804,6 +806,8 @@ export default function ScfRedemptionsPage() {
                     <Input value={secondReviewNote} onChange={(e) => setSecondReviewNote(e.target.value)} placeholder="如：核定口径无误，同意按核定本息通知还款" className="h-9 text-sm" />
                   </div>
                 </div>
+                {/* V9.77：审批合同面板——复核时可预览/下载汇银审批上传的合同 */}
+                <PledgeContractsPanel receiptId={secondReviewKey.receiptId} />
               </div>
             );
           })()}

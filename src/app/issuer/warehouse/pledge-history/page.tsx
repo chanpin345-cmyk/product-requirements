@@ -133,7 +133,7 @@ export default function PledgeHistoryPage() {
                 <div className="text-center text-sm text-gray-400 py-10">暂无质押 / 解押历史记录</div>
               ) : (
                 entries.map((e) => e.kind === 'pledge'
-                  ? <PledgeHistoryEntry key={e.key} receiptNo={e.receiptNo} pledge={e.record as PledgeRecord} walletAddress={e.walletAddress} poolConfig={poolConfig} />
+                  ? <PledgeHistoryEntry key={e.key} receiptNo={e.receiptNo} receiptId={e.receiptId} pledge={e.record as PledgeRecord} walletAddress={e.walletAddress} poolConfig={poolConfig} />
                   : <RedemptionHistoryEntry key={e.key} receiptNo={e.receiptNo} redemption={e.record as RedemptionRecord} walletAddress={e.walletAddress} tokenSymbol={e.tokenSymbol} />)
               )}
             </div>

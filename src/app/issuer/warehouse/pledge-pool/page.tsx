@@ -32,6 +32,7 @@ import {
 } from '@/lib/warehouse-receipts';
 import { usePledgePoolConfigSignal, CUSTODY_SYSTEM_OPERATOR, getPledgePoolConfig } from '@/lib/pledge-pool-config';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { PledgeContractsPanel } from '@/components/warehouse/pledge-contracts-panel';
 import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dialog';
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
@@ -1507,14 +1508,15 @@ export default function PledgePoolPage() {
                   {/* 汇银已审批 · 待代币入池 → 钱包签名转入质押池 */}
                   {state.pledgeStatus === 'approved' && pledge && (
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3">
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-gray-600 w-full">
                         汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
                         {pledge.annualRate !== undefined ? <> · 年化利率 <b>{pledge.annualRate}%</b> · 借款周期 <b>{pledge.loanTermDays ?? pledge.termDays} 天</b></> : null}
-                        {pledge.contracts?.length ? <> · 审批合同 <b>{pledge.contracts.length}</b> 份</> : pledge.contractNo ? <> · 合同 <span className="font-mono text-xs">{pledge.contractNo}</span></> : null}
                         <span className="block text-xs text-blue-800/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
                         <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
                           接收钱包（放款 USDC 接收）：<CopyableValue value={pledge.stablecoinWalletAddress || '' } label="接收钱包地址" className="text-[11px]" />
                         </span>
+                        {/* V9.77：审批合同全员可见——商户可预览/下载汇银初审上传的合同 */}
+                        <span className="block mt-1.5"><PledgeContractsPanel receiptId={receipt.id} pledgeId={pledge.id} title="审批合同（汇银审批上传）" /></span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         const guardT = checkIssuerActionGuard();
@@ -1596,6 +1598,8 @@ export default function PledgePoolPage() {
                               }}>
                                 <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
                               </Button>
+                              {/* V9.77：还款前合同可见——审批合同面板（汇银审批上传） */}
+                              <div className="w-full"><PledgeContractsPanel receiptId={receipt.id} title="审批合同（汇银审批上传）" /></div>
                             </div>
                           );
                         })}
@@ -1828,6 +1832,10 @@ export default function PledgePoolPage() {
           {loanInfoTarget ? (
             <div className="space-y-3">
               <LoanInterestTable state={loanInfoTarget.state} />
+              {/* V9.77：审批合同（汇银审批上传）——商户可预览/下载 */}
+              {loanInfoTarget.state.pledge && (
+                <PledgeContractsPanel receiptId={loanInfoTarget.receipt.id} pledgeId={loanInfoTarget.state.pledge.id} />
+              )}
             </div>
           ) : null}
           <DialogFooter>

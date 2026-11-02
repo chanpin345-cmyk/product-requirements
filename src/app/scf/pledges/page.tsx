@@ -652,11 +652,17 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1 flex-wrap">
                             <FileText className="h-3 w-3 text-gray-400" />审批合同 {pledge.contracts.length} 份：
                             {pledge.contracts.map((c, ci) => (
-                              <button key={`${c.kind}-${ci}`} type="button"
-                                onClick={(e) => { e.stopPropagation(); openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', receipt.receiptNo], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']]); }}
-                                className="inline-flex items-center text-blue-600 hover:underline text-[11px]">
-                                {PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'}{ci < pledge.contracts!.length - 1 ? '、' : ''}
-                              </button>
+                              <span key={`${c.kind}-${ci}`} className="inline-flex items-center gap-1 text-[11px]">
+                                <button type="button"
+                                  onClick={(e) => { e.stopPropagation(); openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', receipt.receiptNo], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']]); }}
+                                  className="inline-flex items-center text-blue-600 hover:underline">
+                                  {PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'}
+                                </button>
+                                {/* V9.77：全员可下载 */}
+                                <button type="button" onClick={(e) => { e.stopPropagation(); downloadMaterialFile(c); }}
+                                  className="text-sky-600 hover:underline">下载</button>
+                                {ci < pledge.contracts!.length - 1 ? '、' : ''}
+                              </span>
                             ))}
                           </span>
                         )}

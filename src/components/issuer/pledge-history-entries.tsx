@@ -3,6 +3,7 @@
 import { Lock, Unlock, Landmark } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
+import { PledgeContractsPanel } from '@/components/warehouse/pledge-contracts-panel';
 import {
   getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeFullTermInterest,
   type PledgeRecord, type RedemptionRecord, formatRemainingShelfDays,
@@ -17,13 +18,16 @@ import { getHkdapReceiveAddress } from '@/lib/mpc-wallet';
  * 纯展示组件——数据与质押池配置经 props 传入，不含任何操作入口。
  */
 
-export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfig }: {
+export function PledgeHistoryEntry({ receiptNo, receiptId, pledge, walletAddress, poolConfig }: {
   receiptNo: string;
+  /** V9.77：审批合同面板定位（无则不挂面板） */
+  receiptId?: string;
   pledge: PledgeRecord;
   walletAddress?: string;
   poolConfig: PledgePoolConfig | null;
 }) {
   const p = pledge;
+  const receiptIdForPanel = receiptId;
   return (
     <div key={p.id} className="border border-gray-200 rounded-xl p-4 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -92,6 +96,10 @@ export function PledgeHistoryEntry({ receiptNo, pledge, walletAddress, poolConfi
           仓库锁仓凭证：<b className="text-gray-700">{p.lockVoucher.name}</b> · {new Date(p.lockVoucher.uploadedAt).toLocaleString('zh-CN')} · {p.lockVoucher.uploadedBy}
         </div>
       ) : null}
+      {/* V9.77：审批合同（汇银审批上传）——已审批后的记录均可预览/下载 */}
+      {(p.approvalStatus === 'approved' || p.releasedAt || p.tokenTransferredAt) && receiptIdForPanel && (
+        <PledgeContractsPanel receiptId={receiptIdForPanel} pledgeId={p.id} title="审批合同（汇银审批上传）" />
+      )}
       {/* 链上记录：用户钱包 → 质押池（RWA 代币入池）+ 质押池 → 用户钱包（USDC 放款 · V9.0 新记录由汇银钱包转账） */}
       {(p.transferTxHash || p.releasedHkdap > 0) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
