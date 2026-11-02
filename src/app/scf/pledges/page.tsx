@@ -102,6 +102,45 @@ function ContractSlot({ label, required, file, onPick, onClear, onPreview }: {
   );
 }
 
+/**
+ * 质押商品明细表（V9.81）：项目目录/批次/效期/剩余效期/锁定数量——放款初审与确认弹窗（财务专员/财务管理岗）
+ * 共用，核对放款对应质押单的锁仓商品。
+ */
+function PledgeLockedItemsTable({ items }: {
+  items: import('@/lib/warehouse-tokenization').ItemSelection[];
+}) {
+  const [nowTs] = useState(() => Date.now());
+  return (
+    <div className="rounded-lg border border-gray-200 overflow-hidden">
+      <div className="px-3 py-2 bg-gray-50 text-xs font-medium text-gray-500">质押商品明细（该质押单锁仓商品）</div>
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="border-b border-gray-100 text-left text-gray-400">
+            <th className="px-3 py-2 font-medium">项目目录</th>
+            <th className="px-3 py-2 font-medium">批次</th>
+            <th className="px-3 py-2 font-medium">效期</th>
+            <th className="px-3 py-2 font-medium">剩余效期</th>
+            <th className="px-3 py-2 font-medium text-right">锁定数量</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, i) => (
+            <tr key={i} className="border-b border-gray-50 last:border-0">
+              <td className="px-3 py-2 text-gray-800">{item.itemName}</td>
+              <td className="px-3 py-2 text-gray-500 font-mono">{item.batchNo || '—'}</td>
+              <td className="px-3 py-2 text-gray-500">{item.expiryDate}</td>
+              <td className="px-3 py-2 text-xs">
+                <span className={(() => { const d = getItemRemainingShelfDays(item.expiryDate, nowTs); return d === null ? 'text-gray-400' : d === 0 ? 'text-red-600 font-medium' : d < 90 ? 'text-amber-600' : 'text-gray-600'; })()}>{formatRemainingShelfDays(item.expiryDate, nowTs)}</span>
+              </td>
+              <td className="px-3 py-2 text-right text-gray-700 font-medium">{item.quantity} {item.unit}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
@@ -1016,6 +1055,8 @@ export default function ScfPledgesPage() {
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
               </div>
+              {/* V9.81：质押商品明细——财务两岗放款初审/确认均可核对该质押单锁仓商品 */}
+              <PledgeLockedItemsTable items={selected.pledge.lockedItems} />
               {/* V9.69 放款展示收口：初审（财务专员）只展示转账金额与质押信息——不展示余额/手续费/收付款地址/目标链（去 Web3 化文案）；确认放款（财务管理岗）展示完整转账要素（余额校验口径不变） */}
               {releaseStage === 'first' ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm space-y-1.5">
