@@ -1001,6 +1001,8 @@ export default function ScfPledgesPage() {
                   ))}
                 </div>
               )}
+              {/* V9.81 修订：质押商品明细——业务主管复核时可核对该质押单锁仓商品 */}
+              <PledgeLockedItemsTable items={selected.pledge.lockedItems} />
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
               {/* V9.67 修订四：复核生效前再校验授信门控（初审→复核窗口期授信可能已调整/占用变化） */}
