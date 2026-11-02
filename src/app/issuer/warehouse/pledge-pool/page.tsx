@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Landmark, Loader2, Lock, Unlock, TableProperties, FileSpreadsheet,
+  Landmark, Loader2, Lock, Unlock, TableProperties, FileSpreadsheet, FileText,
   Wallet, History, Calculator, ChevronRight, ArrowRight, Undo2, XCircle, Search, ShieldCheck, Building2, CheckCircle2, Clock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -346,9 +346,11 @@ function PledgeRecordPicker({
 /**
  * 借款本息表（V8.3 抽取自卡片内联块，快捷入口弹窗复用）：逐笔明细全展开（弹窗空间足够，不再折叠）+
  * 仓单合计行 + 汇总脚注。数据源 pledgeHistory 中已放款记录，合计由 getReceiptLoanTotals 勾稽。
+ * V9.77 修订二：行右侧「查看合同」链接——弹窗展示该质押单的审批合同（预览/下载）。
  */
-function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-tokenization').WarehouseTokenizationState, 'pledgeHistory'> }) {
+function LoanInterestTable({ state, receiptId }: { state: Pick<import('@/lib/warehouse-tokenization').WarehouseTokenizationState, 'pledgeHistory'>; receiptId: string }) {
   const loanTotals = getReceiptLoanTotals(state);
+  const [contractsTarget, setContractsTarget] = useState<import('@/lib/warehouse-tokenization').PledgeRecord | null>(null);
   if (loanTotals.loanCount === 0) return null;
   const releasedPledges = state.pledgeHistory.filter((p) => p.releasedHkdap > 0).sort((a, b) => new Date(b.releasedAt || b.startedAt).getTime() - new Date(a.releasedAt || a.startedAt).getTime());
   return (
@@ -365,6 +367,7 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
             <th className="px-3 py-1.5 font-medium text-right">借款周期</th>
             <th className="px-3 py-1.5 font-medium text-right">放款时间</th>
             <th className="px-3 py-1.5 font-medium text-right">借款利息</th>
+            <th className="px-3 py-1.5 font-medium text-right">审批合同</th>
           </tr>
         </thead>
         <tbody>
@@ -377,6 +380,14 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
                 <td className="px-3 py-2 text-right text-gray-800">{getPledgeLoanTermDays(p)} 天</td>
                 <td className="px-3 py-2 text-right text-xs text-gray-600">{p.releasedAt ? new Date(p.releasedAt).toLocaleString('zh-CN') : '—'}</td>
                 <td className="px-3 py-2 text-right font-medium text-emerald-700">{formatReceiptValue(getPledgeFullTermInterest(p))}</td>
+                {/* V9.77 修订二：查看该质押单的审批合同 */}
+                <td className="px-3 py-2 text-right">
+                  {(p.contracts?.length ?? 0) > 0 ? (
+                    <button type="button" className="text-sky-600 hover:underline text-xs" onClick={() => setContractsTarget(p)}>
+                      查看合同（{(p.contracts ?? []).length}）
+                    </button>
+                  ) : <span className="text-[11px] text-gray-300">—</span>}
+                </td>
               </tr>
               {/* 质押商品信息（V8.3）：独立一行跨全列展示——商品多时可自由换行不挤压数据列 */}
               {p.lockedItems.length > 0 && (
@@ -401,6 +412,7 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
             <td className="px-3 py-2" />
             <td className="px-3 py-2" />
             <td className="px-3 py-2" />
+            <td className="px-3 py-2" />
             <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
           </tr>
         </tbody>
@@ -408,6 +420,23 @@ function LoanInterestTable({ state }: { state: Pick<import('@/lib/warehouse-toke
       <div className="px-3 py-1.5 text-[11px] text-gray-400 border-t border-gray-50">
         总借款本金 {formatReceiptValue(loanTotals.totalPrincipal)} · 总借款利息 {formatReceiptValue(loanTotals.totalInterest)}
       </div>
+      {/* V9.77 修订二：该质押单的审批合同弹窗（预览/下载） */}
+      {contractsTarget && (
+        <Dialog open onOpenChange={(open) => { if (!open) setContractsTarget(null); }}>
+          <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-violet-600" />
+                审批合同 · {contractsTarget.id}
+              </DialogTitle>
+            </DialogHeader>
+            <PledgeContractsPanel receiptId={receiptId} pledgeId={contractsTarget.id} title={`审批合同（${contractsTarget.id}）`} />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setContractsTarget(null)}>关闭</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
@@ -1831,7 +1860,7 @@ export default function PledgePoolPage() {
           </DialogHeader>
           {loanInfoTarget ? (
             <div className="space-y-3">
-              <LoanInterestTable state={loanInfoTarget.state} />
+              <LoanInterestTable state={loanInfoTarget.state} receiptId={loanInfoTarget.receipt.id} />
               {/* V9.77：审批合同（汇银审批上传）——商户可预览/下载 */}
               {loanInfoTarget.state.pledge && (
                 <PledgeContractsPanel receiptId={loanInfoTarget.receipt.id} pledgeId={loanInfoTarget.state.pledge.id} />
