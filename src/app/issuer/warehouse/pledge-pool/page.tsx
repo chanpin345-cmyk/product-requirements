@@ -1861,10 +1861,6 @@ export default function PledgePoolPage() {
           {loanInfoTarget ? (
             <div className="space-y-3">
               <LoanInterestTable state={loanInfoTarget.state} receiptId={loanInfoTarget.receipt.id} />
-              {/* V9.77：审批合同（汇银审批上传）——商户可预览/下载 */}
-              {loanInfoTarget.state.pledge && (
-                <PledgeContractsPanel receiptId={loanInfoTarget.receipt.id} pledgeId={loanInfoTarget.state.pledge.id} />
-              )}
             </div>
           ) : null}
           <DialogFooter>
