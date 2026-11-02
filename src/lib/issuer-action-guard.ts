@@ -26,7 +26,7 @@ export function checkIssuerActionGuard(): IssuerActionGuardResult {
       ok: false,
       blocker: 'profile',
       title: '请先完成授信申请',
-      description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料',
+      description: '请先提交授信申请并待汇银审批生效',
     };
   }
   if (!isWalletActivated('merchant')) {

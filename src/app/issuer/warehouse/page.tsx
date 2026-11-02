@@ -133,7 +133,7 @@ export default function WarehouseTokenizationPage() {
       setSelectedReceiptId(receiptId);
       if (guard.blocker === 'profile') {
         router.push('/issuer/warehouse/credit-application');
-        toast.warning('请先完成授信申请', { description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料' });
+        toast.warning('请先完成授信申请');
         return;
       }
       toast.warning(guard.title, { description: guard.description });
@@ -219,12 +219,7 @@ export default function WarehouseTokenizationPage() {
             <div className="h-10 w-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
               <Building2 className="h-5 w-5" />
             </div>
-            <div>
-              <div className="font-semibold text-gray-900">请先完成授信申请</div>
-              <div className="text-xs text-gray-600 mt-0.5">
-                新用户登录后第一件事：提交授信申请（含客户信息及资料清单——香港/内地双公司信息与股东管理层明细，及两套申请材料）——审批生效前不能发起铸币 / 质押 / 解质押 / 销毁
-              </div>
-            </div>
+            <div className="font-semibold text-gray-900">请先完成授信申请</div>
           </div>
           <Link href="/issuer/warehouse/credit-application" className="bg-amber-600 hover:bg-amber-700 text-white text-sm rounded-md px-3 py-2 flex items-center shrink-0">
             <Building2 className="h-4 w-4 mr-1" /> 去申请授信

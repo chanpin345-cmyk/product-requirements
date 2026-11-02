@@ -251,7 +251,7 @@ export default function IssuerSettingsPage() {
             if (!profile || profile._v !== 2 || !profile.hkCompany || !profile.mainlandCompany) {
               return (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-                  <div className="text-sm text-amber-800">尚未提交客户信息及资料清单——请在「企业预授信申请」中填写（新用户登录后第一件事）</div>
+                  <div className="text-sm text-amber-800">尚未提交客户信息及资料清单——请在「企业预授信申请」中填写</div>
                   <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请授信</Button>
                 </div>
               );

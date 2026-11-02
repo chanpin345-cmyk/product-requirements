@@ -121,7 +121,7 @@ export default function CreditApplicationPage() {
     try {
       const record = saveCreditApplicationDraft(buildDraft());
       setSavedAt(record.savedAt);
-      toast.success('草稿已保存', { description: '提交前重开本页面将自动回填已填写内容（含已上传材料），无需重新填写上传' });
+      toast.success('草稿已保存');
     } finally {
       setSaving(false);
     }
@@ -246,12 +246,11 @@ export default function CreditApplicationPage() {
         <Card>
           <CardContent className="pt-6 space-y-2 text-sm text-gray-600">
             <div className="rounded-md border border-blue-200 bg-blue-50/60 px-3 py-2.5 text-blue-700">
-              授信申请正在审批中——汇银业务专员初审后由业务主管复核生效，生效前不能发起质押借款。
+              授信申请正在审批中
             </div>
             {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
               <div className="text-xs">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
             )}
-            <div className="text-xs text-gray-400">审批结果将通过消息中心通知，无需重复提交。</div>
           </CardContent>
         </Card>
       )}
@@ -273,7 +272,6 @@ export default function CreditApplicationPage() {
         <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-sm text-red-700 space-y-0.5">
           <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
           <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
-          <div className="text-red-600">请在下方重新提交授信申请，汇银重新审批生效后方可发起质押借款。</div>
         </div>
       )}
 
@@ -282,7 +280,6 @@ export default function CreditApplicationPage() {
         <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-sm text-red-700 space-y-0.5">
           <div>第 {creditLatest.round} 轮被驳回（{creditLatest.rejectedStage === 'second' ? '复核阶段' : '初审阶段'}）· {creditLatest.rejectedBy}</div>
           <div>驳回意见：{creditLatest.rejectReason}</div>
-          <div className="text-red-600">请按驳回意见修改资料后重新提交（下方表单已预填上一轮内容）。</div>
         </div>
       )}
 
@@ -294,7 +291,7 @@ export default function CreditApplicationPage() {
               <Building2 className="h-4 w-4 text-gray-600" /> 申请表单
               {savedAt && (
                 <span className="text-[11px] font-normal text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5 flex items-center gap-1">
-                  <FileEdit className="h-3 w-3" /> 草稿已保存 {new Date(savedAt).toLocaleString('zh-CN')}（提交前随时回来续填）
+                  <FileEdit className="h-3 w-3" /> 草稿已保存 {new Date(savedAt).toLocaleString('zh-CN')}
                 </span>
               )}
             </CardTitle>
@@ -388,9 +385,7 @@ export default function CreditApplicationPage() {
             </div>
             {/* 授信负责人 */}
             <div className="space-y-1.5">
-              <Label className="text-xs">授信负责人 <span className="text-red-500">*</span>
-                <span className="text-[11px] font-normal text-gray-400 ml-1">汇银审核过程中对接联络人</span>
-              </Label>
+              <Label className="text-xs">授信负责人 <span className="text-red-500">*</span></Label>
               <div className="grid grid-cols-3 gap-2">
                 <Input value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} placeholder="姓名" className="h-9 text-sm" />
                 <Input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="手机号" className="h-9 text-sm" />
@@ -399,9 +394,7 @@ export default function CreditApplicationPage() {
             </div>
             {/* 香港/内地两套材料清单并列 */}
             <div className="space-y-1.5">
-              <Label className="text-xs">授信申请文件 <span className="text-red-500">*</span>
-                <span className="text-[11px] font-normal text-gray-400 ml-1">香港公司与内地公司两套材料均需上传 · 必须项全部上传后可提交 · 可选/可后补项按需</span>
-              </Label>
+              <Label className="text-xs">授信申请文件 <span className="text-red-500">*</span></Label>
               {([
                 ['香港公司材料', 'hk', 'border-sky-200 bg-sky-50 text-sky-800'],
                 ['内地公司材料', 'mainland', 'border-emerald-200 bg-emerald-50 text-emerald-800'],
@@ -457,13 +450,13 @@ export default function CreditApplicationPage() {
             </div>
             {/* 期望额度 */}
             <div className="space-y-1">
-              <Label className="text-xs">期望授信额度（USDC）<span className="text-[11px] font-normal text-gray-400 ml-1">选填 · 汇银核定结果以此为准外另行评定</span></Label>
+              <Label className="text-xs">期望授信额度（USDC · 选填）</Label>
               <Input type="number" value={expectedAmount} onChange={(e) => setExpectedAmount(e.target.value)} placeholder="如 2000000" className="h-9 text-sm" />
             </div>
 
             {/* 保存 / 提交 */}
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-gray-100">
-              <span className="text-[11px] text-gray-400">{savedAt ? `草稿保存于 ${new Date(savedAt).toLocaleString('zh-CN')}` : '填写中途可「保存」——提交前重开页面自动回填，无需重新填写上传'}</span>
+              <span className="text-[11px] text-gray-400">{savedAt ? `草稿保存于 ${new Date(savedAt).toLocaleString('zh-CN')}` : ''}</span>
               <div className="flex items-center gap-2">
                 <Button variant="outline" onClick={handleSave} disabled={saving}>
                   {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Save className="h-4 w-4 mr-1" />}
