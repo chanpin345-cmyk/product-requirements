@@ -42,6 +42,13 @@ export function PledgeContractsPanel({ receiptId, pledgeId, title }: {
           </div>
           {labeled.length > 0 && <div className="text-[11px] text-gray-400">{labeled.length} 份</div>}
         </div>
+        {/* V9.77 修订：合同归属质押单（一笔质押的合同与它绑定） */}
+        {pledge && (
+          <div className="text-[11px] text-gray-500 flex items-center gap-1 flex-wrap">
+            归属质押单 <span className="font-mono font-medium text-gray-700">{pledge.id}</span>
+            {pledge.approvedAt && <span className="text-gray-400">· 审批通过 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>}
+          </div>
+        )}
         {labeled.length === 0 ? (
           <div className="rounded-md border border-dashed border-gray-200 bg-gray-50 px-2.5 py-2 text-xs text-gray-400">暂无审批合同</div>
         ) : (
