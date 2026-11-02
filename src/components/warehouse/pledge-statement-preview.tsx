@@ -2,7 +2,7 @@
 
 /**
  * 财务对账单预览弹窗（V9.54/V9.65）——「我的质押」标题栏「财务对账单」：
- * 三张对账表（仓单汇总/质押明细/解押明细）Tab 切换在线预览，弹窗底部可直接下载 Excel。
+ * 预览三表（质押明细/解押明细/逾期处置明细——V9.82 移除仓单汇总 Tab）Tab 切换在线预览，弹窗底部「下载」导出 Excel（Excel 仍含仓单汇总四表）。
  * V9.65 口径：仅展示已完结款项（质押明细=已放款记录、解押明细=已解质押终态），在途/驳回不展示。
  * 行数据与 Excel 导出同源（buildPledgeStatementTables，src/lib/pledge-statement.ts）——预览即所见所得。
  */
@@ -58,22 +58,7 @@ function PreviewTable({ table }: { table: StatementTable }) {
           {table.rows.length === 0 && (
             <tr><td colSpan={table.headers.length} className="px-2 py-8 text-center text-xs text-gray-400">本表暂无记录</td></tr>
           )}
-          {/* V9.56 合计行：加粗 + 顶部边框（与 Excel 导出同源渲染） */}
-          {table.totalRow && table.rows.length > 0 && (
-            <tr className="bg-gray-50">
-              {table.totalRow.map((cell, ci) => {
-                const isNum = typeof cell === 'object';
-                const text = isNum
-                  ? (cell.numFmt === '#,##0.00'
-                    ? cell.value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                    : String(cell.value))
-                  : cell;
-                return (
-                  <td key={ci} className={`px-2 py-2 whitespace-nowrap text-xs font-bold text-gray-900 border-t-2 border-gray-300 ${isNum ? 'text-right' : ''}`}>{text}</td>
-                );
-              })}
-            </tr>
-          )}
+          {/* V9.82：合计栏移除（预览与 Excel 同口径——仅数据行） */}
         </tbody>
       </table>
     </div>
@@ -117,7 +102,8 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
   const periodLabel = periodActive ? `期间 ${periodFrom || '起始'} ~ ${periodTo || '今日'}` : '全部历史';
 
   const tables = useMemo(
-    () => (open && entries.length > 0 ? buildPledgeStatementTables(entries, now, dateRange) : []),
+    // V9.82：仓单汇总 Tab 移除（预览只展示质押明细/解押明细/逾期处置明细；Excel 导出仍含全部四表）
+    () => (open && entries.length > 0 ? buildPledgeStatementTables(entries, now, dateRange).filter((t) => t.key !== 'summary') : []),
     [open, entries, now, dateRange],
   );
   const active = tables.find((t) => t.key === activeKey) ?? tables[0];
@@ -225,7 +211,7 @@ export function PledgeStatementPreviewDialog({ open, onOpenChange, entries, oper
           {tables.length > 0 && (
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleDownload} disabled={exporting}>
               {exporting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Download className="h-4 w-4 mr-1" />}
-              下载 Excel
+              下载
             </Button>
           )}
         </DialogFooter>

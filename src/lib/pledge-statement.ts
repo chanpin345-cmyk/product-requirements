@@ -105,8 +105,8 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
 
 /** 三表表头（数据构建与合计行共用） */
 export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '在途借款余额（USDC）', '在途应计利息（USDC）', '已质押代币', '可质押代币'];
-export const PLEDGE_HEADERS = ['质押单号', '仓单号', '质押代币', '价值占比（%）', '质押率（%）', '审批状态', '锁仓状态', '借款状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '用款计划期望日期', '用款计划金额（USDC）', '用款天数', '合同周期利息（USDC）', '应计利息（USDC）', '申请时间', '审批时间', '放款时间', '放款 TxHash', '锁定商品'];
-export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押代币', '价值占比（%）', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '金额口径', '期望还款日期', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
+export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '合同周期利息（USDC）', '应计利息（USDC）', '放款时间', '放款 TxHash', '锁定商品'];
+export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押代币', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
 export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '已放款本金（USDC）', '货权归属'];
 
 /** 仓单借款状态判定（V9.66）：活跃质押链状态 = 在途借款（计息中），其余 = 已结清/无借款 */
@@ -181,23 +181,13 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
       .map((p) => [
         p.id,
         p.receiptNo,
-        { value: p.tokenAmount, numFmt: '0.####' },
-        { value: p.valueShare, numFmt: '0.0000' },
-        { value: p.pledgeRate, numFmt: '0.00' },
-        PLEDGE_APPROVAL_LABELS[p.approvalStatus],
-        LOCK_STATUS_LABELS[p.lockStatus ?? 'locked'],
         pledgeLoanStateOf(state, p.id),
         p.approvedAmount > 0 ? { value: p.approvedAmount, numFmt: '#,##0.00' } : '—',
         { value: p.releasedHkdap, numFmt: '#,##0.00' },
         { value: getPledgeAnnualRate(p), numFmt: '0.00' },
         { value: getPledgeLoanTermDays(p), numFmt: '0' },
-        p.requestedFundDate ?? '—',
-        p.requestedFundAmount ? { value: p.requestedFundAmount, numFmt: '#,##0.00' } : '—',
-        { value: getPledgeAccruedLoanDays(p, now.getTime()), numFmt: '0' },
         { value: getPledgeFullTermInterest(p), numFmt: '#,##0.00' },
         { value: getPledgeAccruedInterest(p, p.releasedHkdap, now.getTime()), numFmt: '#,##0.00' },
-        formatDateTime(p.startedAt),
-        formatDateTime(p.approvedAt),
         formatDateTime(p.releasedAt),
         p.transferTxHash ?? '—',
         joinItems(p.lockedItems),
@@ -215,13 +205,10 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
           r.receiptNo,
           r.pledgeId ?? '—',
           { value: r.redeemedTokenAmount, numFmt: '0.####' },
-          { value: r.redeemedValueShare, numFmt: '0.0000' },
           getRedemptionStatusLabel(r.approvalStatus),
           { value: due.principal, numFmt: '#,##0.00' },
           { value: due.interest, numFmt: '#,##0.00' },
           { value: due.total, numFmt: '#,##0.00' },
-          due.isApproved ? '汇银核定' : '系统预估',
-          r.requestedRepayDate ?? '—',
           r.latestRepayDate ?? '—',
           formatDateTime(r.repaidAt),
           formatDateTime(r.settledAt),
@@ -267,7 +254,7 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
   // 仓单汇总：4 仓单价值 / 7 质押单数 / 8 本金合计 / 9 利息合计 / 10 在途余额 / 11 在途应计利息
   const summaryTotal = mkTotal(SUMMARY_HEADERS, summaryRows, { 4: '#,##0.00', 7: '0', 8: '#,##0.00', 9: '#,##0.00', 10: '#,##0.00', 11: '#,##0.00' });
   // 质押明细：2 质押代币 / 8 核定金额 / 9 已放款本金 / 12 用款计划金额 / 15 合同周期利息 / 16 应计利息
-  const pledgeTotal = mkTotal(PLEDGE_HEADERS, pledgeRows, { 2: '0.####', 8: '#,##0.00', 9: '#,##0.00', 12: '#,##0.00', 15: '#,##0.00', 16: '#,##0.00' });
+  const pledgeTotal = mkTotal(PLEDGE_HEADERS, pledgeRows, { 3: '#,##0.00', 4: '#,##0.00', 7: '#,##0.00', 8: '#,##0.00' });
   // 解押明细：3 解押代币 / 6 本金 / 7 利息 / 8 本息合计
   const redemptionTotal = mkTotal(REDEMPTION_HEADERS, redemptionRows, { 3: '0.####', 6: '#,##0.00', 7: '#,##0.00', 8: '#,##0.00' });
   // 逾期处置：6 已放款本金
@@ -308,8 +295,8 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
 /** 各表建议列宽（exceljs width 单位，中文字符按 2 估算） */
 const SHEET_WIDTHS: Record<string, number[]> = {
   summary: [22, 18, 26, 12, 14, 14, 10, 10, 16, 16, 16, 16, 12, 12],
-  pledge: [18, 22, 10, 11, 9, 12, 12, 10, 14, 14, 10, 11, 16, 14, 9, 15, 14, 17, 17, 17, 40, 30],
-  redemption: [18, 22, 18, 10, 11, 22, 12, 12, 14, 10, 14, 14, 17, 17, 40, 30],
+  pledge: [18, 22, 10, 14, 14, 10, 11, 15, 14, 17, 40, 30],
+  redemption: [18, 22, 18, 10, 22, 12, 12, 14, 14, 17, 17, 40, 30],
   overdue: [22, 18, 26, 12, 17, 44, 16, 10],
 };
 
@@ -366,14 +353,7 @@ export async function exportPledgeStatement(
     for (const row of table.rows) {
       sheet.addRow(row);
     }
-    // V9.56 合计行：加粗 + 顶部细边框，与数据行区分
-    if (table.totalRow) {
-      const totalRow = sheet.addRow(table.totalRow);
-      totalRow.font = { bold: true };
-      totalRow.eachCell((cell) => {
-        cell.border = { top: { style: 'thin', color: { argb: 'FF9CA3AF' } } };
-      });
-    }
+    // V9.82：合计栏移除（预览与 Excel 同口径——仅数据行）
   }
 
   // 序列化与下载（Blob 下载完整版先例：fundraising-wallets/page.tsx）
