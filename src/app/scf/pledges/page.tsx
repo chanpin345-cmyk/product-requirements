@@ -995,24 +995,7 @@ export default function ScfPledgesPage() {
                   </div>
                 )}
               </div>
-              {/* V9.69：初审合同逐份预览/下载——财务主管复核时可查看财务专员初审时上传的合同 */}
-              {selected.pledge.contracts && selected.pledge.contracts.length > 0 && (
-                <div className="rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
-                  {selected.pledge.contracts.map((c, i) => (
-                    <div key={`${c.kind}-${i}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium text-gray-700 shrink-0">{PLEDGE_CONTRACT_LABELS[c.kind]}</span>
-                        <span className="text-gray-400 truncate">{c.name}{c.size ? ` · ${(c.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(selected.pledge.approvedAmount)], ['签署日期', selected.pledge.approvedAt ? new Date(selected.pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']])}>预览</button>
-                        <span className="text-gray-200">|</span>
-                        <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(c)}>下载</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* V9.81 修订三：初审合同展示收口——仅保留初审结果卡内逐份预览/下载行（原卡外列表与之重复，移除） */}
               {/* V9.81 修订：质押商品明细——业务主管复核时可核对该质押单锁仓商品 */}
               <PledgeLockedItemsTable items={selected.pledge.lockedItems} />
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
