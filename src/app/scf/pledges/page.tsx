@@ -980,7 +980,19 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">年化利率 / 借款周期</span><span className="font-medium">{selected.pledge.annualRate ?? getPledgeAnnualRate(selected.pledge)}% / {getPledgeLoanTermDays(selected.pledge)} 天</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{selected.pledge.firstReviewedBy} · {selected.pledge.firstReviewedAt ? new Date(selected.pledge.firstReviewedAt).toLocaleString('zh-CN') : ''}</span></div>
                 {selected.pledge.contracts && selected.pledge.contracts.length > 0 && (
-                  <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">初审合同</span><span className="text-xs text-right truncate">{selected.pledge.contracts.map((c) => `${PLEDGE_CONTRACT_LABELS[c.kind]}·${c.name}`).join('；')}</span></div>
+                  <div className="space-y-1 pt-1">
+                    <div className="text-gray-500">初审合同（可预览/下载）</div>
+                    {selected.pledge.contracts.map((c, ci) => (
+                      <div key={`first-c-${ci}`} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-gray-700 truncate">{PLEDGE_CONTRACT_LABELS[c.kind]} · {c.name}</span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(selected.pledge.approvedAmount)], ['上传人', c.uploadedBy || '—']])}>预览</button>
+                          <span className="text-gray-200">|</span>
+                          <button type="button" className="text-sky-600 hover:underline" onClick={() => downloadMaterialFile(c)}>下载</button>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
               {/* V9.69：初审合同逐份预览/下载——财务主管复核时可查看财务专员初审时上传的合同 */}
@@ -990,7 +1002,7 @@ export default function ScfPledgesPage() {
                     <div key={`${c.kind}-${i}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-medium text-gray-700 shrink-0">{PLEDGE_CONTRACT_LABELS[c.kind]}</span>
-                        <span className="text-gray-400 truncate">{c.name}{c.size ? ` · ${(c.size / 1024).toFixed(0)} KB` : ''}</span>
+                        <span className="text-gray-400 truncate">{c.name}{c.size ? ` · ${(c.size / 1024 / 1024).toFixed(1)} MB` : ''}</span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button type="button" className="text-sky-600 hover:underline" onClick={() => openPreview(c, PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件', [['合同类型', PLEDGE_CONTRACT_LABELS[c.kind] || '合同文件'], ['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(selected.pledge.approvedAmount)], ['签署日期', selected.pledge.approvedAt ? new Date(selected.pledge.approvedAt).toLocaleDateString('zh-CN') : '—'], ['上传人', c.uploadedBy || '—']])}>预览</button>
