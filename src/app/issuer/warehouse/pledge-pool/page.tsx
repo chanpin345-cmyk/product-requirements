@@ -479,6 +479,8 @@ export default function PledgePoolPage() {
   const [profileComplete, setProfileComplete] = useState(true);
   /** 质押信息快捷入口弹窗（V8.3：借款本息按需查看，卡片保持紧凑） */
   const [loanInfoReceiptId, setLoanInfoReceiptId] = useState<string | null>(null);
+  /** V9.77 修订四：合同查看弹窗（横幅/还款横幅行内「查看合同」链接共用） */
+  const [contractsDialog, setContractsDialog] = useState<{ receiptId: string; pledgeId?: string } | null>(null);
   const router = useRouter();
 
   // 质押流程（两步：选仓单 → 选品类 + 质押申请材料 + 录入稳定币接收钱包地址）
@@ -1541,11 +1543,15 @@ export default function PledgePoolPage() {
                         汇银已审批通过，核定 <b className="text-blue-700">{formatReceiptValue(pledge.approvedAmount)}</b>
                         {pledge.annualRate !== undefined ? <> · 年化利率 <b>{pledge.annualRate}%</b> · 借款周期 <b>{pledge.loanTermDays ?? pledge.termDays} 天</b></> : null}
                         <span className="block text-xs text-blue-800/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
-                        <span className="flex flex-wrap items-center gap-x-1 mt-0.5 text-xs">
+                        <span className="flex flex-wrap items-center gap-x-3 mt-0.5 text-xs">
                           接收钱包（放款 USDC 接收）：<CopyableValue value={pledge.stablecoinWalletAddress || '' } label="接收钱包地址" className="text-[11px]" />
+                          {/* V9.77 修订四：合同收起——行内「查看合同」链接，点击弹窗预览/下载 */}
+                          {(pledge.contracts?.length ?? 0) > 0 && (
+                            <button type="button" className="text-sky-600 hover:underline inline-flex items-center gap-0.5" onClick={() => setContractsDialog({ receiptId: receipt.id, pledgeId: pledge.id })}>
+                              <FileText className="h-3 w-3" /> 查看合同（{pledge.contracts!.length}）
+                            </button>
+                          )}
                         </span>
-                        {/* V9.77：审批合同全员可见——商户可预览/下载汇银初审上传的合同 */}
-                        <span className="block mt-1.5"><PledgeContractsPanel receiptId={receipt.id} pledgeId={pledge.id} title="审批合同（汇银审批上传）" /></span>
                       </div>
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         const guardT = checkIssuerActionGuard();
@@ -1608,6 +1614,10 @@ export default function PledgePoolPage() {
                                 <span className="flex flex-wrap items-center gap-x-4 text-blue-800 mt-0.5 text-xs">
                                   <span className="inline-flex items-center gap-x-1">发送钱包（商户 MPC）：<CopyableValue value={approvedPending.repayWalletAddress || getWalletMpcAddress('merchant') || ''} label="发送钱包地址" className="text-[11px]" /></span>
                                   <span className="inline-flex items-center gap-x-1">接收钱包（质押池）：<CopyableValue value={getHkdapReceiveAddress() || ''} label="接收钱包地址" className="text-[11px]" /></span>
+                                  {/* V9.77 修订四：还款前合同收起为行内链接 */}
+                                  <button type="button" className="text-sky-600 hover:underline inline-flex items-center gap-0.5" onClick={() => setContractsDialog({ receiptId: receipt.id })}>
+                                    <FileText className="h-3 w-3" /> 查看合同
+                                  </button>
                                 </span>
                               </div>
                               <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
@@ -1627,8 +1637,6 @@ export default function PledgePoolPage() {
                               }}>
                                 <Wallet className="h-3.5 w-3.5 mr-1" /> 查看审核结果 · 确认还款
                               </Button>
-                              {/* V9.77：还款前合同可见——审批合同面板（汇银审批上传） */}
-                              <div className="w-full"><PledgeContractsPanel receiptId={receipt.id} title="审批合同（汇银审批上传）" /></div>
                             </div>
                           );
                         })}
@@ -1848,6 +1856,24 @@ export default function PledgePoolPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* V9.77 修订四：审批合同查看弹窗（横幅/还款横幅「查看合同」链接共用——归属质押单 + 预览/下载） */}
+      {contractsDialog && (
+        <Dialog open onOpenChange={(open) => { if (!open) setContractsDialog(null); }}>
+          <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-violet-600" />
+                审批合同
+              </DialogTitle>
+            </DialogHeader>
+            <PledgeContractsPanel receiptId={contractsDialog.receiptId} pledgeId={contractsDialog.pledgeId} title={contractsDialog.pledgeId ? `审批合同（${contractsDialog.pledgeId}）` : '审批合同（汇银审批上传）'} />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setContractsDialog(null)}>关闭</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* 质押信息弹窗（V8.3 快捷入口）：展示该仓单借款本息逐笔明细与合计 */}
       <Dialog open={loanInfoReceiptId !== null} onOpenChange={(open) => { if (!open) setLoanInfoReceiptId(null); }}>
