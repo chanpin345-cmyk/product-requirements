@@ -21,7 +21,6 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
-import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 
 /**
  * 代币销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
@@ -34,7 +33,6 @@ export default function TokenBurnPage() {
   const profileSignal = useWarehouseIssuerProfileSignal();
   const [mounted, setMounted] = useState(false);
   /** 企业信息完善状态（联合登录后未完善不可销毁） */
-  const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
   const [burnDialogOpen, setBurnDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
@@ -87,7 +85,7 @@ export default function TokenBurnPage() {
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setCreditApplyDialogOpen(true);
+        router.push('/issuer/warehouse/credit-application');
         toast.warning('请先完成授信申请', { description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料——方可销毁代币' });
         return;
       }
@@ -167,14 +165,13 @@ export default function TokenBurnPage() {
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => router.push('/issuer/warehouse/credit-application')}>
             <Building2 className="h-4 w-4 mr-1" /> 去申请授信
           </Button>
         </div>
       )}
 
       {/* V9.75 修订二：授信申请弹窗（客户信息清单随申请提交） */}
-      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
       {/* 可销毁代币 */}
       <Card>

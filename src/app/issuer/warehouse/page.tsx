@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -26,7 +27,6 @@ import {
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
-import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { MintMaterialsUploadList, WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
@@ -53,7 +53,6 @@ export default function WarehouseTokenizationPage() {
   // V9.68 修订：授信进度专用弹窗（查看进度——不渲染 KYB 全表单）
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   // V9.69：授信申请专用弹窗（与 KYB 拆分）
-  const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   const [profileComplete, setProfileComplete] = useState(true);
   // V9.58 企业预授信状态卡
   const searchParams = useSearchParams();
@@ -76,7 +75,7 @@ export default function WarehouseTokenizationPage() {
   useEffect(() => {
     if (!mounted) return;
     if (searchParams?.get('credit') === '1') {
-      setCreditApplyDialogOpen(true);
+      router.push('/issuer/warehouse/credit-application');
     }
   }, [mounted, searchParams]);
 
@@ -133,7 +132,7 @@ export default function WarehouseTokenizationPage() {
     if (!guard.ok) {
       setSelectedReceiptId(receiptId);
       if (guard.blocker === 'profile') {
-        setCreditApplyDialogOpen(true);
+        router.push('/issuer/warehouse/credit-application');
         toast.warning('请先完成授信申请', { description: '授信申请需同步提交客户信息及资料清单（香港/内地双公司信息与股东管理层明细）与两套申请材料' });
         return;
       }
@@ -145,7 +144,7 @@ export default function WarehouseTokenizationPage() {
     const creditGate = checkCreditGate('mint');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
-      setCreditApplyDialogOpen(true);
+      router.push('/issuer/warehouse/credit-application');
       return;
     }
     setSelectedReceiptId(receiptId);
@@ -227,16 +226,15 @@ export default function WarehouseTokenizationPage() {
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+          <Link href="/issuer/warehouse/credit-application" className="bg-amber-600 hover:bg-amber-700 text-white text-sm rounded-md px-3 py-2 flex items-center shrink-0">
             <Building2 className="h-4 w-4 mr-1" /> 去申请授信
-          </Button>
+          </Link>
         </div>
       )}
       {/* V9.59：KYB 已完善态不再单独展示横幅——完整企业信息融入「用户资料」页（/issuer/settings），工作台仅保留授信状态卡 */}
       {/* V9.75 修订二：KYB 弹窗下线——客户信息及资料清单并入授信申请弹窗（profileDialogOpen 仅保留兼容占位，不再触发） */}
       {/* V9.68 修订：授信进度弹窗（查看进度专用） */}
       <CreditProgressDialog open={creditProgressDialogOpen} onOpenChange={setCreditProgressDialogOpen} />
-      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
       {/* 仓单列表 */}
       <Card>

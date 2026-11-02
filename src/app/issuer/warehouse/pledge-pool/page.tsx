@@ -36,7 +36,6 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
-import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
@@ -431,7 +430,6 @@ export default function PledgePoolPage() {
   const timersRef = useRef<number[]>([]);
   /** 企业信息完善状态（联合登录后未完善不可发起质押/解质押/入池/还款） */
   // V9.69：授信申请专用弹窗（与 KYB 拆分——授信门控拦截时打开）
-  const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
   // V9.69：授信状态卡（从工作台迁入——借款/还款页是授信消费场景）+ 进度/申请弹窗
   const creditSignal = useWarehouseCreditSignal();
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
@@ -707,7 +705,7 @@ export default function PledgePoolPage() {
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setCreditApplyDialogOpen(true);
+        router.push('/issuer/warehouse/credit-application');
         toast.warning(guard.title, { description: `${guard.description}——方可发起质押` });
         return;
       }
@@ -719,7 +717,7 @@ export default function PledgePoolPage() {
     const creditGate = checkCreditGate('pledge');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
-      setCreditApplyDialogOpen(true);
+      router.push('/issuer/warehouse/credit-application');
       return;
     }
     setPledgeStep(1);
@@ -778,7 +776,7 @@ export default function PledgePoolPage() {
     if (!validity.hasCredit || !validity.withinTerm) {
       toast.warning('授信已过期或未生效', { description: '请重新完成授信申请后再发起质押借款' });
       setSubmitting(false);
-      setCreditApplyDialogOpen(true);
+      router.push('/issuer/warehouse/credit-application');
       return;
     }
     setSubmitting(true);
@@ -842,7 +840,7 @@ export default function PledgePoolPage() {
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
-        setCreditApplyDialogOpen(true);
+        router.push('/issuer/warehouse/credit-application');
         toast.warning(guard.title, { description: `${guard.description}——方可发起解质押` });
         return;
       }
@@ -854,7 +852,7 @@ export default function PledgePoolPage() {
     const creditGate = checkCreditGate('redeem');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
-      setCreditApplyDialogOpen(true);
+      router.push('/issuer/warehouse/credit-application');
       return;
     }
     setRedeemStep(1);
@@ -950,7 +948,7 @@ export default function PledgePoolPage() {
       const guard = checkIssuerActionGuard();
       if (!guard.ok) {
         if (guard.blocker === 'profile') {
-          setCreditApplyDialogOpen(true);
+          router.push('/issuer/warehouse/credit-application');
           toast.warning(guard.title, { description: guard.description });
         } else {
           toast.warning(guard.title, { description: guard.description });
@@ -1087,7 +1085,7 @@ export default function PledgePoolPage() {
                 <div className="h-8 w-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
                 <span>申请企业预授信——授信额度生效后作为质押借款核定上限</span>
               </div>
-              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请</Button>
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => router.push('/issuer/warehouse/credit-application')}>去申请</Button>
             </div>
           );
         }
@@ -1114,7 +1112,7 @@ export default function PledgePoolPage() {
                 <div className={`h-8 w-8 rounded-lg text-white flex items-center justify-center shrink-0 ${expired ? 'bg-red-600' : 'bg-emerald-600'}`}><CreditCardIcon className="h-4 w-4" /></div>
                 <span>{expired ? '授信已过期' : '已授信'} {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
               </div>
-              <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" onClick={() => setCreditApplyDialogOpen(true)}>调整授信</Button>
+              <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" onClick={() => router.push('/issuer/warehouse/credit-application')}>调整授信</Button>
             </div>
           );
         }
@@ -1124,7 +1122,7 @@ export default function PledgePoolPage() {
               <div className="h-8 w-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0"><CreditCardIcon className="h-4 w-4" /></div>
               <span>授信申请被驳回（第 {latest.round} 轮 · {latest.rejectedStage === 'second' ? '复核' : '初审'}阶段）：{latest.rejectReason}</span>
             </div>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>修改并重新提交</Button>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => router.push('/issuer/warehouse/credit-application')}>修改并重新提交</Button>
           </div>
         );
       })()}
@@ -1143,7 +1141,7 @@ export default function PledgePoolPage() {
               </div>
             </div>
           </div>
-          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>
+          <Button className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => router.push('/issuer/warehouse/credit-application')}>
             <Building2 className="h-4 w-4 mr-1" /> 去申请授信
           </Button>
         </div>
@@ -1160,7 +1158,6 @@ export default function PledgePoolPage() {
       />
 
       {/* V9.69：授信申请专用弹窗（授信门控拦截时打开） */}
-      <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
 
       {/* V9.72：撤销被驳回解押申请确认弹窗（无需仓库配合——直接终态） */}
       <Dialog open={cancelRedemptionTarget !== null} onOpenChange={(open) => !open && setCancelRedemptionTarget(null)}>
@@ -1527,7 +1524,7 @@ export default function PledgePoolPage() {
                       <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                         const guardT = checkIssuerActionGuard();
                         if (!guardT.ok) {
-                          if (guardT.blocker === 'profile') { setCreditApplyDialogOpen(true); toast.warning(guardT.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可发起转币入池指令' }); }
+                          if (guardT.blocker === 'profile') { router.push('/issuer/warehouse/credit-application'); toast.warning(guardT.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可发起转币入池指令' }); }
                           else { toast.warning(guardT.title, { description: guardT.description }); router.push('/issuer/warehouse/wallet'); }
                           return;
                         }
@@ -1590,7 +1587,7 @@ export default function PledgePoolPage() {
                               <Button size="sm" className="bg-blue-600 hover:bg-blue-700 shrink-0" onClick={() => {
                                 const guardR = checkIssuerActionGuard();
                                 if (!guardR.ok) {
-                                  if (guardR.blocker === 'profile') { setCreditApplyDialogOpen(true); toast.warning(guardR.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可确认还款' }); }
+                                  if (guardR.blocker === 'profile') { router.push('/issuer/warehouse/credit-application'); toast.warning(guardR.title, { description: '先完成授信申请（含客户信息及资料清单与两套申请材料）后，方可确认还款' }); }
                                   else { toast.warning(guardR.title, { description: guardR.description }); router.push('/issuer/warehouse/wallet'); }
                                   return;
                                 }

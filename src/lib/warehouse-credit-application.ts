@@ -354,6 +354,7 @@ export function rejectCredit(id: string, reason: string, operator: ScfOperatorId
 export function resetCreditApplications() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem('starrysea_warehouse_credit_application_draft');
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: new Date().toISOString() } }));
 }
 
@@ -370,4 +371,49 @@ export function useWarehouseCreditSignal(): number {
     };
   }, []);
   return version;
+}
+
+// ── 授信申请草稿（V9.76：页面化 + 保存草稿——提交前随时保存，重开页面回填续填） ──
+
+/** 授信申请草稿（页面表单快照；提交成功后自动清除） */
+export interface CreditApplicationDraft {
+  hkCompany: { companyName: string; registeredCapital: string; registeredAddress: string; foundedAt: string };
+  mainlandCompany: { companyName: string; registeredCapital: string; registeredAddress: string; foundedAt: string };
+  managementRows: { id: string; group: string; name: string; idNumber: string; shareholdingPercent: string; contact: string; address: string; isController: boolean }[];
+  contactPerson: string;
+  contactPhone: string;
+  contactTitle: string;
+  /** 已上传材料（含 dataUrl 小文件快照） */
+  regionFiles: { key: string; file?: { id: string; name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string } }[];
+  expectedAmount: string;
+  savedAt: string;
+}
+
+const DRAFT_KEY = 'starrysea_warehouse_credit_application_draft';
+
+/** 读取授信申请草稿（无则 null） */
+export function getCreditApplicationDraft(): CreditApplicationDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CreditApplicationDraft;
+    return parsed && parsed.hkCompany && parsed.mainlandCompany ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 保存授信申请草稿（页面「保存」按钮调用；广播信号使其他页横幅可提示「有未提交草稿」） */
+export function saveCreditApplicationDraft(draft: Omit<CreditApplicationDraft, 'savedAt'>): CreditApplicationDraft {
+  const record: CreditApplicationDraft = { ...draft, savedAt: new Date().toISOString() };
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(record));
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { updatedAt: record.savedAt, kind: 'draft' } }));
+  return record;
+}
+
+/** 清除草稿（提交成功 / 演示重置时调用） */
+export function clearCreditApplicationDraft() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(DRAFT_KEY);
 }
