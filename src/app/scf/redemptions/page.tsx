@@ -23,6 +23,7 @@ import {
   getAllReceiptsWithState, reviewRedemption, secondReviewRedemption, isRedemptionAwaitingSecondReview, firstReviewSettlement, confirmSettlement, isRedemptionAwaitingSettleFirstReview, isRedemptionAwaitingSettleConfirm, simulateInstructionFailure, retryInstruction,
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeAccruedLoanDays, getPledgeLoanTermDays,
   getItemRemainingShelfDays, formatRemainingShelfDays,
+  escalateRejectRedemption,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -226,6 +227,26 @@ export default function ScfRedemptionsPage() {
     }
   };
 
+  /** V9.79 逐级驳回对象提示（按驳回岗判定——数据层 escalateRejectRedemption 同口径） */
+  const redeemRejectToHint = (() => {
+    const target = (() => {
+      if (reviewTarget) {
+        const entry = records.find((r) => r.receipt.id === reviewTarget.receiptId && r.redemption.id === reviewTarget.redemptionId);
+        if (entry) return entry.redemption;
+      }
+      if (settleKey) {
+        const entry = records.find((r) => r.receipt.id === settleKey.receiptId && r.redemption.id === settleKey.redemptionId);
+        if (entry) return entry.redemption;
+      }
+      return null;
+    })();
+    if (!target) return '';
+    if (isRedemptionAwaitingSettleConfirm(target)) return '驳回后退回财务专员（回款初审）重审';
+    if (isRedemptionAwaitingSettleFirstReview(target)) return '驳回后退回业务主管（核算复核）重审';
+    if (target.approvalStatus === 'pending_second_review') return '驳回后退回运营专员（核算初审）重审';
+    return '驳回后发行方可修改并重新提交';
+  })();
+
   const handleReject = async () => {
     if (!reviewTarget) return;
     if (!rejectReason.trim()) {
@@ -235,18 +256,23 @@ export default function ScfRedemptionsPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      reviewRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, {
-        approved: false,
-        total: 0,
-        latestRepayDate: '',
-        rejectReason: rejectReason.trim(),
-      }, getScfOperator());
-      toast.warning('已驳回解押申请', {
-        description: `${reviewTarget.receiptNo} 驳回理由：${rejectReason.trim()} · 发行方可修改品类/数量与还款日期后重新提交`,
+      // V9.79 四级逐级驳回：按驳回岗判定退回对象（回款确认→回款初审 / 回款初审→核算复核 / 核算复核→核算初审 / 核算初审→商户终驳回）
+      const result = escalateRejectRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, { reason: rejectReason.trim() }, getScfOperator());
+      if (!result) {
+        toast.error('驳回失败', { description: '该记录状态已变更，请刷新后重试' });
+        return;
+      }
+      const record = result.redemptionHistory.find((r) => r.id === reviewTarget.redemptionId);
+      const toLabel = { fin_specialist: '财务专员（回款初审）重审', biz_supervisor: '业务主管（核算复核）重审', ops_specialist: '运营专员（核算初审）重审', merchant: '发行方（终驳回，可修改后重新提交)' }[record?.rejectedToRole ?? 'merchant'];
+      toast.warning('已驳回并退回重审', {
+        description: `${reviewTarget.receiptNo} 退回 ${toLabel} · 驳回理由：${rejectReason.trim()}`,
       });
       setRejectDialogOpen(false);
       // V9.36：驳回从核算审核弹窗内发起——驳回成功后同步关闭父审核弹窗（记录已驳回，父弹窗内容失效）
       setReviewDialogOpen(false);
+      setSecondReviewDialogOpen(false);
+      setSettleDialogOpen(false);
+      setSettleKey(null);
       setRejectReason('');
       setReviewTarget(null);
     } finally {
@@ -811,7 +837,11 @@ export default function ScfRedemptionsPage() {
               </div>
             );
           })()}
-          <DialogFooter>
+          <DialogFooter className="flex-col items-stretch gap-2 sm:items-stretch">
+            {/* V9.79 四级逐级驳回：复核（业务主管）可驳回退回核算初审重审（须填驳回理由） */}
+            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}>
+              <XCircle className="h-4 w-4 mr-1" /> 驳回退回重审
+            </Button>
             <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleSecondReview} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
               复核通过 · 按核定金额通知还款
@@ -820,24 +850,26 @@ export default function ScfRedemptionsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 驳回理由 Dialog */}
+      {/* V9.79 驳回理由 Dialog：四级逐级驳回（回款确认→回款初审→核算复核→核算初审→商户），必填驳回理由 */}
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <XCircle className="h-5 w-5 text-red-600" />
-              驳回解押申请
+              驳回并退回重审
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>驳回理由 <span className="text-red-500">*</span></Label>
-              <Textarea value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} placeholder="如：还款金额核算有误 / 解押数量超出在押余量 / 需补充担保品" />
+              <Textarea value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} placeholder="如：还款金额核算有误 / 解押数量超出在押余量 / 核定与到账不符" />
+              {/* V9.79：逐级驳回对象提示 */}
+              <p className="text-[11px] text-gray-400">{redeemRejectToHint}</p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>取消</Button>
-            <Button className="bg-red-600 hover:bg-red-700" onClick={handleReject} disabled={submitting}>
+            <Button className="bg-red-600 hover:bg-red-700" onClick={handleReject} disabled={submitting || !rejectReason.trim()}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <XCircle className="h-4 w-4 mr-1" />}
               确认驳回
             </Button>
@@ -925,14 +957,20 @@ export default function ScfRedemptionsPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
+            {/* V9.79 四级逐级驳回：回款初审/确认弹窗均可驳回（须填驳回理由） */}
+            <div className="flex items-center justify-between gap-2 w-full">
+              <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}>
+                <XCircle className="h-4 w-4 mr-1" /> 驳回退回重审
+              </Button>
+              <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
+            </div>
             {settleStage === 'first' ? (
-              <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
+              <Button className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
                 {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
                 初审通过 · 提交财务管理岗确认
               </Button>
             ) : (
-              <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
+              <Button className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
                 {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
                 {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放代币并解锁仓库'}
               </Button>

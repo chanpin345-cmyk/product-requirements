@@ -126,6 +126,8 @@ export interface PledgeRecord {
   firstReviewedPosition?: ScfOperatorRole;
   /** V9.57 驳回操作岗标签（初审/复核驳回共用） */
   rejectedBy?: string;
+  /** V9.79 四级逐级驳回：驳回对象岗位（'ops_specialist'=退运营专员重审 / 'biz_supervisor'=退业务主管重审 / 'merchant'=终驳回打回商户修改重提） */
+  rejectedToRole?: 'ops_specialist' | 'biz_supervisor' | 'merchant';
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
@@ -283,7 +285,10 @@ export interface RedemptionRecord {
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
-  /** V9.72 用户撤销被驳回解押申请：撤销时间/操作方（cancelled 终态） */
+  /** V9.79 四级逐级驳回：驳回对象岗位（fin_specialist=退回款初审重审 / biz_supervisor=退核算复核重审 / ops_specialist=退核算初审重审 / merchant=终驳回打回商户） */
+  rejectedBy?: string;
+  rejectedToRole?: 'fin_specialist' | 'ops_specialist' | 'biz_supervisor' | 'merchant';
+  /** V9.79 用户撤销被驳回解押申请：撤销时间/操作方（cancelled 终态） */
   cancelledAt?: string;
   cancelledBy?: string;
   /** 用户标记已还款的时间（V9.0：商户钱包凭据化转账） */
@@ -2682,6 +2687,11 @@ export function firstApprovePledge(
     firstReviewedBy: operator.label,
     firstReviewedAt: nowIso(),
     firstReviewedPosition: operator.position,
+    // V9.79 四级驳回流转残留清理：重审通过（回到业务主管复核）后痕迹清除
+    rejectedBy: undefined,
+    rejectReason: undefined,
+    rejectedAt: undefined,
+    rejectedToRole: undefined,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -2718,6 +2728,11 @@ export function secondApprovePledge(
     approvedAt: nowIso(),
     approvedBy: operator.label,
     approvedPosition: operator.position,
+    // V9.79 四级驳回流转残留清理：复核生效后驳回痕迹清除（rejectReason/阶段留痕一并清）
+    rejectedBy: undefined,
+    rejectReason: undefined,
+    rejectedAt: undefined,
+    rejectedToRole: undefined,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -2757,6 +2772,64 @@ export function rejectPledge(receiptId: string, reason: string, operator: ScfOpe
  * pledgeStatus 保持 'pledged'（货品仍锁仓，等仓库上传解锁凭证后货权释放）；
  * 仓库上传解锁凭证（submitPledgeCancelUnlockVoucher）后回 'available' 可重新质押。
  */
+/**
+ * V9.79 四级逐级驳回（质押链）：财务主管→财务专员→业务主管→运营专员→商户。
+ * 驳回退职责链上一环重审（重审通过回到驳回你的那一级）；只有运营专员驳回才终驳打回商户。
+ * - 财务管理岗（放款确认岗）驳回 → 财务专员（放款初审）重审：approved 保留、releaseReviewedBy 清空
+ * - 财务专员（放款初审岗）驳回 → 业务主管（质押复核）重审：releaseReviewedBy 清空且 approved 撤回 → 复核态
+ * - 业务主管（质押复核岗）驳回 → 运营专员（质押初审）重审：回初审态（firstReviewedBy 保留留痕，清 firstReview 定稿）
+ * - 运营专员（初审岗）驳回 → 终驳回打回商户（rejected，V2.1 驳回即解锁）
+ * 须填写驳回理由（必填，数据层兜底）。
+ */
+export function escalateRejectPledge(
+  receiptId: string,
+  opts: { reason: string },
+  operator: ScfOperatorIdentity,
+) {
+  const reason = opts.reason.trim();
+  if (!reason) return null;
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  const now = nowIso();
+  const base: PledgeRecord = { ...pledge, rejectedBy: operator.label, rejectReason: reason, rejectedAt: now };
+  let record: PledgeRecord | null = null;
+  if (isPledgeAwaitingReleaseConfirm(pledge)) {
+    // 财务主管驳回 → 财务专员重审
+    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, rejectedToRole: 'fin_specialist' as never };
+  } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
+    // 财务专员驳回 → 业务主管重审：放款初审留痕清空 + approved 撤回 → 复核态
+    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'biz_supervisor' as never };
+  } else if (isPledgeAwaitingSecondReview(pledge)) {
+    // 业务主管驳回 → 运营专员重审：回初审态（初审留痕保留——上一轮由运营专员重审）
+    record = { ...base, rejectedToRole: 'ops_specialist' as never };
+  } else if (isPledgeAwaitingFirstReview(pledge)) {
+    // 运营专员终驳回 → 打回商户（rejected + 驳回即解锁 V2.1）
+    record = { ...base, rejectedToRole: 'merchant' as never };
+  }
+  if (!record) return null;
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  let pledgeStatus = state.pledgeStatus;
+  if (record.rejectedToRole === 'merchant') {
+    // V2.1 驳回即解锁
+    pledgeStatus = 'available';
+  } else if (record.rejectedToRole === 'biz_supervisor') {
+    // 撤回复核态（approved 已清 → 复核待办）
+    pledgeStatus = 'approved' as never;
+  } else {
+    // 财务主管/财务专员驳回：pledgeStatus 不变（transferred 放款流程内退回）
+    pledgeStatus = 'transferred';
+  }
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus,
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
 export function cancelPledge(receiptId: string, pledgeId: string, operator = '无锡仓商户') {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -2903,6 +2976,11 @@ export function firstReviewRelease(
     releaseReviewedAt: nowIso(),
     releaseReviewedPosition: operator.position,
     releaseReviewNote: opts.note?.trim() || undefined,
+    // V9.79 四级驳回流转残留清理：重审通过（回到驳回你的那一级——财务主管确认）后痕迹清除
+    rejectedBy: undefined,
+    rejectReason: undefined,
+    rejectedAt: undefined,
+    rejectedToRole: undefined,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -3235,6 +3313,52 @@ export function isRedemptionAwaitingSecondReview(r: RedemptionRecord): boolean {
 }
 
 /**
+ * V9.79 四级逐级驳回（解押链）：回款确认岗（财务管理岗）→ 回款初审岗（财务专员）→ 核算复核岗（业务主管）→ 核算初审岗（运营专员）→ 商户。
+ * - 财务管理岗（回款确认）驳回 → 财务专员（回款初审）重审：settleReviewedBy 清空（退回回款初审）
+ * - 财务专员（回款初审）驳回 → 业务主管（核算复核）重审：回款初审留痕清空 + 核定撤回 → pending_second_review 复核态
+ * - 业务主管（核算复核）驳回 → 运营专员（核算初审）重审：pending_second_review → pending_review（初审核定保留留痕，复核重开）
+ * - 迴营专员（核算初审）驳回 → 终驳回打回商户（rejected，可修改重提）
+ * 须填写驳回理由（必填，数据层兜底）。
+ */
+export function escalateRejectRedemption(
+  receiptId: string,
+  redemptionId: string,
+  opts: { reason: string },
+  operator: ScfOperatorIdentity,
+) {
+  const reason = opts.reason.trim();
+  if (!reason) return null;
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId);
+  if (!target) return null;
+  const now = nowIso();
+  const base: RedemptionRecord = { ...target, rejectedBy: operator.label, rejectReason: reason, rejectedAt: now };
+  let record: RedemptionRecord | null = null;
+  if (isRedemptionAwaitingSettleConfirm(target)) {
+    // 财务主管（回款确认岗）驳回 → 财务专员重审
+    record = { ...base, settleReviewedBy: undefined, settleReviewedAt: undefined, settleReviewedPosition: undefined, settleReviewNote: undefined, rejectedToRole: 'fin_specialist' as never };
+  } else if (isRedemptionAwaitingSettleFirstReview(target)) {
+    // 财务专员（回款初审岗）驳回 → 业务主管重审：回款初审留痕清空 + 核定撤回 → 核算复核态
+    record = { ...base, settleReviewedBy: undefined, settleReviewedAt: undefined, settleReviewedPosition: undefined, settleReviewNote: undefined, approvalStatus: 'pending_second_review' as never, rejectedToRole: 'biz_supervisor' as never };
+  } else if (target.approvalStatus === 'pending_second_review') {
+    // 业务主管（核算复核岗）驳回 → 运营专员重审：退回初审态（复核可重新驳回/初审可改核定重审）
+    record = { ...base, approvalStatus: 'pending_review' as never, secondReviewedAt: undefined, secondReviewedBy: undefined, secondReviewedPosition: undefined, secondReviewNote: undefined, rejectedToRole: 'ops_specialist' };
+  } else if (target.approvalStatus === 'pending_review') {
+    // 运营专员终驳回 → 打回商户（rejected，可修改重提）
+    record = { ...base, approvalStatus: 'rejected' };
+  }
+  if (!record) return null;
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    redemptionHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
  * 用户确认还款（人工审核流第三步 · 需审核通过后进行）：
  * 用户连接钱包（须与质押申请钱包一致）签名将汇银核定的本息 USDC 一次性转至质押池
  * → 落还款记录（TxHash）→ 状态「已还款 · 待汇银确认回款」。
@@ -3351,6 +3475,11 @@ export function firstReviewSettlement(
     settleReviewedAt: nowIso(),
     settleReviewedPosition: operator.position,
     settleReviewNote: opts.note?.trim() || undefined,
+    // V9.79 四级驳回流转残留清理：重审通过（回到回款确认岗）后痕迹清除
+    rejectedBy: undefined,
+    rejectReason: undefined,
+    rejectedAt: undefined,
+    rejectedToRole: undefined,
   };
   const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
   const next = upsertWarehouseTokenizationState(receiptId, {

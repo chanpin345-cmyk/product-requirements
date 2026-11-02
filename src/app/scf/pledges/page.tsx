@@ -27,7 +27,7 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 // V9.66 汇银侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 import {
-  getAllReceiptsWithState, firstApprovePledge, secondApprovePledge, firstReviewRelease, confirmReleasePledge, isPledgeAwaitingFirstReview, isPledgeAwaitingSecondReview, isPledgeAwaitingReleaseFirstReview, isPledgeAwaitingReleaseConfirm, rejectPledge, useWarehouseTokenizationSignal,
+  getAllReceiptsWithState, firstApprovePledge, secondApprovePledge, firstReviewRelease, confirmReleasePledge, isPledgeAwaitingFirstReview, isPledgeAwaitingSecondReview, isPledgeAwaitingReleaseFirstReview, isPledgeAwaitingReleaseConfirm, escalateRejectPledge, useWarehouseTokenizationSignal,
   getPledgeFullTermInterest, getPledgeAnnualRate, getPledgeLoanTermDays, PLEDGE_CONTRACT_LABELS, type PledgeContractFile,
   getItemRemainingShelfDays, formatRemainingShelfDays,
 } from '@/lib/warehouse-tokenization';
@@ -313,6 +313,16 @@ export default function ScfPledgesPage() {
     }
   };
 
+  /** V9.79 逐级驳回对象提示（按驳回岗判定——数据层 escalateRejectPledge 同口径） */
+  const rejectToHint = (() => {
+    if (!selected) return '';
+    const p = selected.pledge;
+    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回后退回财务专员（放款初审）重审';
+    if (isPledgeAwaitingReleaseFirstReview(p)) return '驳回后退回业务主管（质押复核）重审';
+    if (isPledgeAwaitingSecondReview(p)) return '驳回后退回运营专员（质押初审）重审';
+    return '驳回后发行方可修改并重新提交';
+  })();
+
   const handleReject = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!rejectReason.trim()) {
@@ -322,11 +332,20 @@ export default function ScfPledgesPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 500));
-      rejectPledge(selectedReceiptId, rejectReason.trim(), getScfOperator());
-      toast.success('质押申请已驳回', { description: `已通知发行方：${rejectReason.trim()}` });
+      const op = getScfOperator();
+      // V9.79 四级逐级驳回：按驳回岗判定退回对象（财务主管→财务专员 / 财务专员→业务主管 / 业务主管→运营专员 / 运营专员→商户终驳回）
+      const result = escalateRejectPledge(selectedReceiptId, { reason: rejectReason.trim() }, op);
+      if (!result) {
+        toast.error('驳回失败', { description: '该记录状态已变更，请刷新后重试' });
+        return;
+      }
+      const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）' }[result.pledge?.rejectedToRole ?? 'merchant'];
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel} · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);
+      setReviewDialogOpen(false);
+      setReleaseDialogOpen(false);
       setRejectReason('');
     } finally {
       setSubmitting(false);
@@ -1111,30 +1130,40 @@ export default function ScfPledgesPage() {
               </div>
             </div>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
-            {releaseStage === 'first' ? (
-              <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleRelease} disabled={submitting}>
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-                初审通过 · 提交财务管理岗确认
-              </Button>
-            ) : (
-              <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releaseTwoFaLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseTwoFaLocked ? releaseTwoFaLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
+          <DialogFooter className="flex-col items-stretch gap-2 sm:items-stretch">
+            {/* V9.79 四级逐级驳回：放款初审/确认弹窗均可驳回（财务专员→业务主管 / 财务主管→财务专员），须填驳回理由 */}
+            <Button
+              variant="outline"
+              className="text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+            >
+              <Ban className="h-4 w-4 mr-1" /> 驳回退回重审
+            </Button>
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="outline" onClick={() => setReleaseDialogOpen(false)}>取消</Button>
+              {releaseStage === 'first' ? (
+                <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleRelease} disabled={submitting}>
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
+                  初审通过 · 提交财务管理岗确认
+                </Button>
+              ) : (
+                <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releaseTwoFaLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseTwoFaLocked ? releaseTwoFaLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
                 核验无误 · 确认放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
               </Button>
             )}
+              </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* 驳回 Dialog：驳回质押申请（附理由，发行方可修改后重新提交） */}
+      {/* V9.79 驳回 Dialog：四级逐级驳回（财务主管→财务专员→业务主管→运营专员→商户），必填驳回理由 */}
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Ban className="h-5 w-5 text-red-600" />
-              驳回质押申请
+              驳回并退回重审
             </DialogTitle>
           </DialogHeader>
           {selected && (
@@ -1146,15 +1175,15 @@ export default function ScfPledgesPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>驳回理由（必填）</Label>
-                <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="如：质押率过高需补充担保 / 品类清单需调整" />
-                {/* V9.50：驳回操作提示——商户可修改材料后重新提交 */}
-                <p className="text-[11px] text-gray-400">驳回后商户可修改/替换五类申请材料并补充上传其他文件，重新提交经仓库锁仓后再次进入审批。</p>
+                <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="如：质押率过高需补充担保 / 品类清单需调整 / 入池凭证与审批不符" />
+                {/* V9.79：逐级驳回对象提示（按当前驳回岗判定） */}
+                <p className="text-[11px] text-gray-400">{rejectToHint}</p>
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleReject} disabled={submitting}>
+            <Button variant="destructive" onClick={handleReject} disabled={submitting || !rejectReason.trim()}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Ban className="h-4 w-4 mr-1" />}
               确认驳回
             </Button>
