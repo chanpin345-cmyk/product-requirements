@@ -293,7 +293,10 @@ export default function ScfRedemptionsPage() {
   })();
 
   const handleReject = async () => {
-    if (!reviewTarget) return;
+    // V9.81 修订五：回款初审/确认弹窗从卡片打开时只写 settleKey（reviewTarget 仅核算弹窗使用）——
+    // 驳回目标按 reviewTarget ?? settleKey 取，否则该两弹窗的「驳回退回重审」静默无效
+    const rejectTarget = reviewTarget ?? (settleKey ? { receiptId: settleKey.receiptId, redemptionId: settleKey.redemptionId } : null);
+    if (!rejectTarget) return;
     if (!rejectReason.trim()) {
       toast.error('请填写驳回理由');
       return;
@@ -302,15 +305,15 @@ export default function ScfRedemptionsPage() {
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
       // V9.79 四级逐级驳回：按驳回岗判定退回对象（回款确认→回款初审 / 回款初审→核算复核 / 核算复核→核算初审 / 核算初审→商户终驳回）
-      const result = escalateRejectRedemption(reviewTarget.receiptId, reviewTarget.redemptionId, { reason: rejectReason.trim() }, getScfOperator());
+      const result = escalateRejectRedemption(rejectTarget.receiptId, rejectTarget.redemptionId, { reason: rejectReason.trim() }, getScfOperator());
       if (!result) {
         toast.error('驳回失败', { description: '该记录状态已变更，请刷新后重试' });
         return;
       }
-      const record = result.redemptionHistory.find((r) => r.id === reviewTarget.redemptionId);
+      const record = result.redemptionHistory.find((r) => r.id === rejectTarget.redemptionId);
       const toLabel = { fin_specialist: '财务专员（回款初审）重审', biz_supervisor: '业务主管（核算复核）重审', ops_specialist: '运营专员（核算初审）重审', merchant: '发行方（终驳回，可修改后重新提交)' }[record?.rejectedToRole ?? 'merchant'];
       toast.warning('已驳回并退回重审', {
-        description: `${reviewTarget.receiptNo} 退回 ${toLabel} · 驳回理由：${rejectReason.trim()}`,
+        description: `${record?.receiptNo || ''} 退回 ${toLabel} · 驳回理由：${rejectReason.trim()}`,
       });
       setRejectDialogOpen(false);
       // V9.36：驳回从核算审核弹窗内发起——驳回成功后同步关闭父审核弹窗（记录已驳回，父弹窗内容失效）
@@ -943,11 +946,8 @@ export default function ScfRedemptionsPage() {
             </div>
           )}
           <DialogFooter>
-            {/* V9.79 四级逐级驳回：回款初审/确认弹窗均可驳回（须填驳回理由） */}
-            <div className="flex items-center justify-between gap-2 w-full">
-              <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}>
-                <XCircle className="h-4 w-4 mr-1" /> 驳回退回重审
-              </Button>
+            {/* V9.82 修订一：回款初审/确认弹窗移除驳回——回款环节只核对到账要素，问题走商户重提（驳回保留在核算初审/核算复核弹窗） */}
+            <div className="flex items-center justify-end gap-2 w-full">
               <Button variant="outline" onClick={() => { setSettleDialogOpen(false); setSettleKey(null); }}>取消</Button>
             </div>
             {settleStage === 'first' ? (
