@@ -11,6 +11,8 @@
 import { useEffect, useState } from 'react';
 import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 import type { PledgeExtraMaterialFile } from './warehouse-tokenization';
+
+export type { PledgeExtraMaterialFile };
 import { getWarehouseIssuerProfile, ensureIssuerProfileFromSheet, type IssuerCustomerSheet } from './warehouse-issuer-profile';
 
 export type CreditApplicationStatus = 'pending_first' | 'pending_second' | 'approved' | 'rejected';
@@ -18,11 +20,12 @@ export type CreditApplicationStatus = 'pending_first' | 'pending_second' | 'appr
 /** 公司所属地区（V9.67 修订三：授信文件按地区区分——香港公司 / 内地公司两套清单；V9.75 起新申请固定 both 双清单并列上传） */
 export type CreditCompanyRegion = 'hk' | 'mainland' | 'both';
 
-/** 两套授信申请文件清单（V9.67 修订三）：required=必须（提交校验）；optional=可选；supplement=可后补；V9.75 起 both 为并列展示态（清单取 hk+mainland，无独立条目） */
-export const CREDIT_REGION_FILE_LISTS: Pick<Record<CreditCompanyRegion, { key: string; label: string; kind: 'required' | 'optional' | 'supplement'; note?: string }[]>, 'hk' | 'mainland'> = {
+/** 两套授信申请文件清单（V9.67 修订三）：required=必须（提交校验）；optional=可选；V9.83 起无可后补（supplement 语义退场）；V9.75 起 both 为并列展示态（清单取 hk+mainland，无独立条目）。
+ * V9.83：single=true 的条目仅上传单个文件（证照类一份即可），其余条目支持单/多文件。 */
+export const CREDIT_REGION_FILE_LISTS: Pick<Record<CreditCompanyRegion, { key: string; label: string; kind: 'required' | 'optional' | 'supplement'; single?: boolean; note?: string }[]>, 'hk' | 'mainland'> = {
   hk: [
-    { key: 'hk_cert', label: '公司注册证', kind: 'required' },
-    { key: 'hk_br', label: '商业登记证', kind: 'required' },
+    { key: 'hk_cert', label: '公司注册证', kind: 'required', single: true },
+    { key: 'hk_br', label: '商业登记证', kind: 'required', single: true },
     { key: 'hk_ar', label: '周年申报表', kind: 'required' },
     { key: 'hk_directors', label: '股东及董事证明凭证', kind: 'required', note: '身份证/护照' },
     { key: 'hk_orders', label: '最近六个月三套采销订单及付款记录', kind: 'required' },
@@ -32,12 +35,12 @@ export const CREDIT_REGION_FILE_LISTS: Pick<Record<CreditCompanyRegion, { key: s
     { key: 'hk_financials', label: '一年财务报表及近期报表', kind: 'optional' },
   ],
   mainland: [
-    { key: 'ml_license', label: '营业执照', kind: 'required' },
-    { key: 'ml_charter', label: '公司章程', kind: 'required' },
-    { key: 'ml_lease', label: '办公室租约', kind: 'required' },
+    { key: 'ml_license', label: '营业执照', kind: 'required', single: true },
+    { key: 'ml_charter', label: '公司章程', kind: 'required', single: true },
+    { key: 'ml_lease', label: '办公室租约', kind: 'required', single: true },
     { key: 'ml_directors', label: '股东及董事证明凭证', kind: 'required', note: '身份证/护照' },
     { key: 'ml_bank', label: '六个月银行流水', kind: 'optional' },
-    { key: 'ml_credit', label: '公司、个人股东及董事个人征信报告', kind: 'supplement' },
+    { key: 'ml_credit', label: '公司、个人股东及董事个人征信报告', kind: 'required' },
   ],
 };
 
@@ -52,10 +55,11 @@ export function creditRegionsOf(region: CreditCompanyRegion): Exclude<CreditComp
   return region === 'mainland' ? ['mainland'] : ['hk', 'mainland'];
 }
 
-/** 授信申请文件条目：清单 key + 上传文件（未传 = undefined） */
+/** 授信申请文件条目：清单 key + 上传文件（V9.83 多文件：files 为该条目全部文件；file 保留为第一份——旧展示路径兼容） */
 export interface CreditRegionFileEntry {
   key: string;
   file?: PledgeExtraMaterialFile;
+  files?: PledgeExtraMaterialFile[];
 }
 
 export interface WarehouseCreditApplication {
@@ -263,7 +267,11 @@ export function submitCreditApplication(input: {
     contactPerson: input.contactPerson.trim(),
     contactPhone: input.contactPhone.trim(),
     contactTitle: input.contactTitle.trim(),
-    regionFiles: (input.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined })),
+    regionFiles: (input.regionFiles ?? []).map((e) => {
+      // V9.83 多文件：files 落全部文件；file 保留第一份（旧展示路径兼容）
+      const files = (e.files ?? (e.file ? [e.file] : [])).map((f) => ({ ...f }));
+      return { key: e.key, file: files[0], files };
+    }),
     // 历史口径兼容：financeMaterial 落第一份已传文件，保证旧展示路径（SCF 列表行等）不空
     financeMaterial: (input.regionFiles.find((e) => e.file)?.file ?? { id: `fin_${Date.now()}`, name: '—', uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' }) as PledgeExtraMaterialFile,
     extraMaterials: [],
@@ -383,8 +391,8 @@ export interface CreditApplicationDraft {
   contactPerson: string;
   contactPhone: string;
   contactTitle: string;
-  /** 已上传材料（含 dataUrl 小文件快照） */
-  regionFiles: { key: string; file?: { id: string; name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string } }[];
+  /** 已上传材料（含 dataUrl 小文件快照；V9.83 多文件：files 为该条目全部文件） */
+  regionFiles: { key: string; file?: { id: string; name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }; files?: { id: string; name: string; size?: number; dataUrl?: string; uploadedAt: string; uploadedBy?: string }[] }[];
   expectedAmount: string;
   savedAt: string;
 }

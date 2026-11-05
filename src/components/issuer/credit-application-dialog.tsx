@@ -80,7 +80,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
       setContactPhone(latest.contactPhone || '');
       setContactTitle(latest.contactTitle || '');
       setExpectedAmount(latest.expectedAmount ? String(latest.expectedAmount) : '');
-      setRegionFiles((latest.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined })));
+      setRegionFiles((latest.regionFiles ?? []).map((e) => ({ key: e.key, file: e.file ? { ...e.file } : undefined, files: (e.files ?? (e.file ? [e.file] : [])).map((f) => ({ ...f })) })));
       setHkCompany(p?.hkCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
       setMainlandCompany(p?.mainlandCompany ?? { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' });
       setManagementRows(p?.managementRows ?? (['hk_director', 'hk_shareholder', 'mainland_director', 'mainland_shareholder'] as IssuerShareholderGroup[]).map((g, i) => ({
@@ -154,10 +154,10 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
         contactPerson,
         contactPhone,
         contactTitle,
-        regionFiles: allItems.map((item) => ({
-          key: item.key,
-          file: regionFiles.find((e) => e.key === item.key)?.file,
-        })),
+        regionFiles: allItems.map((item) => {
+          const entry = regionFiles.find((e) => e.key === item.key);
+          return { key: item.key, file: entry?.file, files: entry?.files ?? (entry?.file ? [entry.file] : []) };
+        }),
         expectedAmount: expectedAmount.trim() ? parsedExpected : undefined,
         // V9.75 修订二：客户信息及资料清单随申请归档（数据层生成 KYB 存档，解除各页完善拦截）
         customerSheet: { hkCompany, mainlandCompany, managementRows: validRows },
@@ -353,7 +353,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                   {/* V9.75：授信申请文件——香港/内地两套清单并列同时上传（无需切换地区） */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">授信申请文件 <span className="text-red-500">*</span>
-                      <span className="text-[11px] font-normal text-gray-400 ml-1">香港公司与内地公司两套材料均需上传 · 必须项全部上传后可提交 · 可选/可后补项按需</span>
+                      <span className="text-[11px] font-normal text-gray-400 ml-1">香港公司与内地公司两套材料均需上传 · 必须项全部上传后可提交 · 可选项按需</span>
                     </Label>
                     {([
                       ['香港公司材料', 'hk', 'border-sky-200 bg-sky-50 text-sky-800'],
@@ -370,45 +370,67 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                           <div className="divide-y divide-gray-100 bg-white">
                             {list.map((item) => {
                               const entry = regionFiles.find((e) => e.key === item.key);
-                              const file = entry?.file;
+                              // V9.83 多文件：files 为全部文件（旧数据回退 [file]）；single 条目固定一份
+                              const files = item.single ? (entry?.file ? [entry.file] : []) : (entry?.files ?? (entry?.file ? [entry.file] : []));
                               const kindBadge = item.kind === 'required'
                                 ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 shrink-0">必须</span>
-                                : item.kind === 'optional'
-                                  ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>
-                                  : <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 shrink-0">可后补</span>;
+                                : <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>;
                               const applyFile = (f: File) => {
                                 if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
+                                const mkFile = (dataUrl?: string) => ({ id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
                                 if (f.size > 2 * 1024 * 1024) {
-                                  setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
+                                  setRegionFiles((prev) => {
+                                    const cur = prev.find((x) => x.key === item.key);
+                                    return [...prev.filter((x) => x.key !== item.key), { key: item.key, file: mkFile(), files: item.single ? [mkFile()] : [...(cur?.files ?? (cur?.file ? [cur.file] : [])), mkFile()] }];
+                                  });
                                 } else {
                                   const reader = new FileReader();
-                                  reader.onload = () => setRegionFiles((prev) => [...prev.filter((x) => x.key !== item.key), { key: item.key, file: { id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' } }]);
+                                  reader.onload = () => {
+                                    const f2 = mkFile(typeof reader.result === 'string' ? reader.result : undefined);
+                                    setRegionFiles((prev) => {
+                                      const cur = prev.find((x) => x.key === item.key);
+                                      return [...prev.filter((x) => x.key !== item.key), { key: item.key, file: f2, files: item.single ? [f2] : [...(cur?.files ?? (cur?.file ? [cur.file] : [])), f2] }];
+                                    });
+                                  };
                                   reader.readAsDataURL(f);
                                 }
                               };
+                              const removeFile = (fid: string) => {
+                                setRegionFiles((prev) => {
+                                  const cur = prev.find((x) => x.key === item.key);
+                                  const rest = (cur?.files ?? (cur?.file ? [cur.file] : [])).filter((x) => x.id !== fid);
+                                  return [...prev.filter((x) => x.key !== item.key), { key: item.key, file: rest[0], files: rest }];
+                                });
+                              };
                               return (
-                                <div key={item.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
-                                    {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
-                                    {kindBadge}
-                                  </div>
-                                  {file ? (
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                      <span className="text-[11px] text-emerald-700 flex items-center gap-1 max-w-[140px]">
-                                        <CheckCircle2 className="h-3 w-3 shrink-0" />
-                                        <span className="truncate">{file.name}</span>
-                                      </span>
-                                      <label className="text-[11px] text-sky-600 hover:underline cursor-pointer">
-                                        重传
-                                        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
-                                      </label>
+                                <div key={item.key} className="px-2.5 py-1.5 space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="text-xs text-gray-700 shrink-0">{item.label}</span>
+                                      {item.note && <span className="text-[10px] text-gray-400 shrink-0">（{item.note}）</span>}
+                                      {kindBadge}
+                                      {!item.single && files.length > 0 && <span className="text-[10px] text-gray-400 shrink-0">{files.length} 份</span>}
                                     </div>
-                                  ) : (
                                     <label className="text-[11px] px-2 py-0.5 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 cursor-pointer shrink-0">
-                                      上传
+                                      {files.length > 0 && item.single ? '重传' : files.length > 0 ? '继续添加' : '上传'}
                                       <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) applyFile(f); e.target.value = ''; }} />
                                     </label>
+                                  </div>
+                                  {files.length > 0 && (
+                                    <div className="space-y-1">
+                                      {files.map((f, fi) => (
+                                        <div key={f.id} className="flex items-center justify-between gap-2 rounded border border-emerald-100 bg-emerald-50/60 px-2 py-1">
+                                          <span className="text-[11px] text-emerald-800 flex items-center gap-1 min-w-0">
+                                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                                            <span className="truncate">{f.name}</span>
+                                          </span>
+                                          <span className="flex items-center gap-1.5 shrink-0">
+                                            {files.length > 1 && <span className="text-[10px] text-gray-400">第 {fi + 1} 份</span>}
+                                            <button type="button" className="text-[11px] text-red-500 hover:underline" onClick={() => removeFile(f.id)}>删除</button>
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
                                   )}
                                 </div>
                               );
