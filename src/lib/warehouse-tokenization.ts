@@ -118,12 +118,16 @@ export interface PledgeRecord {
   approvedBy?: string;
   /** 复核生效岗位 key（强制换人留痕；'both'=演示直进代岗） */
   approvedPosition?: ScfOperatorRole;
+  /** V9.84 质押复核备注（业务主管审核意见——后续放款环节可见） */
+  approvedNote?: string;
   /** V9.57 双人复核：初审操作岗标签（初审通过即落，approved 前存在 → 「待复核」判据） */
   firstReviewedBy?: string;
   /** 初审时间 */
   firstReviewedAt?: string;
   /** 初审岗位 key（强制换人校验依据） */
   firstReviewedPosition?: ScfOperatorRole;
+  /** V9.84 质押初审备注（运营专员审核意见——业务主管复核与后续环节可见） */
+  firstReviewNote?: string;
   /** V9.57 驳回操作岗标签（初审/复核驳回共用） */
   rejectedBy?: string;
   /** V9.79 四级逐级驳回：驳回对象岗位（'ops_specialist'=退运营专员重审 / 'biz_supervisor'=退业务主管重审 / 'merchant'=终驳回打回商户修改重提） */
@@ -154,6 +158,8 @@ export interface PledgeRecord {
   releaseReviewedPosition?: ScfOperatorRole;
   /** 放款初审备注（核验结论） */
   releaseReviewNote?: string;
+  /** V9.84 放款确认备注（财务管理岗审核意见——放款后可查） */
+  releaseConfirmNote?: string;
   /** 仓库锁仓回执状态（V9.29 起：提交质押申请 → 仓库后台上传锁仓凭证 → 才进入汇银审批；
    *  PRD 8.1 超时重试语义沿用）：
    *  pending=待仓库锁仓（新提交默认，凭证未上传，汇银侧不可见）；locked=锁仓成功（凭证已上传；无此字段的既有记录按此兼容）；
@@ -282,6 +288,8 @@ export interface RedemptionRecord {
   latestRepayDate?: string;
   /** 汇银审核备注（通过时选填，说明核定口径） */
   reviewNote?: string;
+  /** V9.84 回款确认备注（财务管理岗审核意见——解押完成后可查） */
+  settleConfirmNote?: string;
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
@@ -2660,7 +2668,7 @@ export function reportLockFailure(
  */
 export function firstApprovePledge(
   receiptId: string,
-  opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contracts: PledgeContractFile[] },
+  opts: { approvedAmount: number; annualRate?: number; loanTermDays?: number; contracts: PledgeContractFile[]; note?: string },
   operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -2687,6 +2695,7 @@ export function firstApprovePledge(
     firstReviewedBy: operator.label,
     firstReviewedAt: nowIso(),
     firstReviewedPosition: operator.position,
+    firstReviewNote: opts.note?.trim() || undefined,
     // V9.79 四级驳回流转残留清理：重审通过（回到业务主管复核）后痕迹清除
     rejectedBy: undefined,
     rejectReason: undefined,
@@ -2710,6 +2719,7 @@ export function firstApprovePledge(
  */
 export function secondApprovePledge(
   receiptId: string,
+  opts: { note?: string } | undefined,
   operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -2728,6 +2738,7 @@ export function secondApprovePledge(
     approvedAt: nowIso(),
     approvedBy: operator.label,
     approvedPosition: operator.position,
+    approvedNote: opts?.note?.trim() || undefined,
     // V9.79 四级驳回流转残留清理：复核生效后驳回痕迹清除（rejectReason/阶段留痕一并清）
     rejectedBy: undefined,
     rejectReason: undefined,
@@ -2999,7 +3010,7 @@ export function firstReviewRelease(
  */
 export function confirmReleasePledge(
   receiptId: string,
-  opts: { emailCode: string; twoFaCode: string },
+  opts: { emailCode: string; twoFaCode: string; note?: string },
   operator: ScfOperatorIdentity,
 ): { state: WarehouseTokenizationState; transferId: string } | null {
   const state = getWarehouseTokenizationState(receiptId);
@@ -3018,6 +3029,7 @@ export function confirmReleasePledge(
     releasedHkdap: pledge.approvedAmount,
     releasedAt: nowIso(),
     releasedBy: operator.label,
+    releaseConfirmNote: opts.note?.trim() || undefined,
   };
   // V9.21 联动记账（放款前置）：放款本金 + gas 自汇银管理员 MPC 钱包转出至用户登记的稳定币接收钱包；
   // 余额不足（含 gas）在此整体失败——与弹窗侧的置灰拦截同口径，作为数据层兜底。
@@ -3496,6 +3508,7 @@ export function firstReviewSettlement(
 export function confirmSettlement(
   receiptId: string,
   redemptionId: string,
+  opts: { note?: string } | undefined,
   operator: ScfOperatorIdentity,
 ) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -3513,6 +3526,7 @@ export function confirmSettlement(
     approvalStatus: 'awaiting_unlock',
     settledAt: nowIso(),
     settledBy: operator.label,
+    settleConfirmNote: opts?.note?.trim() || undefined,
     returnTxHash,
     instructionWarehouse: 'pending',
     instructionPlatform: 'done',

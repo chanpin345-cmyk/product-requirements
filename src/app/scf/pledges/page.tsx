@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
@@ -156,6 +157,10 @@ export default function ScfPledgesPage() {
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [amountInput, setAmountInput] = useState('');
+  // V9.84 审核备注：初审（运营专员）/复核（业务主管）/放款确认（财务管理岗）弹窗输入，通过后落库供后续环节查看
+  const [firstApproveNote, setFirstApproveNote] = useState('');
+  const [secondApproveNote, setSecondApproveNote] = useState('');
+  const [releaseConfirmNote, setReleaseConfirmNote] = useState('');
   /** V9.35 审批合同文件：借款合同/质押合同必传、担保合同选传 + 更多合同文件（替代原合同编号 + 单合同文件） */
   const [contractLoan, setContractLoan] = useState<PreviewableFile | null>(null);
   const [contractPledge, setContractPledge] = useState<PreviewableFile | null>(null);
@@ -315,7 +320,7 @@ export default function ScfPledgesPage() {
       await new Promise((resolve) => setTimeout(resolve, 600));
       const result = firstApprovePledge(
         selectedReceiptId,
-        { approvedAmount: amount, annualRate: rate, loanTermDays: term, contracts },
+        { approvedAmount: amount, annualRate: rate, loanTermDays: term, contracts, note: firstApproveNote },
         operator,
       );
       if (!result) {
@@ -337,7 +342,7 @@ export default function ScfPledgesPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      const result = secondApprovePledge(selectedReceiptId, getScfOperator());
+      const result = secondApprovePledge(selectedReceiptId, { note: secondApproveNote }, getScfOperator());
       if (!result) {
         toast.error('复核失败', { description: '复核人须与初审人不同岗位（演示直进可代岗），或该记录状态已变更' });
         return;
@@ -433,7 +438,7 @@ export default function ScfPledgesPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      const result = confirmReleasePledge(selectedReceiptId, { emailCode: releaseEmailCode.trim(), twoFaCode: releaseTwoFaCode.trim() }, getScfOperator());
+      const result = confirmReleasePledge(selectedReceiptId, { emailCode: releaseEmailCode.trim(), twoFaCode: releaseTwoFaCode.trim(), note: releaseConfirmNote }, getScfOperator());
       if (!result) {
         // V9.39：区分「刚触发锁定」与「普通校验失败（含剩余次数）」
         const lockMessage = getTwoFaLockMessage('huiyin');
@@ -591,6 +596,7 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
+                            setSecondApproveNote('');
                             setReviewDialogOpen(true);
                           }}
                         >
@@ -632,6 +638,7 @@ export default function ScfPledgesPage() {
                             setSelectedReceiptId(receipt.id);
                             setReleaseStage('first');
                             setReleaseReviewNote('');
+                            setReleaseConfirmNote('');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -652,6 +659,7 @@ export default function ScfPledgesPage() {
                               return;
                             }
                             setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
+                            setReleaseConfirmNote('');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -762,7 +770,7 @@ export default function ScfPledgesPage() {
       </Card>
 
       {/* 审批 Dialog：人工核定金额 + 合同编号 + 合同文件上传 → 状态「已审批·待代币入池」 */}
-      <Dialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
+      <Dialog open={approveDialogOpen} onOpenChange={(o) => { setApproveDialogOpen(o); if (o) setFirstApproveNote(''); }}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -940,6 +948,11 @@ export default function ScfPledgesPage() {
               </div>
             </div>
           )}
+          {/* V9.84：审核备注（选填）——初审意见随通过落库，业务主管复核与后续环节可见 */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">审核备注（选填）</Label>
+            <Textarea value={firstApproveNote} onChange={(e) => setFirstApproveNote(e.target.value)} rows={2} placeholder="如：核定金额与报关价匹配，质押率在授信范围内，同意提交复核" />
+          </div>
           <DialogFooter>
             {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
             <Button
@@ -979,6 +992,7 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">初审核定放款金额</span><span className="font-semibold text-blue-900">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">年化利率 / 借款周期</span><span className="font-medium">{selected.pledge.annualRate ?? getPledgeAnnualRate(selected.pledge)}% / {getPledgeLoanTermDays(selected.pledge)} 天</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审留痕</span><span className="text-xs">{selected.pledge.firstReviewedBy} · {selected.pledge.firstReviewedAt ? new Date(selected.pledge.firstReviewedAt).toLocaleString('zh-CN') : ''}</span></div>
+                {selected.pledge.firstReviewNote && <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">初审意见</span><span className="text-xs text-blue-900 text-right">{selected.pledge.firstReviewNote}</span></div>}
                 {selected.pledge.contracts && selected.pledge.contracts.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <div className="text-gray-500">初审合同（可预览/下载）</div>
@@ -1013,6 +1027,11 @@ export default function ScfPledgesPage() {
               })()}
             </div>
           )}
+          {/* V9.84：复核备注（选填）——复核意见随生效落库，后续放款环节可见 */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">审核备注（选填）</Label>
+            <Textarea value={secondApproveNote} onChange={(e) => setSecondApproveNote(e.target.value)} rows={2} placeholder="如：初审定价与授信额度匹配，同意生效" />
+          </div>
           <DialogFooter>
             <Button
               variant="outline"
@@ -1137,6 +1156,16 @@ export default function ScfPledgesPage() {
                   </div>
                 </div>
               )}
+              {/* V9.84：确认视图展示复核意见（业务主管审批备注——上游环节审核意见可追溯） */}
+              {releaseStage === 'confirm' && selected.pledge.approvedBy && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
+                  <div className="text-xs font-medium text-blue-700 flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> 质押复核意见（业务主管）</div>
+                  <div className="text-xs text-gray-600">
+                    {selected.pledge.approvedBy} · {selected.pledge.approvedAt ? new Date(selected.pledge.approvedAt).toLocaleString('zh-CN') : ''}
+                    {selected.pledge.approvedNote ? ` · ${selected.pledge.approvedNote}` : ''}
+                  </div>
+                </div>
+              )}
               {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入——仅确认视图 */}
               <div className={`rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5 ${releaseStage === 'first' ? 'hidden' : ''}`}>
                 <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
@@ -1166,6 +1195,13 @@ export default function ScfPledgesPage() {
                 {/* V9.39：身份验证器连续错误达上限后的锁定提示 */}
                 <WalletTwoFaLockNotice message={releaseTwoFaLockMessage} />
               </div>
+            </div>
+          )}
+          {/* V9.84：放款确认备注（选填，仅确认视图）——财务管理岗意见随放款落库可查 */}
+          {releaseStage === 'confirm' && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">审核备注（选填）</Label>
+              <Textarea value={releaseConfirmNote} onChange={(e) => setReleaseConfirmNote(e.target.value)} rows={2} placeholder="如：凭据验证通过，放款金额与核定一致，同意转账" />
             </div>
           )}
           <DialogFooter className="flex-col items-stretch gap-2 sm:items-stretch">

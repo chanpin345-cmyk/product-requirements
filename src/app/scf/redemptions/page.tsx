@@ -130,6 +130,8 @@ export default function ScfRedemptionsPage() {
   // V9.57 回款双审阶段：first=财务专员初审 / confirm=财务管理岗确认
   const [settleStage, setSettleStage] = useState<'first' | 'confirm'>('first');
   const [settleReviewNote, setSettleReviewNote] = useState('');
+  // V9.84 回款确认备注（财务管理岗审核意见）
+  const [settleConfirmNote, setSettleConfirmNote] = useState('');
   const [settleKey, setSettleKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
 
   useEffect(() => setMounted(true), []);
@@ -357,7 +359,7 @@ export default function ScfRedemptionsPage() {
       // V8.0：确认后链上释放动作由 RWA 代币托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitting(true);
-      const result = confirmSettlement(settleSelected.receipt.id, settleSelected.redemption.id, operator);
+      const result = confirmSettlement(settleSelected.receipt.id, settleSelected.redemption.id, { note: settleConfirmNote }, operator);
       if (!result) {
         toast.error('回款确认失败', { description: '确认岗须与初审岗不同岗位（演示直进可代岗），或该记录状态已变更' });
         return;
@@ -567,6 +569,7 @@ export default function ScfRedemptionsPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSettleStage('confirm');
+                            setSettleConfirmNote('');
                             setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
@@ -908,18 +911,41 @@ export default function ScfRedemptionsPage() {
             <div className="space-y-4">
               {/* V9.57 初审视图：核对备注（财务专员） / 确认视图：初审留痕（财务管理岗） */}
               {settleStage === 'first' ? (
-                <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2">
-                  <Label className="text-xs text-indigo-800">核对备注（选填）</Label>
+                <>
+                  {/* V9.84：初审视图展示上游核算复核意见（业务主管——审批链留痕可追溯） */}
+                  {settleSelected.redemption.secondReviewedBy && (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
+                      <div className="text-xs font-medium text-blue-700">核算复核意见（业务主管）</div>
+                      <div className="text-xs text-gray-600">{settleSelected.redemption.secondReviewedBy} · {settleSelected.redemption.secondReviewedAt ? new Date(settleSelected.redemption.secondReviewedAt).toLocaleString('zh-CN') : ''}{settleSelected.redemption.secondReviewNote ? ` · ${settleSelected.redemption.secondReviewNote}` : ''}</div>
+                    </div>
+                  )}
+                  <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2">
+                    <Label className="text-xs text-indigo-800">核对备注（选填）</Label>
                   <Input value={settleReviewNote} onChange={(e) => setSettleReviewNote(e.target.value)} placeholder="如：到账本息与来源钱包核对无误" className="h-9 text-sm" />
                   <p className="text-[11px] text-gray-400">初审仅核对到账要素，不释放代币——财务管理岗确认后才执行释放与仓库解锁指令。</p>
-                </div>
-              ) : (
-                settleSelected.redemption.settleReviewedBy && (
-                  <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-sm space-y-1">
-                    <div className="text-xs font-medium text-indigo-700">回款初审留痕（财务专员）</div>
-                    <div className="text-xs text-gray-600">{settleSelected.redemption.settleReviewedBy} · {settleSelected.redemption.settleReviewedAt ? new Date(settleSelected.redemption.settleReviewedAt).toLocaleString('zh-CN') : ''}{settleSelected.redemption.settleReviewNote ? ` · ${settleSelected.redemption.settleReviewNote}` : ''}</div>
                   </div>
-                )
+                </>
+              ) : (
+                <>
+                  {settleSelected.redemption.settleReviewedBy && (
+                    <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-sm space-y-1">
+                      <div className="text-xs font-medium text-indigo-700">回款初审留痕（财务专员）</div>
+                      <div className="text-xs text-gray-600">{settleSelected.redemption.settleReviewedBy} · {settleSelected.redemption.settleReviewedAt ? new Date(settleSelected.redemption.settleReviewedAt).toLocaleString('zh-CN') : ''}{settleSelected.redemption.settleReviewNote ? ` · ${settleSelected.redemption.settleReviewNote}` : ''}</div>
+                    </div>
+                  )}
+                  {/* V9.84：确认视图展示上游核算复核意见（业务主管——审批链留痕可追溯） */}
+                  {settleSelected.redemption.secondReviewedBy && (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
+                      <div className="text-xs font-medium text-blue-700">核算复核意见（业务主管）</div>
+                      <div className="text-xs text-gray-600">{settleSelected.redemption.secondReviewedBy} · {settleSelected.redemption.secondReviewedAt ? new Date(settleSelected.redemption.secondReviewedAt).toLocaleString('zh-CN') : ''}{settleSelected.redemption.secondReviewNote ? ` · ${settleSelected.redemption.secondReviewNote}` : ''}</div>
+                    </div>
+                  )}
+                  {/* V9.84：回款确认备注（选填）——财务管理岗意见随确认落库可查 */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">审核备注（选填）</Label>
+                    <Textarea value={settleConfirmNote} onChange={(e) => setSettleConfirmNote(e.target.value)} rows={2} placeholder="如：到账与核定一致，同意释放代币并通知仓库解锁" />
+                  </div>
+                </>
               )}
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{settleSelected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {settleSelected.receipt.ownerCompany}</span></span></div>
