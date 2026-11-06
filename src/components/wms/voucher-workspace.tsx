@@ -599,15 +599,11 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
               return (
             <div key={redemption.id} className="rounded-lg border border-blue-200 bg-blue-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
-                  <Field label="解押单 ID"><span className="font-mono">{redemption.id}</span></Field>
-                  <Field label="仓单号"><span className="font-mono">{receipt.receiptNo}</span></Field>
-                  <Field label="归属商家">{receipt.ownerCompany}</Field>
-                  <Field label="解押代币">{formatTokenAmount(redemption.redeemedTokenAmount)} 个（占比 {redemption.redeemedValueShare}%）</Field>
-                  <Field label="核定本息">{formatReceiptValue(redemption.approvedTotalAmount ?? redemption.repaidAmount)}</Field>
-                  <Field label="最晚还款日期">{redemption.latestRepayDate || '—'}</Field>
-                  <Field label="汇银确认回款时间">{fmtTime(redemption.settledAt)}</Field>
-                  <Field label="返还 TxHash"><CopyableValue value={redemption.returnTxHash || ''} label="返还 TxHash" /></Field>
+                {/* V9.87 字段精简：仅 解押单号/归属质押单/归属仓单 + 解锁商品（金额/日期/TxHash 属汇银口径，仓库侧不需要） */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 min-w-0">
+                  <Field label="解押单号"><span className="font-mono">{redemption.id}</span></Field>
+                  <Field label="归属质押单"><span className="font-mono">{redemption.pledgeId || '—'}</span></Field>
+                  <Field label="归属仓单"><span className="font-mono">{receipt.receiptNo}</span></Field>
                 </div>
                 <div className="shrink-0">
                   <Button
