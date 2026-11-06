@@ -57,8 +57,6 @@ export interface UnlockPendingRow { receipt: WarehouseReceipt; redemption: Redem
 /** V9.71 质押撤销解锁待办行：用户撤销被驳回质押申请，仓库解除锁仓中 */
 export interface PledgeCancelRow { receipt: WarehouseReceipt; pledge: PledgeRecord }
 
-/** V9.86 解押撤销留痕行：商户撤销被驳回解押申请（解押不涉锁仓，仓库无需动作） */
-export interface CancelledRedemptionRow { receipt: WarehouseReceipt; redemption: RedemptionRecord }
 
 /** 读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档）——与 mint-materials 同口径 */
 async function readFileAsDataUrl(f: File): Promise<string | undefined> {
@@ -90,7 +88,6 @@ export function useWmsVoucherData() {
       lockRows: [] as LockPendingRow[],
       unlockRows: [] as UnlockPendingRow[],
       pledgeCancelRows: [] as PledgeCancelRow[],
-      cancelledRedemptionRows: [] as CancelledRedemptionRow[],
       lockVouchers: [] as VoucherRow[],
       unlockVouchers: [] as VoucherRow[],
     };
@@ -99,7 +96,6 @@ export function useWmsVoucherData() {
     const lock: LockPendingRow[] = [];
     const unlock: UnlockPendingRow[] = [];
     const pledgeCancelRows: PledgeCancelRow[] = [];
-    const cancelledRedemptionRows: CancelledRedemptionRow[] = [];
     const lockVouchers: VoucherRow[] = [];
     const unlockVouchers: VoucherRow[] = [];
     all.forEach(({ receipt, state }) => {
@@ -121,10 +117,6 @@ export function useWmsVoucherData() {
         if (r.unlockVoucher) {
           unlockVouchers.push({ key: `unlock-${r.id}`, kind: 'unlock', receiptNo: r.receiptNo, recordId: r.id, file: r.unlockVoucher });
         }
-        // V9.86 解押撤销留痕：商户撤销被驳回解押申请（终态 cancelled）——仓库无需动作，仅记录展示
-        if (r.approvalStatus === 'cancelled') {
-          cancelledRedemptionRows.push({ receipt, redemption: r });
-        }
       });
     });
     lock.sort((a, b) => b.pledge.startedAt.localeCompare(a.pledge.startedAt));
@@ -132,8 +124,7 @@ export function useWmsVoucherData() {
     lockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
     unlockVouchers.sort((a, b) => b.file.uploadedAt.localeCompare(a.file.uploadedAt));
     pledgeCancelRows.sort((a, b) => (b.pledge.cancelledAt || '').localeCompare(a.pledge.cancelledAt || ''));
-    cancelledRedemptionRows.sort((a, b) => (b.redemption.cancelledAt || '').localeCompare(a.redemption.cancelledAt || ''));
-    return { mounted: true, lockRows: lock, unlockRows: unlock, pledgeCancelRows, cancelledRedemptionRows, lockVouchers, unlockVouchers };
+    return { mounted: true, lockRows: lock, unlockRows: unlock, pledgeCancelRows, lockVouchers, unlockVouchers };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, signal]);
 
@@ -432,7 +423,7 @@ export function VoucherRecordsPage({ mode }: { mode: 'lock' | 'unlock' }) {
 
 /** 凭证页共享工作区：待办清单（搜索+分页）+ 已交凭证超链接入口 + 上传/失败回执/预览弹窗 */
 export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
-  const { mounted, lockRows, unlockRows, pledgeCancelRows, lockVouchers, unlockVouchers, ...unlockExtra } = useWmsVoucherData();
+  const { mounted, lockRows, unlockRows, pledgeCancelRows, lockVouchers, unlockVouchers } = useWmsVoucherData();
 
   // 弹窗目标态（非空即打开）
   const [lockTarget, setLockTarget] = useState<LockPendingRow | null>(null);
@@ -490,8 +481,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
   };
 
   const isLock = mode === 'lock';
-  // V9.86 解锁页：待办 = 常规待解锁 + 质押撤销解锁（合并一个卡统一搜索分页）；解押撤销（仓库无需动作）独立留痕卡
-  const cancelledRedemptionRows = unlockExtra.cancelledRedemptionRows;
+  // V9.86 解锁页：待办 = 常规待解锁 + 质押撤销解锁（合并一个卡统一搜索分页）
   const pendingAll = isLock ? lockRows : [...unlockRows, ...pledgeCancelRows];
   const submittedCount = isLock ? lockVouchers.length : unlockVouchers.length;
   const PageIcon = isLock ? Lock : Unlock;
@@ -663,33 +653,6 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
           <DataPagination currentPage={page} pageSize={PAGE_SIZE} totalItems={filteredPending.length} onPageChange={setPage} />
         </CardContent>
       </Card>
-
-      {/* V9.86 解押撤销留痕：商户撤销被驳回解押申请（解押不涉锁仓——撤销即时生效，仓库无需动作） */}
-      {!isLock && cancelledRedemptionRows.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <XCircle className="h-4 w-4 text-gray-400" />
-              已撤销解押申请（留痕可查）
-              <Badge className="bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-100 font-normal">{cancelledRedemptionRows.length}</Badge>
-            </CardTitle>
-            <p className="text-xs text-gray-500 mt-1">商户撤销了被驳回的解押申请——解押不涉及仓库锁仓变动，撤销即时生效，本仓无需处理；此处仅留痕供查。</p>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {cancelledRedemptionRows.map(({ receipt, redemption }) => (
-              <div key={redemption.id} className="rounded-lg border border-gray-200 bg-gray-50/50 p-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3 min-w-0">
-                  <Field label="解押单 ID"><span className="font-mono">{redemption.id}</span></Field>
-                  <Field label="仓单号"><span className="font-mono">{receipt.receiptNo}</span></Field>
-                  <Field label="归属商家">{receipt.ownerCompany}</Field>
-                  <Field label="撤销时间">{fmtTime(redemption.cancelledAt)}</Field>
-                  <Field label="撤销人">{redemption.cancelledBy || '—'}</Field>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
 
       {/* 已交凭证记录超链接入口（V9.32：点击进入记录页，搜索+分页） */}
       <Link href={`/wms/${isLock ? 'lock' : 'unlock'}-vouchers/submitted`} className="block group">
