@@ -598,11 +598,14 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
               return (
             <div key={redemption.id} className="rounded-lg border border-blue-200 bg-blue-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
-                {/* V9.87 字段精简：仅 解押单号/归属质押单/归属仓单 + 解锁商品（金额/日期/TxHash 属汇银口径，仓库侧不需要） */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 min-w-0">
+                {/* V9.87 修订二：解押单号/归属质押单/归属仓单/归属商家/申请发起方/发起时间 + 解锁商品（金额/日期/TxHash 属汇银口径，仓库侧不需要） */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 min-w-0">
                   <Field label="解押单号"><span className="font-mono">{redemption.id}</span></Field>
                   <Field label="归属质押单"><span className="font-mono">{redemption.pledgeId || '—'}</span></Field>
                   <Field label="归属仓单"><span className="font-mono">{receipt.receiptNo}</span></Field>
+                  <Field label="归属商家">{receipt.ownerCompany}</Field>
+                  <Field label="申请发起方">商户（发行方）</Field>
+                  <Field label="发起时间">{fmtTime(redemption.redeemedAt)}</Field>
                 </div>
                 <div className="shrink-0">
                   <Button
