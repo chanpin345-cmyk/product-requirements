@@ -563,15 +563,14 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
                 ? '没有匹配的待办申请'
                 : isLock ? '暂无待锁仓的质押申请' : '暂无待解锁的解押申请（含质押撤销解除锁仓）'}
             </div>
-          ) : isLock ? (pageRows as LockPendingRow[]).map(({ receipt, pledge, tokenSymbol }) => (
+          ) : isLock ? (pageRows as LockPendingRow[]).map(({ receipt, pledge }) => (
             <div key={pledge.id} className="rounded-lg border border-amber-200 bg-amber-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 min-w-0">
-                  <Field label="质押单 ID"><span className="font-mono">{pledge.id}</span></Field>
-                  <Field label="仓单号"><span className="font-mono">{receipt.receiptNo}</span></Field>
+                {/* V9.87 修订一：仅 质押单号/归属仓单/归属商家/申请时间（质押代币与代币符号属汇银口径，仓库锁仓只对品核对商品） */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
+                  <Field label="质押单号"><span className="font-mono">{pledge.id}</span></Field>
+                  <Field label="归属仓单"><span className="font-mono">{receipt.receiptNo}</span></Field>
                   <Field label="归属商家">{receipt.ownerCompany}</Field>
-                  <Field label="质押代币">{formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare}%）</Field>
-                  <Field label="代币符号">{tokenSymbol || '—'}</Field>
                   <Field label="申请时间">{fmtTime(pledge.startedAt)}</Field>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
