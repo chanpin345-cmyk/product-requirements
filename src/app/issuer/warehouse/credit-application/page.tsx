@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft, Building2, CheckCircle2, CreditCard, FileEdit, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, CreditCard, FileEdit, Loader2, Save, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,35 @@ import {
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 
 const EMPTY_ENTITY: IssuerCompanyEntityInfo = { companyName: '', registeredCapital: '', registeredAddress: '', foundedAt: '' };
+
+/** V9.85 演示预填：一键填充拟真演示数据（含全部材料文件占位），方便给开发/客户演示——不落存档，仅填充当前表单 */
+const DEMO_HK_COMPANY: IssuerCompanyEntityInfo = { companyName: '德汇（香港）国际贸易有限公司', registeredCapital: 'HKD 1,000,000', registeredAddress: '香港九龙尖沙咀广东道 28 号', foundedAt: '2018-06-01' };
+const DEMO_MAINLAND_COMPANY: IssuerCompanyEntityInfo = { companyName: '无锡德汇贸易有限公司', registeredCapital: 'USD 1,000,000', registeredAddress: '无锡市新吴区汇银路 88 号', foundedAt: '2016-03-15' };
+const demoManagementRow = (group: IssuerShareholderGroup, i: number): IssuerShareholderRow => {
+  const sample = [
+    { name: '陈志明', idNumber: 'H1234567', shareholdingPercent: '60', contact: '13800001234', address: '香港中环金融街 8 号' },
+    { name: '陈志明', idNumber: 'H1234567', shareholdingPercent: '40', contact: '13800001234', address: '香港中环金融街 8 号' },
+    { name: '陈志明', idNumber: '320200198001010011', shareholdingPercent: '60', contact: '13800001234', address: '无锡市新吴区汇银路 88 号' },
+    { name: '刘雅婷', idNumber: '320200198505050022', shareholdingPercent: '40', contact: '13900005678', address: '无锡市梁溪区人民路 168 号' },
+  ][i % 4];
+  return { id: `sh_demo_${group}`, group, ...sample, isController: i === 0 || i === 2 };
+};
+const demoFile = (key: string, name: string): PledgeExtraMaterialFile => ({ id: `cf_demo_${key}`, name, size: 480_000, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+const DEMO_REGION_FILES: CreditRegionFileEntry[] = [
+  { key: 'hk_cert', files: [demoFile('hk_cert', '公司注册证明书_CI.pdf')] },
+  { key: 'hk_br', files: [demoFile('hk_br', '商业登记证_BR.pdf')] },
+  { key: 'hk_ar', files: [demoFile('hk_ar_1', '周年申报表_NAR1_2025.pdf'), demoFile('hk_ar_2', '周年申报表_NAR1_2024.pdf'), demoFile('hk_ar_3', '周年申报表_NAR1_2023.pdf')] },
+  { key: 'hk_directors', files: [demoFile('hk_dir_1', '股东及董事名册_香港.pdf'), demoFile('hk_dir_2', '董事护照_陈志明.pdf')] },
+  { key: 'hk_orders', files: [demoFile('hk_po_1', '采销订单_PO-2026-101.pdf'), demoFile('hk_po_2', '采销订单_PO-2026-102.pdf'), demoFile('hk_po_3', '采销订单_PO-2026-103.pdf'), demoFile('hk_pay', '付款记录_银行回单.pdf')] },
+  { key: 'hk_bank', files: [demoFile('hk_bank', '汇丰银行流水_近6个月.pdf'), demoFile('hk_pp', 'PayPal流水_近6个月.pdf')] },
+  { key: 'hk_brand', files: [demoFile('hk_brand', '品牌授权书_DEHUI.pdf')] },
+  { key: 'ml_license', files: [demoFile('ml_license', '营业执照_统一社会信用代码.pdf')] },
+  { key: 'ml_charter', files: [demoFile('ml_charter', '公司章程_2024修订版.pdf')] },
+  { key: 'ml_lease', files: [demoFile('ml_lease', '办公室租赁合同_无锡新吴区.pdf')] },
+  { key: 'ml_directors', files: [demoFile('ml_dir_1', '股东及董事身份证_陈志明.pdf'), demoFile('ml_dir_2', '股东及董事身份证_刘雅婷.pdf')] },
+  { key: 'ml_bank', files: [demoFile('ml_bank', '中国银行流水_近6个月.pdf')] },
+  { key: 'ml_credit', files: [demoFile('ml_credit_1', '企业征信报告_无锡德汇.pdf'), demoFile('ml_credit_2', '个人征信报告_陈志明.pdf'), demoFile('ml_credit_3', '个人征信报告_刘雅婷.pdf')] },
+];
 const DEFAULT_GROUPS: IssuerShareholderGroup[] = ['hk_director', 'hk_shareholder', 'mainland_director', 'mainland_shareholder'];
 const defaultRows = (): IssuerShareholderRow[] => DEFAULT_GROUPS.map((g, i) => ({
   id: `sh_default_${i}`, group: g, name: '', idNumber: '', shareholdingPercent: '', contact: '', address: '', isController: false,
@@ -226,6 +255,19 @@ export default function CreditApplicationPage() {
       reader.readAsDataURL(f);
     }
     void upsert;
+  };
+
+  /** V9.85 演示预填：一键填充拟真演示数据（仅填充表单，不落存档；已填内容会被覆盖） */
+  const handleDemoPrefill = () => {
+    setHkCompany(DEMO_HK_COMPANY);
+    setMainlandCompany(DEMO_MAINLAND_COMPANY);
+    setManagementRows(DEFAULT_GROUPS.map((g, i) => demoManagementRow(g, i)));
+    setContactPerson('陈志明');
+    setContactPhone('13800001234');
+    setContactTitle('总经理');
+    setRegionFiles(DEMO_REGION_FILES.map((e) => ({ key: e.key, file: e.files?.[0], files: (e.files ?? []).map((f) => ({ ...f })) })));
+    setExpectedAmount('2000000');
+    toast.success('演示数据已填充', { description: '客户信息、双公司信息、管理层明细与全部申请材料已按演示样例填好，可直接提交或修改后再提交' });
   };
 
   const creditLatest: WarehouseCreditApplication | null = mounted ? getLatestCreditApplication() : null;
@@ -487,6 +529,15 @@ export default function CreditApplicationPage() {
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-gray-100">
               <span className="text-[11px] text-gray-400">{savedAt ? `草稿保存于 ${new Date(savedAt).toLocaleString('zh-CN')}` : ''}</span>
               <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="text-violet-600 border-violet-200 hover:bg-violet-50"
+                  onClick={handleDemoPrefill}
+                  title="演示预填：填充拟真演示数据（会覆盖当前已填内容）"
+                >
+                  <Sparkles className="h-4 w-4 mr-1" />
+                  一键填充演示数据
+                </Button>
                 <Button variant="outline" onClick={handleSave} disabled={saving}>
                   {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Save className="h-4 w-4 mr-1" />}
                   保存
