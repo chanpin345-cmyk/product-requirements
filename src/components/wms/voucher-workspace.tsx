@@ -282,9 +282,6 @@ function LockFailDialog({ open, onOpenChange, title, onConfirm }: {
             placeholder="如：现场核验批次效期不符，拒绝锁仓"
             rows={3}
           />
-          <p className="text-[11px] text-gray-400 leading-relaxed">
-            回执锁仓失败后，该批货物解锁回「可质押」，本次质押申请不进入汇银审批，发行方可修改品类/数量后重新发起。
-          </p>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
@@ -384,9 +381,6 @@ export function VoucherRecordsPage({ mode }: { mode: 'lock' | 'unlock' }) {
           <FileText className="h-6 w-6 text-emerald-600" />
           已交{isLock ? '锁仓' : '解锁仓'}凭证记录
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          本仓已上传的{isLock ? '锁仓' : '解锁仓'}凭证，按上传时间倒序，支持搜索与预览下载。
-        </p>
       </div>
 
       <Card>
@@ -512,11 +506,6 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
           <PageIcon className={`h-6 w-6 ${isLock ? 'text-amber-600' : 'text-blue-600'}`} />
           {isLock ? '锁仓凭证' : '解锁仓凭证'}
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          {isLock
-            ? '发行方已提交质押申请，货物待本仓锁仓；上传锁仓凭证后该申请进入汇银审批。'
-            : '汇银已确认回款并返还代币，货物待本仓解锁；上传解锁仓凭证后货权释放，解质押流程完成。'}
-        </p>
       </div>
 
       {/* 统计卡 */}
@@ -666,7 +655,6 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
                   已交{isLock ? '锁仓' : '解锁仓'}凭证记录
                   <Badge className="bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-100 font-normal">{submittedCount}</Badge>
                 </div>
-                <div className="text-xs text-gray-500 mt-0.5">本仓已上传的{isLock ? '锁仓' : '解锁仓'}凭证全量留痕 · 支持搜索与预览下载</div>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -679,7 +667,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         open={lockTarget !== null}
         onOpenChange={(open) => !open && setLockTarget(null)}
         title={lockTarget ? `上传锁仓凭证 · ${lockTarget.receipt.receiptNo}` : '上传锁仓凭证'}
-        hint="上传货物锁仓完成的凭证（仓单锁定回单/现场封存照片等）。上传后该质押申请进入汇银审批。"
+        hint="上传货物锁仓完成的凭证（仓单锁定回单/现场封存照片等）。"
         noPlaceholder="如 WMS-LOCK-2026-0001"
         onConfirm={(voucher) => (lockTarget ? handleLockConfirm(lockTarget, voucher) : false)}
       />
@@ -697,7 +685,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         open={unlockTarget !== null}
         onOpenChange={(open) => !open && setUnlockTarget(null)}
         title={unlockTarget ? `上传解锁仓凭证 · ${unlockTarget.receipt.receiptNo}` : '上传解锁仓凭证'}
-        hint="上传货物解锁放行的凭证（出库放行单/解封确认单等）。上传后货权释放，解质押流程完成。"
+        hint="上传货物解锁放行的凭证（出库放行单/解封确认单等）。"
         noPlaceholder="如 WMS-UNLOCK-2026-0001"
         onConfirm={(voucher) => (unlockTarget ? handleUnlockConfirm(unlockTarget, voucher) : false)}
       />
@@ -707,7 +695,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         open={pledgeCancelTarget !== null}
         onOpenChange={(open) => !open && setPledgeCancelTarget(null)}
         title={pledgeCancelTarget ? `质押撤销 · 上传解锁仓凭证 · ${pledgeCancelTarget.receipt.receiptNo}` : '质押撤销 · 上传解锁仓凭证'}
-        hint="商户已撤销该笔被驳回的质押申请——上传货物解锁放行凭证（出库放行单/解封确认单等）完成撤销，货权释放后商户可重新发起新质押。"
+        hint="上传货物解锁放行的凭证（出库放行单/解封确认单等），完成质押撤销。"
         noPlaceholder="如 WMS-UNLOCK-2026-0002"
         onConfirm={(voucher) => (pledgeCancelTarget ? handlePledgeCancelUnlockConfirm(pledgeCancelTarget, voucher) : false)}
       />
