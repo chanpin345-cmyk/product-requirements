@@ -14,6 +14,7 @@ import {
 
 const flowSteps = [
   { icon: FileCheck2, title: '申请授信额度', desc: '登录后提交企业预授信申请（客户信息清单 + 香港/内地两套材料），汇银双岗审批生效后获得授信额度。' },
+  { icon: Coins, title: '仓单代币化', desc: '提交铸币申请并随附五类单据，中介机构部署合约、托管系统铸造 RWA 代币至商户地址——仓单变为链上可质押资产。' },
   { icon: FileSignature, title: '发起质押申请', desc: '选择仓单与质押品类数量，上传补充材料并填写用款计划，提交后待仓库锁仓。' },
   { icon: Lock, title: '仓库锁仓', desc: '汇银无锡仓核对货物并上传锁仓凭证，锁仓完成后该笔申请进入汇银审批。' },
   { icon: BadgeCheck, title: '汇银审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统；核定通过后待商户入池。' },
@@ -116,9 +117,9 @@ export default function WarehouseLandingPage() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
             <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">质押借款流程</span>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">从授信到解押，八步完成</h2>
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">从授信到解押，九步完成</h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-400">
-              全流程线上化：授信申请 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款 → 还款解押，每个环节留痕可查。
+              全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款 → 还款解押，每个环节留痕可查。
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
