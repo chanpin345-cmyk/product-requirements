@@ -19,6 +19,7 @@ function HuiyinAuthorizeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') || '/issuer/warehouse';
+  // V9.94：从仓单官网 CTA 进入（?from=warehouse）→ 停留展示授权页，不执行「已登录直进工作台」短路（官网语义是重新走一遍授权）
   const { huiyinJointLogin, isAuthenticated, user } = useAuth();
   const { demoModeEnabled, switchRole, toggleDemoMode } = useDemoMode();
   const [authorizing, setAuthorizing] = useState(false);
@@ -26,12 +27,14 @@ function HuiyinAuthorizeContent() {
   const [error, setError] = useState<string | null>(null);
   const [account, setAccount] = useState({ username: 'wuxi-merchant', password: 'Huiyin@2026' });
 
-  // 已登录且是无锡仓商户 → 直接进工作台
+  // 已登录且是无锡仓商户 → 直接进工作台（官网入口除外——官网要求停留展示授权页）
+  const fromWarehouseLanding = searchParams?.get('from') === 'warehouse';
   useEffect(() => {
+    if (fromWarehouseLanding) return;
     if (isAuthenticated && user?.email === 'wuxi-merchant@huiyin-warehouse.com') {
       router.replace('/issuer/warehouse');
     }
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user, router, fromWarehouseLanding]);
 
   const handleAuthorize = async () => {
     setAuthorizing(true);
