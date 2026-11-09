@@ -14,7 +14,7 @@ import {
 
 const flowSteps = [
   { icon: FileSignature, title: '提交质押申请', desc: '选择仓单与质押品类数量，上传补充材料并填写用款计划，仓库锁仓确认后进入汇银审批。' },
-  { icon: FileCheck2, title: '汇银审批定价', desc: '业务双岗人工核定放款金额、年化利率与借款周期，线下磋商结果直接落到系统。' },
+  { icon: FileCheck2, title: '汇银审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统。' },
   { icon: Repeat, title: 'RWA 代币入池', desc: '商户将仓单对应的 RWA 代币签名转入汇银质押池托管，链上记录可查。' },
   { icon: Coins, title: 'USDC 放款到账', desc: '财务双岗核验入池凭证后，核定金额 USDC 由汇银管理员钱包直接转至商户 MPC 钱包。' },
   { icon: Clock3, title: '计息与还款', desc: '按日计提利息，到期前商户钱包转账本息，汇银人工确认回款。' },
@@ -22,17 +22,17 @@ const flowSteps = [
 ];
 
 const features = [
-  { icon: Percent, title: '质押率最高 70%', desc: '按仓单商品报关价总估值核定，授信额度硬约束，多笔占用实时计算。' },
+  { icon: Percent, title: '额度核定透明', desc: '按仓单商品报关价总估值核定可借额度，授信硬约束，多笔占用实时计算。' },
   { icon: BadgeCheck, title: '四岗位双人复核', desc: '业务线（运营专员/业务主管）与财务线（财务专员/财务管理岗）强制换人复核，留痕全量可审计。' },
   { icon: ShieldCheck, title: 'RWA 代币质押池托管', desc: '代币入池、放款、解押返还全程托管系统执行，双指令跨系统异步核对，链上哈希可查。' },
   { icon: PackageSearch, title: '仓库锁仓联动', desc: '汇银无锡仓 WMS 后台上传锁仓/解锁仓凭证，货物状态与质押流程实时联动。' },
 ];
 
 const metrics = [
-  { label: '最高质押率', value: '70%' },
-  { label: '年化利率', value: '8.5% 起' },
-  { label: '借款周期', value: '90 天可调' },
   { label: '放款币种', value: 'USDC' },
+  { label: '线上化流程', value: '全程可查' },
+  { label: '仓库联动', value: '锁仓/解押' },
+  { label: '内控复核', value: '双人四岗' },
 ];
 
 export default function WarehouseLandingPage() {
