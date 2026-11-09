@@ -55,7 +55,7 @@ export default function WarehouseLandingPage() {
             <a href="#faq" className="transition-colors hover:text-white">常见问题</a>
           </nav>
           <Link
-            href="/auth/issuer/login"
+            href="/auth/huiyin/authorize"
             className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:shadow-emerald-500/40"
           >
             去质押借款 <ArrowRight className="h-4 w-4" />
@@ -84,7 +84,7 @@ export default function WarehouseLandingPage() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
-              href="/auth/issuer/login"
+              href="/auth/huiyin/authorize"
               className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-4 text-base font-bold text-slate-950 shadow-xl shadow-emerald-500/30 transition-all hover:scale-[1.03] hover:shadow-emerald-500/50"
             >
               去质押借款
@@ -135,7 +135,7 @@ export default function WarehouseLandingPage() {
           </div>
           <div className="mt-12 text-center">
             <Link
-              href="/auth/issuer/login"
+              href="/auth/huiyin/authorize"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-3.5 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/30 transition-all hover:scale-[1.02]"
             >
               去质押借款 <ArrowRight className="h-5 w-5" />
@@ -205,7 +205,7 @@ export default function WarehouseLandingPage() {
             登录发行方门户，发起质押借款申请——仓库锁仓、汇银审批、代币入池、USDC 放款，全程线上完成。
           </p>
           <Link
-            href="/auth/issuer/login"
+            href="/auth/huiyin/authorize"
             className="group mt-10 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-10 py-4 text-lg font-bold text-slate-950 shadow-xl shadow-emerald-500/30 transition-all hover:scale-[1.03] hover:shadow-emerald-500/50"
           >
             去质押借款
