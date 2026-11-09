@@ -409,7 +409,7 @@ export default function ScfPledgesPage() {
   const rejectToHint = (() => {
     if (!selected) return '';
     const p = selected.pledge;
-    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回后退回财务专员（放款初审）重审';
+    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将释放 RWA 代币给商户，并退回业务主管（质押复核）重审';
     if (isPledgeAwaitingReleaseFirstReview(p)) return '驳回后退回业务主管（质押复核）重审';
     if (isPledgeAwaitingSecondReview(p)) return '驳回后退回运营专员（质押初审）重审';
     return '驳回后发行方可修改并重新提交';
@@ -432,7 +432,9 @@ export default function ScfPledgesPage() {
         return;
       }
       const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）', fin_manager_review: '财务管理岗（复核驳回申请）' }[result.pledge?.rejectedToRole ?? 'merchant'];
-      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel} · 驳回理由：${rejectReason.trim()}` });
+      // V9.89：财务主管驳回（放款确认阶段）——代币已同步释放给商户
+      const tokenReleased = selected.pledge.tokenTransferredAt && !result.pledge?.tokenTransferredAt;
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${tokenReleased ? ' · 质押池 RWA 代币已释放给商户' : ''} · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);

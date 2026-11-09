@@ -2819,8 +2819,15 @@ export function escalateRejectPledge(
   const base: PledgeRecord = { ...pledge, rejectedBy: operator.label, rejectReason: reason, rejectedAt: now };
   let record: PledgeRecord | null = null;
   if (isPledgeAwaitingReleaseConfirm(pledge)) {
-    // 财务主管驳回 → 财务专员重审
-    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, rejectedToRole: 'fin_specialist' as never };
+    // V9.89 财务主管（放款确认岗）驳回：直接释放 RWA 代币给商户 + 退业务主管（质押复核）重审
+    walletDeposit('merchant', {
+      fromAddress: getPledgePoolConfig().rwaReceiveAddress,
+      fromLabel: '汇银质押池（驳回释放返还）',
+      symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+      amount: pledge.tokenAmount,
+      note: `驳回释放返还 · ${pledge.receiptNo}`,
+    });
+    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, tokenTransferredAt: undefined, transferTxHash: undefined, transferSignerWallet: undefined, rejectedToRole: 'biz_supervisor' as never };
   } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
     // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」：财务主管同意=释放代币+退业务主管重审 / 拒绝=退财务专员重审（见 reviewPledgeFinSpecialistReject）
     record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'fin_manager_review' as never };
