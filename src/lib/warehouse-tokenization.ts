@@ -10,7 +10,7 @@ import {
 import { getPledgePoolConfig, CUSTODY_SYSTEM_OPERATOR, MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
 import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, validateWalletVerificationCode, verifyWalletTwoFaCode, walletDeposit, walletTransfer, DEFAULT_WALLET_GAS_FEE } from '@/lib/mpc-wallet';
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
-import { canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
+import { can, canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 import { getActiveCredit, getCreditValidity } from './warehouse-credit-application';
 
 /**
@@ -130,8 +130,8 @@ export interface PledgeRecord {
   firstReviewNote?: string;
   /** V9.57 驳回操作岗标签（初审/复核驳回共用） */
   rejectedBy?: string;
-  /** V9.79 四级逐级驳回：驳回对象岗位（'ops_specialist'=退运营专员重审 / 'biz_supervisor'=退业务主管重审 / 'merchant'=终驳回打回商户修改重提） */
-  rejectedToRole?: 'ops_specialist' | 'biz_supervisor' | 'merchant';
+  /** V9.79 四级逐级驳回：驳回对象岗位（'ops_specialist'=退运营专员重审 / 'biz_supervisor'=退业务主管重审 / 'merchant'=终驳回打回商户修改重提；'fin_manager_review'=V9.88 财务专员驳回待财务主管复核 / 'fin_specialist'=V9.88 驳回被拒退财务专员重审） */
+  rejectedToRole?: 'ops_specialist' | 'biz_supervisor' | 'merchant' | 'fin_manager_review' | 'fin_specialist';
   /** 驳回理由 / 驳回时间（汇银驳回） */
   rejectReason?: string;
   rejectedAt?: string;
@@ -160,6 +160,14 @@ export interface PledgeRecord {
   releaseReviewNote?: string;
   /** V9.84 放款确认备注（财务管理岗审核意见——放款后可查） */
   releaseConfirmNote?: string;
+  /** V9.88 财务主管对财务专员驳回的复核意见（同意=同意驳回意见 / 拒绝=拒绝理由） */
+  rejectReviewNote?: string;
+  /** V9.88 驳回复核操作岗标签（财务管理岗） */
+  rejectReviewedBy?: string;
+  /** V9.88 驳回复核时间 */
+  rejectReviewedAt?: string;
+  /** V9.88 驳回复核结论：true=同意驳回（释放代币） / false=拒绝驳回（退财务专员重审） */
+  rejectReviewApproved?: boolean;
   /** 仓库锁仓回执状态（V9.29 起：提交质押申请 → 仓库后台上传锁仓凭证 → 才进入汇银审批；
    *  PRD 8.1 超时重试语义沿用）：
    *  pending=待仓库锁仓（新提交默认，凭证未上传，汇银侧不可见）；locked=锁仓成功（凭证已上传；无此字段的既有记录按此兼容）；
@@ -207,9 +215,14 @@ export function isPledgeAwaitingSecondReview(p: PledgeRecord): boolean {
   return p.approvalStatus === 'pending' && !!p.firstReviewedBy;
 }
 
-/** V9.57 双人复核派生：待放款初审 = 已审批+代币已入池+未放款+尚未初审核验 */
+/** V9.57 双人复核派生：待放款初审 = 已审批+代币已入池+未放款+尚未初审核验（V9.88：主管拒绝驳回退财务专员重审同样回到此态） */
 export function isPledgeAwaitingReleaseFirstReview(p: PledgeRecord): boolean {
   return p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && !p.releaseReviewedBy;
+}
+
+/** V9.88 待放款初审（含被主管拒绝驳回退回重审）：供「放款初审」按钮可见性用 */
+export function isPledgeAwaitingReleaseFirstReviewOrReturned(p: PledgeRecord): boolean {
+  return isPledgeAwaitingReleaseFirstReview(p) || (p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && p.rejectedToRole === 'fin_specialist');
 }
 
 /** V9.57 双人复核派生：待放款确认 = 已审批+代币已入池+未放款+初审核验已通过 */
@@ -2809,8 +2822,8 @@ export function escalateRejectPledge(
     // 财务主管驳回 → 财务专员重审
     record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, rejectedToRole: 'fin_specialist' as never };
   } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
-    // 财务专员驳回 → 业务主管重审：放款初审留痕清空 + approved 撤回 → 复核态
-    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'biz_supervisor' as never };
+    // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」：财务主管同意=释放代币+退业务主管重审 / 拒绝=退财务专员重审（见 reviewPledgeFinSpecialistReject）
+    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'fin_manager_review' as never };
   } else if (isPledgeAwaitingSecondReview(pledge)) {
     // 业务主管驳回 → 运营专员重审：回初审态（初审留痕保留——上一轮由运营专员重审）
     record = { ...base, rejectedToRole: 'ops_specialist' as never };
@@ -2827,12 +2840,106 @@ export function escalateRejectPledge(
   } else if (record.rejectedToRole === 'biz_supervisor') {
     // 撤回复核态（approved 已清 → 复核待办）
     pledgeStatus = 'approved' as never;
+  } else if (record.rejectedToRole === 'fin_manager_review') {
+    // V9.88 待财务主管复核驳回：代币仍在池中（transferred），冻结放款
+    pledgeStatus = 'transferred';
   } else {
     // 财务主管/财务专员驳回：pledgeStatus 不变（transferred 放款流程内退回）
     pledgeStatus = 'transferred';
   }
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus,
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.88 财务主管复核财务专员驳回——「同意驳回」：
+ * 释放质押池中的 RWA 代币返还商户（联动记账），随后退回业务主管（质押复核）重审。
+ * 数据口径：approved 撤回（approvedAt/By/Position 清）、放款初审留痕保持清空；代币返还记账后
+ * transferTxHash/SignerWallet/At 清空（入池记录随重审重建）。rejectedToRole → 'biz_supervisor'。
+ */
+export function approvePledgeFinSpecialistReject(
+  receiptId: string,
+  opts: { note?: string },
+  operator: ScfOperatorIdentity,
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  if (pledge.rejectedToRole !== 'fin_manager_review') return null;
+  if (!can(operator.position, 'pledge.second_release')) return null;
+  // RWA 代币返还商户（联动记账——从质押池地址退回商户共用地址）
+  walletDeposit('merchant', {
+    fromAddress: getPledgePoolConfig().rwaReceiveAddress,
+    fromLabel: '汇银质押池（驳回释放返还）',
+    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+    amount: pledge.tokenAmount,
+    note: `驳回释放返还 · ${pledge.receiptNo}`,
+  });
+  const now = nowIso();
+  const record: PledgeRecord = {
+    ...pledge,
+    approvedAt: undefined,
+    approvedBy: undefined,
+    approvedPosition: undefined,
+    approvedNote: undefined,
+    releaseReviewedBy: undefined,
+    releaseReviewedAt: undefined,
+    releaseReviewedPosition: undefined,
+    releaseReviewNote: undefined,
+    tokenTransferredAt: undefined,
+    transferTxHash: undefined,
+    transferSignerWallet: undefined,
+    rejectedToRole: 'biz_supervisor',
+    rejectReviewNote: opts.note?.trim() || undefined,
+    rejectReviewedBy: operator.label,
+    rejectReviewedAt: now,
+    rejectReviewApproved: true,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: 'approved',
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  syncReceiptStatus(receiptId);
+  return next;
+}
+
+/**
+ * V9.88 财务主管复核财务专员驳回——「拒绝驳回」：
+ * 不释放代币，退回财务专员（放款初审）重审；须填写拒绝理由（落 rejectReviewNote 供专员查看）。
+ */
+export function rejectPledgeFinSpecialistReject(
+  receiptId: string,
+  opts: { reason: string },
+  operator: ScfOperatorIdentity,
+) {
+  const reason = opts.reason.trim();
+  if (!reason) return null;
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  if (pledge.rejectedToRole !== 'fin_manager_review') return null;
+  if (!can(operator.position, 'pledge.second_release')) return null;
+  const now = nowIso();
+  const record: PledgeRecord = {
+    ...pledge,
+    rejectedToRole: 'fin_specialist',
+    rejectReviewNote: reason,
+    rejectReviewedBy: operator.label,
+    rejectReviewedAt: now,
+    rejectReviewApproved: false,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: 'transferred',
     pledge: record,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
