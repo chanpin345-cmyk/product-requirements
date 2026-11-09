@@ -20,7 +20,9 @@ import {
   CheckCircle2,
   Cog,
   RotateCcw,
+  Warehouse,
 } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useDemoMode, DEMO_ROLE_CONFIGS, type DemoRole } from '@/contexts/demo-mode-context';
 import { resetWarehouseDemoData } from '@/lib/warehouse-demo-reset';
@@ -212,6 +214,15 @@ export function DemoModeSwitcher() {
 
           {/* 底部操作 */}
           <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 space-y-2">
+            {/* V9.92：仓单官网快捷入口 */}
+            <Link
+              href="/warehouse"
+              onClick={() => setOpen(false)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+            >
+              <Warehouse className="h-3.5 w-3.5" />
+              仓单官网
+            </Link>
             {resetConfirmOpen ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
                 <p className="text-xs text-amber-800 leading-relaxed">将清除仓单代币化全部演示数据（状态机/质押池配置/铸币任务/合约记录），恢复到初始种子态。确定吗？</p>
