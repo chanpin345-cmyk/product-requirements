@@ -8,7 +8,7 @@
 
 import Link from 'next/link';
 import {
-  ArrowRight, Warehouse, Lock, Unlock, Coins, FileCheck2, ShieldCheck, Percent, Clock3,
+  ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent,
   BadgeCheck, ChevronRight, PackageSearch, Landmark, Repeat, FileSignature,
 } from 'lucide-react';
 
@@ -20,21 +20,20 @@ const flowSteps = [
   { icon: BadgeCheck, title: '汇银审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统；核定通过后待商户入池。' },
   { icon: Repeat, title: 'RWA 代币入池', desc: '商户将仓单对应的 RWA 代币签名转入汇银质押池托管，链上记录可查。' },
   { icon: Coins, title: 'USDC 放款到账', desc: '财务双岗核验入池凭证后，核定金额 USDC 由汇银管理员钱包直接转至商户 MPC 钱包。' },
-  { icon: Clock3, title: '计息与还款', desc: '按日计提利息，到期前商户钱包转账本息，汇银人工确认回款。' },
-  { icon: Unlock, title: '解押释放货权', desc: '回款确认后代币返还商户钱包，仓库上传解锁仓凭证释放货权，支持部分解押。' },
+  { icon: Coins, title: '借款到账', desc: 'USDC 放款直达商户 MPC 钱包，融资资金即时可用于经营周转。' },
 ];
 
 const features = [
   { icon: Percent, title: '额度核定透明', desc: '按仓单商品报关价总估值核定可借额度，授信硬约束，多笔占用实时计算。' },
   { icon: BadgeCheck, title: '四岗位双人复核', desc: '业务线（运营专员/业务主管）与财务线（财务专员/财务管理岗）强制换人复核，留痕全量可审计。' },
-  { icon: ShieldCheck, title: 'RWA 代币质押池托管', desc: '代币入池、放款、解押返还全程托管系统执行，双指令跨系统异步核对，链上哈希可查。' },
+  { icon: ShieldCheck, title: 'RWA 代币质押池托管', desc: '代币入池与放款全程托管系统执行，双指令跨系统异步核对，链上哈希可查。' },
   { icon: PackageSearch, title: '仓库锁仓联动', desc: '汇银无锡仓 WMS 后台上传锁仓/解锁仓凭证，货物状态与质押流程实时联动。' },
 ];
 
 const metrics = [
   { label: '放款币种', value: 'USDC' },
   { label: '线上化流程', value: '全程可查' },
-  { label: '仓库联动', value: '锁仓/解押' },
+  { label: '仓库联动', value: '锁仓保障' },
   { label: '内控复核', value: '双人四岗' },
 ];
 
@@ -83,7 +82,7 @@ export default function WarehouseLandingPage() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
             将仓库大宗商品仓单代币化为 RWA 资产，质押给汇银质押池即可获得 USDC 借款——
-            货物锁仓在仓、代币托管在池、放款直达钱包，还款后即刻解押释放货权。
+            货物锁仓在仓、代币托管在池、放款直达钱包。
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
@@ -117,9 +116,9 @@ export default function WarehouseLandingPage() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
             <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">质押借款流程</span>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">从授信到解押，九步完成</h2>
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">从授信到放款，七步完成</h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-400">
-              全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款 → 还款解押，每个环节留痕可查。
+              全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款到账，每个环节留痕可查。
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -180,8 +179,7 @@ export default function WarehouseLandingPage() {
           <div className="mt-12 space-y-4">
             {[
               { q: '什么样的仓单可以质押？', a: '汇银无锡仓出具的大宗商品仓单（已铸币为 RWA 代币）均可发起质押申请，按品类报关价总估值与质押率上限核定可借金额。' },
-              { q: '借款用什么币种发放？', a: '放款与还款均使用 USDC 稳定币，放款直达商户 MPC 钱包，还款由商户钱包转至汇银收款地址。' },
-              { q: '押着的货物还能卖吗？', a: '支持部分解押：按品类申请解押对应代币并归还对应本息，回款确认后代币返还、仓库释放对应货权，剩余货物继续质押。' },
+              { q: '借款用什么币种发放？', a: '放款使用 USDC 稳定币，直达商户 MPC 钱包，融资资金即时可用于经营周转。' },
               { q: '审核要多久？', a: '仓库锁仓后汇银业务双岗定价审批，财务双岗核验放款；全程线上流转，驳回会逐级给出明确意见。' },
             ].map((item) => (
               <div key={item.q} className="rounded-2xl border border-white/10 bg-white/5 p-6">
