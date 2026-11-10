@@ -265,7 +265,6 @@ export default function WarehouseLandingPage() {
             <Warehouse className="h-4 w-4" />
             Starrysea RWA · 仓单代币化
           </div>
-          <span>演示环境 · 业务以实际合同为准</span>
         </div>
       </footer>
     </div>
