@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import {
   ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent,
-  BadgeCheck, ChevronRight, PackageSearch, Landmark, Repeat, FileSignature,
+  BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature,
 } from 'lucide-react';
 
 const flowSteps = [
@@ -93,10 +93,16 @@ export default function WarehouseLandingPage() {
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
             <a
-              href="#flow"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-8 py-4 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
+              href="/auth/wms/login"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-4 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
             >
-              查看质押流程 <ChevronRight className="h-4 w-4" />
+              <Warehouse className="h-5 w-5 text-emerald-400" /> 仓库后台
+            </a>
+            <a
+              href="/auth/scf/login"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-4 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
+            >
+              <Landmark className="h-5 w-5 text-emerald-400" /> 汇银后台
             </a>
           </div>
           {/* 关键指标 */}
