@@ -8,7 +8,7 @@
 
 import Link from 'next/link';
 import {
-  ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent,
+  ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent, Mail,
   BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature,
 } from 'lucide-react';
 
@@ -54,6 +54,7 @@ export default function WarehouseLandingPage() {
             <a href="#flow" className="transition-colors hover:text-emerald-600">质押流程</a>
             <a href="#features" className="transition-colors hover:text-emerald-600">产品优势</a>
             <a href="#faq" className="transition-colors hover:text-emerald-600">常见问题</a>
+            <a href="#contact" className="transition-colors hover:text-emerald-600">联系我们</a>
           </nav>
           <Link
             href="/auth/huiyin/authorize?from=warehouse"
@@ -194,6 +195,43 @@ export default function WarehouseLandingPage() {
                 <p className="mt-2.5 text-sm leading-6 text-slate-500">{item.a}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 联系我们 */}
+      <section id="contact" className="border-t border-slate-100 py-24">
+        <div className="mx-auto max-w-3xl px-6">
+          <div className="text-center">
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">联系我们</span>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">对接仓单质押业务团队</h2>
+            <p className="mx-auto mt-4 text-sm leading-6 text-slate-500 sm:text-base">
+              对仓单代币化与质押借款业务有任何疑问，欢迎通过邮箱与我们联系。
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2">
+            <a
+              href="mailto:business@starrysea.io"
+              className="group rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
+                <Mail className="h-6 w-6" />
+              </span>
+              <p className="mt-4 text-[11px] uppercase tracking-[0.16em] text-slate-400">业务对接</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">business@starrysea.io</p>
+              <p className="mt-2 text-sm text-slate-500">仓单代币化与质押借款业务咨询、合作洽谈</p>
+            </a>
+            <a
+              href="mailto:support@starrysea.io"
+              className="group rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
+                <Mail className="h-6 w-6" />
+              </span>
+              <p className="mt-4 text-[11px] uppercase tracking-[0.16em] text-slate-400">技术支持</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">support@starrysea.io</p>
+              <p className="mt-2 text-sm text-slate-500">账户问题、系统使用与操作支持</p>
+            </a>
           </div>
         </div>
       </section>
