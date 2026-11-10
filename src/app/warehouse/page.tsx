@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function WarehouseLandingPage() {
-  const { language } = useI18n();
+  const { language, setLanguage } = useI18n();
   const L = WAREHOUSE_L10N[language] ?? WAREHOUSE_L10N.zh;
 
   const stepIcons = [FileCheck2, Coins, FileSignature, Lock, BadgeCheck, Repeat, Coins];
@@ -53,12 +53,32 @@ export default function WarehouseLandingPage() {
             <a href="#faq" className="transition-colors hover:text-emerald-600">{L.navFaq}</a>
             <a href="#contact" className="transition-colors hover:text-emerald-600">{L.navContact}</a>
           </nav>
-          <Link
-            href="/auth/huiyin/authorize?from=warehouse"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/40"
-          >
-            去质押借款 <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-3">
+            {/* V9.107：三语切换（简/繁/英）——当前语言高亮 */}
+            <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
+              {([
+                { lang: 'zh' as const, label: '简体' },
+                { lang: 'zh-Hant' as const, label: '繁體' },
+                { lang: 'en' as const, label: 'EN' },
+              ]).map(({ lang, label }) => (
+                <button
+                  key={lang}
+                  onClick={() => setLanguage(lang)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    language === lang ? 'bg-emerald-600 text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Link
+              href="/auth/huiyin/authorize?from=warehouse"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/40"
+            >
+              {L.ctaPledge} <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </header>
 
