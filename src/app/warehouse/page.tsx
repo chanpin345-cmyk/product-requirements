@@ -3,7 +3,7 @@
 /**
  * 仓单代币化 · 营销官网页（/warehouse，V9.90；V9.99 浅色化对齐门户风格）
  * 只展示仓单代币化、质押借款业务内容；「去质押借款」CTA 跳三方联合授权页。
- * 浅色风格与发行方门户 / 汇银后台一致（白底 + emerald 强调色）。
+ * 浅色风格与发行方门户 / 金融机构后台一致（白底 + emerald 强调色）。
  */
 
 import Link from 'next/link';
@@ -13,13 +13,13 @@ import {
 } from 'lucide-react';
 
 const flowSteps = [
-  { icon: FileCheck2, title: '申请授信额度', desc: '登录后提交企业预授信申请（客户信息清单 + 香港/内地两套材料），汇银双岗审批生效后获得授信额度。' },
+  { icon: FileCheck2, title: '申请授信额度', desc: '登录后提交企业预授信申请（客户信息清单 + 香港/内地两套材料），金融机构双岗审批生效后获得授信额度。' },
   { icon: Coins, title: '仓单代币化', desc: '提交铸币申请并随附五类单据，中介机构部署合约、托管系统铸造 RWA 代币至商户地址——仓单变为链上可质押资产。' },
   { icon: FileSignature, title: '发起质押申请', desc: '选择仓单与质押品类数量，上传补充材料并填写用款计划，提交后待仓库锁仓。' },
-  { icon: Lock, title: '仓库锁仓', desc: '保税仓核对货物并上传锁仓凭证，锁仓完成后该笔申请进入汇银审批。' },
-  { icon: BadgeCheck, title: '汇银审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统；核定通过后待商户入池。' },
-  { icon: Repeat, title: 'RWA 代币入池', desc: '商户将仓单对应的 RWA 代币签名转入汇银质押池托管，链上记录可查。' },
-  { icon: Coins, title: 'USDC 放款到账', desc: '财务双岗核验入池凭证后，核定金额 USDC 由汇银管理员钱包直接转至商户 MPC 钱包。' },
+  { icon: Lock, title: '仓库锁仓', desc: '保税仓核对货物并上传锁仓凭证，锁仓完成后该笔申请进入金融机构审批。' },
+  { icon: BadgeCheck, title: '金融机构审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统；核定通过后待商户入池。' },
+  { icon: Repeat, title: 'RWA 代币入池', desc: '商户将仓单对应的 RWA 代币签名转入金融机构质押池托管，链上记录可查。' },
+  { icon: Coins, title: 'USDC 放款到账', desc: '财务双岗核验入池凭证后，核定金额 USDC 由金融机构管理员钱包直接转至商户 MPC 钱包。' },
 ];
 
 const features = [
@@ -80,7 +80,7 @@ export default function WarehouseLandingPage() {
             ，<br className="hidden sm:block" />质押即得流动资金
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-500 sm:text-lg">
-            将仓库大宗商品仓单代币化为 RWA 资产，质押给汇银质押池即可获得 USDC 借款——
+            将仓库大宗商品仓单代币化为 RWA 资产，质押给金融机构质押池即可获得 USDC 借款——
             货物锁仓在仓、代币托管在池、放款直达钱包。
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -101,7 +101,7 @@ export default function WarehouseLandingPage() {
               href="/auth/scf/login"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-base font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
             >
-              <Landmark className="h-5 w-5 text-emerald-600" /> 汇银后台
+              <Landmark className="h-5 w-5 text-emerald-600" /> 金融机构后台
             </a>
           </div>
           {/* 关键指标 */}
@@ -123,7 +123,7 @@ export default function WarehouseLandingPage() {
             <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">质押借款流程</span>
             <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">从授信到放款，七步完成</h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-500">
-              全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款到账，每个环节留痕可查。
+              全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 金融机构审批 → 代币入池 → USDC 放款到账，每个环节留痕可查。
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -185,7 +185,7 @@ export default function WarehouseLandingPage() {
             {[
               { q: '什么样的仓单可以质押？', a: '保税仓出具的大宗商品仓单（已铸币为 RWA 代币）均可发起质押申请，按品类报关价总估值与质押率上限核定可借金额。' },
               { q: '借款用什么币种发放？', a: '放款使用 USDC 稳定币，直达商户 MPC 钱包，融资资金即时可用于经营周转。' },
-              { q: '审核要多久？', a: '仓库锁仓后汇银业务双岗定价审批，财务双岗核验放款；全程线上流转，驳回会逐级给出明确意见。' },
+              { q: '审核要多久？', a: '仓库锁仓后金融机构业务双岗定价审批，财务双岗核验放款；全程线上流转，驳回会逐级给出明确意见。' },
             ].map((item) => (
               <div key={item.q} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -208,7 +208,7 @@ export default function WarehouseLandingPage() {
           <Coins className="mx-auto h-10 w-10 text-emerald-600" />
           <h2 className="mt-6 text-3xl font-bold text-slate-900 sm:text-4xl">让仓单里的货物，变成账上的资金</h2>
           <p className="mt-4 text-sm leading-6 text-slate-500 sm:text-base">
-            登录发行方门户，发起质押借款申请——仓库锁仓、汇银审批、代币入池、USDC 放款，全程线上完成。
+            登录发行方门户，发起质押借款申请——仓库锁仓、金融机构审批、代币入池、USDC 放款，全程线上完成。
           </p>
           <Link
             href="/auth/huiyin/authorize?from=warehouse"
