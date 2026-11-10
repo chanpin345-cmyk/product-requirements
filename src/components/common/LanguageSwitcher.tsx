@@ -34,7 +34,14 @@ export function LanguageSwitcher() {
           className={language === 'zh' ? 'bg-accent' : ''}
         >
           <span className="mr-2">🇨🇳</span>
-          中文
+          中文简体
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => setLanguage('zh-Hant')}
+          className={language === 'zh-Hant' ? 'bg-accent' : ''}
+        >
+          <span className="mr-2">🇹🇼</span>
+          中文繁體
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -210,6 +210,9 @@ importers:
       only-allow:
         specifier: ^1.2.2
         version: 1.2.2
+      opencc-js:
+        specifier: ^1.4.2
+        version: 1.4.2
       shadcn:
         specifier: latest
         version: 4.8.0(@cfworker/json-schema@4.1.1)(@types/node@20.19.41)(typescript@5.9.3)
@@ -4804,6 +4807,9 @@ packages:
         optional: true
       zod:
         optional: true
+
+  opencc-js@1.4.2:
+    resolution: {integrity: sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==}
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -10402,6 +10408,8 @@ snapshots:
     optionalDependencies:
       ws: 8.21.0
       zod: 4.4.3
+
+  opencc-js@1.4.2: {}
 
   optionator@0.9.4:
     dependencies:

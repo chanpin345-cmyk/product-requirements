@@ -1,4 +1,5 @@
 import type { TranslationKeys } from './en';
+import { warehouseZh } from './warehouse-zh';
 
 export const zh: TranslationKeys = {
   // Navigation & Common
@@ -585,4 +586,7 @@ export const zh: TranslationKeys = {
     address: '注册地址',
     website: '官网',
   },
+
+
+  warehouse: warehouseZh,
 };

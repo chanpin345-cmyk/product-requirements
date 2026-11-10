@@ -3,9 +3,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { en, type TranslationKeys } from './en';
 import { zh } from './zh';
+import { zhHant } from './zh-Hant';
 import { AuthProvider } from '@/contexts/auth-context';
 
-type Language = 'en' | 'zh';
+type Language = 'en' | 'zh' | 'zh-Hant';
 
 interface I18nContextType {
   language: Language;
@@ -13,7 +14,7 @@ interface I18nContextType {
   t: TranslationKeys;
 }
 
-const translations = { en, zh };
+const translations = { en, zh, 'zh-Hant': zhHant };
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
@@ -26,7 +27,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Load saved language preference
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'zh') {
+    if (saved === 'en' || saved === 'zh' || saved === 'zh-Hant') {
       setLanguageState(saved);
     } else {
       // Default to Chinese for new users
@@ -39,7 +40,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLanguageState(lang);
     localStorage.setItem(STORAGE_KEY, lang);
     // Update html lang attribute
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'zh-Hant' ? 'zh-Hant' : lang;
   };
 
   // Prevent hydration mismatch

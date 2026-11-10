@@ -1,3 +1,5 @@
+import { warehouseEn } from './warehouse-en';
+
 export const en = {
   // Navigation & Common
   common: {
@@ -583,6 +585,9 @@ export const en = {
     address: 'Registered Address',
     website: 'Website',
   },
+
+  // Warehouse module (V9.106)
+  warehouse: warehouseEn,
 };
 
 export type TranslationKeys = typeof en;
