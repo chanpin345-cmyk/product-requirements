@@ -8,6 +8,8 @@
 
 import Link from 'next/link';
 import { useI18n } from '@/i18n';
+import { Globe } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { WAREHOUSE_L10N } from './l10n';
 import {
   ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent, Mail,
@@ -54,24 +56,26 @@ export default function WarehouseLandingPage() {
             <a href="#contact" className="transition-colors hover:text-emerald-600">{L.navContact}</a>
           </nav>
           <div className="flex items-center gap-3">
-            {/* V9.107：三语切换（简/繁/英）——当前语言高亮 */}
-            <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
-              {([
-                { lang: 'zh' as const, label: '简体' },
-                { lang: 'zh-Hant' as const, label: '繁體' },
-                { lang: 'en' as const, label: 'EN' },
-              ]).map(({ lang, label }) => (
-                <button
-                  key={lang}
-                  onClick={() => setLanguage(lang)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    language === lang ? 'bg-emerald-600 text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                  }`}
-                >
-                  {label}
+            {/* V9.108：三语切换下拉（简/繁/英） */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:text-emerald-700">
+                  <Globe className="h-3.5 w-3.5" />
+                  {language === 'zh' ? '简体中文' : language === 'zh-Hant' ? '繁體中文' : 'English'}
                 </button>
-              ))}
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setLanguage('zh')} className={language === 'zh' ? 'bg-accent' : ''}>
+                  <span className="mr-2">🇨🇳</span> 简体中文
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('zh-Hant')} className={language === 'zh-Hant' ? 'bg-accent' : ''}>
+                  <span className="mr-2">🇹🇼</span> 繁體中文
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('en')} className={language === 'en' ? 'bg-accent' : ''}>
+                  <span className="mr-2">🇺🇸</span> English
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link
               href="/auth/huiyin/authorize?from=warehouse"
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/40"
