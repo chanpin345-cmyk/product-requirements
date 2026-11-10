@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 仓单代币化 · 营销官网页（/warehouse，V9.90）
- * 只展示仓单代币化、质押借款业务内容；「去质押借款」CTA 跳商户登录页（/auth/issuer/login）。
- * 风格沿用平台官网深蓝科技风（hero 渐变 + 卡片网格），独立成页不进主导航。
+ * 仓单代币化 · 营销官网页（/warehouse，V9.90；V9.99 浅色化对齐门户风格）
+ * 只展示仓单代币化、质押借款业务内容；「去质押借款」CTA 跳三方联合授权页。
+ * 浅色风格与发行方门户 / 汇银后台一致（白底 + emerald 强调色）。
  */
 
 import Link from 'next/link';
@@ -20,14 +20,13 @@ const flowSteps = [
   { icon: BadgeCheck, title: '汇银审批定价', desc: '业务双岗人工核定放款要素，线下磋商结果直接落到系统；核定通过后待商户入池。' },
   { icon: Repeat, title: 'RWA 代币入池', desc: '商户将仓单对应的 RWA 代币签名转入汇银质押池托管，链上记录可查。' },
   { icon: Coins, title: 'USDC 放款到账', desc: '财务双岗核验入池凭证后，核定金额 USDC 由汇银管理员钱包直接转至商户 MPC 钱包。' },
-  { icon: Coins, title: '借款到账', desc: 'USDC 放款直达商户 MPC 钱包，融资资金即时可用于经营周转。' },
 ];
 
 const features = [
   { icon: Percent, title: '额度核定透明', desc: '按仓单商品报关价总估值核定可借额度，授信硬约束，多笔占用实时计算。' },
   { icon: BadgeCheck, title: '四岗位双人复核', desc: '业务线（运营专员/业务主管）与财务线（财务专员/财务管理岗）强制换人复核，留痕全量可审计。' },
   { icon: ShieldCheck, title: 'RWA 代币质押池托管', desc: '代币入池与放款全程托管系统执行，双指令跨系统异步核对，链上哈希可查。' },
-  { icon: PackageSearch, title: '仓库锁仓联动', desc: '汇银无锡仓 WMS 后台上传锁仓/解锁仓凭证，货物状态与质押流程实时联动。' },
+  { icon: PackageSearch, title: '仓库锁仓联动', desc: '汇银无锡仓 WMS 后台上传锁仓凭证，货物状态与质押流程实时联动。' },
 ];
 
 const metrics = [
@@ -39,26 +38,26 @@ const metrics = [
 
 export default function WarehouseLandingPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-emerald-50/40 text-slate-900">
       {/* 导航 */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-white shadow-md shadow-emerald-500/25">
               <Warehouse className="h-5 w-5" />
             </span>
-            <span className="text-base font-bold tracking-tight">
-              Starrysea <span className="text-emerald-400">仓单代币化</span>
+            <span className="text-base font-bold tracking-tight text-slate-900">
+              Starrysea <span className="text-emerald-600">仓单代币化</span>
             </span>
           </Link>
-          <nav className="hidden items-center gap-8 text-sm text-slate-300 md:flex">
-            <a href="#flow" className="transition-colors hover:text-white">质押流程</a>
-            <a href="#features" className="transition-colors hover:text-white">产品优势</a>
-            <a href="#faq" className="transition-colors hover:text-white">常见问题</a>
+          <nav className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
+            <a href="#flow" className="transition-colors hover:text-emerald-600">质押流程</a>
+            <a href="#features" className="transition-colors hover:text-emerald-600">产品优势</a>
+            <a href="#faq" className="transition-colors hover:text-emerald-600">常见问题</a>
           </nav>
           <Link
             href="/auth/huiyin/authorize?from=warehouse"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:shadow-emerald-500/40"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/40"
           >
             去质押借款 <ArrowRight className="h-4 w-4" />
           </Link>
@@ -68,49 +67,49 @@ export default function WarehouseLandingPage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{ backgroundImage: 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(16,185,129,0.25), transparent), radial-gradient(ellipse 60% 50% at 80% 20%, rgba(34,211,238,0.15), transparent)' }}
+          className="pointer-events-none absolute inset-0"
+          style={{ backgroundImage: 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(16,185,129,0.12), transparent), radial-gradient(ellipse 60% 50% at 80% 20%, rgba(34,211,238,0.08), transparent)' }}
         />
-        <div className="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-32">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm text-emerald-300">
+        <div className="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-28">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm text-emerald-700">
             <Lock className="h-3.5 w-3.5" /> 仓单 RWA · 质押借款
           </span>
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">
             大宗商品仓单
-            <span className="bg-gradient-to-r from-emerald-400 via-cyan-300 to-emerald-400 bg-clip-text text-transparent"> 一步代币化</span>
+            <span className="bg-gradient-to-r from-emerald-600 via-cyan-500 to-emerald-600 bg-clip-text text-transparent"> 一步代币化</span>
             ，<br className="hidden sm:block" />质押即得流动资金
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-500 sm:text-lg">
             将仓库大宗商品仓单代币化为 RWA 资产，质押给汇银质押池即可获得 USDC 借款——
             货物锁仓在仓、代币托管在池、放款直达钱包。
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
               href="/auth/huiyin/authorize?from=warehouse"
-              className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-4 text-base font-bold text-slate-950 shadow-xl shadow-emerald-500/30 transition-all hover:scale-[1.03] hover:shadow-emerald-500/50"
+              className="group inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.03] hover:bg-emerald-700 hover:shadow-emerald-600/45"
             >
               去质押借款
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
             <a
               href="/auth/wms/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-4 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-base font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
             >
-              <Warehouse className="h-5 w-5 text-emerald-400" /> 仓库后台
+              <Warehouse className="h-5 w-5 text-emerald-600" /> 仓库后台
             </a>
             <a
               href="/auth/scf/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-4 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-base font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
             >
-              <Landmark className="h-5 w-5 text-emerald-400" /> 汇银后台
+              <Landmark className="h-5 w-5 text-emerald-600" /> 汇银后台
             </a>
           </div>
           {/* 关键指标 */}
           <div className="mx-auto mt-16 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
             {metrics.map((m) => (
-              <div key={m.label} className="rounded-xl border border-white/10 bg-white/5 px-4 py-5 backdrop-blur">
-                <div className="text-2xl font-black text-emerald-300">{m.value}</div>
-                <div className="mt-1 text-xs text-slate-400">{m.label}</div>
+              <div key={m.label} className="rounded-xl border border-slate-200 bg-white px-4 py-5 shadow-sm">
+                <div className="text-2xl font-black text-emerald-600">{m.value}</div>
+                <div className="mt-1 text-xs text-slate-500">{m.label}</div>
               </div>
             ))}
           </div>
@@ -118,33 +117,33 @@ export default function WarehouseLandingPage() {
       </section>
 
       {/* 质押流程 */}
-      <section id="flow" className="border-t border-white/5 bg-slate-900/50 py-24">
+      <section id="flow" className="border-t border-slate-100 bg-slate-50/80 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
-            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">质押借款流程</span>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">从授信到放款，七步完成</h2>
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-400">
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">质押借款流程</span>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">从授信到放款，七步完成</h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-500">
               全流程线上化：授信申请 → 仓单代币化 → 质押申请 → 仓库锁仓 → 汇银审批 → 代币入池 → USDC 放款到账，每个环节留痕可查。
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {flowSteps.map((s, i) => (
-              <div key={s.title} className="group relative rounded-2xl border border-white/10 bg-white/5 p-6 transition-all hover:-translate-y-1 hover:border-emerald-500/40 hover:bg-white/[0.07]">
+              <div key={s.title} className="group relative rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-emerald-300 hover:shadow-md">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 text-emerald-300 ring-1 ring-emerald-500/30">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
                     <s.icon className="h-5 w-5" />
                   </span>
-                  <span className="text-3xl font-black text-white/10 transition-colors group-hover:text-emerald-500/20">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="text-3xl font-black text-slate-100 transition-colors group-hover:text-emerald-500/25">{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <h3 className="mt-4 text-lg font-bold text-white">{s.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-400">{s.desc}</p>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{s.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{s.desc}</p>
               </div>
             ))}
           </div>
           <div className="mt-12 text-center">
             <Link
               href="/auth/huiyin/authorize?from=warehouse"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-3.5 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/30 transition-all hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-8 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.02] hover:bg-emerald-700"
             >
               去质押借款 <ArrowRight className="h-5 w-5" />
             </Link>
@@ -156,18 +155,18 @@ export default function WarehouseLandingPage() {
       <section id="features" className="py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center">
-            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">产品优势</span>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">合规内控，资产安全</h2>
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">产品优势</span>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">合规内控，资产安全</h2>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2">
             {features.map((f) => (
-              <div key={f.title} className="flex gap-5 rounded-2xl border border-white/10 bg-white/5 p-7 transition-all hover:border-emerald-500/40">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 text-emerald-300 ring-1 ring-emerald-500/30">
+              <div key={f.title} className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
                   <f.icon className="h-6 w-6" />
                 </span>
                 <div>
-                  <h3 className="text-lg font-bold text-white">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-400">{f.desc}</p>
+                  <h3 className="text-lg font-bold text-slate-900">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{f.desc}</p>
                 </div>
               </div>
             ))}
@@ -176,11 +175,11 @@ export default function WarehouseLandingPage() {
       </section>
 
       {/* 常见问题 */}
-      <section id="faq" className="border-t border-white/5 bg-slate-900/50 py-24">
+      <section id="faq" className="border-t border-slate-100 bg-slate-50/80 py-24">
         <div className="mx-auto max-w-3xl px-6">
           <div className="text-center">
-            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">常见问题</span>
-            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">关于质押借款</h2>
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">常见问题</span>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">关于质押借款</h2>
           </div>
           <div className="mt-12 space-y-4">
             {[
@@ -188,11 +187,11 @@ export default function WarehouseLandingPage() {
               { q: '借款用什么币种发放？', a: '放款使用 USDC 稳定币，直达商户 MPC 钱包，融资资金即时可用于经营周转。' },
               { q: '审核要多久？', a: '仓库锁仓后汇银业务双岗定价审批，财务双岗核验放款；全程线上流转，驳回会逐级给出明确意见。' },
             ].map((item) => (
-              <div key={item.q} className="rounded-2xl border border-white/10 bg-white/5 p-6">
-                <h3 className="flex items-center gap-2 text-base font-bold text-white">
-                  <Landmark className="h-4 w-4 text-emerald-400" /> {item.q}
+              <div key={item.q} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <Landmark className="h-4 w-4 text-emerald-600" /> {item.q}
                 </h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-400">{item.a}</p>
+                <p className="mt-2.5 text-sm leading-6 text-slate-500">{item.a}</p>
               </div>
             ))}
           </div>
@@ -200,20 +199,20 @@ export default function WarehouseLandingPage() {
       </section>
 
       {/* 底部 CTA */}
-      <section className="relative overflow-hidden border-t border-white/5 py-24">
+      <section className="relative overflow-hidden border-t border-slate-100 py-24">
         <div
-          className="pointer-events-none absolute inset-0 opacity-50"
-          style={{ backgroundImage: 'radial-gradient(ellipse 60% 80% at 50% 110%, rgba(16,185,129,0.2), transparent)' }}
+          className="pointer-events-none absolute inset-0"
+          style={{ backgroundImage: 'radial-gradient(ellipse 60% 80% at 50% 110%, rgba(16,185,129,0.12), transparent)' }}
         />
         <div className="relative mx-auto max-w-3xl px-6 text-center">
-          <Coins className="mx-auto h-10 w-10 text-emerald-400" />
-          <h2 className="mt-6 text-3xl font-bold sm:text-4xl">让仓单里的货物，变成账上的资金</h2>
-          <p className="mt-4 text-sm leading-6 text-slate-400 sm:text-base">
+          <Coins className="mx-auto h-10 w-10 text-emerald-600" />
+          <h2 className="mt-6 text-3xl font-bold text-slate-900 sm:text-4xl">让仓单里的货物，变成账上的资金</h2>
+          <p className="mt-4 text-sm leading-6 text-slate-500 sm:text-base">
             登录发行方门户，发起质押借款申请——仓库锁仓、汇银审批、代币入池、USDC 放款，全程线上完成。
           </p>
           <Link
             href="/auth/huiyin/authorize?from=warehouse"
-            className="group mt-10 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-10 py-4 text-lg font-bold text-slate-950 shadow-xl shadow-emerald-500/30 transition-all hover:scale-[1.03] hover:shadow-emerald-500/50"
+            className="group mt-10 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-10 py-4 text-lg font-bold text-white shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.03] hover:bg-emerald-700 hover:shadow-emerald-600/45"
           >
             去质押借款
             <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
@@ -222,15 +221,15 @@ export default function WarehouseLandingPage() {
       </section>
 
       {/* 页脚 */}
-      <footer className="border-t border-white/5 py-10">
+      <footer className="border-t border-slate-200 bg-white py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-slate-500 sm:flex-row">
           <div className="flex items-center gap-2">
             <Warehouse className="h-4 w-4" />
             Starrysea RWA · 仓单代币化
           </div>
           <div className="flex items-center gap-6">
-            <Link href="/" className="transition-colors hover:text-slate-300">返回平台首页</Link>
-            <Link href="/auth/issuer/login" className="transition-colors hover:text-slate-300">商户登录</Link>
+            <Link href="/" className="transition-colors hover:text-emerald-600">返回平台首页</Link>
+            <Link href="/auth/issuer/login" className="transition-colors hover:text-emerald-600">商户登录</Link>
           </div>
           <span>演示环境 · 业务以实际合同为准</span>
         </div>
