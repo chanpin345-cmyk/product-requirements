@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard, Globe,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { NotificationCenter } from '@/components/common/notification-center';
 import { isWalletActivated, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { getScfRoleInfo, can, clearScfLogin, isBusinessLine, isFinanceLine, type ScfRoleInfo } from '@/lib/scf-roles';
@@ -57,6 +58,8 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // V9.109：语言下拉切换器（简/繁/EN，仅 UI 展示）
+  const [language, setLanguage] = useState('zh');
   // 登录态（演示身份）：经 /auth/scf/login 登录后为 true；演示直进时保持 false（全权限）
   const [roleInfo, setRoleInfo] = useState<ScfRoleInfo>({ role: 'both', loggedIn: false, label: '演示直进' });
 
@@ -178,8 +181,28 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
           </div>
         ))}
       </nav>
-      {/* 底部标识 + 登录态操作（已登录=退出登录；演示直进=前往登录） */}
+      {/* 底部标识 + 语言切换 + 登录态操作（已登录=退出登录；演示直进=前往登录） */}
       <div className="border-t border-emerald-800/40 p-3 flex-shrink-0 space-y-2">
+        {/* V9.109：语言下拉切换器 */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={cn('w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-emerald-100/70 hover:bg-emerald-500/10 hover:text-emerald-50 transition-colors', collapsed && 'px-2')}>
+              <Globe className="h-3.5 w-3.5" />
+              {!collapsed && <span>{language === 'zh' ? '简体中文' : language === 'zh-Hant' ? '繁體中文' : 'English'}</span>}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top">
+            <DropdownMenuItem onClick={() => setLanguage('zh')} className={language === 'zh' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇨🇳</span> 简体中文
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLanguage('zh-Hant')} className={language === 'zh-Hant' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇹🇼</span> 繁體中文
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLanguage('en')} className={language === 'en' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇺🇸</span> English
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <div className="h-7 w-7 bg-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">

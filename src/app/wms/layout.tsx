@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Globe } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Warehouse, Menu, X, LogIn, LogOut, Lock, Unlock,
 } from 'lucide-react';
@@ -32,6 +34,8 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   // 登录态（演示身份）：经 /auth/wms/login 登录后为 true；演示直进时保持 false
   const [session, setSession] = useState<WmsSessionInfo>({ loggedIn: false, label: '演示直进' });
+  // V9.109：语言下拉切换器（简/繁/EN，仅 UI 展示）
+  const [language, setLanguage] = useState('zh');
 
   useEffect(() => {
     setSession(getWmsSessionInfo());
@@ -99,8 +103,28 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* 底部标识 + 登录态操作 */}
+      {/* 底部标识 + 语言切换 + 登录态操作 */}
       <div className="border-t border-amber-800/40 p-3 flex-shrink-0 space-y-2">
+        {/* V9.109：语言下拉切换器 */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className={cn('w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-amber-100/70 hover:bg-amber-500/10 hover:text-amber-50 transition-colors', collapsed && 'px-2')}>
+              <Globe className="h-3.5 w-3.5" />
+              {!collapsed && <span>{language === 'zh' ? '简体中文' : language === 'zh-Hant' ? '繁體中文' : 'English'}</span>}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top">
+            <DropdownMenuItem onClick={() => setLanguage('zh')} className={language === 'zh' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇨🇳</span> 简体中文
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLanguage('zh-Hant')} className={language === 'zh-Hant' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇹🇼</span> 繁體中文
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLanguage('en')} className={language === 'en' ? 'bg-accent' : ''}>
+              <span className="mr-2">🇺🇸</span> English
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div className="flex items-center gap-2 px-1">
           <div className="h-7 w-7 bg-amber-500/20 rounded-full flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-bold text-amber-300">仓</span>
