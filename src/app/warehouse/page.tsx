@@ -227,10 +227,6 @@ export default function WarehouseLandingPage() {
             <Warehouse className="h-4 w-4" />
             Starrysea RWA · 仓单代币化
           </div>
-          <div className="flex items-center gap-6">
-            <Link href="/" className="transition-colors hover:text-emerald-600">返回平台首页</Link>
-            <Link href="/auth/issuer/login" className="transition-colors hover:text-emerald-600">商户登录</Link>
-          </div>
           <span>演示环境 · 业务以实际合同为准</span>
         </div>
       </footer>
