@@ -51,8 +51,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [otpauthUrl, setOtpauthUrl] = useState('');
   const [totpCode, setTotpCode] = useState('');
   /** 钱包口令（V9.18）：字母+数字组合 ≥8 位 */
-  const [passphrase, setPassphrase] = useState('Demo2026x');
-  const [confirmPassphrase, setConfirmPassphrase] = useState('Demo2026x');
+  const [passphrase, setPassphrase] = useState('a1111111');
+  const [confirmPassphrase, setConfirmPassphrase] = useState('a1111111');
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
