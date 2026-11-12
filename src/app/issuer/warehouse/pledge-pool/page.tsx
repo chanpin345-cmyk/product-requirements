@@ -37,6 +37,7 @@ import { CustodyConfirmDialog } from '@/components/warehouse/custody-confirm-dia
 import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/lib/warehouse-issuer-profile';
 import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-guard';
+import { demoMintMaterials, demoPledgeExtraMaterials, DEMO_TOTP_FILL_CODE } from '@/lib/demo-autofill';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { formatWalletAmount, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletMpcAddress, getWalletTransferQuote, isWalletActivated, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
@@ -483,7 +484,11 @@ export default function PledgePoolPage() {
   const openRepayDialogWith = (receiptId: string, redemptionId: string) => {
     setRepayDialogReceiptId(receiptId);
     setRepayDialogRedemptionId(redemptionId);
-    setRepayEmailCode(''); setRepayIssuedCode(''); setRepayTwoFaCode('');
+    // V9.110 演示预填：凭据直接填入演示验证码（邮箱码用演示回显口径，动态码用演示后门 123456）
+    const demoEmailCode = requestWalletVerificationCode('merchant', getMpcWalletAccount('merchant')?.email || '');
+    setRepayEmailCode(demoEmailCode.code || '');
+    setRepayIssuedCode(demoEmailCode.code || '');
+    setRepayTwoFaCode(DEMO_TOTP_FILL_CODE);
   };
   const [profileComplete, setProfileComplete] = useState(true);
   /** 质押信息快捷入口弹窗（V8.3：借款本息按需查看，卡片保持紧凑） */
@@ -794,6 +799,14 @@ export default function PledgePoolPage() {
     // V9.52：用款计划初值——期望用款日默认 +7 天，金额需求预填系统核定参考（可修改）
     setFundDate(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
     setFundAmount(String(referenceAmountOf(target.state, target.receipt)));
+    // V9.110 演示预填：五类材料未齐时填入演示材料全套 + 补充材料两份（仅表单态，不落存档）
+    const snapMaterials = Object.fromEntries(
+      Object.entries(target.state.mintMaterials ?? {}).map(([k, f]) => [k, { ...f }]),
+    ) as MintMaterials;
+    if (!isMintMaterialsComplete(snapMaterials)) {
+      setPledgeMaterials({ ...snapMaterials, ...demoMintMaterials() });
+      setPledgeExtraMaterials(demoPledgeExtraMaterials());
+    }
     setPledgeStep(2);
   };
 

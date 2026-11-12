@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletTwoFaCode, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { DEMO_TOTP_FILL_CODE } from '@/lib/demo-autofill';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { WalletTwoFaLockNotice, useTwoFaLock } from '@/components/wallet/wallet-twofa-lock-notice';
@@ -93,7 +94,12 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     // 弹窗打开即发送验证码（演示环境回显）
     await new Promise((r) => setTimeout(r, 300));
     const result = requestWalletVerificationCode(account, acct.email);
-    if (result.success) setCredIssuedCode(result.code || '');
+    if (result.success) {
+      setCredIssuedCode(result.code || '');
+      // V9.110 演示预填：验证码输入框直接回填演示回显码，动态码填演示后门 123456
+      setCredEmailCode(result.code || '');
+      setCredTwoFaCode(DEMO_TOTP_FILL_CODE);
+    }
   };
 
   const handleConfirmTransfer = async () => {

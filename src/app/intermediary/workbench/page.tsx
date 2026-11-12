@@ -841,15 +841,24 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
   const openTaskDialog = (task: Task) => {
     setSelectedTask(task);
     setUploadFile(null);
-    setUploadNote(getTaskAttachment(task.id)?.note || '');
+    // V9.110 演示预填：说明文案按任务类型填拟真样例（可修改）
+    setUploadNote(
+      isFirstLaunchWalletTask(task) ? '钱包地址确认表已维护：商家/质押池/销毁池三地址已核对（演示样例）'
+      : isSecretaryTask(task) ? '本期 NAV 与年化数据按托管行对账单口径维护（演示样例）'
+      : isWarehouseMintTask(task) ? '合约部署记录与链上截图见交付说明（演示样例）'
+      : isContractInfoEntryTask(task) ? '合约部署环境与审批编号已核对（演示样例）'
+      : '报告覆盖范围与版本说明见附件（演示样例）',
+    );
     if (isWarehouseMintTask(task)) {
+      // V9.110 演示预填：铸币交付表单直接填拟真合约要素（免启动自动化部署即可提交演示）
+      const stamp = Date.now().toString(16);
       setWarehouseMintForm({
-        contractAddress: '',
+        contractAddress: `0xA${stamp}c4E8b3d6F5a2C7b0E9f1A4c8D3b6F5a9E2c7`.slice(0, 42),
         chain: 'starrysea',
-        tokenSymbol: '',
-        mintTxHash: '',
+        tokenSymbol: `WHR${stamp.slice(-3).toUpperCase()}`,
+        mintTxHash: `0xD${stamp}8d4aC2b7E9f1A3c6B0d8E2f4A7c9B1e3F5a7D9c`.slice(0, 66),
         mintedAmount: '1',
-        note: '',
+        note: '已部署 ERC-3643 合规套件并完成铸币交付（演示样例）',
       });
       setAutoDeployStep(-1);
       setAutoDeployRunning(false);

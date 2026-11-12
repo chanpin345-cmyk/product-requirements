@@ -361,12 +361,12 @@ export default function ScfCreditsPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                       {isCreditAwaitingFirstReview(a) && can('credit.first_approve') && (
-                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => { setFirstLimit(String(a.expectedAmount ?? '')); setFirstRate('8.5'); setFirstTerm('180'); setFirstNote(''); setFirstDialogId(a.id); }}>
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => { setFirstLimit(String(a.expectedAmount ?? '')); setFirstRate('8.5'); setFirstTerm('180'); setFirstNote('征信报告与两套公司材料齐全，按申报流水核定额度，同意提交复核'); setFirstDialogId(a.id); }}>
                           初审
                         </Button>
                       )}
                       {isCreditAwaitingSecondReview(a) && can('credit.second_approve') && (role === 'both' || a.firstReviewedPosition !== role) && (
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => { setSecondLimit(String(a.creditLimit ?? '')); setSecondRate(String(a.creditAnnualRate ?? '')); setSecondTerm(String(a.creditTermDays ?? '')); setSecondNote(''); setSecondDialogId(a.id); }}>
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => { setSecondLimit(String(a.creditLimit ?? '')); setSecondRate(String(a.creditAnnualRate ?? '')); setSecondTerm(String(a.creditTermDays ?? '')); setSecondNote('确认初审核定值，授信生效'); setSecondDialogId(a.id); }}>
                           复核生效
                         </Button>
                       )}
@@ -520,7 +520,7 @@ export default function ScfCreditsPage() {
             <Button
               variant="outline"
               className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogId(firstTarget?.id ?? null); }}
+              onClick={() => { setRejectReason('征信报告存在近期逾期记录，需补充说明后重新提交'); setRejectDialogId(firstTarget?.id ?? null); }}
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回授信申请
             </Button>
@@ -607,7 +607,7 @@ export default function ScfCreditsPage() {
             <Button
               variant="outline"
               className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogId(secondTarget?.id ?? null); }}
+              onClick={() => { setRejectReason('资信复核未通过——请降低期望额度并补充银行流水后重新提交'); setRejectDialogId(secondTarget?.id ?? null); }}
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回授信申请
             </Button>

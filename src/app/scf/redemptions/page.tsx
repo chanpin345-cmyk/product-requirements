@@ -212,7 +212,8 @@ export default function ScfRedemptionsPage() {
     setReviewPrincipal(String(facts.principal));
     setReviewInterest(String(autoInterest));
     setReviewLatestDate(defaultReviewDate);
-    setReviewNote('');
+    // V9.110 演示预填：核算初审备注拟真文案
+    setReviewNote('按实际计息天数核算，本息与还款计划一致');
   };
 
   // 核定本息合计 = 本金 + 利息（自动计算，业务管理员只核定本金与利息两项）
@@ -540,7 +541,8 @@ export default function ScfRedemptionsPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSecondReviewKey({ receiptId: receipt.id, redemptionId: redemption.id });
-                            setSecondReviewNote('');
+                            // V9.110 演示预填：复核备注拟真文案（本复核不接受改价）
+                            setSecondReviewNote('初审定价与核定要素一致，同意按核定金额通知还款');
                             setSecondReviewDialogOpen(true);
                           }}
                         >
@@ -554,7 +556,8 @@ export default function ScfRedemptionsPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSettleStage('first');
-                            setSettleReviewNote('');
+                            // V9.110 演示预填：回款初审备注拟真文案
+                            setSettleReviewNote('到账本息与来源钱包核对无误');
                             setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
@@ -569,7 +572,8 @@ export default function ScfRedemptionsPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSettleStage('confirm');
-                            setSettleConfirmNote('');
+                            // V9.110 演示预填：回款确认备注拟真文案
+                            setSettleConfirmNote('到账本息 / 来源钱包 / TxHash 核对一致，执行释放代币并解锁仓库');
                             setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
@@ -860,7 +864,7 @@ export default function ScfRedemptionsPage() {
           })()}
           <DialogFooter className="flex-col items-stretch gap-2 sm:items-stretch">
             {/* V9.79 四级逐级驳回：复核（业务主管）可驳回退回核算初审重审（须填驳回理由） */}
-            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}>
+            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setRejectReason('申请解押数量超出可解押范围，请核对后重新提交'); setRejectDialogOpen(true); }}>
               <XCircle className="h-4 w-4 mr-1" /> 驳回退回重审
             </Button>
             <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={handleSecondReview} disabled={submitting}>

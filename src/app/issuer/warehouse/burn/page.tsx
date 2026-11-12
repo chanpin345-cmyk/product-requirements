@@ -95,6 +95,10 @@ export default function TokenBurnPage() {
     }
     setSelectedReceiptId(receiptId);
     setBurnAmount(String(getBurnableMax(receiptId)));
+    // V9.110 演示预填：销毁凭据验证码直接填入演示回显码
+    const demoCode = requestWalletVerificationCode('merchant', getMpcWalletAccount('merchant')?.email || '');
+    setEmailCode(demoCode.code || '');
+    setIssuedCode(demoCode.code || '');
     setBurnDialogOpen(true);
   };
 

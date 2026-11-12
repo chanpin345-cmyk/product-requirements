@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, CheckCircle2, ChevronRight, Download, Eye, FileText,
-  Lock, PackageOpen, Search, Unlock, Upload, XCircle,
+  Lock, PackageOpen, Search, Unlock, Upload, Wand2, XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -178,6 +178,19 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
     if (open) { setPicked(null); setVoucherNo(''); setBusy(false); }
   }, [open]);
 
+  /** V9.110 演示预填：一键填入拟真演示凭证（无本地文件也可完整演示上传流程） */
+  const handleDemoFill = () => {
+    const isLock = /锁仓/.test(title);
+    const seq = String(Math.floor(Math.random() * 900) + 100);
+    setVoucherNo(`WMS-${isLock ? 'LOCK' : 'UNLOCK'}-2026-${seq}`);
+    setPicked({
+      name: isLock ? `WMS-LOCK-2026-${seq}_锁仓凭证_封存照片.pdf` : `WMS-UNLOCK-2026-${seq}_出库放行单.pdf`,
+      size: 486_000,
+      dataUrl: undefined,
+    });
+    toast.info('已填入演示凭证', { description: '文件与凭证编号为拟真演示数据，可直接确认上传' });
+  };
+
   const handlePick = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > MAX_FILE_BYTES) {
@@ -245,6 +258,10 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+          {/* V9.110 演示预填：一键填入演示凭证 */}
+          <Button variant="ghost" className="text-emerald-700" onClick={handleDemoFill}>
+            <Wand2 className="h-4 w-4 mr-1" /> 演示填充
+          </Button>
           <Button className="bg-amber-600 hover:bg-amber-700 text-white" onClick={handleConfirm} disabled={busy || !picked}>
             确认上传
           </Button>
@@ -285,6 +302,10 @@ function LockFailDialog({ open, onOpenChange, title, onConfirm }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+          {/* V9.110 演示预填：一键填入演示失败理由 */}
+          <Button variant="ghost" className="text-emerald-700" onClick={() => setReason('现场核验批次效期不符，拒绝锁仓——请发行方核对后重新发起')}>
+            <Wand2 className="h-4 w-4 mr-1" /> 演示填充
+          </Button>
           <Button
             variant="destructive"
             disabled={!reason.trim()}

@@ -29,6 +29,7 @@ import { checkIssuerActionGuard, checkCreditGate } from '@/lib/issuer-action-gua
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { getRemainingCredit } from '@/lib/warehouse-tokenization';
 import { MintMaterialsUploadList, WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
+import { demoMintMaterials } from '@/lib/demo-autofill';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -150,7 +151,9 @@ export default function WarehouseTokenizationPage() {
     setSelectedReceiptId(receiptId);
     // V9.28：铸币失败重提时回填此前已上传材料（可逐份替换），首次申请为空
     const prev = receipts.find((r) => r.receipt.id === receiptId)?.state.mintMaterials;
-    setMintMaterials(prev ? { ...prev } : {});
+    // V9.110 演示预填：材料未齐时填入演示五类全套（仅表单态，可逐份替换）
+    const base = prev ? { ...prev } : {};
+    setMintMaterials(isMintMaterialsComplete(base) ? base : { ...base, ...demoMintMaterials() });
     setDialogOpen(true);
   };
 

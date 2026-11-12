@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle, ShieldCheck, Scale } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
+import { demoPledgeContracts, DEMO_TOTP_FILL_CODE } from '@/lib/demo-autofill';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { formatWalletAmount, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
@@ -669,11 +670,14 @@ export default function ScfPledgesPage() {
                             // V9.35：审批合同文件——打开时重置四类槽位（驳回重提场景可回显此前已传合同）
                             {
                               const prev = pledge.contracts || [];
-                              setContractLoan(prev.find((c) => c.kind === 'loan') || null);
-                              setContractPledge(prev.find((c) => c.kind === 'pledge') || null);
-                              setContractGuarantee(prev.find((c) => c.kind === 'guarantee') || null);
-                              setContractOthers(prev.filter((c) => c.kind === 'other'));
+                              const demo = demoPledgeContracts();
+                              setContractLoan(prev.find((c) => c.kind === 'loan') || demo.loan);
+                              setContractPledge(prev.find((c) => c.kind === 'pledge') || demo.pledge);
+                              setContractGuarantee(prev.find((c) => c.kind === 'guarantee') || demo.guarantee);
+                              setContractOthers(prev.filter((c) => c.kind === 'other').length > 0 ? prev.filter((c) => c.kind === 'other') : demo.others);
                             }
+                            // V9.110 演示预填：初审备注拟真文案（可修改）
+                            setFirstApproveNote('核定金额与报关价匹配，质押率在授信范围内，同意提交复核');
                             setApproveDialogOpen(true);
                           }}
                         >
@@ -689,7 +693,8 @@ export default function ScfPledgesPage() {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
                             setReleaseStage('first');
-                            setReleaseReviewNote('');
+                            // V9.110 演示预填：初审备注拟真文案
+                            setReleaseReviewNote('入池凭证核验无误（签名钱包 / TxHash / 入池时间一致），同意提交财务管理岗确认');
                             setReleaseConfirmNote('');
                             setReleaseDialogOpen(true);
                           }}
@@ -704,7 +709,8 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setRejectReviewNote('');
+                            // V9.110 演示预填：复核意见（同意可附说明，拒绝时必填拒绝理由）
+                            setRejectReviewNote('同意驳回——入池凭证与核定要素不符属实，释放代币退回业务主管重审');
                             setRejectReviewDialogOpen(true);
                           }}
                         >
@@ -724,8 +730,12 @@ export default function ScfPledgesPage() {
                               setWalletLoginOpen(true);
                               return;
                             }
-                            setReleaseEmailCode(''); setReleaseIssuedCode(''); setReleaseTwoFaCode('');
-                            setReleaseConfirmNote('');
+                            // V9.110 演示预填：凭据直接填入演示验证码
+                            const demoCode = requestWalletVerificationCode('huiyin', getMpcWalletAccount('huiyin')?.email || '');
+                            setReleaseEmailCode(demoCode.code || '');
+                            setReleaseIssuedCode(demoCode.code || '');
+                            setReleaseTwoFaCode(DEMO_TOTP_FILL_CODE);
+                            setReleaseConfirmNote('入池凭证与核定要素核对无误，执行转账放款');
                             setReleaseDialogOpen(true);
                           }}
                         >
@@ -1024,7 +1034,7 @@ export default function ScfPledgesPage() {
             <Button
               variant="outline"
               className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+              onClick={() => { setRejectReason('质押率核定与报关价匹配性存疑，需发行方补充材料后重新发起'); setRejectDialogOpen(true); }}
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
             </Button>
@@ -1102,7 +1112,7 @@ export default function ScfPledgesPage() {
             <Button
               variant="outline"
               className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+              onClick={() => { setRejectReason('初审定价与授信占用核对存在偏差，退回运营专员重新核定'); setRejectDialogOpen(true); }}
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
             </Button>
@@ -1275,7 +1285,7 @@ export default function ScfPledgesPage() {
             <Button
               variant="outline"
               className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+              onClick={() => { setRejectReason('入池凭证签名钱包与登记地址不一致，需退回核实'); setRejectDialogOpen(true); }}
             >
               <Ban className="h-4 w-4 mr-1" /> 驳回退回重审
             </Button>

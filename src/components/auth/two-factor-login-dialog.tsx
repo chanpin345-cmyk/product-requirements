@@ -96,7 +96,8 @@ export function TwoFactorLoginDialog({
 
   useEffect(() => {
     if (open) {
-      setCode('');
+      // V9.110 演示预填：直接填入演示验证码 123456（页面已标注演示码口径），免手敲快速进入
+      setCode('123456');
       setError(null);
       setShowRecovery(false);
       setRecoveryMode('menu');

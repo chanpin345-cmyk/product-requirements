@@ -42,7 +42,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   /** 钱包已激活但口令文件未下载（gate 刷新场景）：初始直接进入第 4 步补下载 */
   const resumeDownloadStep = Boolean(getMpcWalletAccount(account) && getMpcWalletAccount(account)?.passphraseFileDownloaded === false);
   const [step, setStep] = useState(resumeDownloadStep ? 3 : 1);
-  const [email, setEmail] = useState('');
+  // V9.110 演示预填：邮箱/验证码/口令按演示样例预填，方便快速演示（可修改）
+  const [email, setEmail] = useState(account === 'huiyin' ? 'huiyin-fi@starrysea.io' : 'wuxi-merchant@huiyin-warehouse.com');
   const [code, setCode] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
   /** V9.39：身份验证器绑定——创建时生成的 Base32 密钥 + 用户输入的验证器动态码 */
@@ -50,8 +51,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [otpauthUrl, setOtpauthUrl] = useState('');
   const [totpCode, setTotpCode] = useState('');
   /** 钱包口令（V9.18）：字母+数字组合 ≥8 位 */
-  const [passphrase, setPassphrase] = useState('');
-  const [confirmPassphrase, setConfirmPassphrase] = useState('');
+  const [passphrase, setPassphrase] = useState('Demo2026x');
+  const [confirmPassphrase, setConfirmPassphrase] = useState('Demo2026x');
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -230,6 +231,12 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     } finally {
       setSendingCode(false);
     }
+  };
+
+  /** V9.110 演示预填：发送验证码并自动回填输入框（与回显文案一致，直接下一步即可） */
+  const handleDemoSendAndFill = async () => {
+    await handleSendCode();
+    // handleSendCode 内已把 result.code 同时写入 issuedCode 与 code——无需额外处理
   };
 
   const handleStep2Next = () => {
@@ -612,6 +619,12 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                   className="font-mono tracking-widest" placeholder="验证器 6 位动态码"
                 />
                 <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 {DEMO_TOTP_CODE}）</p>
+                {/* V9.110 演示预填：一键填入演示后门码，直接激活 */}
+                {!totpCode && (
+                  <button type="button" className="text-[11px] text-emerald-700 hover:underline" onClick={() => setTotpCode(DEMO_TOTP_CODE)}>
+                    演示填充：填入 {DEMO_TOTP_CODE}
+                  </button>
+                )}
               </div>
             </div>
             {/* V9.18：钱包口令（字母+数字组合；提示找回用途与妥善保存） */}
