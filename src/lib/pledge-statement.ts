@@ -107,7 +107,7 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
 export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '在途借款余额（USDC）', '在途应计利息（USDC）', '已质押代币', '可质押代币'];
 export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '合同周期利息（USDC）', '应计利息（USDC）', '放款时间', '放款 TxHash', '锁定商品'];
 export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押代币', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
-export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '已放款本金（USDC）', '货权归属'];
+export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USDC）', '货权归属'];
 
 /** 仓单借款状态判定（V9.66）：活跃质押链状态 = 在途借款（计息中），其余 = 已结清/无借款 */
 const ACTIVE_PLEDGE_STATES = ['pledged', 'approved', 'transferred', 'accruing', 'partially_redeemed', 're_pledged'];
@@ -219,10 +219,21 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
   );
 
   /* —— Sheet④ 逾期处置明细（V9.66）：货权已归汇银的处置记录——本金回收与处置损失财务科目 —— */
+  /* V9.110：+关联质押单/关联解押单——逾期数据归属到具体借款与还款申请（已放款质押单为逾期借款源；解押单按 pledgeId 指向归属） */
   const overdueRows: StatementCell[][] = entries
     .filter(({ state }) => state.ownership === 'held_by_huiyin')
     .map(({ receipt, state }) => {
       const totals = getReceiptLoanTotals(state);
+      // 关联质押单：该仓单全部已放款质押记录（单号+放款本金，多笔顿号拼接）
+      const relatedPledges = state.pledgeHistory
+        .filter((p) => p.releasedHkdap > 0)
+        .map((p) => `${p.id}（${p.releasedHkdap.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}）`);
+      const relatedPledgeText = relatedPledges.length ? relatedPledges.join('、') : '—';
+      // 关联解押单：解押记录 pledgeId 指向该仓单已放款质押单的申请（无则 —，逾期处置前一般无解押）
+      const relatedRedemptions = state.redemptionHistory
+        .filter((r) => r.pledgeId && state.pledgeHistory.some((p) => p.id === r.pledgeId && p.releasedHkdap > 0))
+        .map((r) => r.id);
+      const relatedRedemptionText = relatedRedemptions.length ? relatedRedemptions.join('、') : '—';
       return [
         receipt.receiptNo,
         receipt.name,
@@ -230,6 +241,8 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
         receipt.warehouse,
         state.transferredAt ? formatDateTime(state.transferredAt) : '—',
         state.transferredToAddress ? `代币已转移至汇银接收地址（${state.transferredToAddress.slice(0, 10)}…）` : '到期未赎回 · 货权归汇银',
+        relatedPledgeText,
+        relatedRedemptionText,
         { value: totals.totalPrincipal, numFmt: '#,##0.00' },
         '汇银',
       ];
@@ -258,7 +271,7 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
   // 解押明细：3 解押代币 / 6 本金 / 7 利息 / 8 本息合计
   const redemptionTotal = mkTotal(REDEMPTION_HEADERS, redemptionRows, { 3: '0.####', 6: '#,##0.00', 7: '#,##0.00', 8: '#,##0.00' });
   // 逾期处置：6 已放款本金
-  const overdueTotal = mkTotal(OVERDUE_HEADERS, overdueRows, { 6: '#,##0.00' });
+  const overdueTotal = mkTotal(OVERDUE_HEADERS, overdueRows, { 8: '#,##0.00' });
 
   return [
     {
@@ -297,7 +310,7 @@ const SHEET_WIDTHS: Record<string, number[]> = {
   summary: [22, 18, 26, 12, 14, 14, 10, 10, 16, 16, 16, 16, 12, 12],
   pledge: [18, 22, 10, 14, 14, 10, 11, 15, 14, 17, 40, 30],
   redemption: [18, 22, 18, 10, 22, 12, 12, 14, 14, 17, 17, 40, 30],
-  overdue: [22, 18, 26, 12, 17, 44, 16, 10],
+  overdue: [22, 18, 26, 12, 17, 44, 34, 22, 16, 10],
 };
 
 /**
