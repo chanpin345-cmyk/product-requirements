@@ -154,6 +154,10 @@ export default function ScfReceiptsPage() {
                       <Scale className="h-4 w-4 text-amber-600" />
                       <span className="font-medium text-gray-800 font-mono">{receipt.receiptNo}</span>
                       <span className="text-xs text-gray-500">质押中 {formatTokenAmount(pledge?.tokenAmount || 0)} 个代币 · 期限 {pledge?.termDays} 天 · 归属商家 {receipt.ownerCompany}</span>
+                      {/* V9.112：逾期借款归属——质押单号 + 已放款本金（勾稽口径） */}
+                      {pledge && pledge.releasedHkdap > 0 && (
+                        <span className="text-xs text-gray-600">关联质押单 <span className="font-mono">{pledge.id}</span>（已放款 {formatReceiptValue(pledge.releasedHkdap)}）</span>
+                      )}
                       <button type="button" onClick={() => setExpanded(isOpen ? null : key)} className="text-xs text-amber-700 underline">
                         {isOpen ? '收起商品明细' : '查看商品明细'}
                       </button>
@@ -249,6 +253,22 @@ export default function ScfReceiptsPage() {
                         <div className="text-xs text-gray-500 mt-0.5">
                           处置时间 {new Date(state.lastUpdatedAt).toLocaleString('zh-CN')} · 仓单价值 {formatReceiptValue(receipt.totalValue)} · 归属商家 {receipt.ownerCompany}
                         </div>
+                        {/* V9.112：逾期数据归属——关联质押单（已放款借款源）+ 关联解押单（pledgeId 指向归属） */}
+                        {(() => {
+                          const relatedPledges = state.pledgeHistory
+                            .filter((p) => p.releasedHkdap > 0)
+                            .map((p) => `${p.id}（${formatReceiptValue(p.releasedHkdap)}）`);
+                          const relatedPledgeText = relatedPledges.length ? relatedPledges.join('、') : '—';
+                          const relatedRedemptions = state.redemptionHistory
+                            .filter((r) => r.pledgeId && state.pledgeHistory.some((p) => p.id === r.pledgeId && p.releasedHkdap > 0))
+                            .map((r) => r.id);
+                          const relatedRedemptionText = relatedRedemptions.length ? relatedRedemptions.join('、') : '—';
+                          return (
+                            <div className="text-xs text-gray-600 mt-0.5">
+                              关联质押单 <span className="font-mono">{relatedPledgeText}</span> · 关联解押单 <span className="font-mono">{relatedRedemptionText}</span>
+                            </div>
+                          );
+                        })()}
                         {/* 代币信息行（V6.8 自池钱包地址页合并）：符号/合约/归入时间/去向地址 */}
                         {!alreadyBurned && (
                           <div className="text-[11px] text-gray-400 font-mono mt-0.5 flex flex-wrap gap-x-3">
