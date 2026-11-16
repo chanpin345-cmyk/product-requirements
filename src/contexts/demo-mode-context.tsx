@@ -174,7 +174,7 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   {
     key: 'custody_system',
     label: 'RWA 代币托管钱包系统',
-    description: '仓单凭证数字化 · 三类托管地址管理与代币流水',
+    description: '仓单凭证数字化 · 三类托管地址管理与数字凭证流水',
     icon: '🔐',
     color: 'text-indigo-600',
     bgClass: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100',
