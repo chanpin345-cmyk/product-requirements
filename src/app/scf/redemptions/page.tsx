@@ -86,7 +86,7 @@ function RedemptionItemsTable({ items, title = '申请解押明细' }: {
 }
 
 /**
- * 解质押信息（金融机构供应链金融后台）
+ * 解质押审核（金融机构供应链金融后台）
  * 人工审核流：① 用户提交解押申请（品类/数量 + 期望还款日期）→ ② 金融机构管理员核算审核（核定本息合计 + 最晚还款日期，可驳回）
  * → ③ 用户确认还款 → ④ 金融机构人工确认回款（核对到账金额与来源钱包地址）→ 释放被质押 仓单数字化凭证 + 同步通知保税仓解锁。
  */
@@ -411,7 +411,7 @@ export default function ScfRedemptionsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <Unlock className="h-6 w-6 text-blue-600" />
-          解质押信息
+          解质押审核
         </h1>
       </div>
 

@@ -37,7 +37,7 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
- * 质押信息（金融机构供应链金融后台）
+ * 质押审核（金融机构供应链金融后台）
  * 归属金融机构的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USD 等值 放款（钱包签名转账）
  */
 /** 模块级：读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档） */
@@ -520,7 +520,7 @@ export default function ScfPledgesPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <Lock className="h-6 w-6 text-amber-600" />
-          质押信息
+          质押审核
         </h1>
       </div>
 

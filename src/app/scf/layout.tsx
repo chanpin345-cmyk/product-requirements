@@ -30,8 +30,8 @@ const NAV_SECTIONS = [
     items: [
       { href: '/scf/pool-wallets', label: '质押池钱包地址', icon: Landmark, financeOnly: true },
       { href: '/scf/credits', label: '授信管理', icon: CreditCard, businessOnly: true },
-      { href: '/scf/pledges', label: '质押信息', icon: Lock },
-      { href: '/scf/redemptions', label: '解质押信息', icon: Unlock },
+      { href: '/scf/pledges', label: '质押审核', icon: Lock },
+      { href: '/scf/redemptions', label: '解质押审核', icon: Unlock },
     ],
   },
   {

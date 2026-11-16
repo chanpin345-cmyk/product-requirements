@@ -348,9 +348,9 @@ export const PRD_DOCS: PrdDocMeta[] = [
         nodes: [
           { title: 'SCF 登录', lane: '金融机构 SCF（池管理员）', detail: '账户入口第五卡片 → SCF 登录页（内部邮箱 + 密码）→ 总览；支持演示直进兼容。', prototypeHref: '/auth/scf/login' },
           { title: '业务总览监控', lane: '金融机构 SCF（池管理员）', detail: '指标卡（在押仓单/质押核定总额/USDC 已放款/期限）+ 待审批提醒 + 四大信息块入口 + 最新动态。', prototypeHref: '/scf/dashboard' },
-          { title: '质押审批', lane: '金融机构 SCF（风控岗）', detail: '质押信息页「审批」：人工核定金额 + 合同编号 + 合同文件（可预览）；驳回附理由即解锁货权。', prototypeHref: '/scf/pledges' },
+          { title: '质押审批', lane: '金融机构 SCF（风控岗）', detail: '质押审核页「审批」：人工核定金额 + 合同编号 + 合同文件（可预览）；驳回附理由即解锁货权。', prototypeHref: '/scf/pledges' },
           { title: '核验入池凭证并标记已放款', lane: '金融机构 SCF（风控岗）', detail: '「放款」弹窗核验签名钱包/TxHash/入池时间 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器验证码）放款 USDC 至用户登记的稳定币接收钱包，联动记入商户钱包（V9.0）。', prototypeHref: '/scf/pledges' },
-          { title: '解押申请核算审核 + 回款人工确认', lane: '金融机构 SCF（风控岗）', detail: '解质押信息页「核算审核」核定本息合计与最晚还款日期（可驳回）；用户还款后「确认回款」核对到账金额与来源地址，确认后释放数字凭证并通知保税仓解锁（双指令失败可重试）。', prototypeHref: '/scf/redemptions' },
+          { title: '解押申请核算审核 + 回款人工确认', lane: '金融机构 SCF（风控岗）', detail: '解质押审核页「核算审核」核定本息合计与最晚还款日期（可驳回）；用户还款后「确认回款」核对到账金额与来源地址，确认后释放数字凭证并通知保税仓解锁（双指令失败可重试）。', prototypeHref: '/scf/redemptions' },
           { title: '质押池参数调整（留痕）', lane: '金融机构 SCF（池管理员）', detail: '质押率/利率/期限/审批时限/放款上限/宽限期调整，填写原因全量留痕，实时广播发行方门户。', prototypeHref: '/scf/pledge-pool' },
           { title: '到期处置（货权归金融机构）', lane: '金融机构 SCF（池管理员）', detail: '期限届满未赎回（宽限期 7 天）→ 货权/数字凭证归金融机构 → 解押释放货权 → 仓库放货；逾期待处置页可自行销毁。', prototypeHref: '/scf/receipts' },
           { title: '销毁信息审计', lane: '金融机构 SCF（池管理员）', detail: '全部销毁记录（发行方主动销毁 / 金融机构到期处置销毁双视角 Tabs），TxHash 全量留痕。', prototypeHref: '/scf/burns' },

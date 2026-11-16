@@ -39,8 +39,8 @@ export default function ScfDashboardPage() {
   }, [receipts]);
 
   const blocks = [
-    { href: '/scf/pledges', icon: Lock, label: '质押信息', desc: '', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
-    { href: '/scf/redemptions', icon: Unlock, label: '解质押信息', desc: '', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
+    { href: '/scf/pledges', icon: Lock, label: '质押审核', desc: '', count: stats.pledgedCount, color: 'bg-amber-50 border-amber-200 text-amber-700' },
+    { href: '/scf/redemptions', icon: Unlock, label: '解质押审核', desc: '', count: stats.redemptionCount, color: 'bg-blue-50 border-blue-200 text-blue-700' },
     { href: '/scf/receipts', icon: Package, label: '逾期待处置', desc: '', count: stats.heldByHuiyin.length, color: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
     { href: '/scf/burns', icon: Flame, label: '销毁信息', desc: '', count: stats.burnCount, color: 'bg-red-50 border-red-200 text-red-700' },
   ];
