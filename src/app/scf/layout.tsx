@@ -304,9 +304,6 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <NotificationCenter />
-            <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              仓单凭证数字化 · 演示环境
-            </span>
           </div>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>

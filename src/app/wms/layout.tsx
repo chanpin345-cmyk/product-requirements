@@ -200,9 +200,6 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <NotificationCenter />
-            <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-              金融机构无锡仓 · 演示环境
-            </span>
           </div>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>

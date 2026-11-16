@@ -163,9 +163,6 @@ export default function WalletConsoleLayout({ children }: { children: React.Reac
               <span className="text-gray-900 font-medium">钱包总览</span>
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
-            MPC 钱包 · 演示环境
-          </span>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>
       </div>

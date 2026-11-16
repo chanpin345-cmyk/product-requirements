@@ -172,9 +172,6 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
               </span>
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-            仓单凭证数字化 · 演示环境
-          </span>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>
       </div>
