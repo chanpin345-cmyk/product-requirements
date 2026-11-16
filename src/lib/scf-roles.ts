@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 /**
  * 金融机构 SCF 后台 · 角色权限（演示层，V9.57 四岗位双人复核）
  * 业务线：运营专员初审 → 业务主管复核生效；财务线：财务专员初审 → 财务管理岗确认。
- * 三环节（质押审批 / USD 等值 放款 / 确认回款）强制换人复核——初审与复核须不同岗位；
+ * 三环节（质押审批 / USDC 放款 / 确认回款）强制换人复核——初审与复核须不同岗位；
  * 演示直进（both）为超级身份：全权限并可代岗完成两道（留痕标注，豁免换人校验）。
  * 登录时写入 sessionStorage scfHuiyinRole；演示直进（未登录）默认 both，兼容既有演示链路。
  */
@@ -86,7 +86,7 @@ export type ScfPermission =
   | 'pledge.first_approve'      // 质押初审：人工定价 + 合同上传 → 运营专员
   | 'pledge.second_approve'     // 质押复核：初审结果确认生效 → 业务主管
   | 'pledge.reject'             // 质押驳回：初审/复核两阶段均可 → 业务线两岗
-  // USD 等值 放款（财务线双审）
+  // USDC 放款（财务线双审）
   | 'pledge.first_release'      // 放款初审：入池凭证核验（不转账）→ 财务专员
   | 'pledge.second_release'     // 放款确认：凭据验证 + 真实转账 → 财务管理岗
   // 解质押

@@ -75,14 +75,14 @@ export function CreditProgressDialog({ open, onOpenChange }: {
               {latest.status === 'approved' && !expired && (
                 <div className="text-xs text-emerald-800 space-y-0.5">
                   <p>授信已生效。</p>
-                  <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold">{latest.finalLimit?.toLocaleString('zh-CN')} USD 等值</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold">{latest.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
                   <div className="flex justify-between"><span className="text-gray-500">授信利率 / 期限</span><span className="font-semibold">{latest.finalAnnualRate ? `${latest.finalAnnualRate}% 年化` : '—'} · {latest.finalTermDays ? `${latest.finalTermDays} 天` : '长期'}</span></div>
                   {validity?.expiresAt && <div className="flex justify-between"><span className="text-gray-500">有效期</span><span className="font-semibold">至 {validity.expiresAt.toLocaleDateString('zh-CN')}（剩 {validity.remainingDays} 天）</span></div>}
                 </div>
               )}
               {expired && (
                 <div className="text-xs text-red-700 space-y-0.5">
-                  <p>原授信额度 {latest.finalLimit?.toLocaleString('zh-CN') ?? '—'} USD 等值 · 有效期至 {validity?.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}。</p>
+                  <p>原授信额度 {latest.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity?.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}。</p>
                   <p>授信过期后不能发起新的质押借款（可申请创建 / 解质押 / 使用钱包 / 销毁数字凭证）——请重新提交授信申请。</p>
                 </div>
               )}
@@ -106,7 +106,7 @@ export function CreditProgressDialog({ open, onOpenChange }: {
             {(latest.firstReviewedBy || latest.secondReviewedBy) && (
               <div className="rounded-lg border border-gray-200 px-3 py-2 text-xs space-y-1">
                 {latest.firstReviewedBy && (
-                  <div className="flex justify-between"><span className="text-gray-500">初审</span><span className="text-gray-800">{latest.firstReviewedBy} · {latest.firstReviewedAt ? new Date(latest.firstReviewedAt).toLocaleString('zh-CN') : ''}{latest.creditLimit ? ` · 核定 ${latest.creditLimit.toLocaleString('zh-CN')} USD 等值` : ''}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">初审</span><span className="text-gray-800">{latest.firstReviewedBy} · {latest.firstReviewedAt ? new Date(latest.firstReviewedAt).toLocaleString('zh-CN') : ''}{latest.creditLimit ? ` · 核定 ${latest.creditLimit.toLocaleString('zh-CN')} USDC` : ''}</span></div>
                 )}
                 {latest.secondReviewedBy && (
                   <div className="flex justify-between"><span className="text-gray-500">复核</span><span className="text-gray-800">{latest.secondReviewedBy} · {latest.secondReviewedAt ? new Date(latest.secondReviewedAt).toLocaleString('zh-CN') : ''}</span></div>

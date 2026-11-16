@@ -57,7 +57,7 @@ export function PledgeHistoryEntry({ receiptNo, receiptId, pledge, walletAddress
         <div><div className="text-[11px] text-gray-400">质押数字凭证数量</div><div className="font-medium text-gray-800">{formatTokenAmount(p.tokenAmount)} 个</div></div>
         <div><div className="text-[11px] text-gray-400">价值占比</div><div className="font-medium text-gray-800">{p.valueShare.toFixed(4)}%</div></div>
         <div><div className="text-[11px] text-gray-400">核定金额（人工定价）</div><div className="font-medium text-gray-800">{formatReceiptValue(p.approvedAmount)}</div></div>
-        <div><div className="text-[11px] text-gray-400">已释放 USD 等值</div><div className="font-medium text-emerald-700">{formatReceiptValue(p.releasedHkdap)}</div></div>
+        <div><div className="text-[11px] text-gray-400">已释放 USDC</div><div className="font-medium text-emerald-700">{formatReceiptValue(p.releasedHkdap)}</div></div>
       </div>
       {p.releasedHkdap > 0 && (
         <div className="grid gap-2 sm:grid-cols-3 text-sm">
@@ -100,7 +100,7 @@ export function PledgeHistoryEntry({ receiptNo, receiptId, pledge, walletAddress
       {(p.approvalStatus === 'approved' || p.releasedAt || p.tokenTransferredAt) && receiptIdForPanel && (
         <PledgeContractsPanel receiptId={receiptIdForPanel} pledgeId={p.id} title="审批合同（金融机构审批上传）" />
       )}
-      {/* 链上记录：用户钱包 → 质押池（仓单数字化凭证入池）+ 质押池 → 用户钱包（USD 等值 放款 · V9.0 新记录由金融机构钱包转账） */}
+      {/* 链上记录：用户钱包 → 质押池（仓单数字化凭证入池）+ 质押池 → 用户钱包（USDC 放款 · V9.0 新记录由金融机构钱包转账） */}
       {(p.transferTxHash || p.releasedHkdap > 0) && (
         <div className="rounded-lg bg-indigo-50/60 border border-indigo-100 p-2.5 space-y-1.5">
           <div className="text-[11px] font-medium text-indigo-700 flex items-center gap-1">
@@ -117,7 +117,7 @@ export function PledgeHistoryEntry({ receiptNo, receiptId, pledge, walletAddress
           )}
           {p.releasedHkdap > 0 && (
             <div className="text-[11px] text-gray-600 leading-relaxed">
-              <b className="text-gray-800">② USD 等值 放款</b>：金融机构钱包转账 → 你的USD 等值接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="USD 等值接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
+              <b className="text-gray-800">② USDC 放款</b>：金融机构钱包转账 → 你的USDC接收钱包（<CopyableValue value={p.stablecoinWalletAddress || walletAddress || ''} label="USDC接收钱包地址" className="text-[11px]" />）· <b className="text-gray-800">{formatReceiptValue(p.releasedHkdap)}</b>
               {p.releasedAt ? ` · ${new Date(p.releasedAt).toLocaleString('zh-CN')}` : ''}
             </div>
           )}
@@ -198,7 +198,7 @@ export function RedemptionHistoryEntry({ receiptNo, redemption, walletAddress, t
           </div>
           {r.repaidAt && (
             <div className="text-[11px] text-gray-600 leading-relaxed flex flex-wrap items-center gap-x-1">
-              <b className="text-gray-800">① 本息 USD 等值 还款转入质押池</b>：商户钱包转账 · 还款钱包
+              <b className="text-gray-800">① 本息 USDC 还款转入质押池</b>：商户钱包转账 · 还款钱包
               <CopyableValue value={r.repayFromWallet || r.repayWalletAddress || walletAddress || ''} label="还款钱包地址" className="text-[11px]" />
               → 金融机构质押池（{getHkdapReceiveAddress() || '—'}）· <b className="text-gray-800">{formatReceiptValue(due.total)}</b>
               {r.repaidAt ? ` · ${new Date(r.repaidAt).toLocaleString('zh-CN')}` : ''}

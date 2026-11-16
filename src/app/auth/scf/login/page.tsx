@@ -169,14 +169,14 @@ export default function ScfLoginPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-gray-400 leading-relaxed">
-                    双人复核（强制换人）：质押审批由运营专员初审、业务主管复核生效；USD 等值 放款与确认回款由财务专员初审、财务管理岗确认执行。演示直进为超级身份，可代岗完成两道（留痕标注）。
+                    双人复核（强制换人）：质押审批由运营专员初审、业务主管复核生效；USDC 放款与确认回款由财务专员初审、财务管理岗确认执行。演示直进为超级身份，可代岗完成两道（留痕标注）。
                   </p>
                 </div>
 
                 <div className="flex items-start gap-2 bg-emerald-50/60 border border-emerald-100 rounded-lg p-3">
                   <Building2 className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    仓单凭证数字化质押融资池运营端：质押池参数配置、质押审批与 USD 等值 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
+                    仓单凭证数字化质押融资池运营端：质押池参数配置、质押审批与 USDC 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
                   </p>
                 </div>
 

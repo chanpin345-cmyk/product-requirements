@@ -38,7 +38,7 @@ import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts'
 
 /**
  * 质押审核（金融机构供应链金融后台）
- * 归属金融机构的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USD 等值 放款（钱包签名转账）
+ * 归属金融机构的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USDC 放款（钱包签名转账）
  */
 /** 模块级：读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档） */
 async function readContractDataUrl(f: File): Promise<string | undefined> {
@@ -176,7 +176,7 @@ export default function ScfPledgesPage() {
   const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // USD 等值 放款标记（V9.0：数字凭证已入池·待放款 → 核验凭证 → 金融机构管理员钱包凭据验证放款 → 联动记账）
+  // USDC 放款标记（V9.0：数字凭证已入池·待放款 → 核验凭证 → 金融机构管理员钱包凭据验证放款 → 联动记账）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   // V9.60 放款双审阶段：first=财务专员初审 / confirm=财务管理岗确认
   const [releaseStage, setReleaseStage] = useState<'first' | 'confirm'>('first');
@@ -253,7 +253,7 @@ export default function ScfPledgesPage() {
    */
   const releaseQuote = useMemo(() => {
     if (!selected) return null;
-    return getWalletTransferQuote('huiyin', { symbol: 'USD 等值', amount: selected.pledge.approvedAmount });
+    return getWalletTransferQuote('huiyin', { symbol: 'HKDAP', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
   /** V9.39：金融机构管理员钱包身份验证器锁定态——锁定期内禁用放款确认 */
@@ -282,7 +282,7 @@ export default function ScfPledgesPage() {
     if (!selectedReceiptId || !selected) return;
     const amount = Number(amountInput);
     if (!amount || amount <= 0) {
-      toast.error('请输入人工核定金额（USD 等值）');
+      toast.error('请输入人工核定金额（USDC）');
       return;
     }
     const rate = Number(rateInput);
@@ -447,7 +447,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** USD 等值 放款标记（V9.0）：确认转账信息 + 金融机构管理员钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 完成放款 → 计息开始 */
+  /** USDC 放款标记（V9.0）：确认转账信息 + 金融机构管理员钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
     // V9.57 初审视图：财务专员核验留痕（不转账、不校验钱包凭据）
@@ -638,7 +638,7 @@ export default function ScfPledgesPage() {
                         <div className="font-bold text-gray-800">{formatReceiptValue(pledge.approvedAmount)}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">已放款 USD 等值</div>
+                        <div className="text-[11px] text-gray-400">已放款 USDC</div>
                         <div className="font-bold text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                       </div>
                       {/* V9.57 复核（业务主管）：换人校验——同岗位隐藏，演示直进豁免 */}
@@ -897,11 +897,11 @@ export default function ScfPledgesPage() {
                   <FileText className="h-3.5 w-3.5" /> 用户申请时提交的信息
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">USD 等值收款地址（USD 等值 接收钱包）</span>
+                  <span className="text-gray-500 shrink-0">USDC收款地址（USDC 接收钱包）</span>
                   <CopyableValue
                     value={selected.pledge.stablecoinWalletAddress || ''}
                     display={selected.pledge.stablecoinWalletAddress || '—'}
-                    label="USD 等值收款地址"
+                    label="USDC收款地址"
                     className="justify-end text-right"
                     nowrap
                   />
@@ -941,7 +941,7 @@ export default function ScfPledgesPage() {
               {/* V9.50 更新文件展示模块：本轮新上传/替换材料（log 为空整块隐藏） */}
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
               <div className="space-y-1.5">
-                <Label>人工核定放款金额（USD 等值）</Label>
+                <Label>人工核定放款金额（USDC）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
                 {/* V9.67 修订四：单笔与多笔累计双维度授信门控——超限实时提醒且不可审批通过（触发重新调整授信结果） */}
                 {(() => {
@@ -952,7 +952,7 @@ export default function ScfPledgesPage() {
                   return (
                     <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                       <div className="font-medium">{head.mode === 'single' ? '单笔核定金额超出授信总额' : '多笔累计超出授信总额'}</div>
-                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USD 等值）</div>
+                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USDC）</div>
                       <div>无法审批通过——请对该商户重新调整授信结果（授信管理 → 调整额度）后再审批，或降低本笔核定金额。</div>
                     </div>
                   );
@@ -1097,7 +1097,7 @@ export default function ScfPledgesPage() {
                 return (
                   <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                     <div className="font-medium">该笔核定已超出授信总额（{head.mode === 'single' ? '单笔超限' : '多笔累计超限'}）</div>
-                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USD 等值）——无法审批生效，请重新调整授信结果后复核。</div>
+                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USDC）——无法审批生效，请重新调整授信结果后复核。</div>
                   </div>
                 );
               })()}
@@ -1124,13 +1124,13 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USD 等值 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
+      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              {releaseStage === 'first' ? 'USD 等值 放款初审 · 核验入池凭证（财务专员）' : 'USD 等值 放款确认 · 凭据验证并执行转账（财务管理岗）'}
+              {releaseStage === 'first' ? 'USDC 放款初审 · 核验入池凭证（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {selected && (
@@ -1200,7 +1200,7 @@ export default function ScfPledgesPage() {
                     <span className="text-gray-500 shrink-0">收款钱包</span>
                     <CopyableValue
                       value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
-                      label="收款钱包地址（用户登记的USD 等值接收钱包）"
+                      label="收款钱包地址（用户登记的USDC接收钱包）"
                       className="justify-end text-right text-xs"
                       nowrap
                     />

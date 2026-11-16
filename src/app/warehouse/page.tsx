@@ -30,7 +30,7 @@ export default function WarehouseLandingPage() {
   ];
 
   const metrics = [
-    { label: L.metricCurrency, value: 'USD 等值' },
+    { label: L.metricCurrency, value: 'USDC' },
     { label: L.metricOnline, value: L.metricTraceable },
     { label: L.metricWarehouse, value: L.metricLocked },
     { label: L.metricReview, value: L.metricReviewV },

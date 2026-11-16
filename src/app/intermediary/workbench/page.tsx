@@ -208,7 +208,7 @@ const mockTasks: Task[] = [
   { id: '26', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: 'Q2 NAV 净值更新', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-08', client: '环球资本', description: 'Q2 末 NAV 净值更新', rejectReason: '净值波动较大（超过 3%），请补充底层资产估值变动说明及外部审计师确认函后重新提交。' },
   { id: '27', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: '分红政策更新', type: 'compliance', status: 'pending', priority: 'low', deadline: '2026-07-25', client: '环球资本', description: '更新基金分红政策说明文档，明确分红频率、分红比例和分红条件，并上传合规审核确认。' },
   { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成数字凭证合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
-  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 USD 等值/USDT 双币种入金、凭证数量记账与 NAV 同步初始化。' },
+  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 HKDAP/USDT 双币种入金、凭证数量记账与 NAV 同步初始化。' },
   { id: '30', intermediaryType: 'contract_tech_firm', project: '绿色能源基础设施基金', taskName: '白名单注册合约升级', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-26', client: '绿源资本', description: '升级 Polygon 白名单注册合约至 v1.2.0，新增 KYC 到期自动失效与批量同步优化逻辑。' },
   { id: '31', intermediaryType: 'contract_tech_firm', project: '科技创新股权基金', taskName: '治理合约部署', type: 'security_audit', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '科创投资管理有限公司', description: '基于 Arbitrum 部署股权基金治理合约，集成提案、投票、执行三段式流程与多重签名时间锁。' },
   { id: '32', intermediaryType: 'contract_tech_firm', project: '标普500指数ETF', taskName: 'NAV预言机合约开发', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-10', client: '富通资管', description: 'NAV 预言机合约开发与多签保护方案评审。', rejectReason: '多签阈值设置偏低（2/3），安全审计建议提升为 3/5 多签后再重新部署。' },
@@ -1726,7 +1726,7 @@ const onboardingRecord = registeredIntermediary
                               <Input
                                 value={contractEntryForm.dividendInfo.dividendToken}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendToken: e.target.value } })}
-                                placeholder="如：USD 等值 或 赎回凭证数量对应的数字凭证符号"
+                                placeholder="如：USDC 或 赎回凭证数量对应的数字凭证符号"
                               />
                             </div>
                           </div>

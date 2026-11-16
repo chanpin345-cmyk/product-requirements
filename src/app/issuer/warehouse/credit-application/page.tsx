@@ -308,7 +308,7 @@ export default function CreditApplicationPage() {
               授信申请正在审批中
             </div>
             {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
-              <div className="text-xs">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USD 等值 · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
+              <div className="text-xs">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
             )}
           </CardContent>
         </Card>
@@ -318,8 +318,8 @@ export default function CreditApplicationPage() {
       {activeCredit && !reapplyOpen && !creditExpired && (
         <Card>
           <CardContent className="pt-6 space-y-1.5 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USD 等值</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USD 等值</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USDC</span></div>
             {validity.expiresAt && <div className="flex justify-between"><span className="text-gray-500">有效期</span><span className="text-gray-800">至 {validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 {validity.remainingDays} 天）</span></div>}
             <button type="button" className="text-blue-600 hover:underline text-sm" onClick={() => setReapplyOpen(true)}>调整授信（重新申请）→</button>
           </CardContent>
@@ -330,7 +330,7 @@ export default function CreditApplicationPage() {
       {creditExpired && (
         <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-sm text-red-700 space-y-0.5">
           <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
-          <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USD 等值 · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
+          <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
         </div>
       )}
 
@@ -521,7 +521,7 @@ export default function CreditApplicationPage() {
             </div>
             {/* 期望额度 */}
             <div className="space-y-1">
-              <Label className="text-xs">期望授信额度（USD 等值 · 选填）</Label>
+              <Label className="text-xs">期望授信额度（USDC · 选填）</Label>
               <Input type="number" value={expectedAmount} onChange={(e) => setExpectedAmount(e.target.value)} placeholder="如 2000000" className="h-9 text-sm" />
             </div>
 

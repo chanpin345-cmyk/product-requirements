@@ -15,8 +15,8 @@
 /** 转账业务类型（决定详情页文案与仓单展示口径） */
 export type TransferBizType =
   | 'wallet_transfer'      // 钱包内主动转账
-  | 'pledge_release'       // 金融机构 USD 等值 放款
-  | 'redemption_repay'     // 商户解押还款（本息 USD 等值）
+  | 'pledge_release'       // 金融机构 USDC 放款
+  | 'redemption_repay'     // 商户解押还款（本息 USDC）
   | 'token_transfer_in';   // 仓单数字凭证转币入池
 
 export const TRANSFER_BIZ_LABELS: Record<TransferBizType, string> = {

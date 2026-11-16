@@ -209,7 +209,7 @@ export default function ScfCreditsPage() {
     if (!firstTarget) return;
     const limit = Number(firstLimit);
     if (!Number.isFinite(limit) || limit <= 0) {
-      toast.error('请核定授信额度（USD 等值，需大于 0）');
+      toast.error('请核定授信额度（USDC，需大于 0）');
       return;
     }
     setSubmitting(true);
@@ -233,7 +233,7 @@ export default function ScfCreditsPage() {
     if (!secondTarget) return;
     const limit = Number(secondLimit);
     if (!Number.isFinite(limit) || limit <= 0) {
-      toast.error('请确认授信额度（USD 等值，需大于 0）');
+      toast.error('请确认授信额度（USDC，需大于 0）');
       return;
     }
     setSubmitting(true);
@@ -421,7 +421,7 @@ export default function ScfCreditsPage() {
                                     <div className="flex items-center gap-2 min-w-0">
                                       <span className="font-medium text-gray-700 shrink-0">第 {h.round} 轮</span>
                                       <span className="text-gray-500 truncate">
-                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USD 等值`
+                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
                                           : h.status === 'rejected' ? `已驳回（${h.rejectedStage === 'second' ? '复核' : '初审'}）· ${h.rejectReason}`
                                           : CREDIT_STATUS_LABELS[h.status]}
                                       </span>
@@ -493,7 +493,7 @@ export default function ScfCreditsPage() {
                   <CreditRegionFilesList a={firstTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
-                <Label>核定授信额度（USD 等值）<span className="text-red-500">*</span></Label>
+                <Label>核定授信额度（USDC）<span className="text-red-500">*</span></Label>
                 <Input type="number" value={firstLimit} onChange={(e) => setFirstLimit(e.target.value)} className="h-11" placeholder="预填期望额度，可调整" />
                 <p className="text-[11px] text-gray-400">生效授信额度由业务主管复核确认或调整后落定（finalLimit）——作为质押审批核定金额的硬上限。</p>
               </div>
@@ -577,7 +577,7 @@ export default function ScfCreditsPage() {
                   <CreditRegionFilesList a={secondTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
-                <Label>生效授信额度（USD 等值）<span className="text-red-500">*</span>
+                <Label>生效授信额度（USDC）<span className="text-red-500">*</span>
                   <span className="text-[11px] font-normal text-gray-400 ml-1">可确认初审核定值或调整——以本值为质押审批硬上限</span>
                 </Label>
                 <Input type="number" value={secondLimit} onChange={(e) => setSecondLimit(e.target.value)} className="h-11" />

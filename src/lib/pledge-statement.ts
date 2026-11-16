@@ -104,10 +104,10 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
 }
 
 /** 三表表头（数据构建与合计行共用） */
-export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USD 等值）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USD 等值）', '借款利息合计（USD 等值）', '在途借款余额（USD 等值）', '在途应计利息（USD 等值）', '已质押数字凭证', '可质押数字凭证'];
-export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USD 等值）', '已放款本金（USD 等值）', '年化利率（%）', '借款周期（天）', '合同周期利息（USD 等值）', '应计利息（USD 等值）', '放款时间', '放款 TxHash', '锁定商品'];
-export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押数字凭证', '解押状态', '本金（USD 等值）', '利息（USD 等值）', '本息合计（USD 等值）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
-export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USD 等值）', '货权归属'];
+export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '在途借款余额（USDC）', '在途应计利息（USDC）', '已质押数字凭证', '可质押数字凭证'];
+export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '合同周期利息（USDC）', '应计利息（USDC）', '放款时间', '放款 TxHash', '锁定商品'];
+export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押数字凭证', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
+export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USDC）', '货权归属'];
 
 /** 仓单借款状态判定（V9.66）：活跃质押链状态 = 在途借款（计息中），其余 = 已结清/无借款 */
 const ACTIVE_PLEDGE_STATES = ['pledged', 'approved', 'transferred', 'accruing', 'partially_redeemed', 're_pledged'];

@@ -19,7 +19,7 @@ export interface WarehouseReceiptItem {
   quantity: number;
   /** 单位 */
   unit: string;
-  /** 报关单价（USD 等值 计价） */
+  /** 报关单价（USDC 计价） */
   unitPrice: number;
   /** 报关价总估值（数量 × 报关单价） */
   subtotal: number;
@@ -675,9 +675,9 @@ export function getReceiptById(id: string): WarehouseReceipt | undefined {
   return WAREHOUSE_RECEIPTS.find((r) => r.id === id || r.receiptNo === id);
 }
 
-/** 仓单系统统一计价单位：港元USD 等值 USD 等值（全程无人民币口径） */
+/** 仓单系统统一计价单位：港元USDC USDC（全程无人民币口径） */
 export function formatReceiptValue(value: number): string {
-  return `USD 等值 ${value.toLocaleString('zh-CN')}`;
+  return `USDC ${value.toLocaleString('zh-CN')}`;
 }
 
 /* ============ 价值占比 ↔ 数字凭证数量映射（创建时核定，生命周期内不变） ============ */

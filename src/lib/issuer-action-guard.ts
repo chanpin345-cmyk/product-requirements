@@ -86,14 +86,14 @@ export function checkCreditGate(action: CreditGateAction): { ok: boolean; title:
         return {
           ok: false,
           title: '授信额度已用尽',
-          description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USD 等值 已被在途借款占用（剩余 0）——授信额度用尽期间不能发起新的数字凭证创建申请，请先调整授信额度或重新申请授信；解质押 / 使用钱包 / 销毁数字凭证不受影响`,
+          description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——授信额度用尽期间不能发起新的数字凭证创建申请，请先调整授信额度或重新申请授信；解质押 / 使用钱包 / 销毁数字凭证不受影响`,
           noCreditAtAll: false,
         };
       }
       return {
         ok: false,
         title: '授信额度已用尽',
-        description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USD 等值 已被在途借款占用（剩余 0）——在获得有效授信审批之前不能发起新的质押借款（可申请解质押 / 使用钱包 / 销毁数字凭证），请调整授信额度`,
+        description: `生效授信 ${validity.credit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC 已被在途借款占用（剩余 0）——在获得有效授信审批之前不能发起新的质押借款（可申请解质押 / 使用钱包 / 销毁数字凭证），请调整授信额度`,
         noCreditAtAll: false,
       };
     }

@@ -86,7 +86,7 @@ export interface WarehouseCreditApplication {
   financeMaterial: PledgeExtraMaterialFile;
   /** 其他补充资料（选传可多份；历史口径，保留兼容） */
   extraMaterials: PledgeExtraMaterialFile[];
-  /** 期望授信额度（USD 等值，选填参考值） */
+  /** 期望授信额度（USDC，选填参考值） */
   expectedAmount?: number;
   status: CreditApplicationStatus;
   /** 初审核定授信额度（初审通过落，复核前的建议值） */

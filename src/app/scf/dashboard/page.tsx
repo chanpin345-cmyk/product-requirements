@@ -72,7 +72,7 @@ export default function ScfDashboardPage() {
         {[
           { icon: Lock, label: '在押仓单', value: `${stats.pledgedCount}`, hint: `待审批 ${stats.pendingApprovals} 笔` },
           { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '' },
-          { icon: CircleDollarSign, label: 'USD 等值 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '' },
+          { icon: CircleDollarSign, label: 'USDC 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '' },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">
