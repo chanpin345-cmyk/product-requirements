@@ -25,10 +25,10 @@ export type DemoRole =
   | 'intermediary_secretary'     // 基金秘书
   | 'intermediary_licensed'      // 持牌券商（接管 RWA 运营）
   | 'intermediary_contract_tech'
-  | 'scf_huiyin'                 // 汇银供应链金融后台（仓单代币化 · 演示直进）
+  | 'scf_huiyin'                 // 金融机构供应链金融后台（仓单凭证数字化 · 演示直进）
   | 'custody_system'             // RWA 代币托管钱包系统（V8.0 · 演示直进）
   | 'wallet_console'             // Starrysea 钱包后台（V9.23 · 演示直进）
-  | 'wms_warehouse'              // 汇银无锡仓仓库管理系统 WMS（V9.29 · 锁仓/解锁仓凭证 · 演示直进）
+  | 'wms_warehouse'              // 金融机构无锡仓仓库管理系统 WMS（V9.29 · 锁仓/解锁仓凭证 · 演示直进）
   | 'admin';
 
 // ===== 中介机构身份判定 =====
@@ -165,8 +165,8 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   },
   {
     key: 'scf_huiyin',
-    label: '汇银供应链金融后台',
-    description: '仓单代币化 · 质押池配置与汇银资产视图',
+    label: '金融机构供应链金融后台',
+    description: '仓单凭证数字化 · 质押池配置与金融机构资产视图',
     icon: '🏦',
     color: 'text-teal-700',
     bgClass: 'bg-teal-50 border-teal-200 hover:bg-teal-100',
@@ -174,7 +174,7 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   {
     key: 'custody_system',
     label: 'RWA 代币托管钱包系统',
-    description: '仓单代币化 · 三类托管地址管理与代币流水',
+    description: '仓单凭证数字化 · 三类托管地址管理与代币流水',
     icon: '🔐',
     color: 'text-indigo-600',
     bgClass: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100',
@@ -189,8 +189,8 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   },
   {
     key: 'wms_warehouse',
-    label: '汇银无锡仓 · 仓库管理系统',
-    description: '仓单代币化 · 锁仓凭证与解锁仓凭证上传（WMS）',
+    label: '金融机构无锡仓 · 保税仓管理系统',
+    description: '仓单凭证数字化 · 锁仓凭证与解锁仓凭证上传（WMS）',
     icon: '🏭',
     color: 'text-amber-700',
     bgClass: 'bg-amber-50 border-amber-200 hover:bg-amber-100',

@@ -5,13 +5,13 @@ import { Users, Shield, Building2, BriefcaseBusiness, Warehouse, Vault, Wallet, 
 
 const portalItems = [
   { title: '投资者入口', href: '/auth/investor/login', desc: '登录、注册、找回密码、KYC/KYB 与升级认证', icon: Users },
-  { title: '发行方入口', href: '/auth/issuer/login', desc: '登录、注册、企业证照上传、汇银无锡仓联合登录', icon: Shield },
+  { title: '发行方入口', href: '/auth/issuer/login', desc: '登录、注册、企业证照上传、金融机构无锡仓联合登录', icon: Shield },
   { title: '中介机构入口', href: '/auth/intermediary/login', desc: '持牌券商、基金秘书、律所等中介机构登录', icon: BriefcaseBusiness },
   { title: '管理后台入口', href: '/auth/admin/login', desc: '平台管理员登录、审核与配置入口', icon: Building2 },
-  { title: '汇银供应链金融后台入口', href: '/auth/scf/login', desc: '汇银内部池管理员登录：质押池配置、质押审批与放款', icon: Warehouse, accent: 'emerald' as const },
+  { title: '金融机构供应链金融后台入口', href: '/auth/scf/login', desc: '金融机构内部池管理员登录：质押池配置、质押审批与放款', icon: Warehouse, accent: 'emerald' as const },
   { title: 'RWA 代币托管钱包系统入口', href: '/auth/custody/login', desc: '托管系统登录：三类托管地址管理、商家代币台账、质押池与逾期地址流水', icon: Vault, accent: 'indigo' as const },
   { title: 'Starrysea 钱包后台入口', href: '/auth/wallet/login', desc: '独立钱包后台登录：纯钱包模块（激活/恢复 MPC 钱包、资产、转账、记录、安全），不开放自助注册', icon: Wallet, accent: 'sky' as const },
-  { title: '汇银无锡仓 · 仓库管理系统入口', href: '/auth/wms/login', desc: '仓库管理员登录：质押锁仓凭证与解押解锁仓凭证上传（WMS），不开放自助注册', icon: Factory, accent: 'amber' as const },
+  { title: '金融机构无锡仓 · 保税仓管理系统入口', href: '/auth/wms/login', desc: '仓库管理员登录：质押锁仓凭证与解押解锁仓凭证上传（WMS），不开放自助注册', icon: Factory, accent: 'amber' as const },
 ];
 
 export default function AuthRootPage() {

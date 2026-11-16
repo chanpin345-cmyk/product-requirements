@@ -384,7 +384,7 @@ const addressShort = (address: string) => {
 };
 
 export default function ContractProjectsPage() {
-  // 合并任务中心「录入代币合约信息 / 仓单代币化铸币」写入 localStorage 的记录（starrysea_contract_records）
+  // 合并任务中心「录入代币合约信息 / 仓单凭证数字化数字凭证创建」写入 localStorage 的记录（starrysea_contract_records）
   const [contracts, setContracts] = useState<ContractRecord[]>(() => {
     if (typeof window === 'undefined') return initialMockContracts;
     try {
@@ -397,7 +397,7 @@ export default function ContractProjectsPage() {
       return initialMockContracts;
     }
   });
-  // 监听仓单代币化信号：铸币任务完成后合约工作台实时刷新
+  // 监听仓单凭证数字化信号：铸币任务完成后合约工作台实时刷新
   const warehouseSignal = useWarehouseTokenizationSignal();
   useEffect(() => {
     if (warehouseSignal === 0) return;

@@ -90,7 +90,7 @@ export function WalletContactsPanel({ account }: { account: WalletAccountKind })
             {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
             <div className="space-y-1.5">
               <Label>联系人名称 <span className="text-red-500">*</span></Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="如 汇银质押池" />
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="如 金融机构质押池" />
             </div>
             <div className="space-y-1.5">
               <Label>钱包地址 <span className="text-red-500">*</span></Label>

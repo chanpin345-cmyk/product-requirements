@@ -99,7 +99,7 @@ function useTransferDetail(record: WalletTransferRecord | null, account: WalletA
 
     const fromAddress = isIn ? record.counterpartyAddress : (acct?.mpcAddress || '—');
     const toAddress = isIn ? (acct?.mpcAddress || '—') : record.counterpartyAddress;
-    const fromLabel = isIn ? (record.counterpartyLabel || '外部地址') : (acct ? `${acct.kind === 'merchant' ? '商户钱包' : acct.kind === 'huiyin' ? '汇银管理员钱包' : 'Starrysea 平台钱包'}` : '本钱包');
+    const fromLabel = isIn ? (record.counterpartyLabel || '外部地址') : (acct ? `${acct.kind === 'merchant' ? '商户钱包' : acct.kind === 'huiyin' ? '金融机构管理员钱包' : 'Starrysea 平台钱包'}` : '本钱包');
     const toLabel = isIn ? '本钱包' : (record.counterpartyLabel || '外部地址');
     const bizLabel = record.counterpartyLabel || (isIn ? '收款（转入）' : '转账（转出）');
 

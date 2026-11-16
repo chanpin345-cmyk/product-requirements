@@ -237,7 +237,7 @@ export function PrdFlowDiagrams({
 function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accent: PrdDocMeta['accent'] }) {
   // 预设五步路径（SVG 坐标系 800×720，preserveAspectRatio=none 拉伸对齐容器）。
   // 框位（SVG 坐标）：商家 x[60,240] y[300,440]；保税仓 x[510,730] y[70,190]；
-  // 汇银 x[510,730] y[300,420]；供货商 x[510,730] y[530,650]——间距充裕，起终点贴框边
+  // 金融机构 x[510,730] y[300,420]；供货商 x[510,730] y[530,650]——间距充裕，起终点贴框边
   const PATHS = [
     { d: 'M 238 296 C 350 252, 400 214, 470 214', stroke: '#6366f1', width: 3, dash: false, marker: 'ef-arr-indigo' },
     { d: 'M 600 263 L 600 307', stroke: '#475569', width: 2.5, dash: false, marker: 'ef-arr-dark' },
@@ -258,7 +258,7 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
       {/* 桌面端 */}
       <div className="hidden md:block max-w-4xl mx-auto">
         <div className="relative min-h-[720px]">
-          {/* 布局：左侧商家列 + 右侧海外虚线大区（保税仓/汇银/供货商竖排，间距充裕） */}
+          {/* 布局：左侧商家列 + 右侧海外虚线大区（保税仓/金融机构/供货商竖排，间距充裕） */}
           <div className="grid grid-cols-[1fr_1.2fr] gap-16 items-center min-h-[720px]">
             <div className="flex justify-center">
               <div className="relative">
@@ -281,7 +281,7 @@ function EntityFlowDiagram({ diagram, accent }: { diagram: PrdFlowDiagram; accen
                   <div className="mt-0.5 text-xs text-slate-400">海外 · 仓储</div>
                 </div>
                 <div className="w-56 rounded-xl border-2 border-slate-700 bg-slate-900 px-8 py-5 text-center shadow-md">
-                  <div className="text-lg font-bold text-white">汇银</div>
+                  <div className="text-lg font-bold text-white">金融机构</div>
                   <div className="mt-0.5 text-xs text-slate-400">海外 · 金融</div>
                 </div>
                 <div className="w-56 rounded-xl border-2 border-slate-700 bg-slate-900 px-8 py-5 text-center shadow-md">

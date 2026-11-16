@@ -8,7 +8,7 @@ import { getWalletConsoleAccount } from '@/lib/wallet-console-auth';
 
 /**
  * Starrysea 钱包后台 · 钱包总览（V9.23）
- * 独立门户 /wallet：纯钱包模块（与发行方 /issuer/warehouse/wallet、汇银 /scf/wallet 同款功能），
+ * 独立门户 /wallet：纯钱包模块（与发行方 /issuer/warehouse/wallet、金融机构 /scf/wallet 同款功能），
  * 账户为独立的「Starrysea 平台钱包」——未激活 → 激活向导（创建/恢复，含「钱包创建中」加载态）；
  * 已激活 → 资产/转账/收款/记录/联系人 五 Tab。
  */

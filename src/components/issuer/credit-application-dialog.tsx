@@ -166,7 +166,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
         toast.error('授信申请提交失败', { description: '请检查资料后重试；若多次失败请刷新页面后重新提交' });
         return;
       }
-      toast.success('授信申请已提交，待汇银业务专员初审', {
+      toast.success('授信申请已提交，待金融机构业务专员初审', {
         description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 客户信息清单与香港/内地双公司材料已随申请归档 · 必传文件已齐备`,
       });
       onOpenChange(false);
@@ -236,7 +236,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                 <div className="rounded-md border border-red-200 bg-red-50/70 p-2.5 text-xs text-red-700 space-y-0.5">
                   <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
                   <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
-                  <div className="text-red-600">请在下方重新提交授信申请，汇银重新审批生效后方可发起质押借款。</div>
+                  <div className="text-red-600">请在下方重新提交授信申请，金融机构重新审批生效后方可发起质押借款。</div>
                 </div>
               )}
 
@@ -342,7 +342,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                   {/* 授信负责人 */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">授信负责人 <span className="text-red-500">*</span>
-                      <span className="text-[11px] font-normal text-gray-400 ml-1">汇银审核过程中对接联络人</span>
+                      <span className="text-[11px] font-normal text-gray-400 ml-1">金融机构审核过程中对接联络人</span>
                     </Label>
                     <div className="grid grid-cols-3 gap-2">
                       <Input value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} placeholder="姓名" className="h-9 text-sm" />
@@ -442,7 +442,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                   </div>
                   {/* 期望额度 */}
                   <div className="space-y-1">
-                    <Label className="text-xs">期望授信额度（USDC）<span className="text-[11px] font-normal text-gray-400 ml-1">选填 · 汇银核定结果以此为准外另行评定</span></Label>
+                    <Label className="text-xs">期望授信额度（USDC）<span className="text-[11px] font-normal text-gray-400 ml-1">选填 · 金融机构核定结果以此为准外另行评定</span></Label>
                     <Input type="number" value={expectedAmount} onChange={(e) => setExpectedAmount(e.target.value)} placeholder="如 2000000" className="h-9 text-sm" />
                   </div>
                 </div>

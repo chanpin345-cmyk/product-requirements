@@ -17,7 +17,7 @@ import { WalletContactsPanel } from './wallet-contacts-panel';
 import { WalletTransferDetailDialog } from './wallet-transfer-detail-dialog';
 
 /**
- * 钱包仪表盘（共享壳组件，商户/汇银双账户复用 · V9.3 借鉴 BTCking 交互）：
+ * 钱包仪表盘（共享壳组件，商户/金融机构双账户复用 · V9.3 借鉴 BTCking 交互）：
  * 未激活 → 激活向导；已激活 → 资产汇总卡 + 五功能 Tab（V9.44 下线「安全」模块）。
  * 资产 Tab 资产行可点击 → 进入「资产详情」内嵌视图（大字余额 + 收款/转账双大按钮 + 该资产流水）。
  */

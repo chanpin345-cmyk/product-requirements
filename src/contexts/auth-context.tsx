@@ -282,7 +282,7 @@ interface AuthContextType {
   getWhitelistWallets: () => WalletInfo[];
   isWalletWhitelisted: (address: string) => boolean;
   issuerLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
-  /** 汇银无锡仓联合登录：仓库系统授权成功后，以「无锡仓商户」身份登录发行方门户 */
+  /** 金融机构无锡仓联合登录：仓库系统授权成功后，以「无锡仓商户」身份登录发行方门户 */
   huiyinJointLogin: () => Promise<{ success: boolean; message?: string }>;
   registerIssuer: (data: IssuerRegisterData) => Promise<{ success: boolean; message?: string }>;
   issuerChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
@@ -787,13 +787,13 @@ function getMockIssuers(): IssuerUser[] {
       kycStatus: 'kyb_verified',
       password: 'Huiyin@2026',
       twoFactorEnabled: false,
-      companyName: '无锡德汇贸易有限公司（汇银无锡仓商户）',
+      companyName: '无锡德汇贸易有限公司（金融机构无锡仓商户）',
       registrationNumber: '91320200MA1WHX2026',
       jurisdiction: '江苏省无锡市',
       registrationDate: '2025-03-18',
       country: 'CN',
       city: '无锡',
-      address: '江苏省无锡市新吴区汇银无锡仓综合保税区 6 号库',
+      address: '江苏省无锡市新吴区金融机构无锡仓综合保税区 6 号库',
       contactName: '无锡仓商户',
       contactPhone: '+86 510 8888 6666',
       contactEmail: 'wuxi-merchant@huiyin-warehouse.com',
@@ -1035,7 +1035,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // 汇银无锡仓联合登录：仓库系统授权成功后直接以「无锡仓商户」登录发行方门户（跳过密码/2FA——信任来自仓库系统授权）
+  // 金融机构无锡仓联合登录：仓库系统授权成功后直接以「无锡仓商户」登录发行方门户（跳过密码/2FA——信任来自仓库系统授权）
   const huiyinJointLogin = async (): Promise<{ success: boolean; message?: string }> => {
     setIsLoading(true);
     try {

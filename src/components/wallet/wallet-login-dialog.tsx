@@ -25,7 +25,7 @@ export function WalletLoginDialog({ open, onOpenChange, kind, walletLabel, onSuc
   open: boolean;
   onOpenChange: (open: boolean) => void;
   kind: WalletAccountKind;
-  /** 弹窗标题用钱包名；缺省取 WALLET_ACCOUNT_LABELS[kind]（商户钱包 / 汇银管理员钱包 / Starrysea 平台钱包） */
+  /** 弹窗标题用钱包名；缺省取 WALLET_ACCOUNT_LABELS[kind]（商户钱包 / 金融机构管理员钱包 / Starrysea 平台钱包） */
   walletLabel?: string;
   /** 验证成功回调（调用方在此接续原敏感操作弹窗） */
   onSuccess: () => void;

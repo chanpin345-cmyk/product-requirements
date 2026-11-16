@@ -52,7 +52,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
   const [credIssuedCode, setCredIssuedCode] = useState('');
   const [credTwoFaCode, setCredTwoFaCode] = useState('');
   /**
-   * V9.10：转账自动关联业务——收款地址 = 汇银 USDC 收款地址（getHkdapReceiveAddress）
+   * V9.10：转账自动关联业务——收款地址 = 金融机构 USDC 收款地址（getHkdapReceiveAddress）
    * 且存在「待还款」解押申请（approved）时，提示用户该笔转账将作为解押还款关联仓单；
    * 确认转账后 note 自动写入「解押还款 · 仓单号」，详情弹窗即展示业务关联。
    */
@@ -62,7 +62,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
     if (preselectSymbol) setAssetSymbol(preselectSymbol);
   }, [preselectSymbol]);
 
-  // V9.10：收款地址 = 汇银 USDC 收款地址时，自动检测该商户「待还款」解押申请（approved）
+  // V9.10：收款地址 = 金融机构 USDC 收款地址时，自动检测该商户「待还款」解押申请（approved）
   useEffect(() => {
     if (account !== 'merchant' || mode !== 'transfer') return;
     const hkdapAddr = getHkdapReceiveAddress();
@@ -249,7 +249,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         </CardHeader>
         <CardContent className="space-y-3">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">{error}</div>}
-          {/* V9.10：解押还款自动关联提示（收款地址 = 汇银收款地址 + 存在待还款申请时显示） */}
+          {/* V9.10：解押还款自动关联提示（收款地址 = 金融机构收款地址 + 存在待还款申请时显示） */}
           {pendingRedemption && (
             <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 space-y-0.5">
               <div className="font-medium">检测到待还款解押申请——本笔转账将自动关联该笔解押</div>

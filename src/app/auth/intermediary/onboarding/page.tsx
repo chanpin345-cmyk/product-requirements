@@ -28,10 +28,10 @@ const INTERMEDIARY_ROLE_LABEL_MAP: Record<DemoRole, string> = {
   intermediary_secretary: '基金秘书',
   intermediary_licensed: '持牌券商',
   intermediary_contract_tech: '合约技术服务机构',
-  scf_huiyin: '汇银供应链金融后台',
+  scf_huiyin: '金融机构供应链金融后台',
   custody_system: 'RWA 代币托管钱包系统',
   wallet_console: 'Starrysea 钱包后台',
-  wms_warehouse: '汇银无锡仓 · 仓库管理系统',
+  wms_warehouse: '金融机构无锡仓 · 保税仓管理系统',
   admin: '管理员',
 };
 

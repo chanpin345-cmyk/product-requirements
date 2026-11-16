@@ -30,7 +30,7 @@ export function clearWalletConsoleLogin() {
   sessionStorage.removeItem(SESSION_KEY);
 }
 
-/** 演示账户凭证（localStorage 存储，与托管 / 汇银后台同形态） */
+/** 演示账户凭证（localStorage 存储，与托管 / 金融机构后台同形态） */
 const ACCOUNT_KEY = 'starryseaWalletConsoleAccount';
 
 export interface WalletConsoleAccount {

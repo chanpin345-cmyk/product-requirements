@@ -241,7 +241,7 @@ export default function IssuerSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-1.5">
-            <Building2 className="h-4 w-4 text-emerald-600" /> 客户信息及资料清单（仓单代币化 · 随授信申请归档）
+            <Building2 className="h-4 w-4 text-emerald-600" /> 客户信息及资料清单（仓单凭证数字化 · 随授信申请归档）
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -294,7 +294,7 @@ export default function IssuerSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-1.5">
-            <CreditCard className="h-4 w-4 text-blue-600" /> 企业预授信（汇银 · 质押借款额度上限）
+            <CreditCard className="h-4 w-4 text-blue-600" /> 企业预授信（金融机构 · 质押借款额度上限）
           </CardTitle>
         </CardHeader>
         <CardContent>

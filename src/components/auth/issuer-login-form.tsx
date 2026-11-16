@@ -358,7 +358,7 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               )}
             </Button>
 
-            {/* 第三方联合登录：汇银无锡仓 */}
+            {/* 第三方联合登录：金融机构无锡仓 */}
             <div className="relative py-1">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
@@ -374,9 +374,9 @@ export function IssuerLoginForm({ className }: IssuerLoginFormProps) {
               onClick={handleHuiyinJointLogin}
             >
               <Warehouse className="h-4 w-4 mr-2 text-emerald-600" />
-              汇银无锡仓 · 联合登录
+              金融机构无锡仓 · 联合登录
             </Button>
-            <p className="text-xs text-gray-400 text-center">跳转至汇银无锡仓仓库系统完成授权，授权后自动登录发行方门户</p>
+            <p className="text-xs text-gray-400 text-center">跳转至金融机构无锡仓仓库系统完成授权，授权后自动登录发行方门户</p>
           </form>
         )}
         
