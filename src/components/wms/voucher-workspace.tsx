@@ -38,7 +38,7 @@ import {
 } from '@/lib/warehouse-tokenization';
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
-const OPERATOR = '汇银无锡仓 · 仓库管理员';
+const OPERATOR = '金融机构无锡仓 · 保税仓管理员';
 const PAGE_SIZE = 10;
 
 /** 已交凭证行 */
@@ -326,7 +326,7 @@ export function VoucherPreviewDialog({ row, onClose }: { row: VoucherRow | null;
       open={row !== null}
       onOpenChange={(open) => !open && onClose()}
       title={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}预览 · ${row.receiptNo}` : '凭证预览'}
-      docLabel={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（汇银无锡仓 WMS）` : '凭证'}
+      docLabel={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（金融机构无锡仓 WMS）` : '凭证'}
       rows={row ? [
         ['凭证类型', row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'],
         ['仓单号', row.receiptNo],
@@ -456,7 +456,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
       toast.error('上传失败', { description: '该质押申请状态已变更（非待锁仓），请刷新后重试' });
       return false;
     }
-    toast.success('锁仓凭证已上传 · 该质押申请已进入汇银审批');
+    toast.success('锁仓凭证已上传 · 该质押申请已进入金融机构审批');
     setLockTarget(null);
     return true;
   };
@@ -576,7 +576,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
           ) : isLock ? (pageRows as LockPendingRow[]).map(({ receipt, pledge }) => (
             <div key={pledge.id} className="rounded-lg border border-amber-200 bg-amber-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
-                {/* V9.87 修订三：质押单号/归属仓单/归属商家/申请发起方/发起时间（质押代币与代币符号属汇银口径，仓库锁仓只对品核对商品） */}
+                {/* V9.87 修订三：质押单号/归属仓单/归属商家/申请发起方/发起时间（质押数字凭证与数字凭证符号属金融机构口径，保税仓锁仓只对品核对商品） */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3 min-w-0">
                   <Field label="质押单号"><span className="font-mono">{pledge.id}</span></Field>
                   <Field label="归属仓单"><span className="font-mono">{receipt.receiptNo}</span></Field>
@@ -609,7 +609,7 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
               return (
             <div key={redemption.id} className="rounded-lg border border-blue-200 bg-blue-50/30 p-4">
               <div className="flex items-start justify-between gap-3">
-                {/* V9.87 修订二：解押单号/归属质押单/归属仓单/归属商家/申请发起方/发起时间 + 解锁商品（金额/日期/TxHash 属汇银口径，仓库侧不需要） */}
+                {/* V9.87 修订二：解押单号/归属质押单/归属仓单/归属商家/申请发起方/发起时间 + 解锁商品（金额/日期/TxHash 属金融机构口径，保税仓侧不需要） */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 min-w-0">
                   <Field label="解押单号"><span className="font-mono">{redemption.id}</span></Field>
                   <Field label="归属质押单"><span className="font-mono">{redemption.pledgeId || '—'}</span></Field>

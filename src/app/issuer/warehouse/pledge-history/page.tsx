@@ -90,7 +90,7 @@ export default function PledgeHistoryPage() {
           className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-emerald-700 transition-colors w-fit"
           onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.href = '/issuer/warehouse/pledge-pool'; }}
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> 返回汇银质押池
+          <ArrowLeft className="h-3.5 w-3.5" /> 返回金融机构质押池
         </button>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

@@ -6,7 +6,7 @@ import { useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { WalletDashboard } from '@/components/wallet/wallet-dashboard';
 
 /**
- * 用户钱包 · 汇银 SCF 后台
+ * 用户钱包 · 金融机构 SCF 后台
  * 与商户钱包同款功能，账户数据独立；放款弹窗凭据验证取本钱包（邮箱验证码 + 身份验证器验证码）。
  */
 export default function ScfWalletPage() {
@@ -20,7 +20,7 @@ export default function ScfWalletPage() {
         <Wallet className="h-6 w-6 text-indigo-600" />
         用户钱包
       </h1>
-      {mounted && <WalletDashboard account="huiyin" accountLabel="汇银管理员钱包" boundEmail="scf@huiyin-warehouse.com" />}
+      {mounted && <WalletDashboard account="huiyin" accountLabel="金融机构管理员钱包" boundEmail="scf@huiyin-warehouse.com" />}
     </div>
   );
 }

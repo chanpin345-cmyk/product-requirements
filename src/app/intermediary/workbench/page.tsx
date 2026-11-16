@@ -122,8 +122,8 @@ const FIRST_LAUNCH_WALLET_FIELDS: Array<{
 }> = [
   { key: 'fundraisingPrimary', label: '募资钱包（项目方）', helper: '项目方募资入口，可维护多个钱包，并指定主募资钱包与副募资钱包用于收款、分账和容灾对账。', allowMultiple: true },
   { key: 'reserveIssuer', label: '备用金钱包（项目方）', helper: '项目方备用金与应急资金钱包，可维护多个钱包，并指定主备用金钱包与副备用金钱包用于手续费、垫资和应急流动性。', allowMultiple: true },
-  { key: 'mintReceipt', label: 'RWA代币铸币接收钱包（持牌券商）', helper: '由持牌券商维护，RWA 代币化完成后首先接收份额代币。', allowMultiple: false },
-  { key: 'operation', label: 'RWA代币运营钱包（持牌券商）', helper: '由持牌券商维护，负责白名单、公告通知、分红发放与后续运营调度。', allowMultiple: false },
+  { key: 'mintReceipt', label: '仓单数字化凭证创建接收钱包（持牌券商）', helper: '由持牌券商维护，仓单数字化凭证化完成后首先接收凭证数量数字凭证。', allowMultiple: false },
+  { key: 'operation', label: '仓单数字化凭证运营钱包（持牌券商）', helper: '由持牌券商维护，负责白名单、公告通知、分红发放与后续运营调度。', allowMultiple: false },
   { key: 'owner', label: 'Owner权限钱包（项目方）', helper: '项目方 Owner 权限钱包，用于保留核心治理权限与关键参数确认。', allowMultiple: false },
   { key: 'agent', label: 'Agent权限钱包（持牌券商）', helper: '持牌券商 Agent 权限钱包，用于执行白名单、投资者运营与链上运营动作。', allowMultiple: false },
 ];
@@ -185,8 +185,8 @@ const mockTasks: Task[] = [
   { id: '5', intermediaryType: 'accounting_firm', project: '亚太投资级债券基金', type: 'audit', status: 'pending', priority: 'medium', deadline: '2026-07-01', client: 'Asia Bond Partners', description: '半年度审计报告' },
   { id: '6', intermediaryType: 'security_audit_firm', project: '全球美元货币市场基金', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-06-12', client: '富通资管', description: '申购合约与白名单合约安全审计' },
   { id: '7', intermediaryType: 'security_audit_firm', project: '亚太投资级债券基金', type: 'security_audit', status: 'pending', priority: 'medium', deadline: '2026-06-26', client: '环球资本', description: '跨链部署脚本与管理员权限复测' },
-{ id: '8', intermediaryType: 'licensed_entity', project: '绿色能源基础设施基金', taskName: '首发任务 - 维护RWA资产6类钱包', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-05', client: '绿源资本', description: '在首发任务中维护当前 RWA 资产的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图等资料。' },
-{ id: '8-wallet-demo-unsubmitted', intermediaryType: 'licensed_entity', project: '亚太投资级债券基金', taskName: '首发任务 - 未提交6类钱包维护', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-28', client: '环球资本', description: '持牌券商需维护该 RWA 资产的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图后提交审核。' },
+{ id: '8', intermediaryType: 'licensed_entity', project: '绿色能源基础设施基金', taskName: '首发任务 - 维护数字化凭证6类钱包', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-05', client: '绿源资本', description: '在首发任务中维护当前 数字化凭证的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图等资料。' },
+{ id: '8-wallet-demo-unsubmitted', intermediaryType: 'licensed_entity', project: '亚太投资级债券基金', taskName: '首发任务 - 未提交6类钱包维护', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-28', client: '环球资本', description: '持牌券商需维护该 数字化凭证的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图后提交审核。' },
 
 { id: '9', intermediaryType: 'licensed_entity', project: '全球美元货币市场基金', type: 'investor_management', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '富通资管', description: '机构投资者额度调整与异常交易复核' },
   { id: '10', intermediaryType: 'licensed_entity', project: '标普500指数ETF', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-06-22', client: 'Index Fund Partners', description: '月度运营报告和投资者沟通公告' },
@@ -207,15 +207,15 @@ const mockTasks: Task[] = [
   { id: '25', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', taskName: '半年分红公告维护', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '富通资管', description: '2026 年上半年分红公告已完成维护并同步披露，包括分红金额、到账时间和税务说明。' },
   { id: '26', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: 'Q2 NAV 净值更新', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-08', client: '环球资本', description: 'Q2 末 NAV 净值更新', rejectReason: '净值波动较大（超过 3%），请补充底层资产估值变动说明及外部审计师确认函后重新提交。' },
   { id: '27', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: '分红政策更新', type: 'compliance', status: 'pending', priority: 'low', deadline: '2026-07-25', client: '环球资本', description: '更新基金分红政策说明文档，明确分红频率、分红比例和分红条件，并上传合规审核确认。' },
-  { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成代币合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
-  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 USDC/USDT 双币种入金、份额记账与 NAV 同步初始化。' },
+  { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成数字凭证合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
+  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 USD 等值/USDT 双币种入金、凭证数量记账与 NAV 同步初始化。' },
   { id: '30', intermediaryType: 'contract_tech_firm', project: '绿色能源基础设施基金', taskName: '白名单注册合约升级', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-26', client: '绿源资本', description: '升级 Polygon 白名单注册合约至 v1.2.0，新增 KYC 到期自动失效与批量同步优化逻辑。' },
   { id: '31', intermediaryType: 'contract_tech_firm', project: '科技创新股权基金', taskName: '治理合约部署', type: 'security_audit', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '科创投资管理有限公司', description: '基于 Arbitrum 部署股权基金治理合约，集成提案、投票、执行三段式流程与多重签名时间锁。' },
   { id: '32', intermediaryType: 'contract_tech_firm', project: '标普500指数ETF', taskName: 'NAV预言机合约开发', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-10', client: '富通资管', description: 'NAV 预言机合约开发与多签保护方案评审。', rejectReason: '多签阈值设置偏低（2/3），安全审计建议提升为 3/5 多签后再重新部署。' },
   { id: '33', intermediaryType: 'contract_tech_firm', project: '全球不动产收益基金', taskName: '收益分配合约草稿', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-08-05', client: '基金秘书', description: '面向不动产基金的收益分配合约草稿评审，尚未正式部署上链，待内部评审通过后安排部署。' },
-  { id: '34', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-07-28', client: '环球资本', description: '将代币合约从 v2.1.0 升级到 v2.2.0，修复批量转让事件顺序问题并优化 Gas 消耗。' },
+  { id: '34', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-07-28', client: '环球资本', description: '将数字凭证合约从 v2.1.0 升级到 v2.2.0，修复批量转让事件顺序问题并优化 Gas 消耗。' },
   { id: '35', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '合约部署与初始化记录归档', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-15', client: 'Global Asset Management', description: '资金池合约部署记录、初始化参数与 TxHash 已整理归档并交付发行方存档。' },
-  { id: '36', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '录入代币合约信息', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '环球资本', description: '根据持牌券商提供的代币参数，录入 RWA 代币合约信息，包括合约地址、代币名称、代币符号、精度、供应量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
+  { id: '36', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '录入数字凭证合约信息', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '环球资本', description: '根据持牌券商提供的数字凭证参数，录入 仓单数字化凭证合约信息，包括合约地址、数字凭证名称、数字凭证符号、精度、供应量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
 ];
 
 const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
@@ -285,7 +285,7 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
     ],
   },
   licensed_entity: {
-    name: '香港虚拟资产服务有限公司',
+    name: '香港数字凭证服务有限公司',
     type: '持牌券商',
     institutionCode: 'RWA-VASP-H9L2C8',
     approvedAt: '2026-02-26 09:45',
@@ -332,7 +332,7 @@ function withRoleParam(href: string, type: IntermediaryType) {
   return nextQuery ? `${path}?${nextQuery}` : path;
 }
 
-/** 铸币交付成功后同步合约工作台记录到 localStorage；放组件外避免渲染期调用 Date.now 等不纯函数 */
+/** 数字凭证创建成功后同步合约工作台记录到 localStorage；放组件外避免渲染期调用 Date.now 等不纯函数 */
 function appendContractRecord(input: {
   assetName: string; project: string; client: string; chain: string; contractAddress: string;
   tokenSymbol: string; mintTxHash: string; mintedAmount: number; note: string;
@@ -341,7 +341,7 @@ function appendContractRecord(input: {
   const timestamp = Date.now();
   const newRecord = {
     id: `contract_${timestamp}`,
-    name: `仓单代币化合约 · ${input.assetName}`,
+    name: `仓单凭证数字化合约 · ${input.assetName}`,
     project: input.project,
     client: input.client,
     type: 'erc3643_token',
@@ -358,12 +358,12 @@ function appendContractRecord(input: {
     deployer: '0xA6B7...8C9E',
     deployDate: new Date().toISOString().slice(0, 10),
     techLead: input.techLead,
-    description: `仓单代币化铸币交付：${input.note || '合约部署与铸造完成，代币已交付发行方'}`,
+    description: `仓单凭证数字化数字凭证创建：${input.note || '合约部署与创建完成，数字凭证已交付发行方'}`,
     upgradeHistory: [
       {
         version: 'v1.0.0',
         date: new Date().toISOString().slice(0, 10),
-        summary: `初始部署：仓单代币化铸币（TxHash ${input.mintTxHash.slice(0, 18)}…）`,
+        summary: `初始部署：仓单凭证数字化创建（TxHash ${input.mintTxHash.slice(0, 18)}…）`,
         txHash: input.mintTxHash,
       },
     ],
@@ -399,7 +399,7 @@ export default function IntermediaryWorkbenchPage() {
       }
     : INTERMEDIARY_PROFILE[myType];
   const [assignmentRefreshKey, setAssignmentRefreshKey] = useState(0);
-  // 监听仓单代币化状态信号：发行方提交铸币申请 → 任务列表实时出现新任务
+  // 监听仓单凭证数字化状态信号：发行方提交数字凭证创建申请 → 任务列表实时出现新任务
   const warehouseSignal = useWarehouseTokenizationSignal();
   useEffect(() => {
     if (warehouseSignal > 0) setAssignmentRefreshKey((prev) => prev + 1);
@@ -430,7 +430,7 @@ export default function IntermediaryWorkbenchPage() {
               : 'operation',
     status:
       assignment.status === 'completed'
-        ? (myType === 'contract_tech_firm' && assignment.taskType.includes('仓单代币化铸币') ? 'completed' : 'submitted')
+        ? (myType === 'contract_tech_firm' && assignment.taskType.includes('仓单凭证数字化创建') ? 'completed' : 'submitted')
         : assignment.status === 'blocked'
         ? 'rejected'
         : 'pending',
@@ -456,7 +456,7 @@ const [uploadFile, setUploadFile] = useState<File | null>(null);
 const [uploadNote, setUploadNote] = useState('');
 const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
   const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
-  /** 仓单代币化铸币交付表单：合约地址 / 链 / 代币符号 / 铸币 TxHash / 铸币数量 / 交付钱包地址 */
+  /** 仓单凭证数字化数字凭证创建表单：合约地址 / 链 / 数字凭证符号 / 创建 TxHash / 创建数量 / 交付钱包地址 */
   const [warehouseMintForm, setWarehouseMintForm] = useState({
     contractAddress: '',
     chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism',
@@ -467,15 +467,15 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
   });
   /** 合约自动化部署（V5.9，V7.8 扩为 10 环节逐步点亮）：9 个链上操作步骤 + 完成 */
   const AUTO_DEPLOY_STEPS = [
-    '部署代币合约',
+    '部署数字凭证合约',
     '部署商家身份',
-    '添加商家钱包到代币白名单',
-    '铸币给商家',
-    '部署汇银身份（质押池钱包）',
-    '添加质押池钱包到代币白名单',
-    '添加汇银身份（销毁池钱包）',
-    '添加销毁池钱包到代币白名单',
-    '解禁代币',
+    '添加商家钱包到数字凭证白名单',
+    '创建给商家',
+    '部署金融机构身份（质押池钱包）',
+    '添加质押池钱包到数字凭证白名单',
+    '添加金融机构身份（销毁池钱包）',
+    '添加销毁池钱包到数字凭证白名单',
+    '解禁数字凭证',
     '完成',
   ] as const;
   const [autoDeployStep, setAutoDeployStep] = useState(-1); // -1=未开始，0..9=进行中索引，10=全部完成
@@ -538,9 +538,9 @@ const isSecretaryTask = (task: Task) =>
 const isContractInfoEntryTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('录入') && (task.taskName || '').includes('合约');
 
-/** 仓单代币化铸币任务：发行方（汇银联合登录）提交铸币申请后自动派发给合约技术服务机构 */
+/** 仓单凭证数字化数字凭证创建任务：发行方（金融机构联合登录）提交数字凭证创建申请后自动派发给合约技术服务机构 */
 const isWarehouseMintTask = (task: Task) =>
-  myType === 'contract_tech_firm' && (task.taskName || '').includes('仓单代币化铸币');
+  myType === 'contract_tech_firm' && (task.taskName || '').includes('仓单凭证数字化创建');
 
 const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
   return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
@@ -659,7 +659,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     }
     if (contractEntryForm.type === 'erc3643_token' &&
       (!contractEntryForm.tokenInfo.tokenName.trim() || !contractEntryForm.tokenInfo.tokenSymbol.trim())) {
-      toast.error('请填写代币名称与代币符号');
+      toast.error('请填写数字凭证名称与数字凭证符号');
       return;
     }
     if (contractEntryForm.type === 'dividend' &&
@@ -746,14 +746,14 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     handleTaskSubmit(task, file as File, note);
   };
 
-  /** 仓单代币化铸币任务提交：填写交付信息 → 推进仓单状态机（部署中 → 已交付）→ 同步合约工作台 */
+  /** 仓单凭证数字化数字凭证创建任务提交：填写交付信息 → 推进仓单状态机（部署中 → 已交付）→ 同步合约工作台 */
   const handleWarehouseMintSubmit = (task: Task, file: File | null, note: string) => {
     if (!warehouseMintForm.contractAddress.trim() || !warehouseMintForm.mintTxHash.trim()) {
-      toast.error('请填写合约地址与铸币交易哈希');
+      toast.error('请填写合约地址与创建交易哈希');
       return;
     }
     if (!warehouseMintForm.tokenSymbol.trim()) {
-      toast.error('请填写代币符号（如 WHR001）');
+      toast.error('请填写数字凭证符号（如 WHR001）');
       return;
     }
     const assignment = getAssignmentByTaskId(task.id);
@@ -761,7 +761,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     const receiptId = assignment?.assetId || '';
     // 第一步：开始部署（deploying）
     startContractDeployment(receiptId, currentIntermediary?.contactPerson || '合约技术服务机构');
-    // 第二步：完成铸币交付（delivered_to_issuer）
+    // 第二步：完成数字凭证创建（delivered_to_issuer）
     const deliveredWallet = assignment?.description.match(/接收钱包：(.+)$/m)?.[1]?.trim() || '（见任务描述）';
     completeMintDelivery(
       receiptId,
@@ -789,8 +789,8 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       note: warehouseMintForm.note.trim() || note.trim(),
       techLead: currentIntermediary?.contactPerson || '孙工',
     });
-    toast.success('仓单铸币任务已完成，代币已交付发行方', {
-      description: '仓单状态已推进至「代币已交付发行方」，发行方门户与汇银供应链金融后台实时同步。',
+    toast.success('仓单数字凭证创建任务已完成，数字凭证已交付发行方', {
+      description: '仓单状态已推进至「数字凭证已交付发行方」，发行方门户与金融机构供应链金融后台实时同步。',
     });
     handleTaskSubmit(task, file as File, note);
   };
@@ -819,20 +819,20 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       // 步骤完成即回填对应交付字段
       if (step === 0) setWarehouseMintForm((f) => ({ ...f, contractAddress: artifacts.contractAddress }));
       if (step === 1) setWarehouseMintForm((f) => ({ ...f, note: `已部署商家身份合约 ${artifacts.identityContract.slice(0, 18)}…（ERC-3643 合规套件）` }));
-      if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `商家钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx.slice(0, 18)}…）` }));
+      if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `商家钱包已添加到数字凭证白名单（TxHash ${artifacts.whitelistTx.slice(0, 18)}…）` }));
       if (step === 3) {
         setWarehouseMintForm((f) => ({
           ...f,
           tokenSymbol: `WHR${stamp.slice(-3).toUpperCase()}`,
           mintTxHash: artifacts.mintTxHash,
-          note: `已铸币给商家钱包——到账 1 个仓单 RWA 代币（TxHash ${artifacts.mintTxHash.slice(0, 18)}…）`,
+          note: `已创建给商家钱包——到账 1 个仓单 仓单数字化凭证（TxHash ${artifacts.mintTxHash.slice(0, 18)}…）`,
         }));
       }
-      if (step === 4) setWarehouseMintForm((f) => ({ ...f, note: `已部署汇银身份合约，质押池钱包 ${artifacts.poolWalletAddress.slice(0, 18)}…（质押池托管/放款/还款收款）` }));
-      if (step === 5) setWarehouseMintForm((f) => ({ ...f, note: `质押池钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx2.slice(0, 18)}…）` }));
-      if (step === 6) setWarehouseMintForm((f) => ({ ...f, note: `已添加汇银身份（销毁池钱包 ${artifacts.burnWalletAddress.slice(0, 18)}…）` }));
-      if (step === 7) setWarehouseMintForm((f) => ({ ...f, note: `销毁池钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx3.slice(0, 18)}…）` }));
-      if (step === 8) setWarehouseMintForm((f) => ({ ...f, note: `代币已解禁——管理限制已解除，可正常转账交易` }));
+      if (step === 4) setWarehouseMintForm((f) => ({ ...f, note: `已部署金融机构身份合约，质押池钱包 ${artifacts.poolWalletAddress.slice(0, 18)}…（质押池托管/放款/还款收款）` }));
+      if (step === 5) setWarehouseMintForm((f) => ({ ...f, note: `质押池钱包已添加到数字凭证白名单（TxHash ${artifacts.whitelistTx2.slice(0, 18)}…）` }));
+      if (step === 6) setWarehouseMintForm((f) => ({ ...f, note: `已添加金融机构身份（销毁池钱包 ${artifacts.burnWalletAddress.slice(0, 18)}…）` }));
+      if (step === 7) setWarehouseMintForm((f) => ({ ...f, note: `销毁池钱包已添加到数字凭证白名单（TxHash ${artifacts.whitelistTx3.slice(0, 18)}…）` }));
+      if (step === 8) setWarehouseMintForm((f) => ({ ...f, note: `数字凭证已解禁——管理限制已解除，可正常转账交易` }));
     }
     setAutoDeployStep(AUTO_DEPLOY_STEPS.length);
     setAutoDeployRunning(false);
@@ -850,7 +850,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       : '报告覆盖范围与版本说明见附件（演示样例）',
     );
     if (isWarehouseMintTask(task)) {
-      // V9.110 演示预填：铸币交付表单直接填拟真合约要素（免启动自动化部署即可提交演示）
+      // V9.110 演示预填：数字凭证创建表单直接填拟真合约要素（免启动自动化部署即可提交演示）
       const stamp = Date.now().toString(16);
       setWarehouseMintForm({
         contractAddress: `0xA${stamp}c4E8b3d6F5a2C7b0E9f1A4c8D3b6F5a9E2c7`.slice(0, 42),
@@ -858,7 +858,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
         tokenSymbol: `WHR${stamp.slice(-3).toUpperCase()}`,
         mintTxHash: `0xD${stamp}8d4aC2b7E9f1A3c6B0d8E2f4A7c9B1e3F5a7D9c`.slice(0, 66),
         mintedAmount: '1',
-        note: '已部署 ERC-3643 合规套件并完成铸币交付（演示样例）',
+        note: '已部署 ERC-3643 合规套件并完成数字凭证创建（演示样例）',
       });
       setAutoDeployStep(-1);
       setAutoDeployRunning(false);
@@ -933,7 +933,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
   };
 
   const handleTaskSubmit = (task: Task, file: File, note: string) => {
-    // 仓单铸币等任务允许不传附件（file 为 null）
+    // 仓单创建等任务允许不传附件（file 为 null）
     const sizeMb = file ? file.size / 1024 / 1024 : 0;
     if (file && sizeMb > INTERMEDIARY_UPLOAD_MAX_SIZE_MB) {
       toast.error(`单文件不能超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB`);
@@ -972,15 +972,15 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       setTaskAttachments(nextAttachments);
       saveTaskAttachments(nextAttachments);
     }
-    // 仓单代币化铸币任务免审核（V5.9）：交付信息直接生效（推进仓单状态机），任务即时完成，不进「已处理请等待审核」
+    // 仓单凭证数字化数字凭证创建任务免审核（V5.9）：交付信息直接生效（推进仓单状态机），任务即时完成，不进「已处理请等待审核」
     if (isWarehouseMintTask(task)) {
       setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'completed' }));
       setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'completed' } : prev));
       setUploadFile(null);
       setSelectedTask(null);
       setShowTaskDialog(false);
-      toast.success('铸币任务已完成', {
-        description: `${task.project} 交付信息已生效（免审核），仓单代币已交付发行方，可在「已处理」列表查看。`,
+      toast.success('数字凭证创建任务已完成', {
+        description: `${task.project} 交付信息已生效（免审核），仓单数字凭证已交付发行方，可在「已处理」列表查看。`,
       });
       return;
     }
@@ -1320,7 +1320,7 @@ const onboardingRecord = registeredIntermediary
 	                    </p>
 	                    <p className="mt-1 text-xs text-gray-500">
 	                      {isFirstLaunchWalletTask(selectedTask)
-? `请维护当前 RWA 资产首发任务所需的 6 类钱包地址，并上传钱包地址确认表、审批文件或链上截图。单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。`
+? `请维护当前 数字化凭证首发任务所需的 6 类钱包地址，并上传钱包地址确认表、审批文件或链上截图。单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。`
                         : isSecretaryTask(selectedTask)
                           ? `请填写上方的维护数据，并上传对应的说明文件或审批材料。支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`
 	                        : `支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`}
@@ -1427,7 +1427,7 @@ const onboardingRecord = registeredIntermediary
                     <div className="space-y-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
                       <div className="flex items-center gap-2">
                         <Package className="h-4 w-4 text-emerald-700" />
-                        <p className="text-sm font-semibold text-emerald-900">仓单代币化铸币交付</p>
+                        <p className="text-sm font-semibold text-emerald-900">仓单凭证数字化数字凭证创建</p>
                         <p className="text-xs text-gray-500">合约自动化部署 → 自动填写交付材料 → 提交完成任务（免审核）</p>
                       </div>
 
@@ -1471,7 +1471,7 @@ const onboardingRecord = registeredIntermediary
                         )}
                       </div>
 
-                      {/* V9.28 合规：铸币前核验商家随附五类单据（采购合同/发货单/物流单据/报关单/入库单） */}
+                      {/* V9.28 合规：创建前核验商家随附五类单据（采购合同/发货单/物流单据/报关单/入库单） */}
                       {(() => {
                         const assignment = getAssignmentByTaskId(selectedTask.id);
                         const receiptId = assignment?.assetId || '';
@@ -1489,7 +1489,7 @@ const onboardingRecord = registeredIntermediary
                         <Input
                           value={warehouseMintForm.contractAddress}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, contractAddress: e.target.value })}
-                          placeholder="0x…（整仓代币化合约部署地址）"
+                          placeholder="0x…（整仓数字化合约部署地址）"
                           className="font-mono"
                           disabled={autoDeployRunning || autoDeployDone}
                         />
@@ -1513,12 +1513,12 @@ const onboardingRecord = registeredIntermediary
                           </Select>
                         </div>
                         <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">铸币数量（1 仓单 = 1 代币 · 固定）</Label>
+                          <Label className="text-xs text-gray-600">创建数量（1 仓单 = 1 数字凭证 · 固定）</Label>
                           <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 h-10 flex items-center text-sm text-gray-700">1</div>
                         </div>
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">代币符号 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
+                        <Label className="text-xs text-gray-600">数字凭证符号 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.tokenSymbol}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, tokenSymbol: e.target.value })}
@@ -1528,7 +1528,7 @@ const onboardingRecord = registeredIntermediary
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">铸币交易哈希 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
+                        <Label className="text-xs text-gray-600">创建交易哈希 * {autoDeployDone && <span className="text-[10px] text-emerald-600 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.mintTxHash}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintTxHash: e.target.value })}
@@ -1542,13 +1542,13 @@ const onboardingRecord = registeredIntermediary
                         <Textarea
                           value={warehouseMintForm.note}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, note: e.target.value })}
-                          placeholder="填写交付说明，例如部署环境、代币交付钱包、需发行方关注的事项"
+                          placeholder="填写交付说明，例如部署环境、数字凭证交付钱包、需发行方关注的事项"
                           className="min-h-16"
                           disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="rounded-lg border bg-emerald-50 p-3 text-xs text-emerald-800">
-                        提交后：仓单状态推进至「代币已交付发行方」，发行方门户实时刷新，可前往「汇银质押池」发起质押融资；记录同步至合约工作台与汇银供应链金融后台。
+                        提交后：仓单状态推进至「数字凭证已交付发行方」，发行方门户实时刷新，可前往「金融机构质押池」发起质押融资；记录同步至合约工作台与金融机构供应链金融后台。
                       </div>
                     </div>
                   )}
@@ -1564,12 +1564,12 @@ const onboardingRecord = registeredIntermediary
                         <Input
                           value={contractEntryForm.name}
                           onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })}
-                          placeholder="如：亚太投资级债券基金代币合约"
+                          placeholder="如：亚太投资级债券基金数字凭证合约"
                         />
                       </div>
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">关联 RWA 项目</Label>
+                          <Label className="text-xs text-gray-600">关联 数字化凭证项目</Label>
                           <Input
                             value={selectedTask.project}
                             disabled
@@ -1584,8 +1584,8 @@ const onboardingRecord = registeredIntermediary
                           >
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="erc20_token">ERC-20 代币合约</SelectItem>
-                              <SelectItem value="erc3643_token">ERC-3643 合规代币合约</SelectItem>
+                              <SelectItem value="erc20_token">ERC-20 数字凭证合约</SelectItem>
+                              <SelectItem value="erc3643_token">ERC-3643 合规数字凭证合约</SelectItem>
                               <SelectItem value="dividend">分红合约</SelectItem>
                               <SelectItem value="fund_pool">基金资金池合约</SelectItem>
                               <SelectItem value="whitelist_registry">白名单注册合约</SelectItem>
@@ -1636,19 +1636,19 @@ const onboardingRecord = registeredIntermediary
                         <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
                           <div className="flex items-center gap-2">
                             <FileCode className="h-4 w-4 text-emerald-700" />
-                            <p className="text-sm font-semibold text-emerald-900">代币信息</p>
+                            <p className="text-sm font-semibold text-emerald-900">数字凭证信息</p>
                           </div>
                           <div className="grid gap-3 md:grid-cols-2">
                             <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">代币名称 *</Label>
+                              <Label className="text-xs text-gray-600">数字凭证名称 *</Label>
                               <Input
                                 value={contractEntryForm.tokenInfo.tokenName}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenName: e.target.value } })}
-                                placeholder="如：亚太债券基金代币"
+                                placeholder="如：亚太债券基金数字凭证"
                               />
                             </div>
                             <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">代币符号 *</Label>
+                              <Label className="text-xs text-gray-600">数字凭证符号 *</Label>
                               <Input
                                 value={contractEntryForm.tokenInfo.tokenSymbol}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenSymbol: e.target.value } })}
@@ -1722,11 +1722,11 @@ const onboardingRecord = registeredIntermediary
                               />
                             </div>
                             <div className="grid gap-2 md:col-span-2">
-                              <Label className="text-xs text-gray-600">分红代币</Label>
+                              <Label className="text-xs text-gray-600">分红数字凭证</Label>
                               <Input
                                 value={contractEntryForm.dividendInfo.dividendToken}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendToken: e.target.value } })}
-                                placeholder="如：USDC 或 赎回份额对应的代币符号"
+                                placeholder="如：USD 等值 或 赎回凭证数量对应的数字凭证符号"
                               />
                             </div>
                           </div>
@@ -1756,7 +1756,7 @@ const onboardingRecord = registeredIntermediary
                               />
                             </div>
                             <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">提案代币持有量阈值</Label>
+                              <Label className="text-xs text-gray-600">提案数字凭证持有量阈值</Label>
                               <Input
                                 value={contractEntryForm.governanceInfo.proposalThreshold}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, proposalThreshold: e.target.value } })}

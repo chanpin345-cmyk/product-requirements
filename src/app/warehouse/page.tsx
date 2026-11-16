@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 仓单代币化 · 营销官网页（/warehouse，V9.90；V9.99 浅色化对齐门户风格）
- * 只展示仓单代币化、质押借款业务内容；「去质押借款」CTA 跳三方联合授权页。
+ * 仓单凭证数字化 · 营销官网页（/warehouse，V9.90；V9.99 浅色化对齐门户风格）
+ * 只展示仓单凭证数字化、质押借款业务内容；「去质押借款」CTA 跳三方联合授权页。
  * 浅色风格与发行方门户 / 金融机构后台一致（白底 + emerald 强调色）。
  */
 
@@ -30,7 +30,7 @@ export default function WarehouseLandingPage() {
   ];
 
   const metrics = [
-    { label: L.metricCurrency, value: 'USDC' },
+    { label: L.metricCurrency, value: 'USD 等值' },
     { label: L.metricOnline, value: L.metricTraceable },
     { label: L.metricWarehouse, value: L.metricLocked },
     { label: L.metricReview, value: L.metricReviewV },
@@ -283,7 +283,7 @@ export default function WarehouseLandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-slate-500 sm:flex-row">
           <div className="flex items-center gap-2">
             <Warehouse className="h-4 w-4" />
-            Starrysea RWA · 仓单代币化
+            Starrysea 仓单凭证数字化
           </div>
         </div>
       </footer>

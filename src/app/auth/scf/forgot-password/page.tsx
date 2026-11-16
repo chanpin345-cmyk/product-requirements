@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
- * 汇银供应链金融后台 · 忘记密码（轻量演示版）
- * 模拟发送内部邮箱重置链接——SCF 账户由汇银内部开通，无自助注册，重置走内部邮箱。
+ * 金融机构供应链金融后台 · 忘记密码（轻量演示版）
+ * 模拟发送内部邮箱重置链接——SCF 账户由金融机构内部开通，无自助注册，重置走内部邮箱。
  */
 export default function ScfForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
@@ -50,7 +50,7 @@ export default function ScfForgotPasswordPage() {
                 <div>
                   <p className="text-base font-semibold text-gray-900">重置邮件已发送</p>
                   <p className="mt-1 text-sm text-gray-500">
-                    已发送至汇银内部邮箱 <span className="font-medium">{account}</span>，请按邮件指引重置密码（30 分钟内有效）。
+                    已发送至金融机构内部邮箱 <span className="font-medium">{account}</span>，请按邮件指引重置密码（30 分钟内有效）。
                   </p>
                 </div>
                 <Button className="h-11 w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => setSuccess(false)}>
@@ -73,7 +73,7 @@ export default function ScfForgotPasswordPage() {
                   </div>
                 </div>
                 <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 p-3 text-xs text-gray-500 leading-relaxed">
-                  SCF 后台账户由汇银内部统一开通（无自助注册）。如果该账号存在，密码重置指引将发送至对应内部邮箱。
+                  SCF 后台账户由金融机构内部统一开通（无自助注册）。如果该账号存在，密码重置指引将发送至对应内部邮箱。
                 </div>
                 <Button type="submit" className="h-12 w-full bg-emerald-600 hover:bg-emerald-700" disabled={loading}>
                   {loading ? (
@@ -100,7 +100,7 @@ export default function ScfForgotPasswordPage() {
         </div>
 
         <p className="mt-4 text-center text-[11px] text-emerald-200/40">
-          汇银供应链金融部 · 仅限内部授权人员访问
+          金融机构供应链金融部 · 仅限内部授权人员访问
         </p>
       </div>
     </div>

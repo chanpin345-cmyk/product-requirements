@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 汇银审核文件面板（V9.34）——质押审批 / USDC 放款 / 解押核算审核 / 确认回款四个弹窗共用：
- * 审核商户铸币申请时提交的五类随附单据（采购合同/发货单/物流单据/报关单/入库单）
- * + 仓库后台（WMS）上传的锁仓凭证，逐份支持预览与下载。
+ * 金融机构审核文件面板（V9.34）——质押审批 / USD 等值 放款 / 解押核算审核 / 确认回款四个弹窗共用：
+ * 审核商户数字凭证创建申请时提交的五类随附单据（采购合同/发货单/物流单据/报关单/入库单）
+ * + 保税仓后台（WMS）上传的锁仓凭证，逐份支持预览与下载。
  * 数据按 receiptId 读状态机（mintMaterials + pledge.lockVoucher），只读展示。
  */
 
@@ -30,7 +30,7 @@ function fmtTime(iso?: string) {
 }
 
 /**
- * 审核文件面板：五类铸币材料 + 锁仓凭证逐行列示；includeContracts 时追加
+ * 审核文件面板：五类创建材料 + 锁仓凭证逐行列示；includeContracts 时追加
  * 业务管理员审批时上传的审批合同文件（借款合同/质押合同/担保合同/其他）——
  * 供财务管理员放款核验时查看同一批文件（V9.37）。
  * @param receiptId 仓单 id（读 mintMaterials / pledge.lockVoucher）
@@ -54,7 +54,7 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, includeContracts 
 
   const contractFiles = includeContracts ? (pledge?.contracts || []) : [];
   const rows: ReviewFileRow[] = [
-    // V9.50：质押材料快照优先（审的是提交轮副本），老记录/无快照回落铸币存档
+    // V9.50：质押材料快照优先（审的是提交轮副本），老记录/无快照回落创建存档
     ...MINT_MATERIAL_KEYS.map((k: MintMaterialKey) => ({
       key: k,
       label: MINT_MATERIAL_LABELS[k],
@@ -89,7 +89,7 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, includeContracts 
       : []),
   ];
   const uploadedCount = rows.filter((r) => r.file).length;
-  const panelTitle = title ?? (includeContracts ? '审核文件（铸币材料 + 锁仓凭证 + 审批合同）' : '审核文件（铸币材料 + 锁仓凭证）');
+  const panelTitle = title ?? (includeContracts ? '审核文件（创建材料 + 锁仓凭证 + 审批合同）' : '审核文件（创建材料 + 锁仓凭证）');
 
   return (
     <div className="rounded-lg border border-sky-200 bg-sky-50/50 p-3 space-y-2">
@@ -137,7 +137,7 @@ export function ReceiptReviewFilesPanel({ receiptId, pledgeId, includeContracts 
       </div>
       {row0Complete(rows) && (
         <div className="text-[11px] text-emerald-700 flex items-center gap-1">
-          <CheckCircle2 className="h-3 w-3" /> {includeContracts ? '铸币材料、锁仓凭证与审批合同齐全' : '铸币材料五类与锁仓凭证齐全'}
+          <CheckCircle2 className="h-3 w-3" /> {includeContracts ? '创建材料、锁仓凭证与审批合同齐全' : '创建材料五类与锁仓凭证齐全'}
         </div>
       )}
 
@@ -169,7 +169,7 @@ function row0Complete(rows: ReviewFileRow[]): boolean {
 /**
  * 更新文件展示模块（V9.50 · 仅 SCF 质押审批弹窗）：列示本轮相对上一轮被替换/新增/删除的质押材料，
  * 逐项标「新上传」徽章（replaced=替换 / added=新增，均文案「新上传」，副文案区分），
- * 供汇银复核。materialUpdateLog 为空（首轮提交或本轮无材料变更）时整块不渲染。
+ * 供金融机构复核。materialUpdateLog 为空（首轮提交或本轮无材料变更）时整块不渲染。
  */
 export function PledgeMaterialUpdatesPanel({ pledge, receiptNo }: {
   pledge: PledgeRecord;

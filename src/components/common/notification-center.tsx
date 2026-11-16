@@ -133,7 +133,7 @@ export function NotificationCenter() {
   const isIssuerPortal = pathname.startsWith('/issuer');
   const isScfPortal = pathname.startsWith('/scf');
   const isWmsPortal = pathname.startsWith('/wms');
-  // WMS 仓库后台：实时读取仓单状态机待办（待锁仓 / 待解锁凭证），与凭证工作台数字一致
+  // WMS 保税仓后台：实时读取仓单状态机待办（待锁仓 / 待解锁凭证），与凭证工作台数字一致
   const warehouseSignal = useWarehouseTokenizationSignal();
   const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
   const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
@@ -158,7 +158,7 @@ export function NotificationCenter() {
         {
           id: 'investor-todo-dividend',
           type: pendingDividends.length > 0 ? 'success' : 'info',
-          title: pendingDividends.length > 0 ? '我的下一步：领取待发放分红' : '我的下一步：浏览新的 RWA 产品',
+          title: pendingDividends.length > 0 ? '我的下一步：领取待发放分红' : '我的下一步：浏览新的 数字化凭证产品',
           description: pendingDividends.length > 0
             ? `当前有 ${pendingDividends.length} 个分红批次可领取。`
             : '查看资产风险、收益、锁定期和 KYC 门槛。',
@@ -343,14 +343,14 @@ export function NotificationCenter() {
           actionLabel: '去查看',
           source: 'todo',
         },
-        // 仓单系统（汇银无锡仓）消息提醒样例：质押 / 解质押 / 铸币交付 / 到期处置
+        // 仓单系统（金融机构无锡仓）消息提醒样例：质押 / 解质押 / 数字凭证创建 / 到期处置
         // 深链口径（V9.13）：actionUrl 带 receipt=<仓单ID>&filter=<质押池状态筛选>&action=<需操作消息的弹窗动作>，
         // 质押池页据此自动筛选 + 定位高亮对应仓单卡片，需操作消息自动打开对应弹窗
         {
           id: 'issuer-warehouse-1',
           type: 'success',
-          title: '仓单系统：USDC 放款到账',
-          description: '「健身器材仓单」（WHR107）质押代币已入池，汇银核验凭证后经汇银管理员钱包放款 USDC 121,380 至你登记的接收钱包（0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4），计息开始。',
+          title: '仓单系统：USD 等值 放款到账',
+          description: '「健身器材仓单」（WHR107）质押数字凭证已入池，金融机构核验凭证后经金融机构管理员钱包放款 USD 等值 121,380 至你登记的接收钱包（0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4），计息开始。',
           timestamp: '10分钟前',
           read: false,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_107&filter=pledge_ongoing',
@@ -361,7 +361,7 @@ export function NotificationCenter() {
           id: 'issuer-warehouse-2',
           type: 'info',
           title: '仓单系统：解押申请审核通过，请确认还款',
-          description: '「半导体元器件仓单」（WHR109）解押申请已由汇银核算审核通过，核定本息 USDC 186,460.68，最晚还款日期 2026-10-24，请查看审核结果并按核定金额还款，汇银确认回款后释放代币并通知仓库解锁。',
+          description: '「半导体元器件仓单」（WHR109）解押申请已由金融机构核算审核通过，核定本息 USD 等值 186,460.68，最晚还款日期 2026-10-24，请查看审核结果并按核定金额还款，金融机构确认回款后释放数字凭证并通知保税仓解锁。',
           timestamp: '2小时前',
           read: false,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_109&filter=redeem_ongoing&action=repay',
@@ -372,7 +372,7 @@ export function NotificationCenter() {
           id: 'issuer-warehouse-3',
           type: 'warning',
           title: '仓单系统：质押审批通过待转币入池',
-          description: '「家纺床品仓单」（WHR008）质押申请已审批通过（核定 USDC 70,000），请发起托管指令，由 RWA 代币托管钱包系统将 RWA 代币转入质押池，汇银核验后经汇银管理员钱包放款。',
+          description: '「家纺床品仓单」（WHR008）质押申请已审批通过（核定 USD 等值 70,000），请发起托管指令，由 数字化凭证托管钱包系统将 仓单数字化凭证转入质押池，金融机构核验后经金融机构管理员钱包放款。',
           timestamp: '昨天',
           read: true,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_008&filter=pledge_ongoing&action=transfer',
@@ -383,38 +383,38 @@ export function NotificationCenter() {
           id: 'issuer-warehouse-4',
           type: 'error',
           title: '仓单系统：质押期限即将届满',
-          description: '「健身器材仓单」质押将于 7 天后到期（宽限期 7 天），如需继续融资请尽快还款解押或与资方线下磋商展期，逾期货权将归汇银。',
+          description: '「健身器材仓单」质押将于 7 天后到期（宽限期 7 天），如需继续融资请尽快还款解押或与资方线下磋商展期，逾期货权将归金融机构。',
           timestamp: '昨天',
           read: true,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_107&filter=pledge_ongoing',
           actionLabel: '查看仓单',
           source: 'warehouse',
         },
-        // 仓库锁仓失败（V7.5）：仓库异步回执失败，货物回可质押，引导修改后重新发起
+        // 保税仓锁仓失败（V7.5）：仓库异步回执失败，货物回可质押，引导修改后重新发起
         {
           id: 'issuer-warehouse-5',
           type: 'error',
-          title: '仓单系统：仓库锁仓失败',
-          description: '「进口红酒仓单」（WHR105）质押申请提交后，仓库系统锁仓回执失败（自动重试 3 次仍失败），对应货物已回「可质押」；该次质押未进入汇银质押池审批，请查看失败原因并修改品类/数量后重新发起质押。',
+          title: '仓单系统：保税仓锁仓失败',
+          description: '「进口红酒仓单」（WHR105）质押申请提交后，保税仓系统锁仓回执失败（自动重试 3 次仍失败），对应货物已回「可质押」；该次质押未进入金融机构质押池审批，请查看失败原因并修改品类/数量后重新发起质押。',
           timestamp: '30分钟前',
           read: false,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_105&filter=todo&action=resubmit',
           actionLabel: '去重新提交',
           source: 'warehouse',
         },
-        // 质押申请审核中：提交即仓库锁仓成功，等待汇银人工定价审批
+        // 质押申请审核中：提交即保税仓锁仓成功，等待金融机构人工定价审批
         {
           id: 'issuer-warehouse-6',
           type: 'info',
           title: '仓单系统：质押申请审核中',
-          description: '「汽车零部件仓单」（WHR102）质押申请已提交，仓库已完成对应品类锁仓（质押期间不可提走），正等待汇银质押池风控岗审核（人工定价）；审批通过后请按引导发起托管指令，由托管系统将 RWA 代币转入质押池。',
+          description: '「汽车零部件仓单」（WHR102）质押申请已提交，仓库已完成对应品类锁仓（质押期间不可提走），正等待金融机构质押池风控岗审核（人工定价）；审批通过后请按引导发起托管指令，由托管系统将 仓单数字化凭证转入质押池。',
           timestamp: '昨天',
           read: false,
           actionUrl: '/issuer/warehouse/pledge-pool?receipt=whr_102&filter=pledge_ongoing',
           actionLabel: '查看审核进度',
           source: 'warehouse',
         },
-          { id: 'issuer-warehouse-7', type: 'success', title: '仓单系统：企业授信审批通过', description: '企业预授信已完成双审批：初审核定 + 复核确认，授信额度 USDC 2,000,000 生效——质押借款核定金额将以此为上限。',
+          { id: 'issuer-warehouse-7', type: 'success', title: '仓单系统：企业授信审批通过', description: '企业预授信已完成双审批：初审核定 + 复核确认，授信额度 USD 等值 2,000,000 生效——质押借款核定金额将以此为上限。',
             actionUrl: '/issuer/warehouse?credit=1', actionLabel: '查看授信额度', timestamp: '2026-10-27 09:30:00', read: false, source: 'warehouse' },
           { id: 'issuer-warehouse-8', type: 'error', title: '仓单系统：企业授信申请驳回', description: '第 2 轮授信申请被业务主管驳回：财务资料不完整，请补充近两年审计报告。请修改资料后重新提交授信申请。',
             actionUrl: '/issuer/warehouse?credit=1', actionLabel: '修改并重新提交', timestamp: '2026-10-27 09:35:00', read: false, source: 'warehouse' },
@@ -434,7 +434,7 @@ export function NotificationCenter() {
     }
 
     if (isWmsPortal) {
-      // 汇银无锡仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
+      // 金融机构无锡仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
       void warehouseSignal;
       const all = getAllReceiptsWithState();
       const pendingLock = all.flatMap(({ receipt, state }) =>
@@ -450,7 +450,7 @@ export function NotificationCenter() {
           type: 'warning',
           title: `${pendingLock.length} 笔质押申请待锁仓`,
           description: firstLock
-            ? `「${firstLock.receipt.name}」（${firstLock.receipt.receiptNo}）质押申请已提交，货物待本仓锁仓，请上传锁仓凭证后进入汇银审批${pendingLock.length > 1 ? `；共 ${pendingLock.length} 笔待处理` : ''}。`
+            ? `「${firstLock.receipt.name}」（${firstLock.receipt.receiptNo}）质押申请已提交，货物待本仓锁仓，请上传锁仓凭证后进入金融机构审批${pendingLock.length > 1 ? `；共 ${pendingLock.length} 笔待处理` : ''}。`
             : `有 ${pendingLock.length} 笔质押申请待上传锁仓凭证。`,
           timestamp: '刚刚',
           read: false,
@@ -465,7 +465,7 @@ export function NotificationCenter() {
           type: 'info',
           title: `${pendingUnlock.length} 笔解押申请待解锁`,
           description: firstUnlock
-            ? `「${firstUnlock.receipt.name}」（${firstUnlock.receipt.receiptNo}）汇银已确认回款并返还代币，货物待本仓解锁，请上传解锁仓凭证释放货权${pendingUnlock.length > 1 ? `；共 ${pendingUnlock.length} 笔待处理` : ''}。`
+            ? `「${firstUnlock.receipt.name}」（${firstUnlock.receipt.receiptNo}）金融机构已确认回款并返还数字凭证，货物待本仓解锁，请上传解锁仓凭证释放货权${pendingUnlock.length > 1 ? `；共 ${pendingUnlock.length} 笔待处理` : ''}。`
             : `有 ${pendingUnlock.length} 笔解押申请待上传解锁仓凭证。`,
           timestamp: '刚刚',
           read: false,
@@ -491,13 +491,13 @@ export function NotificationCenter() {
     }
 
     if (isScfPortal) {
-      // 汇银 SCF 后台消息：质押审批提醒 / 到期处置提醒 / 解押异常提醒（与发行方消息中心对齐）
+      // 金融机构 SCF 后台消息：质押审批提醒 / 到期处置提醒 / 解押异常提醒（与发行方消息中心对齐）
       const scfNotifications: Notification[] = [
         {
           id: 'scf-todo-1',
           type: 'warning',
           title: '质押审批提醒',
-          description: '「母婴用品仓单」（WHR015）质押申请待审批，核定金额参考 USDC 26,600，请及时人工定价。',
+          description: '「母婴用品仓单」（WHR015）质押申请待审批，核定金额参考 USD 等值 26,600，请及时人工定价。',
           timestamp: '5分钟前',
           read: false,
           actionUrl: '/scf/pledges',
@@ -507,8 +507,8 @@ export function NotificationCenter() {
         {
           id: 'scf-todo-2',
           type: 'warning',
-          title: '代币入池 · 待放款提醒',
-          description: '「酒水饮料仓单」（WHR002）RWA 代币已由托管系统转入质押池，请核验入池凭证，无误后凭邮箱验证码与身份验证器验证码放款（汇银管理员钱包执行转账）。',
+          title: '数字凭证入池 · 待放款提醒',
+          description: '「酒水饮料仓单」（WHR002）仓单数字化凭证已由托管系统转入质押池，请核验入池凭证，无误后凭邮箱验证码与身份验证器验证码放款（金融机构管理员钱包执行转账）。',
           timestamp: '30分钟前',
           read: false,
           actionUrl: '/scf/pledges',
@@ -541,7 +541,7 @@ export function NotificationCenter() {
           id: 'scf-todo-5',
           type: 'error',
           title: '解押双指令执行失败',
-          description: '「食品类仓单」仓库解锁指令执行失败，已冻结待风控核实，请重试或介入处理。',
+          description: '「食品类仓单」保税仓解锁指令执行失败，已冻结待风控核实，请重试或介入处理。',
           timestamp: '昨天',
           read: true,
           actionUrl: '/scf/redemptions',
@@ -552,7 +552,7 @@ export function NotificationCenter() {
           id: 'scf-todo-6',
           type: 'info',
           title: '回款待人工确认',
-          description: '「酒水饮料仓单」（WHR002）用户已按核定金额还款 USDC 14,003.36，请人工核对到账后确认回款，确认后释放代币并通知仓库解锁。',
+          description: '「酒水饮料仓单」（WHR002）用户已按核定金额还款 USD 等值 14,003.36，请人工核对到账后确认回款，确认后释放数字凭证并通知保税仓解锁。',
           timestamp: '3小时前',
           read: false,
           actionUrl: '/scf/redemptions',
@@ -635,7 +635,7 @@ export function NotificationCenter() {
       <PopoverContent className="w-96 p-0" align="end">
         <div className="flex items-center justify-between p-3 border-b">
           <h3 className="font-semibold text-sm">
-            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : isScfPortal ? '汇银 SCF 消息' : isWmsPortal ? '仓库管理消息' : '通知中心'}
+            {isInvestorPortal ? '投资者消息' : isIntermediaryPortal ? '中介机构消息' : isIssuerPortal ? '发行方消息' : isScfPortal ? '金融机构 SCF 消息' : isWmsPortal ? '仓库管理消息' : '通知中心'}
           </h3>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (

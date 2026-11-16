@@ -21,9 +21,9 @@ import { recordCustodyInstruction } from '@/lib/custody-ledger';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
 /**
- * 逾期待处置（汇银供应链金融后台）
- * ① 归属汇银、未处于质押锁定状态的可处置仓单（含到期未赎回处置所得）
- * ② 到期未赎回处置操作：货权/代币归汇银 → 解押释放货权 → （可选）自行销毁
+ * 逾期待处置（金融机构供应链金融后台）
+ * ① 归属金融机构、未处于质押锁定状态的可处置仓单（含到期未赎回处置所得）
+ * ② 到期未赎回处置操作：货权/数字凭证归金融机构 → 解押释放货权 → （可选）自行销毁
  */
 export default function ScfReceiptsPage() {
   // 角色权限：到期处置/解押释放→业务管理员；自行销毁→财务管理员；演示直进全放行
@@ -37,7 +37,7 @@ export default function ScfReceiptsPage() {
   const [matureDialogOpen, setMatureDialogOpen] = useState(false);
   const [burnDialogOpen, setBurnDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
-  // 池钱包地址（V6.6）：销毁弹窗提示存储该 RWA 代币的接收地址
+  // 池钱包地址（V6.6）：销毁弹窗提示存储该 仓单数字化凭证的接收地址
   usePledgePoolConfigSignal();
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -71,8 +71,8 @@ export default function ScfReceiptsPage() {
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
       maturedToHuiyin(selectedReceiptId, getScfOperator().label);
-      toast.success('到期处置执行完成：货权/代币已归汇银', {
-        description: '汇银已解押释放货权；销毁与否由汇银自行处理；已通知仓库向汇银放货。',
+      toast.success('到期处置执行完成：货权/数字凭证已归金融机构', {
+        description: '金融机构已解押释放货权；销毁与否由金融机构自行处理；已通知仓库向金融机构放货。',
       });
       setMatureDialogOpen(false);
     } finally {
@@ -84,18 +84,18 @@ export default function ScfReceiptsPage() {
     if (!selectedReceiptId) return;
     setSubmitting(true);
     try {
-      // V8.0：链上销毁由 RWA 代币托管钱包系统执行（无需调起钱包签名）
+      // V8.0：链上销毁由 数字化凭证托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const timestamp = Date.now();
       huiyinBurnAfterMaturity(selectedReceiptId, `0x${timestamp.toString(16).padStart(8, '0')}...hyburn`, getScfOperator().label);
       recordCustodyInstruction({
-        action: '托管指令 · 汇银自行销毁',
+        action: '托管指令 · 金融机构自行销毁',
         receiptNo: selected?.receipt.receiptNo || '—',
-        detail: `${formatTokenAmount(selected?.state.mintDelivery?.mintedAmount ?? 1)} 个代币在逾期仓单接收地址（C）执行销毁`,
-        sourcePortal: '汇银 SCF 后台',
+        detail: `${formatTokenAmount(selected?.state.mintDelivery?.mintedAmount ?? 1)} 个数字凭证在逾期仓单接收地址（C）执行销毁`,
+        sourcePortal: '金融机构 SCF 后台',
         confirmedBy: getScfOperator().label,
       });
-      toast.success('指令已确认 · 托管系统已完成代币销毁', {
+      toast.success('指令已确认 · 托管系统已完成数字凭证销毁', {
         description: `执行方：RWA 托管系统（逾期接收地址持仓销毁）· 销毁记录已同步销毁信息页`,
       });
       setBurnDialogOpen(false);
@@ -104,14 +104,14 @@ export default function ScfReceiptsPage() {
     }
   };
 
-  /** 货权归汇银的仓单：汇银解质押仓库，解除质押锁仓 → 未锁定（方可达提货/自行销毁） */
+  /** 货权归金融机构的仓单：金融机构解质押仓库，解除质押锁仓 → 未锁定（方可达提货/自行销毁） */
   const handleReleasePledge = async (receiptId: string) => {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      releaseHuiyinPledge(receiptId, '汇银质押池（解锁仓库）');
+      releaseHuiyinPledge(receiptId, '金融机构质押池（解锁仓库）');
       toast.success('已解质押解锁仓库 · 转为未锁定', {
-        description: '仓库质押锁仓已解除，汇银可提货或自行销毁代币。',
+        description: '仓库质押锁仓已解除，金融机构可提货或自行销毁数字凭证。',
       });
     } finally {
       setSubmitting(false);
@@ -153,7 +153,7 @@ export default function ScfReceiptsPage() {
                     <div className="flex items-center gap-2">
                       <Scale className="h-4 w-4 text-amber-600" />
                       <span className="font-medium text-gray-800 font-mono">{receipt.receiptNo}</span>
-                      <span className="text-xs text-gray-500">质押中 {formatTokenAmount(pledge?.tokenAmount || 0)} 个代币 · 期限 {pledge?.termDays} 天 · 归属商家 {receipt.ownerCompany}</span>
+                      <span className="text-xs text-gray-500">质押中 {formatTokenAmount(pledge?.tokenAmount || 0)} 个数字凭证 · 期限 {pledge?.termDays} 天 · 归属商家 {receipt.ownerCompany}</span>
                       {/* V9.112：逾期借款归属——质押单号 + 已放款本金（勾稽口径） */}
                       {pledge && pledge.releasedHkdap > 0 && (
                         <span className="text-xs text-gray-600">关联质押单 <span className="font-mono">{pledge.id}</span>（已放款 {formatReceiptValue(pledge.releasedHkdap)}）</span>
@@ -205,7 +205,7 @@ export default function ScfReceiptsPage() {
                         </table>
                       </div>
                       <div className="mt-1.5 text-[11px] text-gray-500">
-                        质押代币 {formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(2)}%）· 质押率 {pledge.approvalStatus === 'approved' ? `${pledge.pledgeRate}%` : '—'} · 核定金额 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)}
+                        质押数字凭证 {formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(2)}%）· 质押率 {pledge.approvalStatus === 'approved' ? `${pledge.pledgeRate}%` : '—'} · 核定金额 {formatReceiptValue(pledge.approvedAmount)} · 已放款 {formatReceiptValue(pledge.releasedHkdap)}
                       </div>
                     </div>
                   )}
@@ -216,17 +216,17 @@ export default function ScfReceiptsPage() {
         </Card>
       )}
 
-      {/* 归属汇银仓单列表 */}
+      {/* 归属金融机构仓单列表 */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">归属汇银仓单（{held.length}）</CardTitle>
+          <CardTitle className="text-base">归属金融机构仓单（{held.length}）</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : held.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-12">
-              暂无归属汇银的仓单
+              暂无归属金融机构的仓单
             </p>
           ) : (
             held.map(({ receipt, state }) => {
@@ -247,7 +247,7 @@ export default function ScfReceiptsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           <Badge className={alreadyBurned || state.heldPledgeReleased ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-amber-100 text-amber-800 hover:bg-amber-100'}>
-                          {alreadyBurned ? '货权归汇银（已销毁）' : state.heldPledgeReleased ? '货权归汇银（未锁定）' : '货权归汇银（质押锁仓中）'}
+                          {alreadyBurned ? '货权归金融机构（已销毁）' : state.heldPledgeReleased ? '货权归金融机构（未锁定）' : '货权归金融机构（质押锁仓中）'}
                         </Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
@@ -269,7 +269,7 @@ export default function ScfReceiptsPage() {
                             </div>
                           );
                         })()}
-                        {/* 代币信息行（V6.8 自池钱包地址页合并）：符号/合约/归入时间/去向地址 */}
+                        {/* 数字凭证信息行（V6.8 自池钱包地址页合并）：符号/合约/归入时间/去向地址 */}
                         {!alreadyBurned && (
                           <div className="text-[11px] text-gray-400 font-mono mt-0.5 flex flex-wrap gap-x-3">
                             <span>{state.mintDelivery?.tokenSymbol || '—'} · 合约 {(state.mintDelivery?.contractAddress || '—').slice(0, 18)}…</span>
@@ -286,7 +286,7 @@ export default function ScfReceiptsPage() {
                           hidden={!can('receipt.mature')}
                           onClick={(e) => { e.stopPropagation(); handleReleasePledge(receipt.id); }}
                         >
-                          <Unlock className="h-3.5 w-3.5 mr-1" /> 汇银解质押 · 解锁仓库
+                          <Unlock className="h-3.5 w-3.5 mr-1" /> 金融机构解质押 · 解锁仓库
                         </Button>
                       )}
                       {!alreadyBurned && state.heldPledgeReleased && (
@@ -296,7 +296,7 @@ export default function ScfReceiptsPage() {
                           hidden={!can('receipt.burn')}
                           onClick={(e) => { e.stopPropagation(); setSelectedReceiptId(receipt.id); setBurnDialogOpen(true); }}
                         >
-                          <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁代币
+                          <Flame className="h-3.5 w-3.5 mr-1" /> 自行销毁数字凭证
                         </Button>
                       )}
                     </div>
@@ -354,7 +354,7 @@ export default function ScfReceiptsPage() {
             <div className="space-y-3 text-sm">
               <div className="border border-gray-200 rounded-lg p-3 space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押数字凭证</span><span className="font-medium">{formatTokenAmount(selected.state.pledge?.tokenAmount || 0)} 个</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">核定金额</span><span className="font-medium">{formatReceiptValue(selected.state.pledge?.approvedAmount || 0)}</span></div>
               </div>
             </div>
@@ -369,23 +369,23 @@ export default function ScfReceiptsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 汇银自行销毁 Dialog */}
+      {/* 金融机构自行销毁 Dialog */}
       <Dialog open={burnDialogOpen} onOpenChange={setBurnDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-red-600" />
-              汇银自行销毁代币（到期处置后）
+              金融机构自行销毁数字凭证（到期处置后）
             </DialogTitle>
           </DialogHeader>
           {selected && (
             <div className="space-y-3">
               <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between mt-1"><span className="text-gray-500">代币符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
-                <div className="flex justify-between mt-1"><span className="text-gray-500">销毁份额</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个）</span></div>
+                <div className="flex justify-between mt-1"><span className="text-gray-500">数字凭证符号</span><span className="font-medium font-mono">{selected.state.mintDelivery?.tokenSymbol || '—'}（链 {selected.state.mintDelivery?.chain || '—'}）</span></div>
+                <div className="flex justify-between mt-1"><span className="text-gray-500">销毁凭证数量</span><span className="font-medium">100%（{formatTokenAmount(selected.state.mintDelivery?.mintedAmount ?? 1)} 个）</span></div>
               </div>
-              {/* V8.0：销毁指令由 RWA 代币托管钱包系统在逾期接收地址执行 */}
+              {/* V8.0：销毁指令由 数字化凭证托管钱包系统在逾期接收地址执行 */}
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
                 <div className="font-mono text-gray-700 whitespace-nowrap overflow-x-auto bg-white border border-emerald-100 rounded px-2 py-1.5">{poolConfig?.overdueReceiveAddress || '—'}</div>
               </div>

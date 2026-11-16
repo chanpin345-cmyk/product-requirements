@@ -23,9 +23,9 @@ import { checkIssuerActionGuard } from '@/lib/issuer-action-guard';
 import { getMpcWalletAccount, requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
 
 /**
- * 代币销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
- * 直接输入未被质押的代币数量，确认指令后由 RWA 代币托管钱包系统执行销毁——无需录入品类/效期/数量换算、无需连接钱包。
- * 所有未质押的代币均可销毁（含从未质押与已解押）· 无需审批 · 不触发仓库动作
+ * 数字凭证销毁（发行方门户 · 独立页面，与质押/解质押入口分离）
+ * 直接输入未被质押的数字凭证数量，确认指令后由 数字化凭证托管钱包系统执行销毁——无需录入品类/效期/数量换算、无需连接钱包。
+ * 所有未质押的数字凭证均可销毁（含从未质押与已解押）· 无需审批 · 不触发仓库动作
  */
 export default function TokenBurnPage() {
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function TokenBurnPage() {
     [receipts],
   );
 
-  /** 计算该仓单当前可销毁的最大代币数量：1 代币 − 当前在押份额（部分解押后按剩余在押扣减） */
+  /** 计算该仓单当前可销毁的最大数字凭证数量：1 数字凭证 − 当前在押凭证数量（部分解押后按剩余在押扣减） */
   const getBurnableMax = (receiptId: string): number => {
     const entry = receipts.find((r) => r.receipt.id === receiptId);
     if (!entry) return 1;
@@ -81,7 +81,7 @@ export default function TokenBurnPage() {
   };
 
   const openBurnDialog = (receiptId: string) => {
-    // 拦截（V9.75 修订二）：企业信息（授信申请随附归档）未完善不可销毁代币——KYB 拦截改开授信申请弹窗
+    // 拦截（V9.75 修订二）：企业信息（授信申请随附归档）未完善不可销毁数字凭证——KYB 拦截改开授信申请弹窗
     const guard = checkIssuerActionGuard();
     if (!guard.ok) {
       if (guard.blocker === 'profile') {
@@ -107,21 +107,21 @@ export default function TokenBurnPage() {
     const amount = Number(burnAmount);
     const max = getBurnableMax(selectedReceiptId);
     if (!amount || amount <= 0) {
-      toast.error('请输入有效的销毁代币数量');
+      toast.error('请输入有效的销毁数字凭证数量');
       return;
     }
     if (amount > max + 1e-9) {
-      toast.error(`销毁数量超出未质押代币余额（最多 ${formatTokenAmount(max)} 个）`);
+      toast.error(`销毁数量超出未质押数字凭证余额（最多 ${formatTokenAmount(max)} 个）`);
       return;
     }
     // V9.68：销毁前置邮箱验证码校验（钱包绑定邮箱 · 独立于授信状态——失效商户也可销毁，但需验证身份）
     const wallet = getMpcWalletAccount('merchant');
     if (!wallet) {
-      toast.error('钱包未激活，无法销毁代币');
+      toast.error('钱包未激活，无法销毁数字凭证');
       return;
     }
     if (!validateWalletVerificationCode('merchant', wallet.email, emailCode).valid) {
-      toast.error('请输入正确的邮箱验证码', { description: '销毁代币需先向钱包绑定邮箱发送验证码并验证身份' });
+      toast.error('请输入正确的邮箱验证码', { description: '销毁数字凭证需先向钱包绑定邮箱发送验证码并验证身份' });
       return;
     }
     setSubmitting(true);
@@ -133,12 +133,12 @@ export default function TokenBurnPage() {
       recordCustodyInstruction({
         action: '托管指令 · 发行方销毁',
         receiptNo: selected?.receipt.receiptNo || '—',
-        detail: `${amount} 个未质押代币在商家共用地址（A）执行销毁`,
+        detail: `${amount} 个未质押数字凭证在商家共用地址（A）执行销毁`,
         sourcePortal: '发行方门户',
         confirmedBy: '无锡仓商户',
       });
-      toast.success('代币销毁完成（链上已生效）', {
-        description: `销毁 ${formatTokenAmount(amount)} 个代币 · TxHash ${txHash.slice(0, 14)}…`,
+      toast.success('数字凭证销毁完成（链上已生效）', {
+        description: `销毁 ${formatTokenAmount(amount)} 个数字凭证 · TxHash ${txHash.slice(0, 14)}…`,
       });
       setBurnDialogOpen(false);
     } finally {
@@ -151,7 +151,7 @@ export default function TokenBurnPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <Flame className="h-6 w-6 text-red-600" />
-          代币销毁
+          数字凭证销毁
         </h1>
       </div>
 
@@ -172,18 +172,18 @@ export default function TokenBurnPage() {
 
       {/* V9.75 修订二：授信申请弹窗（客户信息清单随申请提交） */}
 
-      {/* 可销毁代币 */}
+      {/* 可销毁数字凭证 */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">未质押代币（可销毁，{burnable.length}）</CardTitle>
+          <CardTitle className="text-base">未质押数字凭证（可销毁，{burnable.length}）</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : burnable.length === 0 ? (
             <div className="text-center py-12 space-y-2">
-              <p className="text-sm text-gray-400">暂无可销毁的未质押代币</p>
-              <p className="text-xs text-gray-400">或先在 <Link href="/issuer/warehouse/pledge-pool" className="text-emerald-700 underline underline-offset-2">汇银质押池</Link> 解质押</p>
+              <p className="text-sm text-gray-400">暂无可销毁的未质押数字凭证</p>
+              <p className="text-xs text-gray-400">或先在 <Link href="/issuer/warehouse/pledge-pool" className="text-emerald-700 underline underline-offset-2">金融机构质押池</Link> 解质押</p>
             </div>
           ) : (
             burnable.map(({ receipt, state }) => {
@@ -201,7 +201,7 @@ export default function TokenBurnPage() {
                     </div>
                   </div>
                   <Button size="sm" variant="destructive" onClick={() => openBurnDialog(receipt.id)}>
-                    <Flame className="h-3.5 w-3.5 mr-1" /> 销毁代币
+                    <Flame className="h-3.5 w-3.5 mr-1" /> 销毁数字凭证
                   </Button>
                 </div>
               );
@@ -225,9 +225,9 @@ export default function TokenBurnPage() {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span className="font-medium text-gray-800 font-mono text-sm">{r.receiptNo}</span>
                     <Badge className={r.burnedBy === 'huiyin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-red-100 text-red-800 hover:bg-red-100'}>
-                      {r.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}
+                      {r.burnedBy === 'huiyin' ? '金融机构到期处置销毁' : '发行方主动销毁'}
                     </Badge>
-                    <span className="text-gray-600">销毁代币 <b>{formatTokenAmount(r.burnedTokenAmount)} 个</b></span>
+                    <span className="text-gray-600">销毁数字凭证 <b>{formatTokenAmount(r.burnedTokenAmount)} 个</b></span>
                     <span className="text-xs text-gray-400 font-mono">{r.burnTxHash.slice(0, 16)}…</span>
                     <span className="text-xs text-gray-400 ml-auto">{new Date(r.burnedAt).toLocaleString('zh-CN')}</span>
                   </div>
@@ -244,7 +244,7 @@ export default function TokenBurnPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-red-600" />
-              代币销毁（Burn）
+              数字凭证销毁（Burn）
             </DialogTitle>
           </DialogHeader>
           {selected && (
@@ -255,11 +255,11 @@ export default function TokenBurnPage() {
                   <span className="font-bold text-red-700">{formatReceiptValue(selected.receipt.totalValue)}</span>
                 </div>
                 <div className="text-[11px] text-gray-500 mt-1">
-                  未质押代币余额：<b>{formatTokenAmount(getBurnableMax(selected.receipt.id))} 个</b>
+                  未质押数字凭证余额：<b>{formatTokenAmount(getBurnableMax(selected.receipt.id))} 个</b>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>销毁代币数量</Label>
+                <Label>销毁数字凭证数量</Label>
                 <Input
                   type="number"
                   min={0}

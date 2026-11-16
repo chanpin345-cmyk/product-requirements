@@ -33,12 +33,12 @@ const EMPTY_ENTITY: IssuerCompanyEntityInfo = { companyName: '', registeredCapit
 
 /** V9.85 演示预填：一键填充拟真演示数据（含全部材料文件占位），方便给开发/客户演示——不落存档，仅填充当前表单 */
 const DEMO_HK_COMPANY: IssuerCompanyEntityInfo = { companyName: '德汇（香港）国际贸易有限公司', registeredCapital: 'HKD 1,000,000', registeredAddress: '香港九龙尖沙咀广东道 28 号', foundedAt: '2018-06-01' };
-const DEMO_MAINLAND_COMPANY: IssuerCompanyEntityInfo = { companyName: '无锡德汇贸易有限公司', registeredCapital: 'USD 1,000,000', registeredAddress: '无锡市新吴区汇银路 88 号', foundedAt: '2016-03-15' };
+const DEMO_MAINLAND_COMPANY: IssuerCompanyEntityInfo = { companyName: '无锡德汇贸易有限公司', registeredCapital: 'USD 1,000,000', registeredAddress: '无锡市新吴区金融机构路 88 号', foundedAt: '2016-03-15' };
 const demoManagementRow = (group: IssuerShareholderGroup, i: number): IssuerShareholderRow => {
   const sample = [
     { name: '陈志明', idNumber: 'H1234567', shareholdingPercent: '60', contact: '13800001234', address: '香港中环金融街 8 号' },
     { name: '陈志明', idNumber: 'H1234567', shareholdingPercent: '40', contact: '13800001234', address: '香港中环金融街 8 号' },
-    { name: '陈志明', idNumber: '320200198001010011', shareholdingPercent: '60', contact: '13800001234', address: '无锡市新吴区汇银路 88 号' },
+    { name: '陈志明', idNumber: '320200198001010011', shareholdingPercent: '60', contact: '13800001234', address: '无锡市新吴区金融机构路 88 号' },
     { name: '刘雅婷', idNumber: '320200198505050022', shareholdingPercent: '40', contact: '13900005678', address: '无锡市梁溪区人民路 168 号' },
   ][i % 4];
   return { id: `sh_demo_${group}`, group, ...sample, isController: i === 0 || i === 2 };
@@ -222,7 +222,7 @@ export default function CreditApplicationPage() {
       // 提交成功：清草稿（内容已随申请归档）
       clearCreditApplicationDraft();
       setSavedAt(null);
-      toast.success('授信申请已提交，待汇银业务专员初审', {
+      toast.success('授信申请已提交，待金融机构业务专员初审', {
         description: `授信申请第 ${getLatestCreditApplication()?.round ?? 1} 轮 · 客户信息清单与香港/内地双公司材料已随申请归档 · 必传文件已齐备`,
       });
     } finally {
@@ -308,7 +308,7 @@ export default function CreditApplicationPage() {
               授信申请正在审批中
             </div>
             {creditLatest.status === 'pending_second' && creditLatest.firstReviewedBy && (
-              <div className="text-xs">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USDC · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
+              <div className="text-xs">初审：{creditLatest.firstReviewedBy} 核定授信额度 {creditLatest.creditLimit?.toLocaleString('zh-CN')} USD 等值 · {creditLatest.firstReviewedAt ? new Date(creditLatest.firstReviewedAt).toLocaleString('zh-CN') : ''}</div>
             )}
           </CardContent>
         </Card>
@@ -318,8 +318,8 @@ export default function CreditApplicationPage() {
       {activeCredit && !reapplyOpen && !creditExpired && (
         <Card>
           <CardContent className="pt-6 space-y-1.5 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USDC</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USD 等值</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USD 等值</span></div>
             {validity.expiresAt && <div className="flex justify-between"><span className="text-gray-500">有效期</span><span className="text-gray-800">至 {validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 {validity.remainingDays} 天）</span></div>}
             <button type="button" className="text-blue-600 hover:underline text-sm" onClick={() => setReapplyOpen(true)}>调整授信（重新申请）→</button>
           </CardContent>
@@ -330,7 +330,7 @@ export default function CreditApplicationPage() {
       {creditExpired && (
         <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-sm text-red-700 space-y-0.5">
           <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
-          <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
+          <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USD 等值 · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
         </div>
       )}
 
@@ -521,7 +521,7 @@ export default function CreditApplicationPage() {
             </div>
             {/* 期望额度 */}
             <div className="space-y-1">
-              <Label className="text-xs">期望授信额度（USDC · 选填）</Label>
+              <Label className="text-xs">期望授信额度（USD 等值 · 选填）</Label>
               <Input type="number" value={expectedAmount} onChange={(e) => setExpectedAmount(e.target.value)} placeholder="如 2000000" className="h-9 text-sm" />
             </div>
 

@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 
 /**
  * 托管系统统一「确认指令」弹窗（V8.0/V8.1）：
- * 页面只发起指令确认（展示指令摘要 + 确认按钮），链上动作（转账/销毁）由 RWA 代币托管钱包系统执行——
- * 用户无需连接插件钱包 / WalletConnect。转币入池/代币释放/代币销毁弹窗复用同一形态。
+ * 页面只发起指令确认（展示指令摘要 + 确认按钮），链上动作（转账/销毁）由 数字化凭证托管钱包系统执行——
+ * 用户无需连接插件钱包 / WalletConnect。转币入池/数字凭证释放/数字凭证销毁弹窗复用同一形态。
  */
 export function CustodyConfirmDialog({ open, onClose, title, summary, confirmLabel, executing, onConfirm }: {
   open: boolean;

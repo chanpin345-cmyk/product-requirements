@@ -11,8 +11,8 @@ import {
 import { formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
- * 销毁信息（汇银供应链金融后台）
- * 全部销毁记录：发行方主动销毁（所有未质押代币均可销毁）+ 汇银到期处置解押后自行销毁
+ * 销毁信息（金融机构供应链金融后台）
+ * 全部销毁记录：发行方主动销毁（所有未质押数字凭证均可销毁）+ 金融机构到期处置解押后自行销毁
  */
 export default function ScfBurnsPage() {
   useWarehouseTokenizationSignal();
@@ -44,11 +44,11 @@ export default function ScfBurnsPage() {
                 <span className="font-semibold text-gray-900 font-mono">{r.receiptNo}</span>
                 <span className="text-xs text-gray-400 font-mono">{r.receiptNo}</span>
                 <Badge className={r.burnedBy === 'huiyin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 'bg-red-100 text-red-800 hover:bg-red-100'}>
-                  {r.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}
+                  {r.burnedBy === 'huiyin' ? '金融机构到期处置销毁' : '发行方主动销毁'}
                 </Badge>
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                销毁 {formatTokenAmount(r.burnedTokenAmount)} 个代币 · <span className="font-mono">{r.burnTxHash}</span> · 归属商家 {r.ownerCompany}
+                销毁 {formatTokenAmount(r.burnedTokenAmount)} 个数字凭证 · <span className="font-mono">{r.burnTxHash}</span> · 归属商家 {r.ownerCompany}
               </div>
             </div>
             <div className="text-xs text-gray-400 whitespace-nowrap">
@@ -81,7 +81,7 @@ export default function ScfBurnsPage() {
               <TabsList>
                 <TabsTrigger value="all">全部（{records.length}）</TabsTrigger>
                 <TabsTrigger value="issuer">发行方主动销毁（{issuerBurns.length}）</TabsTrigger>
-                <TabsTrigger value="huiyin">汇银到期处置销毁（{huiyinBurns.length}）</TabsTrigger>
+                <TabsTrigger value="huiyin">金融机构到期处置销毁（{huiyinBurns.length}）</TabsTrigger>
               </TabsList>
               <TabsContent value="all" className="mt-4">
                 {renderList(records, '暂无销毁记录')}
@@ -90,7 +90,7 @@ export default function ScfBurnsPage() {
                 {renderList(issuerBurns, '暂无发行方销毁记录')}
               </TabsContent>
               <TabsContent value="huiyin" className="mt-4">
-                {renderList(huiyinBurns, '暂无汇银销毁记录')}
+                {renderList(huiyinBurns, '暂无金融机构销毁记录')}
               </TabsContent>
             </Tabs>
           </CardContent>

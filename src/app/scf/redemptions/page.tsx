@@ -86,15 +86,15 @@ function RedemptionItemsTable({ items, title = '申请解押明细' }: {
 }
 
 /**
- * 解质押信息（汇银供应链金融后台）
- * 人工审核流：① 用户提交解押申请（品类/数量 + 期望还款日期）→ ② 汇银管理员核算审核（核定本息合计 + 最晚还款日期，可驳回）
- * → ③ 用户确认还款 → ④ 汇银人工确认回款（核对到账金额与来源钱包地址）→ 释放被质押 RWA 代币 + 同步通知仓库解锁。
+ * 解质押信息（金融机构供应链金融后台）
+ * 人工审核流：① 用户提交解押申请（品类/数量 + 期望还款日期）→ ② 金融机构管理员核算审核（核定本息合计 + 最晚还款日期，可驳回）
+ * → ③ 用户确认还款 → ④ 金融机构人工确认回款（核对到账金额与来源钱包地址）→ 释放被质押 仓单数字化凭证 + 同步通知保税仓解锁。
  */
 export default function ScfRedemptionsPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   // 角色权限（核算与回款分离）：核算审核/驳回→业务管理员；确认回款→财务管理员；演示直进全放行
   const { can, role } = useScfPermission();
-  // 池钱包地址（V5.6）：确认回款弹窗展示 USDC 接收地址等
+  // 池钱包地址（V5.6）：确认回款弹窗展示 USD 等值接收地址等
   usePledgePoolConfigSignal();
   useMpcWalletSignal();
   const [settleSigning, setSettleSigning] = useState(false);
@@ -120,7 +120,7 @@ export default function ScfRedemptionsPage() {
   const [defaultReviewDate] = useState(() => new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
   const [reviewLatestDate, setReviewLatestDate] = useState(defaultReviewDate);
   const [reviewNote, setReviewNote] = useState('');
-  /** 核算弹窗自动计算参考（利率/用款天数取自汇银审批的借款定价，可人工调整） */
+  /** 核算弹窗自动计算参考（利率/用款天数取自金融机构审批的借款定价，可人工调整） */
   const [reviewAuto, setReviewAuto] = useState<{ rate: number; days: number; autoInterest: number; released: boolean; capped: boolean; releasedAt?: string; loanTermDays: number } | null>(null);
   // 驳回弹窗
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
@@ -193,7 +193,7 @@ export default function ScfRedemptionsPage() {
     setReviewTarget(t);
     setReviewDialogOpen(true);
     // 金额由业务管理员人工核算填写：本金预填事实数据（已放款本金按解押占比折算），
-    // 利息预填自动计算值（按汇银审批年化利率 × 实际用款天数按日计提），业务管理员可按实际计息口径人工调整
+    // 利息预填自动计算值（按金融机构审批年化利率 × 实际用款天数按日计提），业务管理员可按实际计息口径人工调整
     const facts = getRedemptionDueAmounts(entry.redemption);
     const pledge = entry.state.pledge;
     const rate = pledge ? getPledgeAnnualRate(pledge) : 8.5;
@@ -335,7 +335,7 @@ export default function ScfRedemptionsPage() {
   const handleSettle = async () => {
     if (!settleSelected) return;
     const operator = getScfOperator();
-    // V9.57 初审视图：财务专员核对留痕（不释放代币）
+    // V9.57 初审视图：财务专员核对留痕（不释放数字凭证）
     if (settleStage === 'first') {
       setSettleSigning(true);
       try {
@@ -346,7 +346,7 @@ export default function ScfRedemptionsPage() {
           return;
         }
         toast.success('回款初审通过 · 待财务管理岗确认', {
-          description: '到账本息/来源钱包/TxHash 核对留痕完成 · 财务管理岗确认后释放被质押代币',
+          description: '到账本息/来源钱包/TxHash 核对留痕完成 · 财务管理岗确认后释放被质押数字凭证',
         });
         setSettleDialogOpen(false);
         setSettleKey(null);
@@ -357,7 +357,7 @@ export default function ScfRedemptionsPage() {
     }
     setSettleSigning(true);
     try {
-      // V8.0：确认后链上释放动作由 RWA 代币托管钱包系统执行（无需调起钱包签名）
+      // V8.0：确认后链上释放动作由 数字化凭证托管钱包系统执行（无需调起钱包签名）
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitting(true);
       const result = confirmSettlement(settleSelected.receipt.id, settleSelected.redemption.id, { note: settleConfirmNote }, operator);
@@ -366,15 +366,15 @@ export default function ScfRedemptionsPage() {
         return;
       }
       recordCustodyInstruction({
-        action: '托管指令 · 解押释放代币',
+        action: '托管指令 · 解押释放数字凭证',
         receiptNo: settleSelected.redemption.receiptNo,
-        detail: `${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个代币由质押池（B）释放至商家共用地址（A）· 回款本息 ${formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} 核对无误`,
-        sourcePortal: '汇银 SCF 后台',
+        detail: `${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个数字凭证由质押池（B）释放至商家共用地址（A）· 回款本息 ${formatReceiptValue(getRedemptionDueAmounts(settleSelected.redemption).total)} 核对无误`,
+        sourcePortal: '金融机构 SCF 后台',
         confirmedBy: operator.label,
       });
       const due = getRedemptionDueAmounts(settleSelected.redemption);
-      toast.success('回款确认完成 · 代币已返还，待仓库解锁凭证', {
-        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 RWA 代币到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已通知汇银无锡仓解锁货权，仓库后台上传解锁仓凭证后完成解质押流程`,
+      toast.success('回款确认完成 · 数字凭证已返还，待保税仓解锁凭证', {
+        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 仓单数字化凭证到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已通知金融机构无锡仓解锁货权，保税仓后台上传解锁仓凭证后完成解质押流程`,
       });
       setSettleDialogOpen(false);
       setSettleKey(null);
@@ -387,12 +387,12 @@ export default function ScfRedemptionsPage() {
   /** 演示：模拟某条双指令失败 → 展示「重试」能力 */
   const handleSimulateFail = (receiptId: string, redemptionId: string, which: 'warehouse' | 'platform') => {
     simulateInstructionFailure(receiptId, redemptionId, which);
-    toast.warning(`${which === 'warehouse' ? '仓库解锁' : '代币返还'}指令执行失败（演示），可点击重试`);
+    toast.warning(`${which === 'warehouse' ? '保税仓解锁' : '数字凭证返还'}指令执行失败（演示），可点击重试`);
   };
 
   const handleRetry = (receiptId: string, redemptionId: string, which: 'warehouse' | 'platform') => {
     retryInstruction(receiptId, redemptionId, which);
-    toast.success(`${which === 'warehouse' ? '仓库解锁' : '代币返还'}指令重试成功`);
+    toast.success(`${which === 'warehouse' ? '保税仓解锁' : '数字凭证返还'}指令重试成功`);
   };
 
   const statusBadge = (r: { approvalStatus: string; settleReviewedBy?: string }) =>
@@ -402,7 +402,7 @@ export default function ScfRedemptionsPage() {
     : r.approvalStatus === 'rejected' ? { cls: 'bg-red-100 text-red-700 hover:bg-red-100', text: '已驳回' }
     : r.approvalStatus === 'repaid' && isRedemptionAwaitingSettleFirstReview(r as never) ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '用户已还款 · 待回款初审' }
     : r.approvalStatus === 'repaid' ? { cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100', text: '回款初审通过 · 待财务管理岗确认' }
-    : r.approvalStatus === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认完成 · 待仓库解锁凭证' }
+    : r.approvalStatus === 'awaiting_unlock' ? { cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100', text: '回款确认完成 · 待保税仓解锁凭证' }
     : r.approvalStatus === 'cancelled' ? { cls: 'bg-gray-200 text-gray-500 hover:bg-gray-200', text: '异常冻结 · 需风控核实' }
     : { cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100', text: '回款确认完成 · 已解质押' };
 
@@ -452,7 +452,7 @@ export default function ScfRedemptionsPage() {
                   { key: 'pending_review', label: '待核算审核' },
                   { key: 'approved', label: '待用户还款' },
                   { key: 'repaid', label: '待确认回款' },
-                  { key: 'awaiting_unlock', label: '待仓库解锁凭证' },
+                  { key: 'awaiting_unlock', label: '待保税仓解锁凭证' },
                   { key: 'settled', label: '已解质押' },
                   { key: 'rejected', label: '已驳回' },
                 ].map(({ key, label }) => (
@@ -473,7 +473,7 @@ export default function ScfRedemptionsPage() {
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : filteredRecords.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的解质押记录' : '暂无解质押记录——发行方在「汇银质押池」提交解押申请后将在此显示'}</p>
+            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的解质押记录' : '暂无解质押记录——发行方在「金融机构质押池」提交解押申请后将在此显示'}</p>
           ) : (
             filteredRecords.map(({ receipt, state, redemption }) => {
               const key = redemption.id;
@@ -507,7 +507,7 @@ export default function ScfRedemptionsPage() {
                     </div>
                     <div className="flex items-center gap-4 text-sm">
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">解押代币</div>
+                        <div className="text-[11px] text-gray-400">解押数字凭证</div>
                         <div className="font-bold text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</div>
                       </div>
                       <div className="text-right">
@@ -573,7 +573,7 @@ export default function ScfRedemptionsPage() {
                             e.stopPropagation();
                             setSettleStage('confirm');
                             // V9.110 演示预填：回款确认备注拟真文案
-                            setSettleConfirmNote('到账本息 / 来源钱包 / TxHash 核对一致，执行释放代币并解锁仓库');
+                            setSettleConfirmNote('到账本息 / 来源钱包 / TxHash 核对一致，执行释放数字凭证并解锁仓库');
                             setSettleKey({ receiptId: receipt.id, redemptionId: redemption.id });
                             setSettleDialogOpen(true);
                           }}
@@ -592,14 +592,14 @@ export default function ScfRedemptionsPage() {
                           <CalendarClock className="h-3.5 w-3.5" /> 申请 · 审核 · 还款信息
                         </div>
                         <div className="text-xs text-gray-600">
-                          <b className="text-gray-800">① 解押申请</b>：{formatTokenAmount(redemption.redeemedTokenAmount)} 个代币（占比 {redemption.redeemedValueShare.toFixed(4)}%）
+                          <b className="text-gray-800">① 解押申请</b>：{formatTokenAmount(redemption.redeemedTokenAmount)} 个数字凭证（占比 {redemption.redeemedValueShare.toFixed(4)}%）
                           · 期望还款日期 <b className="text-gray-800">{redemption.requestedRepayDate || '—'}</b>
                           · 核算参考本息 {formatReceiptValue(redemption.repaidAmount)}（本金 {formatReceiptValue(redemption.principalAmount)} + 利息 {formatReceiptValue(redemption.interestAmount)}）
                           {redemption.redeemedAt ? ` · ${new Date(redemption.redeemedAt).toLocaleString('zh-CN')}` : ''}
                         </div>
                         {redemption.approvalStatus !== 'pending_review' && redemption.reviewedAt && (
                           <div className="text-xs text-gray-600">
-                            <b className="text-gray-800">② 汇银核算审核</b>：{redemption.approvalStatus === 'rejected'
+                            <b className="text-gray-800">② 金融机构核算审核</b>：{redemption.approvalStatus === 'rejected'
                               ? <span className="text-red-600">已驳回{redemption.rejectReason ? ` · ${redemption.rejectReason}` : ''}</span>
                               : <span>核定本息 <b className="text-gray-800">{formatReceiptValue(getRedemptionDueAmounts(redemption).total)}</b>（本金 {formatReceiptValue(getRedemptionDueAmounts(redemption).principal)} + 利息 {formatReceiptValue(getRedemptionDueAmounts(redemption).interest)}）· 最晚还款日期 <b className="text-gray-800">{redemption.latestRepayDate || '—'}</b>{redemption.reviewNote ? ` · ${redemption.reviewNote}` : ''}</span>}
                             {redemption.reviewedBy ? ` · ${redemption.reviewedBy}` : ''}
@@ -615,11 +615,11 @@ export default function ScfRedemptionsPage() {
                           </div>
                         )}
                       </div>
-                      {/* 链上回款与代币释放记录 */}
+                      {/* 链上回款与数字凭证释放记录 */}
                       {(redemption.returnTxHash || redemption.walletMatched !== undefined) && (
                         <div className="px-4 py-3 space-y-1.5 bg-indigo-50/40 border-t border-gray-100">
                           <div className="text-xs font-medium text-indigo-700 flex items-center gap-1">
-                            <Landmark className="h-3.5 w-3.5" /> 链上回款 · 代币释放记录
+                            <Landmark className="h-3.5 w-3.5" /> 链上回款 · 数字凭证释放记录
                           </div>
                           {redemption.walletMatched !== undefined && (
                             <div className="text-xs text-gray-600">
@@ -630,9 +630,9 @@ export default function ScfRedemptionsPage() {
                           )}
                           {redemption.returnTxHash && (
                             <div className="text-xs text-gray-600">
-                              <b className="text-gray-800">代币释放</b>：质押池 → 用户钱包 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
+                              <b className="text-gray-800">数字凭证释放</b>：质押池 → 用户钱包 <b className="text-gray-800">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>
                               {redemption.settledAt ? ` · ${new Date(redemption.settledAt).toLocaleString('zh-CN')}` : ''}
-                              <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.returnTxHash} label="代币返还 TxHash" className="text-gray-400 text-[11px]" />
+                              <span className="text-gray-400"> · TxHash </span><CopyableValue value={redemption.returnTxHash} label="数字凭证返还 TxHash" className="text-gray-400 text-[11px]" />
                             </div>
                           )}
                         </div>
@@ -645,7 +645,7 @@ export default function ScfRedemptionsPage() {
                         </span>
                         <Badge variant="outline" className={`text-[11px] ${redemption.instructionWarehouse === 'done' ? 'text-emerald-700 border-emerald-200' : redemption.instructionWarehouse === 'failed' ? 'text-red-600 border-red-200' : 'text-amber-700 border-amber-200'}`}>
                           <WarehouseIcon className="h-3 w-3 mr-1" />
-                          指令① 同步通知仓库系统解锁
+                          指令① 同步通知保税仓系统解锁
                           {redemption.instructionWarehouse === 'done' ? ' ✓' : redemption.instructionWarehouse === 'failed' ? ' · 失败' : ' · 待执行'}
                         </Badge>
                         {redemption.approvalStatus === 'settled' && redemption.instructionWarehouse === 'failed' && (
@@ -658,7 +658,7 @@ export default function ScfRedemptionsPage() {
                         )}
                         <Badge variant="outline" className={`text-[11px] ${redemption.instructionPlatform === 'done' ? 'text-emerald-700 border-emerald-200' : redemption.instructionPlatform === 'failed' ? 'text-red-600 border-red-200' : 'text-amber-700 border-amber-200'}`}>
                           <Wallet className="h-3 w-3 mr-1" />
-                          指令② 释放被质押代币到用户钱包
+                          指令② 释放被质押数字凭证到用户钱包
                           {redemption.instructionPlatform === 'done' ? ' ✓' : redemption.instructionPlatform === 'failed' ? ' · 失败' : ' · 待执行'}
                         </Badge>
                         {redemption.approvalStatus === 'settled' && redemption.instructionPlatform === 'failed' && (
@@ -704,7 +704,7 @@ export default function ScfRedemptionsPage() {
                             </tbody>
                           </table>
                           <div className="text-xs text-gray-500 pt-2 pb-1">
-                            解押代币合计：<b className="text-blue-700">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>（占比 {redemption.redeemedValueShare.toFixed(4)}%）
+                            解押数字凭证合计：<b className="text-blue-700">{formatTokenAmount(redemption.redeemedTokenAmount)} 个</b>（占比 {redemption.redeemedValueShare.toFixed(4)}%）
                           </div>
                         </div>
                       </div>
@@ -752,7 +752,7 @@ export default function ScfRedemptionsPage() {
                     if (!pledge) return null;
                     return (
                       <>
-                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">年化利率（汇银审批）</span><span className="font-medium">{getPledgeAnnualRate(pledge)}%</span></div>
+                        <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">年化利率（金融机构审批）</span><span className="font-medium">{getPledgeAnnualRate(pledge)}%</span></div>
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">借款周期</span><span className="font-medium">{getPledgeLoanTermDays(pledge)} 天</span></div>
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">放款时间</span><span className="font-medium">{pledge.releasedAt ? new Date(pledge.releasedAt).toLocaleString('zh-CN') : '—'}</span></div>
                         <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">用款天数</span><span className="font-medium">{reviewAuto?.released ? `${reviewAuto.days} 天` : '未放款 · 不计息'}</span></div>
@@ -777,16 +777,16 @@ export default function ScfRedemptionsPage() {
                 )}
                 {/* V9.80：申请解押商品明细（四弹窗共享组件） */}
                 <RedemptionItemsTable items={redemption.unlockedItems} />
-                {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（V9.77 含审批合同，预览/下载） */}
+                {/* V9.34 合规：可查看该仓单质押时审核通过的创建五类材料 + 保税仓锁仓凭证（V9.77 含审批合同，预览/下载） */}
                 <ReceiptReviewFilesPanel receiptId={reviewTarget.receiptId} includeContracts />
                 <PledgeContractsPanel receiptId={reviewTarget.receiptId} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label>核定本金（USDC）</Label>
+                    <Label>核定本金（USD 等值）</Label>
                     <Input type="number" min={0} value={reviewPrincipal} onChange={(e) => setReviewPrincipal(e.target.value)} className="h-10" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>核定利息（USDC）</Label>
+                    <Label>核定利息（USD 等值）</Label>
                     <Input type="number" min={0} value={reviewInterest} onChange={(e) => setReviewInterest(e.target.value)} className="h-10" />
                   </div>
                   <div className="space-y-1.5">
@@ -857,7 +857,7 @@ export default function ScfRedemptionsPage() {
                 </div>
                 {/* V9.80：申请解押商品明细（复核可见商户该笔解押的商品信息） */}
                 <RedemptionItemsTable items={redemption.unlockedItems} />
-                {/* V9.77：审批合同面板——复核时可预览/下载汇银审批上传的合同 */}
+                {/* V9.77：审批合同面板——复核时可预览/下载金融机构审批上传的合同 */}
                 <PledgeContractsPanel receiptId={secondReviewKey.receiptId} />
               </div>
             );
@@ -902,13 +902,13 @@ export default function ScfRedemptionsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 确认回款 Dialog：核对到账本息 + 托管还款流水号 + 来源钱包地址 → 释放代币 + 仓库解锁 */}
+      {/* 确认回款 Dialog：核对到账本息 + 托管还款流水号 + 来源钱包地址 → 释放数字凭证 + 保税仓解锁 */}
       <Dialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-indigo-600" />
-              {settleStage === 'first' ? '回款初审 · 核对到账与来源（财务专员）' : '人工确认回款 · 释放代币并解锁仓库（财务管理岗）'}
+              {settleStage === 'first' ? '回款初审 · 核对到账与来源（财务专员）' : '人工确认回款 · 释放数字凭证并解锁仓库（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {settleSelected && (
@@ -926,7 +926,7 @@ export default function ScfRedemptionsPage() {
                   <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2">
                     <Label className="text-xs text-indigo-800">核对备注（选填）</Label>
                   <Input value={settleReviewNote} onChange={(e) => setSettleReviewNote(e.target.value)} placeholder="如：到账本息与来源钱包核对无误" className="h-9 text-sm" />
-                  <p className="text-[11px] text-gray-400">初审仅核对到账要素，不释放代币——财务管理岗确认后才执行释放与仓库解锁指令。</p>
+                  <p className="text-[11px] text-gray-400">初审仅核对到账要素，不释放数字凭证——财务管理岗确认后才执行释放与保税仓解锁指令。</p>
                   </div>
                 </>
               ) : (
@@ -947,7 +947,7 @@ export default function ScfRedemptionsPage() {
                   {/* V9.84：回款确认备注（选填）——财务管理岗意见随确认落库可查 */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">审核备注（选填）</Label>
-                    <Textarea value={settleConfirmNote} onChange={(e) => setSettleConfirmNote(e.target.value)} rows={2} placeholder="如：到账与核定一致，同意释放代币并通知仓库解锁" />
+                    <Textarea value={settleConfirmNote} onChange={(e) => setSettleConfirmNote(e.target.value)} rows={2} placeholder="如：到账与核定一致，同意释放数字凭证并通知保税仓解锁" />
                   </div>
                 </>
               )}
@@ -967,11 +967,11 @@ export default function ScfRedemptionsPage() {
                   </span>
                 </div>
                 <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">返还钱包（用户 RWA 接收）</span><CopyableValue value={settleSelected.state.issuerWalletAddress || ''} label="返还钱包地址" className="justify-end text-right text-xs" nowrap /></div>
-                                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">汇银收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（汇银钱包未激活）'} label="汇银收款地址" className="justify-end text-right text-xs" nowrap /></div>
+                                <div className="flex justify-between gap-3"><span className="text-gray-500 shrink-0">金融机构收款地址</span><CopyableValue value={getHkdapReceiveAddress() || '（金融机构钱包未激活）'} label="金融机构收款地址" className="justify-end text-right text-xs" nowrap /></div>
               </div>
               {/* V9.80：申请解押商品明细（回款初审/确认可见商户该笔解押的商品信息） */}
               <RedemptionItemsTable items={settleSelected.redemption.unlockedItems} title="仓单解锁明细" />
-              {/* V9.34 合规：可查看该仓单质押时审核通过的铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.37 补业务管理员审批合同 */}
+              {/* V9.34 合规：可查看该仓单质押时审核通过的创建五类材料 + 保税仓锁仓凭证（预览/下载）；V9.37 补业务管理员审批合同 */}
               <ReceiptReviewFilesPanel receiptId={settleSelected.receipt.id} includeContracts />
             </div>
           )}
@@ -988,7 +988,7 @@ export default function ScfRedemptionsPage() {
             ) : (
               <Button className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={handleSettle} disabled={submitting || settleSigning}>
                 {settleSigning || submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
-                {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放代币并解锁仓库'}
+                {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放数字凭证并解锁仓库'}
               </Button>
             )}
           </DialogFooter>

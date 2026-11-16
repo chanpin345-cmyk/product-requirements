@@ -10,15 +10,15 @@ import { getCustodySessionInfo, clearCustodyLogin, type CustodySessionInfo } fro
 import { cn } from '@/lib/utils';
 
 /**
- * RWA 代币托管钱包系统布局（独立门户 /custody，V8.0）
- * 托管系统品牌靛蓝侧边栏，区别于发行方/中介/汇银后台。
+ * 数字化凭证托管钱包系统布局（独立门户 /custody，V8.0）
+ * 托管系统品牌靛蓝侧边栏，区别于发行方/中介/金融机构后台。
  * 演示直进兼容（无强制登录守卫）。
  */
 const NAV_SECTIONS = [
   {
     title: '托管系统',
     items: [
-      { href: '/custody', label: '代币总览', icon: Vault },
+      { href: '/custody', label: '数字凭证总览', icon: Vault },
       { href: '/custody/holdings', label: '地址持仓', icon: Coins },
     ],
   },
@@ -56,8 +56,8 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="font-bold text-white text-sm leading-tight truncate">RWA 代币托管钱包系统</div>
-            <div className="text-[10px] text-indigo-300/70">RWA Custody Console</div>
+            <div className="font-bold text-white text-sm leading-tight truncate">数字化凭证托管钱包系统</div>
+            <div className="text-[10px] text-indigo-300/70">Digital Warrant Custody Console</div>
           </div>
         )}
       </div>
@@ -165,7 +165,7 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
             </button>
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Vault className="h-4 w-4 text-indigo-600" />
-              <span>RWA 代币托管钱包系统</span>
+              <span>数字化凭证托管钱包系统</span>
               <span className="text-gray-300">/</span>
               <span className="text-gray-900 font-medium">
                 {NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/custody' && pathname.startsWith(i.href)))?.label || '总览'}
@@ -173,7 +173,7 @@ export default function CustodyLayout({ children }: { children: React.ReactNode 
             </div>
           </div>
           <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-            仓单代币化 · 演示环境
+            仓单凭证数字化 · 演示环境
           </span>
         </header>
         <main className="p-4 lg:p-6 max-w-7xl mx-auto">{children}</main>

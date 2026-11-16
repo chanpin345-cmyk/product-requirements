@@ -5,18 +5,18 @@ import { getExplorerUrl } from '@/lib/custody-ledger';
 
 /**
  * 区块浏览器跳转链接（V8.7）：展示哈希/地址 + 跳转按钮（新窗口打开区块浏览器详情页）。
- * kind: tx = 交易哈希 / token = Token 合约 / address = 钱包地址。默认截断 6+4，full 完整展示。
+ * kind: tx = 交易哈希 / token = 数字凭证合约 / address = 钱包地址。默认截断 6+4，full 完整展示。
  */
 export function ExplorerLink({ chain, kind, value, label, display, full = false, className = '' }: {
   chain?: string;
   kind: 'tx' | 'token' | 'address';
   /** 完整哈希 / 合约地址 / 钱包地址 */
   value: string;
-  /** toast / title 提示名（如「TxHash」「Token 合约地址」） */
+  /** toast / title 提示名（如「TxHash」「数字凭证合约地址」） */
   label?: string;
   /** 展示文本（默认截断 6+4） */
   display?: string;
-  /** V9.40：完整展示不截断（转账详情区块 TxHash / 代币合约用），自动换行 */
+  /** V9.40：完整展示不截断（转账详情区块 TxHash / 数字凭证合约用），自动换行 */
   full?: boolean;
   className?: string;
 }) {

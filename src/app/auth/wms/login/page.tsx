@@ -11,9 +11,9 @@ import { useDemoMode } from '@/contexts/demo-mode-context';
 import { getWmsAccount, WMS_DEFAULT_ACCOUNT } from '@/lib/wms-auth';
 
 /**
- * 汇银无锡仓 · 仓库管理系统（WMS）· 登录页（V9.29，仓库方独立视觉——琥珀主题，
- * 区别于汇银 SCF 翡翠绿与托管系统靛蓝）
- * 单一仓库管理员角色，无需岗位选择。
+ * 金融机构无锡仓 · 保税仓管理系统（WMS）· 登录页（V9.29，仓库方独立视觉——琥珀主题，
+ * 区别于金融机构 SCF 翡翠绿与托管系统靛蓝）
+ * 单一保税仓管理员角色，无需岗位选择。
  * 保持演示直进兼容：/wms 页面本身无登录门槛，本页仅做演示身份登录，不强制路由守卫。
  * 账号密码校验演示账户凭证（localStorage 存储；默认 wms@huiyin-warehouse.com / Wms@2026 预填）。
  */
@@ -45,7 +45,7 @@ export default function WmsLoginPage() {
     setLoading(true);
     setError(null);
     try {
-      // 模拟仓库系统鉴权耗时
+      // 模拟保税仓系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.username.trim())) {
         setError('请输入有效的邮箱地址');
@@ -77,7 +77,7 @@ export default function WmsLoginPage() {
                 <Warehouse className="h-6 w-6 text-amber-950" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">汇银无锡仓 · 仓库管理系统</h1>
+                <h1 className="text-lg font-bold text-gray-900">金融机构无锡仓 · 保税仓管理系统</h1>
                 <p className="text-xs text-amber-700 mt-0.5">Warehouse Management System · WMS</p>
               </div>
             </div>
@@ -91,7 +91,7 @@ export default function WmsLoginPage() {
                   <LogIn className="h-8 w-8 text-amber-600" />
                 </div>
                 <p className="text-base font-bold text-gray-900">登录成功</p>
-                <p className="text-sm text-gray-500 mt-1">正在进入汇银无锡仓仓库管理系统（仓库管理员）…</p>
+                <p className="text-sm text-gray-500 mt-1">正在进入金融机构无锡仓保税仓管理系统（保税仓管理员）…</p>
                 <Loader2 className="h-5 w-5 animate-spin text-amber-600 mx-auto mt-4" />
               </div>
             ) : (
@@ -105,7 +105,7 @@ export default function WmsLoginPage() {
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="wms-username">仓库管理员邮箱</Label>
+                  <Label htmlFor="wms-username">保税仓管理员邮箱</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
@@ -145,7 +145,7 @@ export default function WmsLoginPage() {
                 <div className="flex items-start gap-2 bg-amber-50/60 border border-amber-100 rounded-lg p-3">
                   <Warehouse className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    仓库管理方授权范围：质押锁仓指令接收与锁仓凭证上传 / 解押释放指令接收与解锁仓凭证上传 / 本仓库存货物出入库记录。锁仓凭证上传后，该质押申请方进入汇银审批。
+                    保税仓管理方授权范围：质押锁仓指令接收与锁仓凭证上传 / 解押释放指令接收与解锁仓凭证上传 / 本仓库存货物出入库记录。锁仓凭证上传后，该质押申请方进入金融机构审批。
                   </p>
                 </div>
 
@@ -161,7 +161,7 @@ export default function WmsLoginPage() {
                     </>
                   ) : (
                     <>
-                      登录仓库管理系统
+                      登录保税仓管理系统
                       <ChevronRight className="h-4 w-4 ml-1" />
                     </>
                   )}
@@ -180,7 +180,7 @@ export default function WmsLoginPage() {
             ← 返回账户入口
           </Link>
           <p className="text-[11px] text-amber-200/40 leading-relaxed">
-            汇银无锡仓 · 仓库管理系统 · 仅限授权仓库管理员访问<br />
+            金融机构无锡仓 · 保税仓管理系统 · 仅限授权保税仓管理员访问<br />
             锁仓 / 解锁仓凭证由仓库方上传并全程留痕
           </p>
         </div>

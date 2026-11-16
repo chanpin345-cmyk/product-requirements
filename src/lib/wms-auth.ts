@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 汇银无锡仓 · 仓库管理系统（WMS）· 登录会话（演示层，V9.29）
- * 单一仓库管理员角色：质押锁仓指令接收与锁仓凭证上传 / 解押释放指令接收与解锁仓凭证上传。
+ * 金融机构无锡仓 · 保税仓管理系统（WMS）· 登录会话（演示层，V9.29）
+ * 单一保税仓管理员角色：质押锁仓指令接收与锁仓凭证上传 / 解押释放指令接收与解锁仓凭证上传。
  * 演示直进（未登录）兼容既有演示链路（镜像 custody-auth.ts 模式）。
  */
 
@@ -17,7 +17,7 @@ export interface WmsSessionInfo {
 export function getWmsSessionInfo(): WmsSessionInfo {
   if (typeof window === 'undefined') return { loggedIn: false, label: '演示直进' };
   const loggedIn = sessionStorage.getItem(SESSION_KEY) === '1';
-  return { loggedIn, label: loggedIn ? '仓库管理员' : '演示直进' };
+  return { loggedIn, label: loggedIn ? '保税仓管理员' : '演示直进' };
 }
 
 /** 设置登录会话（登录页调用） */

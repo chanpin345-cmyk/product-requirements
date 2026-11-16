@@ -3,17 +3,17 @@
 /**
  * 商户财务对账单（V9.53/V9.54/V9.65/V9.66）——「我的质押」标题栏「财务对账单」：
  * 单 xlsx 四张工作表（仓单汇总 / 质押明细 / 解押明细 / 逾期处置明细），含本金利息、利率、用款计划、
- * 对应商品、状态等全量对账信息（不含代币销毁记录）。
+ * 对应商品、状态等全量对账信息（不含数字凭证销毁记录）。
  * V9.65 口径：仅展示已完结款项——质押明细只含已放款记录（releasedHkdap > 0），
  * 解押明细只含已解质押终态记录（settled）；待审批/审批中/已驳回/锁仓失败/解押在途不展示，
  * 与仓单汇总的借款本息合计（getReceiptLoanTotals 同口径）逐行勾稽一致。
  * V9.66 增强：① 解押明细+关联质押单（借款笔级勾稽）；② 导出期间筛选（from/to，质押按放款时间/解押按解押完成时间）；
- * ③ SCF 汇银侧同口径复用（buildPledgeStatementTables 为共享数据构建层）；④ 敞口维度——汇总+借款状态/在途借款余额/
+ * ③ SCF 金融机构侧同口径复用（buildPledgeStatementTables 为共享数据构建层）；④ 敞口维度——汇总+借款状态/在途借款余额/
  * 在途应计利息，质押明细+借款状态/应计利息（按日计提，getPledgeAccruedInterest）；⑤ Sheet④ 逾期处置明细
- * （货权归汇银仓单的本金回收科目）；⑥ 凭证留痕——质押明细+放款 TxHash、解押明细+还款 TxHash。
+ * （货权归金融机构仓单的本金回收科目）；⑥ 凭证留痕——质押明细+放款 TxHash、解押明细+还款 TxHash。
  * 数据构建层（buildPledgeStatement*）预览与导出同源；exceljs 通过点击时动态 import
  * 引入——不进首屏 chunk，也避开 SSR 构建图。
- * 金额/代币/占比/天数/利率列写数值 + numFmt（客户可逐列求和勾稽）；日期/状态/商品列字符串化。
+ * 金额/数字凭证/占比/天数/利率列写数值 + numFmt（客户可逐列求和勾稽）；日期/状态/商品列字符串化。
  */
 
 import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
@@ -46,9 +46,9 @@ export const PLEDGE_APPROVAL_LABELS: Record<PledgeRecord['approvalStatus'], stri
   cancelled: '已撤销',
 };
 
-/** 仓库锁仓回执状态中文标签（undefined 按既有口径视为已锁仓） */
+/** 保税仓锁仓回执状态中文标签（undefined 按既有口径视为已锁仓） */
 export const LOCK_STATUS_LABELS: Record<NonNullable<PledgeRecord['lockStatus']>, string> = {
-  pending: '待仓库锁仓',
+  pending: '待保税仓锁仓',
   locked: '已锁仓',
   failed: '锁仓失败',
 };
@@ -86,7 +86,7 @@ export interface StatementTable {
   totalRow?: StatementCell[];
 }
 
-/** 仓单已质押/可质押代币推导（口径照抄页面卡片 pledge-pool/page.tsx） */
+/** 仓单已质押/可质押数字凭证推导（口径照抄页面卡片 pledge-pool/page.tsx） */
 function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: number; availableAmount: number } {
   const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
   const settledRedeemed = state.redemptionHistory
@@ -104,22 +104,22 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
 }
 
 /** 三表表头（数据构建与合计行共用） */
-export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USDC）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USDC）', '借款利息合计（USDC）', '在途借款余额（USDC）', '在途应计利息（USDC）', '已质押代币', '可质押代币'];
-export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USDC）', '已放款本金（USDC）', '年化利率（%）', '借款周期（天）', '合同周期利息（USDC）', '应计利息（USDC）', '放款时间', '放款 TxHash', '锁定商品'];
-export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押代币', '解押状态', '本金（USDC）', '利息（USDC）', '本息合计（USDC）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
-export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USDC）', '货权归属'];
+export const SUMMARY_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '仓单价值（USD 等值）', '仓单状态', '借款状态', '质押单数', '借款本金合计（USD 等值）', '借款利息合计（USD 等值）', '在途借款余额（USD 等值）', '在途应计利息（USD 等值）', '已质押数字凭证', '可质押数字凭证'];
+export const PLEDGE_HEADERS = ['质押单号', '仓单号', '借款状态', '核定金额（USD 等值）', '已放款本金（USD 等值）', '年化利率（%）', '借款周期（天）', '合同周期利息（USD 等值）', '应计利息（USD 等值）', '放款时间', '放款 TxHash', '锁定商品'];
+export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单', '解押数字凭证', '解押状态', '本金（USD 等值）', '利息（USD 等值）', '本息合计（USD 等值）', '最晚还款日期', '还款时间', '回款确认时间', '还款 TxHash', '解押商品'];
+export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USD 等值）', '货权归属'];
 
 /** 仓单借款状态判定（V9.66）：活跃质押链状态 = 在途借款（计息中），其余 = 已结清/无借款 */
 const ACTIVE_PLEDGE_STATES = ['pledged', 'approved', 'transferred', 'accruing', 'partially_redeemed', 're_pledged'];
 
-/** 单仓单在途借款敞口：活跃质押链下当前/最近一次质押记录的已放款本金，减去部分解押已结清代币占比折算本金 */
+/** 单仓单在途借款敞口：活跃质押链下当前/最近一次质押记录的已放款本金，减去部分解押已结清数字凭证占比折算本金 */
 function outstandingLoanOf(state: WarehouseTokenizationState, nowMs: number): { principal: number; accruedInterest: number } {
   if (!ACTIVE_PLEDGE_STATES.includes(state.pledgeStatus)) return { principal: 0, accruedInterest: 0 };
   // 取该仓单最新一笔已放款质押记录（活跃状态对应最近一次借款）
   const released = [...state.pledgeHistory].filter((p) => p.releasedHkdap > 0).sort((a, b) => (b.releasedAt ?? b.approvedAt ?? b.startedAt).localeCompare(a.releasedAt ?? a.approvedAt ?? a.startedAt));
   const latest = released[0];
   if (!latest) return { principal: 0, accruedInterest: 0 };
-  // 部分解押：已解押代币占比折算已结清本金
+  // 部分解押：已解押数字凭证占比折算已结清本金
   const settledShare = state.redemptionHistory
     .filter((r) => r.approvalStatus === 'settled' && (!r.pledgeId || r.pledgeId === latest.id))
     .reduce((sum, r) => sum + r.redeemedValueShare, 0);
@@ -218,7 +218,7 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
       }),
   );
 
-  /* —— Sheet④ 逾期处置明细（V9.66）：货权已归汇银的处置记录——本金回收与处置损失财务科目 —— */
+  /* —— Sheet④ 逾期处置明细（V9.66）：货权已归金融机构的处置记录——本金回收与处置损失财务科目 —— */
   /* V9.110：+关联质押单/关联解押单——逾期数据归属到具体借款与还款申请（已放款质押单为逾期借款源；解押单按 pledgeId 指向归属） */
   const overdueRows: StatementCell[][] = entries
     .filter(({ state }) => state.ownership === 'held_by_huiyin')
@@ -240,11 +240,11 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
         receipt.ownerCompany,
         receipt.warehouse,
         state.transferredAt ? formatDateTime(state.transferredAt) : '—',
-        state.transferredToAddress ? `代币已转移至汇银接收地址（${state.transferredToAddress.slice(0, 10)}…）` : '到期未赎回 · 货权归汇银',
+        state.transferredToAddress ? `数字凭证已转移至金融机构接收地址（${state.transferredToAddress.slice(0, 10)}…）` : '到期未赎回 · 货权归金融机构',
         relatedPledgeText,
         relatedRedemptionText,
         { value: totals.totalPrincipal, numFmt: '#,##0.00' },
-        '汇银',
+        '金融机构',
       ];
     });
 
@@ -266,9 +266,9 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
 
   // 仓单汇总：4 仓单价值 / 7 质押单数 / 8 本金合计 / 9 利息合计 / 10 在途余额 / 11 在途应计利息
   const summaryTotal = mkTotal(SUMMARY_HEADERS, summaryRows, { 4: '#,##0.00', 7: '0', 8: '#,##0.00', 9: '#,##0.00', 10: '#,##0.00', 11: '#,##0.00' });
-  // 质押明细：2 质押代币 / 8 核定金额 / 9 已放款本金 / 12 用款计划金额 / 15 合同周期利息 / 16 应计利息
+  // 质押明细：2 质押数字凭证 / 8 核定金额 / 9 已放款本金 / 12 用款计划金额 / 15 合同周期利息 / 16 应计利息
   const pledgeTotal = mkTotal(PLEDGE_HEADERS, pledgeRows, { 3: '#,##0.00', 4: '#,##0.00', 7: '#,##0.00', 8: '#,##0.00' });
-  // 解押明细：3 解押代币 / 6 本金 / 7 利息 / 8 本息合计
+  // 解押明细：3 解押数字凭证 / 6 本金 / 7 利息 / 8 本息合计
   const redemptionTotal = mkTotal(REDEMPTION_HEADERS, redemptionRows, { 3: '0.####', 6: '#,##0.00', 7: '#,##0.00', 8: '#,##0.00' });
   // 逾期处置：6 已放款本金
   const overdueTotal = mkTotal(OVERDUE_HEADERS, overdueRows, { 8: '#,##0.00' });
@@ -329,7 +329,7 @@ export async function exportPledgeStatement(
   }
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Starrysea RWA 平台';
+  wb.creator = 'Starrysea 数字化凭证平台';
   wb.created = now;
 
   const fileName = `财务对账单_${formatStamp(now)}.xlsx`;

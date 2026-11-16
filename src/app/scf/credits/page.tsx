@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 汇银后台 · 授信管理（V9.58）——企业预授信申请双审批：
+ * 金融机构后台 · 授信管理（V9.58）——企业预授信申请双审批：
  * 运营专员初审（核定授信额度）→ 业务主管复核（确认/调整额度，finalLimit 生效）→ 已授信；
  * 驳回后企业可修改资料重新提交（round 递增）。强制换人校验在数据层 canSecondApprove，
  * 页面复核按钮对同岗位隐藏（演示直进豁免）。
@@ -209,7 +209,7 @@ export default function ScfCreditsPage() {
     if (!firstTarget) return;
     const limit = Number(firstLimit);
     if (!Number.isFinite(limit) || limit <= 0) {
-      toast.error('请核定授信额度（USDC，需大于 0）');
+      toast.error('请核定授信额度（USD 等值，需大于 0）');
       return;
     }
     setSubmitting(true);
@@ -233,7 +233,7 @@ export default function ScfCreditsPage() {
     if (!secondTarget) return;
     const limit = Number(secondLimit);
     if (!Number.isFinite(limit) || limit <= 0) {
-      toast.error('请确认授信额度（USDC，需大于 0）');
+      toast.error('请确认授信额度（USD 等值，需大于 0）');
       return;
     }
     setSubmitting(true);
@@ -421,7 +421,7 @@ export default function ScfCreditsPage() {
                                     <div className="flex items-center gap-2 min-w-0">
                                       <span className="font-medium text-gray-700 shrink-0">第 {h.round} 轮</span>
                                       <span className="text-gray-500 truncate">
-                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
+                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USD 等值`
                                           : h.status === 'rejected' ? `已驳回（${h.rejectedStage === 'second' ? '复核' : '初审'}）· ${h.rejectReason}`
                                           : CREDIT_STATUS_LABELS[h.status]}
                                       </span>
@@ -461,7 +461,7 @@ export default function ScfCreditsPage() {
                   <span className="font-normal text-gray-500">期望授信额度 {firstTarget.expectedAmount ? formatReceiptValue(firstTarget.expectedAmount) : '—'}</span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">商家名称</span><span className="font-medium text-sm">{firstTarget.companyName}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">所属仓库</span><span className="font-medium text-sm">{firstTarget.warehouse}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">所属保税仓</span><span className="font-medium text-sm">{firstTarget.warehouse}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">商家（联合登录账号）</span><span className="font-medium font-mono text-xs">{firstTarget.merchantId}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">证照编码</span><span className="font-medium font-mono text-xs">{firstTarget.companyCode}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">联系邮箱</span><span className="font-medium text-xs">{firstTarget.contactEmail}</span></div>
@@ -493,7 +493,7 @@ export default function ScfCreditsPage() {
                   <CreditRegionFilesList a={firstTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
-                <Label>核定授信额度（USDC）<span className="text-red-500">*</span></Label>
+                <Label>核定授信额度（USD 等值）<span className="text-red-500">*</span></Label>
                 <Input type="number" value={firstLimit} onChange={(e) => setFirstLimit(e.target.value)} className="h-11" placeholder="预填期望额度，可调整" />
                 <p className="text-[11px] text-gray-400">生效授信额度由业务主管复核确认或调整后落定（finalLimit）——作为质押审批核定金额的硬上限。</p>
               </div>
@@ -546,7 +546,7 @@ export default function ScfCreditsPage() {
               {/* 初审结果（只读） */}
               <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm space-y-1">
                 <div className="text-xs font-medium text-blue-700">初审结果（运营专员）</div>
-                <div className="flex justify-between"><span className="text-gray-500">所属仓库 / 商家</span><span className="font-medium text-xs">{secondTarget.warehouse} · {secondTarget.merchantId}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">所属保税仓 / 商家</span><span className="font-medium text-xs">{secondTarget.warehouse} · {secondTarget.merchantId}</span></div>
                 {secondTarget.contactPerson && <div className="flex justify-between"><span className="text-gray-500">授信负责人</span><span className="font-medium text-xs">{secondTarget.contactPerson} · {secondTarget.contactPhone || '—'} · {secondTarget.contactTitle || '—'}</span></div>}
                 <div className="flex justify-between"><span className="text-gray-500">初审核定授信额度</span><span className="font-semibold text-blue-900">{formatReceiptValue(secondTarget.creditLimit ?? 0)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">初审核定利率 / 期限</span><span className="font-semibold text-blue-900">{secondTarget.creditAnnualRate ? `${secondTarget.creditAnnualRate}%` : '—'} · {secondTarget.creditTermDays ? `${secondTarget.creditTermDays} 天` : '—'}</span></div>
@@ -577,7 +577,7 @@ export default function ScfCreditsPage() {
                   <CreditRegionFilesList a={secondTarget} openPreview={openPreview} downloadMaterialFile={downloadMaterialFile} />
                 </div>
               <div className="space-y-1.5">
-                <Label>生效授信额度（USDC）<span className="text-red-500">*</span>
+                <Label>生效授信额度（USD 等值）<span className="text-red-500">*</span>
                   <span className="text-[11px] font-normal text-gray-400 ml-1">可确认初审核定值或调整——以本值为质押审批硬上限</span>
                 </Label>
                 <Input type="number" value={secondLimit} onChange={(e) => setSecondLimit(e.target.value)} className="h-11" />

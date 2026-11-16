@@ -13,8 +13,8 @@ import { NotificationCenter } from '@/components/common/notification-center';
 import { cn } from '@/lib/utils';
 
 /**
- * 汇银无锡仓 · 仓库管理系统布局（独立门户 /wms，V9.29）
- * 仓库方琥珀主题侧边栏，区别于汇银 SCF（翡翠绿）与托管系统（靛蓝）。
+ * 金融机构无锡仓 · 保税仓管理系统布局（独立门户 /wms，V9.29）
+ * 仓库方琥珀主题侧边栏，区别于金融机构 SCF（翡翠绿）与托管系统（靛蓝）。
  * V9.30：菜单拆为「锁仓凭证」「解锁仓凭证」两页（/wms 根路径重定向至锁仓凭证）。
  * 演示直进兼容（无强制登录守卫）。
  */
@@ -62,7 +62,7 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="font-bold text-white text-sm leading-tight truncate">汇银无锡仓 · 仓库管理</div>
+            <div className="font-bold text-white text-sm leading-tight truncate">金融机构无锡仓 · 保税仓管理</div>
             <div className="text-[10px] text-amber-300/70">WMS · Warehouse Management</div>
           </div>
         )}
@@ -130,7 +130,7 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
             <span className="text-xs font-bold text-amber-300">仓</span>
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-amber-50 truncate">仓库管理员</div>
+            <div className="text-xs font-medium text-amber-50 truncate">保税仓管理员</div>
             <div className="text-[10px] text-amber-300/60">{session.loggedIn ? `${session.label} · 已登录` : '演示直进 · 仓库方视角'}</div>
           </div>
         </div>
@@ -191,7 +191,7 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
             </button>
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Warehouse className="h-4 w-4 text-amber-600" />
-              <span>汇银无锡仓 · 仓库管理系统</span>
+              <span>金融机构无锡仓 · 保税仓管理系统</span>
               <span className="text-gray-300">/</span>
               <span className="text-gray-900 font-medium">
                 {pathname === '/wms/notifications' ? '消息中心' : NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.href === pathname || (i.href !== '/wms' && pathname.startsWith(i.href)))?.label || '锁仓凭证'}
@@ -201,7 +201,7 @@ export default function WmsLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <NotificationCenter />
             <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-              汇银无锡仓 · 演示环境
+              金融机构无锡仓 · 演示环境
             </span>
           </div>
         </header>

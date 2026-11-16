@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 铸币申请材料（V9.28 合规）——共享组件：
- * ① MintMaterialsUploadList：铸币申请弹窗内的五类单据上传列表（采购合同/发货单/物流单据/报关单/入库单，全部必传）；
- * ② WarehouseMaterialsDialog：仓单「仓单材料」弹窗——已上传铸币材料的预览 / 下载。
+ * 数字凭证创建申请材料（V9.28 合规）——共享组件：
+ * ① MintMaterialsUploadList：数字凭证创建申请弹窗内的五类单据上传列表（采购合同/发货单/物流单据/报关单/入库单，全部必传）；
+ * ② WarehouseMaterialsDialog：仓单「仓单材料」弹窗——已上传创建材料的预览 / 下载。
  * 预览复用 FilePreviewDialog（有 dataUrl 内嵌渲染，种子/历史材料无 dataUrl 走模拟文档）。
  */
 
@@ -51,11 +51,11 @@ async function readFileAsDataUrl(f: File): Promise<string | undefined> {
 }
 
 /**
- * 铸币/质押申请材料上传列表（五类必传）：
+ * 创建/质押申请材料上传列表（五类必传）：
  * 每行 = 材料名 + 上传/重传按钮 + 已上传态（文件名/大小/预览/移除）。
  * V9.50：title 可选参数——质押弹窗复用时标题改「质押申请材料」。
  */
-export function MintMaterialsUploadList({ materials, onChange, title = '铸币申请材料', readOnly = false, hint }: {
+export function MintMaterialsUploadList({ materials, onChange, title = '数字凭证创建申请材料', readOnly = false, hint }: {
   materials: MintMaterials;
   /** 函数式更新——多文件连续/并发上传时避免以渲染期旧快照互相覆盖 */
   onChange: (updater: (prev: MintMaterials) => MintMaterials) => void;
@@ -176,7 +176,7 @@ export function WarehouseMaterialsDialog({ open, onOpenChange, receiptNo, materi
             </DialogTitle>
           </DialogHeader>
           {!complete ? (
-            <p className="text-sm text-gray-400 text-center py-10">该仓单暂无铸币申请材料</p>
+            <p className="text-sm text-gray-400 text-center py-10">该仓单暂无数字凭证创建申请材料</p>
           ) : (
             <div className="space-y-2">
               {MINT_MATERIAL_KEYS.map((key) => {
@@ -232,7 +232,7 @@ function toPreviewable(file: MintMaterialFile): PreviewableFile {
 }
 
 /**
- * 铸币材料只读列表（V9.28）——中介铸币任务面板核验商家随附单据用：
+ * 创建材料只读列表（V9.28）——中介数字凭证创建任务面板核验商家随附单据用：
  * 五类材料逐行展示（未上传显示占位），支持预览 / 下载。
  */
 export function MintMaterialsInlineList({ materials, receiptNo }: {
@@ -245,7 +245,7 @@ export function MintMaterialsInlineList({ materials, receiptNo }: {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-emerald-900">商家铸币申请材料（发行方随单上传）</span>
+        <span className="font-medium text-emerald-900">商家数字凭证创建申请材料（发行方随单上传）</span>
         <span className="text-gray-400">{uploadedCount} / {MINT_MATERIAL_KEYS.length}</span>
       </div>
       {MINT_MATERIAL_KEYS.map((key) => {

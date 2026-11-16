@@ -12,7 +12,7 @@ import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
 import { setScfLoginRole, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
 /**
- * 汇银供应链金融后台 · 登录页（模拟汇银内部系统独立视觉——翡翠绿主题，区别于平台 indigo/blue）
+ * 金融机构供应链金融后台 · 登录页（模拟金融机构内部系统独立视觉——翡翠绿主题，区别于平台 indigo/blue）
  * 登录时选择内部角色：业务管理员（审批/核算/参数）或 财务管理员（放款/回款/链上凭证）——审批与放款分离内控。
  * 保持演示直进兼容：SCF 后台页面本身无登录门槛，本页仅做演示身份登录，不强制路由守卫（未登录默认全权限）。
  * 账号密码校验演示账户凭证（localStorage 存储，修改密码页可覆盖；默认 scf@huiyin-warehouse.com / Huiyin@2026 预填）。
@@ -46,7 +46,7 @@ export default function ScfLoginPage() {
     setLoading(true);
     setError(null);
     try {
-      // 模拟汇银内部系统鉴权耗时
+      // 模拟金融机构内部系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.username.trim())) {
         setError('请输入有效的邮箱地址（内部邮箱格式）');
@@ -79,7 +79,7 @@ export default function ScfLoginPage() {
                 <Warehouse className="h-6 w-6 text-emerald-950" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">汇银供应链金融后台</h1>
+                <h1 className="text-lg font-bold text-gray-900">金融机构供应链金融后台</h1>
                 <p className="text-xs text-emerald-700 mt-0.5">Huiyin SCF Console · 内部员工登录</p>
               </div>
             </div>
@@ -94,7 +94,7 @@ export default function ScfLoginPage() {
                 </div>
                 <p className="text-base font-bold text-gray-900">登录成功</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  正在进入 汇银供应链金融后台（{POSITION_LABELS[role]}）…
+                  正在进入 金融机构供应链金融后台（{POSITION_LABELS[role]}）…
                 </p>
                 <Loader2 className="h-5 w-5 animate-spin text-emerald-600 mx-auto mt-4" />
               </div>
@@ -169,14 +169,14 @@ export default function ScfLoginPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-gray-400 leading-relaxed">
-                    双人复核（强制换人）：质押审批由运营专员初审、业务主管复核生效；USDC 放款与确认回款由财务专员初审、财务管理岗确认执行。演示直进为超级身份，可代岗完成两道（留痕标注）。
+                    双人复核（强制换人）：质押审批由运营专员初审、业务主管复核生效；USD 等值 放款与确认回款由财务专员初审、财务管理岗确认执行。演示直进为超级身份，可代岗完成两道（留痕标注）。
                   </p>
                 </div>
 
                 <div className="flex items-start gap-2 bg-emerald-50/60 border border-emerald-100 rounded-lg p-3">
                   <Building2 className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    仓单代币化质押融资池运营端：质押池参数配置、质押审批与 USDC 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
+                    仓单凭证数字化质押融资池运营端：质押池参数配置、质押审批与 USD 等值 放款、解质押核算与回款确认、逾期待处置与销毁记录管理。
                   </p>
                 </div>
 
@@ -192,7 +192,7 @@ export default function ScfLoginPage() {
                     </>
                   ) : (
                     <>
-                      登录汇银供应链金融后台
+                      登录金融机构供应链金融后台
                       <ChevronRight className="h-4 w-4 ml-1" />
                     </>
                   )}
@@ -208,10 +208,10 @@ export default function ScfLoginPage() {
             href="/auth/issuer/login"
             className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
           >
-            前往发行方门户（汇银无锡仓商户联合登录）
+            前往发行方门户（金融机构无锡仓商户联合登录）
           </Link>
           <p className="text-[11px] text-emerald-200/40 leading-relaxed">
-            汇银供应链金融部 · 仅限内部授权人员访问<br />
+            金融机构供应链金融部 · 仅限内部授权人员访问<br />
             质押融资业务操作全程留痕可审计
           </p>
         </div>

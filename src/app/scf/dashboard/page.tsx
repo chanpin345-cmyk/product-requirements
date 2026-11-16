@@ -14,7 +14,7 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
- * 汇银供应链金融后台 · 业务总览
+ * 金融机构供应链金融后台 · 业务总览
  * 质押池核心指标 + 四大信息块入口 + 最新动态
  */
 export default function ScfDashboardPage() {
@@ -30,7 +30,7 @@ export default function ScfDashboardPage() {
     );
     const totalPledgedValue = pledged.reduce((sum, r) => sum + (r.state.pledge?.approvedAmount || 0), 0);
     const totalReleasedHkdap = pledged.reduce((sum, r) => sum + (r.state.pledge?.releasedHkdap || 0), 0);
-    // V9.29：待仓库锁仓（lockStatus=pending）的质押尚未进入汇银审批流，不计入「待审批」
+    // V9.29：待保税仓锁仓（lockStatus=pending）的质押尚未进入金融机构审批流，不计入「待审批」
     const pendingApprovals = receipts.filter((r) => r.state.pledge?.approvalStatus === 'pending' && r.state.pledge.lockStatus !== 'pending').length;
     const redemptionCount = receipts.reduce((sum, r) => sum + r.state.redemptionHistory.length, 0);
     const burnCount = receipts.reduce((sum, r) => sum + r.state.burnHistory.length, 0);
@@ -48,15 +48,15 @@ export default function ScfDashboardPage() {
   const recentEvents = useMemo(() => {
     const events: { time: string; text: string; tone: string }[] = [];
     receipts.forEach(({ receipt, state }) => {
-      // 锁仓失败的质押未进入汇银审批流（V7.5），业务总览动态流同样不可见
+      // 锁仓失败的质押未进入金融机构审批流（V7.5），业务总览动态流同样不可见
       state.pledgeHistory.filter((p) => p.lockStatus !== 'failed').forEach((p) =>
-        events.push({ time: p.startedAt, text: `${receipt.receiptNo} 发起质押（${formatTokenAmount(p.tokenAmount)} 个代币 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
+        events.push({ time: p.startedAt, text: `${receipt.receiptNo} 发起质押（${formatTokenAmount(p.tokenAmount)} 个数字凭证 / 占比 ${p.valueShare.toFixed(2)}%，核定 ${formatReceiptValue(p.approvedAmount)}）`, tone: 'amber' }));
       state.redemptionHistory.forEach((r) => {
         const due = getRedemptionDueAmounts(r);
-        events.push({ time: r.redeemedAt, text: `${receipt.receiptNo} 解押申请（${formatTokenAmount(r.redeemedTokenAmount)} 个代币，期望还款 ${r.requestedRepayDate || '—'}${r.approvalStatus !== 'pending_review' ? `，核定 ${formatReceiptValue(due.total)}` : '，待汇银核算审核'}）`, tone: 'blue' });
+        events.push({ time: r.redeemedAt, text: `${receipt.receiptNo} 解押申请（${formatTokenAmount(r.redeemedTokenAmount)} 个数字凭证，期望还款 ${r.requestedRepayDate || '—'}${r.approvalStatus !== 'pending_review' ? `，核定 ${formatReceiptValue(due.total)}` : '，待金融机构核算审核'}）`, tone: 'blue' });
       });
       state.burnHistory.forEach((b) =>
-        events.push({ time: b.burnedAt, text: `${receipt.receiptNo} ${b.burnedBy === 'huiyin' ? '汇银到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个代币）`, tone: 'red' }));
+        events.push({ time: b.burnedAt, text: `${receipt.receiptNo} ${b.burnedBy === 'huiyin' ? '金融机构到期处置销毁' : '发行方主动销毁'}（${formatTokenAmount(b.burnedTokenAmount)} 个数字凭证）`, tone: 'red' }));
     });
     return events.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 8);
   }, [receipts]);
@@ -72,7 +72,7 @@ export default function ScfDashboardPage() {
         {[
           { icon: Lock, label: '在押仓单', value: `${stats.pledgedCount}`, hint: `待审批 ${stats.pendingApprovals} 笔` },
           { icon: Landmark, label: '质押核定总额', value: formatReceiptValue(stats.totalPledgedValue), hint: '' },
-          { icon: CircleDollarSign, label: 'USDC 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '' },
+          { icon: CircleDollarSign, label: 'USD 等值 已放款', value: formatReceiptValue(stats.totalReleasedHkdap), hint: '' },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-4">

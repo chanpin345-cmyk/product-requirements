@@ -17,8 +17,8 @@ import {
 } from '@/lib/custody-ledger';
 
 /**
- * RWA 代币托管钱包系统 · 代币总览（V8.1）：
- * 三地址卡（含余额勾稽）+ 近 30 天代币流动柱状图（表格视图 + 悬浮读数）+ 异常提示 + 全量事件流水。
+ * 数字化凭证托管钱包系统 · 数字凭证总览（V8.1）：
+ * 三地址卡（含余额勾稽）+ 近 30 天数字凭证流动柱状图（表格视图 + 悬浮读数）+ 异常提示 + 全量事件流水。
  */
 
 /** 链上执行状态徽章（V8.1：done=已上链 / executing=执行中 / failed=失败可重试；undefined 视为已上链） */
@@ -101,7 +101,7 @@ export default function CustodyOverviewPage() {
           <div className="flex items-center gap-1.5 font-medium"><AlertTriangle className="h-4 w-4" /> 托管异常提示</div>
           {alerts.map((a) => (
             <p key={a.receiptNo} className="text-xs">
-              {a.receiptNo}（{a.symbol}）：{a.days} 天未赎回——放款 {new Date(a.releasedAt).toLocaleDateString('zh-CN')}，在押 {a.amount} 个代币，建议关注处置或提醒赎回。
+              {a.receiptNo}（{a.symbol}）：{a.days} 天未赎回——放款 {new Date(a.releasedAt).toLocaleDateString('zh-CN')}，在押 {a.amount} 个数字凭证，建议关注处置或提醒赎回。
             </p>
           ))}
         </div>
@@ -136,7 +136,7 @@ export default function CustodyOverviewPage() {
           {/* 搜索 */}
           <div className="relative max-w-md">
             <Search className="h-3.5 w-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索：仓单号 / 代币符号" className="h-9 pl-8 text-sm" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索：仓单号 / 数字凭证符号" className="h-9 pl-8 text-sm" />
           </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -158,8 +158,8 @@ export default function CustodyOverviewPage() {
                     <tr className="border-b border-gray-100 text-left text-[11px] text-gray-400">
                       <th className="px-3 py-2 font-medium">时间</th>
                       <th className="px-3 py-2 font-medium">事件</th>
-                      <th className="px-3 py-2 font-medium">仓单 / 代币</th>
-                      <th className="px-3 py-2 font-medium">Token 合约</th>
+                      <th className="px-3 py-2 font-medium">仓单 / 数字凭证</th>
+                      <th className="px-3 py-2 font-medium">数字凭证合约</th>
                       <th className="px-3 py-2 font-medium">链</th>
                       <th className="px-3 py-2 font-medium text-right">数量</th>
                       <th className="px-3 py-2 font-medium">方向</th>
@@ -169,7 +169,7 @@ export default function CustodyOverviewPage() {
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={9} className="px-3 py-10 text-center text-sm text-gray-400">暂无代币事件流水</td></tr>
+                      <tr><td colSpan={9} className="px-3 py-10 text-center text-sm text-gray-400">暂无数字凭证事件流水</td></tr>
                     ) : pageRows.map((e) => (
                       <tr key={e.id} className="border-b border-gray-50 last:border-0">
                         <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{new Date(e.at).toLocaleString('zh-CN')}</td>
@@ -178,7 +178,7 @@ export default function CustodyOverviewPage() {
                           <div className="font-mono text-xs text-gray-800">{e.receiptNo}</div>
                           <div className="text-[11px] text-gray-400">{e.tokenSymbol} · {e.ownerCompany}</div>
                         </td>
-                        <td className="px-3 py-2">{e.tokenContract ? <ExplorerLink chain={e.chain} kind="token" value={e.tokenContract} label="Token 合约" /> : <span className="text-xs text-gray-300">—</span>}</td>
+                        <td className="px-3 py-2">{e.tokenContract ? <ExplorerLink chain={e.chain} kind="token" value={e.tokenContract} label="数字凭证合约" /> : <span className="text-xs text-gray-300">—</span>}</td>
                         <td className="px-3 py-2 text-xs text-gray-600">{e.chain || '—'}</td>
                         <td className="px-3 py-2 text-right font-medium text-gray-800">{e.amount} 个</td>
                         <td className="px-3 py-2 text-xs text-gray-600">

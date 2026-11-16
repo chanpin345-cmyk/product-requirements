@@ -12,8 +12,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 
 /**
- * 汇银无锡仓 · 仓库系统授权页（模拟外部系统独立视觉——翡翠绿主题，区别于平台 indigo）
- * 授权成功 → 以「无锡仓商户」联合登录发行方门户，直达仓单代币化工作台
+ * 金融机构无锡仓 · 保税仓系统授权页（模拟外部系统独立视觉——翡翠绿主题，区别于平台 indigo）
+ * 授权成功 → 以「无锡仓商户」联合登录发行方门户，直达仓单凭证数字化工作台
  */
 function HuiyinAuthorizeContent() {
   const router = useRouter();
@@ -40,7 +40,7 @@ function HuiyinAuthorizeContent() {
     setAuthorizing(true);
     setError(null);
     try {
-      // 模拟仓库系统鉴权耗时
+      // 模拟保税仓系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
       const result = await huiyinJointLogin();
       if (!result.success) {
@@ -61,7 +61,7 @@ function HuiyinAuthorizeContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-950 via-emerald-900 to-slate-900">
-      {/* 仓库系统顶栏 */}
+      {/* 保税仓系统顶栏 */}
       <header className="p-4 border-b border-emerald-800/40">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ function HuiyinAuthorizeContent() {
               <Warehouse className="h-5 w-5 text-emerald-950" />
             </div>
             <div>
-              <div className="font-bold text-white leading-tight">汇银无锡仓</div>
+              <div className="font-bold text-white leading-tight">金融机构无锡仓</div>
               <div className="text-[11px] text-emerald-300/80">仓储管理系统 · WMS</div>
             </div>
           </div>
@@ -107,7 +107,7 @@ function HuiyinAuthorizeContent() {
                       <h1 className="text-lg font-bold text-gray-900">联合登录授权</h1>
                       <p className="text-sm text-gray-500 mt-0.5">
                         <span className="text-emerald-700 font-medium">无锡德汇贸易有限公司</span>
-                        （汇银无锡仓商户）
+                        （金融机构无锡仓商户）
                       </p>
                     </div>
                   </div>
@@ -129,7 +129,7 @@ function HuiyinAuthorizeContent() {
                       {[
                         { icon: ShieldCheck, text: '验证企业身份（企业主体 ↔ 仓单账户 ↔ 钱包地址三方一致性校验）' },
                         { icon: FileCheck, text: '读取您名下的仓单数据（项目目录 / 效期 / 数量 / 报关价）' },
-                        { icon: Warehouse, text: '发起仓单代币化铸币申请（整仓代币化 · 1 仓单 = 1 代币）' },
+                        { icon: Warehouse, text: '发起仓单凭证数字化数字凭证创建申请（整仓数字化 · 1 仓单 = 1 数字凭证）' },
                       ].map((item, i) => (
                         <li key={i} className="flex items-center gap-3 px-4 py-3">
                           <item.icon className="h-4 w-4 text-emerald-600 flex-shrink-0" />
@@ -139,10 +139,10 @@ function HuiyinAuthorizeContent() {
                     </ul>
                   </div>
 
-                  {/* 仓库系统账户 */}
+                  {/* 保税仓系统账户 */}
                   <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label className="text-gray-700">仓库系统账号</Label>
+                      <Label className="text-gray-700">保税仓系统账号</Label>
                       <Input
                         value={account.username}
                         onChange={(e) => setAccount({ ...account, username: e.target.value })}
@@ -194,8 +194,8 @@ function HuiyinAuthorizeContent() {
           </div>
 
           <p className="mt-4 text-center text-[11px] text-emerald-200/40 leading-relaxed">
-            汇银无锡仓 · 仓储管理系统<br />
-            联合登录遵循最小授权原则，仓单数据仅用于代币化发行校验
+            金融机构无锡仓 · 仓储管理系统<br />
+            联合登录遵循最小授权原则，仓单数据仅用于数字化发行校验
           </p>
         </div>
       </main>

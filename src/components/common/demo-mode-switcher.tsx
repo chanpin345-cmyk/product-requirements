@@ -225,7 +225,7 @@ export function DemoModeSwitcher() {
             </Link>
             {resetConfirmOpen ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-                <p className="text-xs text-amber-800 leading-relaxed">将清除仓单代币化全部演示数据（状态机/质押池配置/铸币任务/合约记录），恢复到初始种子态。确定吗？</p>
+                <p className="text-xs text-amber-800 leading-relaxed">将清除仓单凭证数字化全部演示数据（状态机/质押池配置/数字凭证创建任务/合约记录），恢复到初始种子态。确定吗？</p>
                 <div className="mt-2 flex items-center justify-end gap-2">
                   <button
                     onClick={() => setResetConfirmOpen(false)}
@@ -251,7 +251,7 @@ export function DemoModeSwitcher() {
                 className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700 hover:bg-amber-50 transition-colors"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                重置仓单代币化演示数据
+                重置仓单凭证数字化演示数据
               </button>
             )}
             <div className="flex items-center justify-between">

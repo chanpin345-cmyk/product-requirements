@@ -24,7 +24,7 @@ export function getScfAccount(): { username: string; password: string } {
 }
 
 /**
- * 汇银供应链金融后台 · 修改密码（轻量演示版）
+ * 金融机构供应链金融后台 · 修改密码（轻量演示版）
  * 演示账户凭证存 localStorage（默认 scf@huiyin-warehouse.com / Huiyin@2026，可被本页修改覆盖）；
  * 登录页校验实际凭证——修改后旧密码登录失败、新密码成功，演示闭环完整。
  */
@@ -205,7 +205,7 @@ export default function ScfChangePasswordPage() {
         </div>
 
         <p className="mt-4 text-center text-[11px] text-emerald-200/40">
-          汇银供应链金融部 · 仅限内部授权人员访问
+          金融机构供应链金融部 · 仅限内部授权人员访问
         </p>
       </div>
     </div>

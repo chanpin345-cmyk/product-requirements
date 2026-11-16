@@ -15,15 +15,15 @@
 /** 转账业务类型（决定详情页文案与仓单展示口径） */
 export type TransferBizType =
   | 'wallet_transfer'      // 钱包内主动转账
-  | 'pledge_release'       // 汇银 USDC 放款
-  | 'redemption_repay'     // 商户解押还款（本息 USDC）
-  | 'token_transfer_in';   // 仓单代币转币入池
+  | 'pledge_release'       // 金融机构 USD 等值 放款
+  | 'redemption_repay'     // 商户解押还款（本息 USD 等值）
+  | 'token_transfer_in';   // 仓单数字凭证转币入池
 
 export const TRANSFER_BIZ_LABELS: Record<TransferBizType, string> = {
   wallet_transfer: '钱包转账',
   pledge_release: '质押放款',
   redemption_repay: '解押还款',
-  token_transfer_in: '代币入池',
+  token_transfer_in: '数字凭证入池',
 };
 
 /** 转账关联的仓单快照（提交时刻从状态机取，详情页不再回读，避免业务态推进后信息漂移） */
@@ -33,7 +33,7 @@ export interface TransferWarehouseSnapshot {
   ownerCompany?: string;
   /** 仓库 / 质押池 */
   location?: string;
-  /** 涉及代币数量（个） */
+  /** 涉及数字凭证数量（个） */
   tokenAmount?: number;
   /** 仓单价值占比（%） */
   valueShare?: number;
@@ -84,7 +84,7 @@ export interface PendingTransfer {
   /** 详情页副标题（如「质押放款 · WHX-WHR-2026-001」） */
   bizLabel: string;
   warehouse?: TransferWarehouseSnapshot;
-  /** 链上完成后的业务后续（如「待汇银人工确认回款」） */
+  /** 链上完成后的业务后续（如「待金融机构人工确认回款」） */
   followUp?: string;
   /** 返回入口 */
   backHref: string;
@@ -141,7 +141,7 @@ export interface TransferProgress {
   gasUsed: number;
   /** Gwei */
   effectiveGasPrice: number;
-  /** 累计 gas 费用（代币计价） */
+  /** 累计 gas 费用（数字凭证计价） */
   cumulativeGasCost: number;
   nonce: number;
   stages: TransferStage[];

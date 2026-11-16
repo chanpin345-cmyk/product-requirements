@@ -26,7 +26,7 @@ import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/component
 import { getScfOperator } from '@/lib/scf-roles';
 import { getRemainingCredit, getCreditHeadroomForAmount } from '@/lib/warehouse-tokenization';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
-// V9.66 汇银侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
+// V9.66 金融机构侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
 import {
   getAllReceiptsWithState, firstApprovePledge, secondApprovePledge, firstReviewRelease, confirmReleasePledge, isPledgeAwaitingFirstReview, isPledgeAwaitingSecondReview, isPledgeAwaitingReleaseFirstReview, isPledgeAwaitingReleaseFirstReviewOrReturned, isPledgeAwaitingReleaseConfirm, escalateRejectPledge, useWarehouseTokenizationSignal,
@@ -37,8 +37,8 @@ import {
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
 /**
- * 质押信息（汇银供应链金融后台）
- * 归属汇银的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USDC 放款（钱包签名转账）
+ * 质押信息（金融机构供应链金融后台）
+ * 归属金融机构的质押记录 + 仓单锁仓明细（项目目录/效期/数量）+ 质押审批（人工定价）与 USD 等值 放款（钱包签名转账）
  */
 /** 模块级：读取文件为 dataUrl（>2MB 仅记元信息，预览走模拟文档） */
 async function readContractDataUrl(f: File): Promise<string | undefined> {
@@ -147,7 +147,7 @@ function PledgeLockedItemsTable({ items }: {
 export default function ScfPledgesPage() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
-  // V9.21：汇银管理员钱包变化（余额 / 激活态）触发重渲染，放款弹窗的余额与 Gas 展示保持实时
+  // V9.21：金融机构管理员钱包变化（余额 / 激活态）触发重渲染，放款弹窗的余额与 Gas 展示保持实时
   const walletSignal = useMpcWalletSignal();
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
   // 角色权限（审批与放款分离）：审批/驳回→业务管理员；放款→财务管理员；演示直进全放行
@@ -171,23 +171,23 @@ export default function ScfPledgesPage() {
   const [contractPledge, setContractPledge] = useState<PreviewableFile | null>(null);
   const [contractGuarantee, setContractGuarantee] = useState<PreviewableFile | null>(null);
   const [contractOthers, setContractOthers] = useState<PreviewableFile[]>([]);
-  // 借款定价输入（年化利率 % / 借款周期 天）：汇银审批时人工录入
+  // 借款定价输入（年化利率 % / 借款周期 天）：金融机构审批时人工录入
   const [rateInput, setRateInput] = useState('');
   const [termInput, setTermInput] = useState('');
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  // USDC 放款标记（V9.0：代币已入池·待放款 → 核验凭证 → 汇银管理员钱包凭据验证放款 → 联动记账）
+  // USD 等值 放款标记（V9.0：数字凭证已入池·待放款 → 核验凭证 → 金融机构管理员钱包凭据验证放款 → 联动记账）
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   // V9.60 放款双审阶段：first=财务专员初审 / confirm=财务管理岗确认
   const [releaseStage, setReleaseStage] = useState<'first' | 'confirm'>('first');
   const [releaseReviewNote, setReleaseReviewNote] = useState('');
   // V9.60 钱包登录：放款前置登录弹窗（huiyin 钱包身份确认）
   const [walletLoginOpen, setWalletLoginOpen] = useState(false);
-  // V9.66 汇银侧财务对账单：预览弹窗（与商户侧同口径）
+  // V9.66 金融机构侧财务对账单：预览弹窗（与商户侧同口径）
   const [statementDialogOpen, setStatementDialogOpen] = useState(false);
   // V9.57 质押复核弹窗（业务主管只读确认）
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  /** V9.39：放款凭据（汇银管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
+  /** V9.39：放款凭据（金融机构管理员钱包——邮箱验证码 + 身份验证器验证码）替代托管流水号录入 */
   const [releaseEmailCode, setReleaseEmailCode] = useState('');
   const [releaseIssuedCode, setReleaseIssuedCode] = useState('');
   const [releaseTwoFaCode, setReleaseTwoFaCode] = useState('');
@@ -221,7 +221,7 @@ export default function ScfPledgesPage() {
     return getAllReceiptsWithState()
       .filter(({ state }) => state.pledgeHistory.length > 0)
       .flatMap(({ receipt, state }) =>
-        // V9.29：待仓库锁仓（lockStatus=pending，锁仓凭证未上传）与锁仓失败（V7.5）的质押均未进入汇银审批流，SCF 全站不可见
+        // V9.29：待保税仓锁仓（lockStatus=pending，锁仓凭证未上传）与锁仓失败（V7.5）的质押均未进入金融机构审批流，SCF 全站不可见
         state.pledgeHistory
           .filter((pledge) => pledge.lockStatus !== 'failed' && pledge.lockStatus !== 'pending')
           .map((pledge) => ({ receipt, pledge, currentStatus: state.pledgeStatus, issuerWalletAddress: state.issuerWalletAddress, mintDelivery: state.mintDelivery })),
@@ -231,7 +231,7 @@ export default function ScfPledgesPage() {
 
   const selected = useMemo(() => records.find((r) => r.receipt.id === selectedReceiptId) || null, [records, selectedReceiptId]);
 
-  // V9.66 汇银侧财务对账单数据源：全部含质押历史的仓单（与商户侧同一 buildPledgeStatementTables 口径，
+  // V9.66 金融机构侧财务对账单数据源：全部含质押历史的仓单（与商户侧同一 buildPledgeStatementTables 口径，
   // 仅已完结款项；范围跟随当前搜索筛选——搜索命中仓单号/质押单号/商家名称时收窄）
   const statementEntries = useMemo(() => {
     if (!mounted) return [];
@@ -247,16 +247,16 @@ export default function ScfPledgesPage() {
   }, [mounted, warehouseSignal, receiptFilter]);
 
   /**
-   * V9.21：放款转账报价——付款钱包（汇银管理员 MPC 钱包）余额 / Gas / 目标链 / 合计扣减。
+   * V9.21：放款转账报价——付款钱包（金融机构管理员 MPC 钱包）余额 / Gas / 目标链 / 合计扣减。
    * 与还款侧同一 getWalletTransferQuote 口径：余额不足（含 Gas）或钱包未激活时置灰放款按钮并展示拦截文案；
    * 数据层 releasePledgeHkdap 以同一 walletTransfer 校验兜底。
    */
   const releaseQuote = useMemo(() => {
     if (!selected) return null;
-    return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
+    return getWalletTransferQuote('huiyin', { symbol: 'USD 等值', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
-  /** V9.39：汇银管理员钱包身份验证器锁定态——锁定期内禁用放款确认 */
+  /** V9.39：金融机构管理员钱包身份验证器锁定态——锁定期内禁用放款确认 */
   const releaseTwoFaLockMessage = getTwoFaLockMessage('huiyin');
   const releaseTwoFaLocked = getTwoFaLockState('huiyin').locked;
 
@@ -282,7 +282,7 @@ export default function ScfPledgesPage() {
     if (!selectedReceiptId || !selected) return;
     const amount = Number(amountInput);
     if (!amount || amount <= 0) {
-      toast.error('请输入人工核定金额（USDC）');
+      toast.error('请输入人工核定金额（USD 等值）');
       return;
     }
     const rate = Number(rateInput);
@@ -333,7 +333,7 @@ export default function ScfPledgesPage() {
         return;
       }
       toast.success('质押初审通过 · 待业务主管复核', {
-        description: `核定放款 ${formatReceiptValue(amount)} · 年化 ${rate}% · 借款周期 ${term} 天 · 已归档 ${contracts.length} 份合同 · 复核生效后进入「待代币入池」`,
+        description: `核定放款 ${formatReceiptValue(amount)} · 年化 ${rate}% · 借款周期 ${term} 天 · 已归档 ${contracts.length} 份合同 · 复核生效后进入「待数字凭证入池」`,
       });
       setApproveDialogOpen(false);
     } finally {
@@ -353,7 +353,7 @@ export default function ScfPledgesPage() {
         return;
       }
       const p = selected.pledge;
-      toast.success('质押审批已生效（待代币入池）', {
+      toast.success('质押审批已生效（待数字凭证入池）', {
         description: `复核确认初审定价 · 核定放款 ${formatReceiptValue(p.firstReviewedBy ? p.approvedAmount : 0)} · 初审 ${p.firstReviewedBy || '—'} / 复核 ${getScfOperator().label}`,
       });
       setReviewDialogOpen(false);
@@ -362,7 +362,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「同意驳回」：释放代币给商户 + 退业务主管重审 */
+  /** V9.88 财务主管「同意驳回」：释放数字凭证给商户 + 退业务主管重审 */
   const handleApproveFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     setSubmitting(true);
@@ -373,8 +373,8 @@ export default function ScfPledgesPage() {
         toast.error('操作失败', { description: '该记录状态已变更，请刷新后重试' });
         return;
       }
-      toast.success('已同意驳回 · 代币已释放给商户', {
-        description: `${selected.receipt.receiptNo} 质押池中 ${formatTokenAmount(selected.pledge.tokenAmount)} 个代币已返还商户 · 退回业务主管（质押复核）重审`,
+      toast.success('已同意驳回 · 数字凭证已释放给商户', {
+        description: `${selected.receipt.receiptNo} 质押池中 ${formatTokenAmount(selected.pledge.tokenAmount)} 个数字凭证已返还商户 · 退回业务主管（质押复核）重审`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -382,7 +382,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「拒绝驳回」：不释放代币，退财务专员重审（拒绝理由必填） */
+  /** V9.88 财务主管「拒绝驳回」：不释放数字凭证，退财务专员重审（拒绝理由必填） */
   const handleRejectFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!rejectReviewNote.trim()) {
@@ -398,7 +398,7 @@ export default function ScfPledgesPage() {
         return;
       }
       toast.success('已拒绝驳回 · 退回财务专员重审', {
-        description: `${selected.receipt.receiptNo} 代币不入池释放 · 财务专员重新核验（拒绝理由：${rejectReviewNote.trim()}）`,
+        description: `${selected.receipt.receiptNo} 数字凭证不入池释放 · 财务专员重新核验（拒绝理由：${rejectReviewNote.trim()}）`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -410,7 +410,7 @@ export default function ScfPledgesPage() {
   const rejectToHint = (() => {
     if (!selected) return '';
     const p = selected.pledge;
-    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将释放 RWA 代币给商户，并退回业务主管（质押复核）重审';
+    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将释放 仓单数字化凭证给商户，并退回业务主管（质押复核）重审';
     if (isPledgeAwaitingReleaseFirstReview(p)) return '驳回后退回业务主管（质押复核）重审';
     if (isPledgeAwaitingSecondReview(p)) return '驳回后退回运营专员（质押初审）重审';
     return '驳回后发行方可修改并重新提交';
@@ -433,9 +433,9 @@ export default function ScfPledgesPage() {
         return;
       }
       const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）', fin_manager_review: '财务管理岗（复核驳回申请）' }[result.pledge?.rejectedToRole ?? 'merchant'];
-      // V9.89：财务主管驳回（放款确认阶段）——代币已同步释放给商户
+      // V9.89：财务主管驳回（放款确认阶段）——数字凭证已同步释放给商户
       const tokenReleased = selected.pledge.tokenTransferredAt && !result.pledge?.tokenTransferredAt;
-      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${tokenReleased ? ' · 质押池 RWA 代币已释放给商户' : ''} · 驳回理由：${rejectReason.trim()}` });
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${tokenReleased ? ' · 质押池 仓单数字化凭证已释放给商户' : ''} · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);
@@ -447,7 +447,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** USDC 放款标记（V9.0）：确认转账信息 + 汇银管理员钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 完成放款 → 计息开始 */
+  /** USD 等值 放款标记（V9.0）：确认转账信息 + 金融机构管理员钱包凭据（邮箱验证码 + 身份验证器验证码，V9.39）→ 完成放款 → 计息开始 */
   const handleRelease = async () => {
     if (!selectedReceiptId || !selected) return;
     // V9.57 初审视图：财务专员核验留痕（不转账、不校验钱包凭据）
@@ -548,7 +548,7 @@ export default function ScfPledgesPage() {
                 {[
                   { key: 'all', label: '全部' },
                   { key: 'pending', label: '待审批' },
-                  { key: 'approved', label: '待代币入池' },
+                  { key: 'approved', label: '待数字凭证入池' },
                   { key: 'transferred', label: '待放款' },
                   { key: 'released', label: '已放款' },
                   { key: 'rejected', label: '已驳回' },
@@ -563,7 +563,7 @@ export default function ScfPledgesPage() {
                   </button>
                 ))}
               </div>
-              {/* V9.66 汇银侧财务对账单：与商户侧同口径（仅已完结款项 · 弹窗内可下载 Excel），范围跟随当前搜索——置于筛选行最右 */}
+              {/* V9.66 金融机构侧财务对账单：与商户侧同口径（仅已完结款项 · 弹窗内可下载 Excel），范围跟随当前搜索——置于筛选行最右 */}
               <Button
                 variant="outline"
                 size="sm"
@@ -582,7 +582,7 @@ export default function ScfPledgesPage() {
           {!mounted ? (
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>
           ) : filteredRecords.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的质押记录' : '暂无质押记录——发行方在「汇银质押池」发起质押后将在此显示'}</p>
+            <p className="text-sm text-gray-400 text-center py-12">{receiptFilter.trim() ? '没有匹配该仓单的质押记录' : '暂无质押记录——发行方在「金融机构质押池」发起质押后将在此显示'}</p>
           ) : (
             filteredRecords.map(({ receipt, pledge, currentStatus }) => {
               const key = `${receipt.id}_${pledge.id}`;
@@ -599,9 +599,9 @@ export default function ScfPledgesPage() {
                 isPending && awaitingSecond ? { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
                 pledge.approvalStatus === 'cancelled' ? { text: '已撤销', cls: 'bg-gray-100 text-gray-500 hover:bg-gray-100' } :
-                currentStatus === 'approved' ? { text: '已审批 · 待代币入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
-                currentStatus === 'transferred' && awaitingReleaseFirst ? { text: '代币已入池 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
-                currentStatus === 'transferred' && awaitingReleaseConfirm ? { text: '代币已入池 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
+                currentStatus === 'approved' ? { text: '已审批 · 待数字凭证入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
+                currentStatus === 'transferred' && awaitingReleaseFirst ? { text: '数字凭证已入池 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
+                currentStatus === 'transferred' && awaitingReleaseConfirm ? { text: '数字凭证已入池 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
                 currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_manager_review' ? { text: '放款初审驳回 · 待财务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_specialist' ? { text: '驳回被拒 · 待放款初审重审', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 currentStatus === 'accruing' ? { text: '已放款', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
@@ -628,7 +628,7 @@ export default function ScfPledgesPage() {
                           {!isActive && <Badge variant="outline" className="text-[11px]">已结束</Badge>}
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          质押 {formatTokenAmount(pledge.tokenAmount)} 个代币（占比 {pledge.valueShare.toFixed(4)}%）· 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')} · 归属商家 {receipt.ownerCompany}
+                          质押 {formatTokenAmount(pledge.tokenAmount)} 个数字凭证（占比 {pledge.valueShare.toFixed(4)}%）· 期限 {pledge.termDays} 天 · {new Date(pledge.startedAt).toLocaleString('zh-CN')} · 归属商家 {receipt.ownerCompany}
                         </div>
                       </div>
                     </div>
@@ -638,7 +638,7 @@ export default function ScfPledgesPage() {
                         <div className="font-bold text-gray-800">{formatReceiptValue(pledge.approvedAmount)}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-gray-400">已放款 USDC</div>
+                        <div className="text-[11px] text-gray-400">已放款 USD 等值</div>
                         <div className="font-bold text-emerald-700">{formatReceiptValue(pledge.releasedHkdap)}</div>
                       </div>
                       {/* V9.57 复核（业务主管）：换人校验——同岗位隐藏，演示直进豁免 */}
@@ -710,7 +710,7 @@ export default function ScfPledgesPage() {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
                             // V9.110 演示预填：复核意见（同意可附说明，拒绝时必填拒绝理由）
-                            setRejectReviewNote('同意驳回——入池凭证与核定要素不符属实，释放代币退回业务主管重审');
+                            setRejectReviewNote('同意驳回——入池凭证与核定要素不符属实，释放数字凭证退回业务主管重审');
                             setRejectReviewDialogOpen(true);
                           }}
                         >
@@ -785,7 +785,7 @@ export default function ScfPledgesPage() {
                         </div>
                       </div>
                       <div className="px-4 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 border-t border-gray-50 pt-3">
-                        <span>质押代币数量：{formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(4)}%）</span>
+                        <span>质押数字凭证数量：{formatTokenAmount(pledge.tokenAmount)} 个（占比 {pledge.valueShare.toFixed(4)}%）</span>
                         <span>质押率（人工核定）：{pledge.approvalStatus === 'approved' ? `${pledge.pledgeRate}%` : '—'}</span>
                         <span>年化利率：{pledge.annualRate !== undefined ? `${pledge.annualRate}%` : '—'}</span>
                         <span>借款周期：{pledge.loanTermDays !== undefined ? `${pledge.loanTermDays} 天` : '—'}</span>
@@ -812,7 +812,7 @@ export default function ScfPledgesPage() {
                         {!pledge.contracts?.length && pledge.contractNo && (
                           <span className="inline-flex items-center gap-1"><FileText className="h-3 w-3 text-gray-400" />合同 {pledge.contractNo}{pledge.contractFile ? ` · ${pledge.contractFile.name}` : ''}
                             {pledge.contractFile && (
-                              <button type="button" onClick={(e) => { e.stopPropagation(); openPreview(pledge.contractFile, '质押合同', [['合同编号', pledge.contractNo ?? '—'], ['仓单', receipt.receiptNo], ['质押代币', `${formatTokenAmount(pledge.tokenAmount)} 个（占比 ${pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—']]); }}
+                              <button type="button" onClick={(e) => { e.stopPropagation(); openPreview(pledge.contractFile, '质押合同', [['合同编号', pledge.contractNo ?? '—'], ['仓单', receipt.receiptNo], ['质押数字凭证', `${formatTokenAmount(pledge.tokenAmount)} 个（占比 ${pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(pledge.approvedAmount)], ['签署日期', pledge.approvedAt ? new Date(pledge.approvedAt).toLocaleDateString('zh-CN') : '—']]); }}
                                 className="inline-flex items-center text-blue-600 hover:underline ml-1 text-[11px]"><Eye className="h-3 w-3 mr-0.5" />预览</button>
                             )}
                           </span>
@@ -827,13 +827,13 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" />审批通过 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>
                         )}
                         {pledge.tokenTransferredAt && (
-                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />数字凭证已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'transferred' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款</span>
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />数字凭证已入池 · 待金融机构放款</span>
                         )}
                       </div>
                     </div>
@@ -845,7 +845,7 @@ export default function ScfPledgesPage() {
         </CardContent>
       </Card>
 
-      {/* 审批 Dialog：人工核定金额 + 合同编号 + 合同文件上传 → 状态「已审批·待代币入池」 */}
+      {/* 审批 Dialog：人工核定金额 + 合同编号 + 合同文件上传 → 状态「已审批·待数字凭证入池」 */}
       <Dialog open={approveDialogOpen} onOpenChange={(o) => { setApproveDialogOpen(o); if (o) setFirstApproveNote(''); }}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
@@ -858,7 +858,7 @@ export default function ScfPledgesPage() {
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押数字凭证数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">申请时间</span><span className="font-medium">{new Date(selected.pledge.startedAt).toLocaleString('zh-CN')}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">质押期限</span><span className="font-medium">{selected.pledge.termDays} 天</span></div>
                 <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
@@ -897,11 +897,11 @@ export default function ScfPledgesPage() {
                   <FileText className="h-3.5 w-3.5" /> 用户申请时提交的信息
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-gray-500 shrink-0">稳定币收款地址（USDC 接收钱包）</span>
+                  <span className="text-gray-500 shrink-0">USD 等值收款地址（USD 等值 接收钱包）</span>
                   <CopyableValue
                     value={selected.pledge.stablecoinWalletAddress || ''}
                     display={selected.pledge.stablecoinWalletAddress || '—'}
-                    label="稳定币收款地址"
+                    label="USD 等值收款地址"
                     className="justify-end text-right"
                     nowrap
                   />
@@ -936,12 +936,12 @@ export default function ScfPledgesPage() {
                   </span>
                 </div>
               </div>
-              {/* V9.34 合规审核：铸币五类材料 + 仓库锁仓凭证（预览/下载）；V9.50 快照优先 */}
+              {/* V9.34 合规审核：创建五类材料 + 保税仓锁仓凭证（预览/下载）；V9.50 快照优先 */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               {/* V9.50 更新文件展示模块：本轮新上传/替换材料（log 为空整块隐藏） */}
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
               <div className="space-y-1.5">
-                <Label>人工核定放款金额（USDC）</Label>
+                <Label>人工核定放款金额（USD 等值）</Label>
                 <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
                 {/* V9.67 修订四：单笔与多笔累计双维度授信门控——超限实时提醒且不可审批通过（触发重新调整授信结果） */}
                 {(() => {
@@ -952,7 +952,7 @@ export default function ScfPledgesPage() {
                   return (
                     <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                       <div className="font-medium">{head.mode === 'single' ? '单笔核定金额超出授信总额' : '多笔累计超出授信总额'}</div>
-                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USDC）</div>
+                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USD 等值）</div>
                       <div>无法审批通过——请对该商户重新调整授信结果（授信管理 → 调整额度）后再审批，或降低本笔核定金额。</div>
                     </div>
                   );
@@ -974,12 +974,12 @@ export default function ScfPledgesPage() {
                 <ContractSlot
                   label="借款合同" required file={contractLoan}
                   onPick={setContractLoan} onClear={() => setContractLoan(null)}
-                  onPreview={(f) => openPreview(f, '借款合同', [['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
+                  onPreview={(f) => openPreview(f, '借款合同', [['仓单', selected.receipt.receiptNo], ['质押数字凭证', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
                 <ContractSlot
                   label="质押合同" required file={contractPledge}
                   onPick={setContractPledge} onClear={() => setContractPledge(null)}
-                  onPreview={(f) => openPreview(f, '质押合同', [['仓单', selected.receipt.receiptNo], ['质押代币', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
+                  onPreview={(f) => openPreview(f, '质押合同', [['仓单', selected.receipt.receiptNo], ['质押数字凭证', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
                 <ContractSlot
                   label="担保合同" file={contractGuarantee}
@@ -1059,7 +1059,7 @@ export default function ScfPledgesPage() {
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押代币数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押数字凭证数量</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
               </div>
               {/* 初审结果（只读） */}
@@ -1097,7 +1097,7 @@ export default function ScfPledgesPage() {
                 return (
                   <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                     <div className="font-medium">该笔核定已超出授信总额（{head.mode === 'single' ? '单笔超限' : '多笔累计超限'}）</div>
-                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USDC）——无法审批生效，请重新调整授信结果后复核。</div>
+                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USD 等值）——无法审批生效，请重新调整授信结果后复核。</div>
                   </div>
                 );
               })()}
@@ -1124,20 +1124,20 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 汇银管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
+      {/* USD 等值 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              {releaseStage === 'first' ? 'USDC 放款初审 · 核验入池凭证（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
+              {releaseStage === 'first' ? 'USD 等值 放款初审 · 核验入池凭证（财务专员）' : 'USD 等值 放款确认 · 凭据验证并执行转账（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">入池数字凭证</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between gap-3 items-center">
                   <span className="text-gray-500 shrink-0">入池凭证</span>
                   <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
@@ -1168,8 +1168,8 @@ export default function ScfPledgesPage() {
                   <div className="flex justify-between gap-3 items-center">
                     <span className="text-gray-500 shrink-0">付款钱包</span>
                     <CopyableValue
-                      value={releaseQuote?.walletAddress || '（汇银管理员钱包未激活）'}
-                      label="付款钱包地址（汇银管理员 MPC 钱包）"
+                      value={releaseQuote?.walletAddress || '（金融机构管理员钱包未激活）'}
+                      label="付款钱包地址（金融机构管理员 MPC 钱包）"
                       className="justify-end text-right text-xs"
                       nowrap
                     />
@@ -1200,7 +1200,7 @@ export default function ScfPledgesPage() {
                     <span className="text-gray-500 shrink-0">收款钱包</span>
                     <CopyableValue
                       value={selected.pledge.stablecoinWalletAddress || selected.issuerWalletAddress || ''}
-                      label="收款钱包地址（用户登记的稳定币接收钱包）"
+                      label="收款钱包地址（用户登记的USD 等值接收钱包）"
                       className="justify-end text-right text-xs"
                       nowrap
                     />
@@ -1212,7 +1212,7 @@ export default function ScfPledgesPage() {
                   )}
                 </div>
               )}
-              {/* V9.34 合规审核 + V9.37：铸币五类材料 + 锁仓凭证 + 业务管理员审批合同（预览/下载） */}
+              {/* V9.34 合规审核 + V9.37：创建五类材料 + 锁仓凭证 + 业务管理员审批合同（预览/下载） */}
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} includeContracts />
               {/* V9.57 初审视图：备注输入（财务专员核验结论） */}
               {releaseStage === 'first' && (
@@ -1242,12 +1242,12 @@ export default function ScfPledgesPage() {
                   </div>
                 </div>
               )}
-              {/* V9.39：汇银管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入——仅确认视图 */}
+              {/* V9.39：金融机构管理员钱包凭据验证（邮箱验证码 + 身份验证器验证码）替代托管流水号录入——仅确认视图 */}
               <div className={`rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2.5 ${releaseStage === 'first' ? 'hidden' : ''}`}>
-                <div className="text-xs font-medium text-indigo-800">汇银管理员钱包凭据验证</div>
+                <div className="text-xs font-medium text-indigo-800">金融机构管理员钱包凭据验证</div>
                 <div className="flex items-center gap-2 text-xs text-gray-600">
                   <span>绑定邮箱：</span>
-                  <span className="font-mono">{getMpcWalletAccount('huiyin')?.email || '（未激活——请先在「用户钱包」激活汇银钱包）'}</span>
+                  <span className="font-mono">{getMpcWalletAccount('huiyin')?.email || '（未激活——请先在「用户钱包」激活金融机构钱包）'}</span>
                 </div>
                 <div className="space-y-1">
                   <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
@@ -1307,7 +1307,7 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* V9.88 财务主管复核驳回申请 Dialog：质押单信息 + RWA 代币信息 + 财务专员驳回意见 → 同意驳回（释放代币+退业务主管）/ 拒绝驳回（意见必填+退财务专员） */}
+      {/* V9.88 财务主管复核驳回申请 Dialog：质押单信息 + 仓单数字化凭证信息 + 财务专员驳回意见 → 同意驳回（释放数字凭证+退业务主管）/ 拒绝驳回（意见必填+退财务专员） */}
       <Dialog open={rejectReviewDialogOpen} onOpenChange={setRejectReviewDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
           <DialogHeader>
@@ -1327,10 +1327,10 @@ export default function ScfPledgesPage() {
                 <div className="flex justify-between"><span className="text-gray-500">核定放款金额</span><span className="font-bold text-emerald-700">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">年化利率 / 借款周期</span><span className="font-medium">{selected.pledge.annualRate ?? getPledgeAnnualRate(selected.pledge)}% / {getPledgeLoanTermDays(selected.pledge)} 天</span></div>
               </div>
-              {/* RWA 代币信息 */}
+              {/* 仓单数字化凭证信息 */}
               <div className="border border-indigo-200 bg-indigo-50/60 rounded-lg p-3 text-sm space-y-1">
-                <div className="text-xs font-semibold text-indigo-800 mb-1 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />RWA 代币信息（质押池内）</div>
-                <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="text-xs font-semibold text-indigo-800 mb-1 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />仓单数字化凭证信息（质押池内）</div>
+                <div className="flex justify-between"><span className="text-gray-500">入池数字凭证</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 shrink-0">入池时间</span><span className="font-medium text-xs">{selected.pledge.tokenTransferredAt ? new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN') : '—'}</span></div>
                 <div className="flex justify-between gap-2 items-center">
                   <span className="text-gray-500 shrink-0">入池 TxHash</span>
@@ -1346,7 +1346,7 @@ export default function ScfPledgesPage() {
               {/* 复核意见（同意=选填 / 拒绝=必填理由） */}
               <div className="space-y-1.5">
                 <Label>复核意见{!rejectReviewNote.trim() && <span className="text-[11px] text-gray-400 ml-1">同意驳回可附说明；拒绝驳回时此项为拒绝理由（必填）</span>}</Label>
-                <Textarea value={rejectReviewNote} onChange={(e) => setRejectReviewNote(e.target.value)} rows={2} placeholder="如：同意——入池凭证与核定要素不符属实，释放代币退回业务主管重审 / 拒绝——凭证核验无误，请重新核验" />
+                <Textarea value={rejectReviewNote} onChange={(e) => setRejectReviewNote(e.target.value)} rows={2} placeholder="如：同意——入池凭证与核定要素不符属实，释放数字凭证退回业务主管重审 / 拒绝——凭证核验无误，请重新核验" />
               </div>
             </div>
           )}
@@ -1386,7 +1386,7 @@ export default function ScfPledgesPage() {
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}<span className="text-gray-400 font-normal text-xs"> · 归属商家 {selected.receipt.ownerCompany}</span></span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">质押数字凭证</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between"><span className="text-gray-500 shrink-0">待审批质押项商品报关价总估值</span><span className="font-medium">{formatReceiptValue(selected.pledge.referenceAmount ?? selected.pledge.approvedAmount)}</span></div>
               </div>
               <div className="space-y-1.5">
@@ -1428,7 +1428,7 @@ export default function ScfPledgesPage() {
         }}
       />
 
-      {/* V9.66 汇银侧财务对账单预览弹窗：与商户侧同口径（仅已完结款项 · 四表 · 支持导出期间） */}
+      {/* V9.66 金融机构侧财务对账单预览弹窗：与商户侧同口径（仅已完结款项 · 四表 · 支持导出期间） */}
       <PledgeStatementPreviewDialog
         open={statementDialogOpen}
         onOpenChange={setStatementDialogOpen}

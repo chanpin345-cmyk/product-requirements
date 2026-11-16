@@ -7,8 +7,8 @@ import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import { FilePreviewDialog } from '@/components/warehouse/file-preview';
 
 /**
- * 质押审批合同面板（V9.77）：汇银业务专员初审上传的审批合同（借款/质押/担保/其他）
- * 逐行展示，商户与其他汇银管理员均可预览、下载。contracts-only——不混排铸币材料/锁仓凭证。
+ * 质押审批合同面板（V9.77）：金融机构业务专员初审上传的审批合同（借款/质押/担保/其他）
+ * 逐行展示，商户与其他金融机构管理员均可预览、下载。contracts-only——不混排创建材料/锁仓凭证。
  * pledgeId 缺省取当前在押（state.pledge），指定时定位历史某笔（state.pledgeHistory）。
  */
 export function PledgeContractsPanel({ receiptId, pledgeId, title }: {
@@ -38,7 +38,7 @@ export function PledgeContractsPanel({ receiptId, pledgeId, title }: {
       <div className="rounded-lg border border-violet-200 bg-violet-50/40 p-3 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-medium text-violet-900 flex items-center gap-1.5">
-            <FileSignature className="h-3.5 w-3.5 text-violet-600" /> {title ?? '审批合同（汇银审批上传 · 可预览下载）'}
+            <FileSignature className="h-3.5 w-3.5 text-violet-600" /> {title ?? '审批合同（金融机构审批上传 · 可预览下载）'}
           </div>
           {labeled.length > 0 && <div className="text-[11px] text-gray-400">{labeled.length} 份</div>}
         </div>
@@ -82,7 +82,7 @@ export function PledgeContractsPanel({ receiptId, pledgeId, title }: {
             ['文件名', preview.file.name],
             ['文件大小', preview.file.size ? `${(preview.file.size / 1024 / 1024).toFixed(1)} MB` : '—'],
             ['上传时间', new Date(preview.file.uploadedAt).toLocaleString('zh-CN')],
-            ['上传人', preview.file.uploadedBy || '汇银业务专员'],
+            ['上传人', preview.file.uploadedBy || '金融机构业务专员'],
           ]}
           file={{ name: preview.file.name, size: preview.file.size, dataUrl: preview.file.dataUrl }}
         />

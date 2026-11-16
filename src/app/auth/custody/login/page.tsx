@@ -11,7 +11,7 @@ import { useDemoMode } from '@/contexts/demo-mode-context';
 import { getCustodyAccount, CUSTODY_DEFAULT_ACCOUNT } from '@/lib/custody-auth';
 
 /**
- * RWA 代币托管钱包系统 · 登录页（托管系统独立视觉——靛蓝主题，区别于汇银翡翠绿）
+ * 数字化凭证托管钱包系统 · 登录页（托管系统独立视觉——靛蓝主题，区别于金融机构翡翠绿）
  * 单一托管方角色（托管运营专员），无需岗位选择。
  * 保持演示直进兼容：/custody 页面本身无登录门槛，本页仅做演示身份登录，不强制路由守卫。
  * 账号密码校验演示账户凭证（localStorage 存储；默认 custody@rwa-custody.io / Custody@2026 预填）。
@@ -76,8 +76,8 @@ export default function CustodyLoginPage() {
                 <Vault className="h-6 w-6 text-indigo-950" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">RWA 代币托管钱包系统</h1>
-                <p className="text-xs text-indigo-700 mt-0.5">RWA Custody Console · 托管方登录</p>
+                <h1 className="text-lg font-bold text-gray-900">数字化凭证托管钱包系统</h1>
+                <p className="text-xs text-indigo-700 mt-0.5">Digital Warrant Custody Console · 托管方登录</p>
               </div>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default function CustodyLoginPage() {
                   <LogIn className="h-8 w-8 text-indigo-600" />
                 </div>
                 <p className="text-base font-bold text-gray-900">登录成功</p>
-                <p className="text-sm text-gray-500 mt-1">正在进入 RWA 代币托管钱包系统（托管运营专员）…</p>
+                <p className="text-sm text-gray-500 mt-1">正在进入 数字化凭证托管钱包系统（托管运营专员）…</p>
                 <Loader2 className="h-5 w-5 animate-spin text-indigo-600 mx-auto mt-4" />
               </div>
             ) : (
@@ -144,7 +144,7 @@ export default function CustodyLoginPage() {
                 <div className="flex items-start gap-2 bg-indigo-50/60 border border-indigo-100 rounded-lg p-3">
                   <Vault className="h-4 w-4 text-indigo-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    仓单 RWA 代币托管系统：三类托管地址（商家共用地址 A / 质押池接收 B / 逾期接收 C）统一管理，链上转账与销毁动作由托管系统按各门户页面确认指令执行，全程留痕可审计。
+                    仓单 仓单数字化凭证托管系统：三类托管地址（商家共用地址 A / 质押池接收 B / 逾期接收 C）统一管理，链上转账与销毁动作由托管系统按各门户页面确认指令执行，全程留痕可审计。
                   </p>
                 </div>
 
@@ -179,7 +179,7 @@ export default function CustodyLoginPage() {
             返回账户入口
           </Link>
           <p className="text-[11px] text-indigo-200/40 leading-relaxed">
-            RWA 代币托管钱包系统 · 仅限授权托管方访问<br />
+            数字化凭证托管钱包系统 · 仅限授权托管方访问<br />
             全部链上动作（转账/销毁）由托管系统执行并留痕
           </p>
         </div>

@@ -5,7 +5,7 @@ import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, getMerchantSharedAddress, CUSTODY_SYSTEM_OPERATOR, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 
 /**
- * RWA 代币托管钱包系统 · 代币事件流水层（V8.1）
+ * 数字化凭证托管钱包系统 · 数字凭证事件流水层（V8.1）
  * Append-only 事件表：各门户确认指令执行时写入（历史事件从状态机数据推导回填，口径一致）。
  * 读取优先级：事件表 → 无表时回退推导（buildCustodyEvents 的推导结果会一次性落库，此后只增不改）。
  */
@@ -22,11 +22,11 @@ export interface CustodyEvent {
   /** 归属商家 */
   ownerCompany: string;
   tokenSymbol: string;
-  /** Token 合约地址（V8.7：托管门户各表格展示） */
+  /** 数字凭证合约地址（V8.7：托管门户各表格展示） */
   tokenContract?: string;
   /** 所在链（V8.7：托管门户各表格展示，如 starrysea） */
   chain?: string;
-  /** 代币数量（个） */
+  /** 数字凭证数量（个） */
   amount: number;
   /** 转出方向地址（销毁时 = 来源地址） */
   fromAddress?: string;
@@ -40,7 +40,7 @@ export interface CustodyEvent {
   refId?: string;
   /** 指令来源门户（V8.1 操作审计） */
   sourcePortal?: string;
-  /** 指令发起人（V8.1 操作审计；铸造事件为系统入账） */
+  /** 指令发起人（V8.1 操作审计；创建事件为系统入账） */
   confirmedBy?: string;
   /** 链上执行状态（V8.1：done=已上链 / executing=执行中 / failed=失败可重试；undefined 视为 done） */
   chainStatus?: 'done' | 'executing' | 'failed';
@@ -49,15 +49,15 @@ export interface CustodyEvent {
 }
 
 export const CUSTODY_EVENT_LABELS: Record<CustodyEventType, string> = {
-  mint: '铸造入账',
+  mint: '创建入账',
   pledge_in: '质押转入',
   redeem_release: '解押释放',
-  overdue_transfer: '逾期归汇银',
+  overdue_transfer: '逾期归金融机构',
   burn_issuer: '销毁（发行方）',
-  burn_huiyin: '销毁（汇银处置）',
+  burn_huiyin: '销毁（金融机构处置）',
 };
 
-/** 事件类型徽章配色（铸造绿 / 转入蓝 / 释放靛 / 转移琥珀 / 销毁红） */
+/** 事件类型徽章配色（创建绿 / 转入蓝 / 释放靛 / 转移琥珀 / 销毁红） */
 export const CUSTODY_EVENT_BADGES: Record<CustodyEventType, string> = {
   mint: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100',
   pledge_in: 'bg-blue-100 text-blue-800 hover:bg-blue-100',
@@ -125,7 +125,7 @@ function deriveEvents(): CustodyEvent[] {
         amount: state.mintDelivery.mintedAmount,
         toAddress: addressA,
         txHash: state.mintDelivery.mintTxHash,
-        operator: '合约技术服务机构（铸造）· RWA 托管系统入账',
+        operator: '合约技术服务机构（创建）· RWA 托管系统入账',
         sourcePortal: '中介后台',
         confirmedBy: '系统入账',
       });
@@ -173,8 +173,8 @@ function deriveEvents(): CustodyEvent[] {
           txHash: r.returnTxHash,
           operator: CUSTODY_SYSTEM_OPERATOR,
           refId: r.id,
-          sourcePortal: '汇银 SCF 后台',
-          confirmedBy: '汇银财务管理员',
+          sourcePortal: '金融机构 SCF 后台',
+          confirmedBy: '金融机构财务管理员',
         });
       }
     }
@@ -194,8 +194,8 @@ function deriveEvents(): CustodyEvent[] {
         fromAddress: config.rwaReceiveAddress,
         toAddress: state.transferredToAddress,
         operator: CUSTODY_SYSTEM_OPERATOR,
-        sourcePortal: '汇银 SCF 后台',
-        confirmedBy: '汇银财务管理员',
+        sourcePortal: '金融机构 SCF 后台',
+        confirmedBy: '金融机构财务管理员',
       });
     }
 
@@ -214,8 +214,8 @@ function deriveEvents(): CustodyEvent[] {
         fromAddress: b.burnedBy === 'issuer' ? addressA : config.overdueReceiveAddress,
         txHash: b.burnTxHash,
         operator: CUSTODY_SYSTEM_OPERATOR,
-        sourcePortal: b.burnedBy === 'issuer' ? '发行方门户' : '汇银 SCF 后台',
-        confirmedBy: b.burnedBy === 'issuer' ? '无锡仓商户' : '汇银财务管理员',
+        sourcePortal: b.burnedBy === 'issuer' ? '发行方门户' : '金融机构 SCF 后台',
+        confirmedBy: b.burnedBy === 'issuer' ? '无锡仓商户' : '金融机构财务管理员',
       });
     }
   }
@@ -275,8 +275,8 @@ export function loadCustodyEvents(): CustodyEvent[] {
       fromAddress: getPledgePoolConfig().rwaReceiveAddress,
       toAddress: getMerchantSharedAddress(),
       operator: CUSTODY_SYSTEM_OPERATOR,
-      sourcePortal: '汇银 SCF 后台',
-      confirmedBy: '汇银财务管理员',
+      sourcePortal: '金融机构 SCF 后台',
+      confirmedBy: '金融机构财务管理员',
       chainStatus: 'failed' as const,
       failReason: '链上拥堵：nonce 冲突导致交易回滚（托管系统自动重试中）',
     },
@@ -327,7 +327,7 @@ export interface ReceiptCustodySplit {
   receiptId: string;
   receiptNo: string;
   tokenSymbol: string;
-  /** Token 合约地址（V8.7：托管门户各表格展示） */
+  /** 数字凭证合约地址（V8.7：托管门户各表格展示） */
   tokenContract?: string;
   /** 所在链（V8.7） */
   chain?: string;
@@ -349,8 +349,8 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
   const burnedByIssuer = state.burnHistory.filter((b) => b.burnedBy === 'issuer').reduce((s, b) => s + b.burnedTokenAmount, 0);
   const burnedByHuiyin = state.burnHistory.filter((b) => b.burnedBy === 'huiyin').reduce((s, b) => s + b.burnedTokenAmount, 0);
   const activePledge = ['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus);
-  // V9.29：awaiting_unlock——汇银确认回款后 RWA 代币已返还商家钱包（仓库解锁凭证只释放货权），
-  // 托管池（B 地址）不再持有该份额：在押口径按已返还量扣减
+  // V9.29：awaiting_unlock——金融机构确认回款后 仓单数字化凭证已返还商家钱包（保税仓解锁凭证只释放货权），
+  // 托管池（B 地址）不再持有该凭证数量：在押口径按已返还量扣减
   const inFlightRelease = state.redemptionHistory
     .filter((r) => r.approvalStatus === 'awaiting_unlock')
     .reduce((s, r) => s + r.redeemedTokenAmount, 0);
@@ -368,7 +368,7 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
     tokenContract: state.mintDelivery?.contractAddress,
     chain: state.mintDelivery?.chain || 'starrysea',
     ownerCompany: receipt.ownerCompany,
-    // 已结算解押：代币已实际返还 A（与事件流水同口径）
+    // 已结算解押：数字凭证已实际返还 A（与事件流水同口径）
     amountA: minted - inPool - heldByC - burnedByIssuer - burnedByHuiyin + settledRedeemed,
     amountB: inPool,
     amountC: heldByC,
@@ -376,7 +376,7 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
   };
 }
 
-/** 三类地址当前托管代币统计（balance=状态机口径含在途；ledgerBalance=事件流水口径已完成动作；inFlight=在途差额） */
+/** 三类地址当前托管数字凭证统计（balance=状态机口径含在途；ledgerBalance=事件流水口径已完成动作；inFlight=在途差额） */
 export function getCustodyAddressStats(): { address: string; role: string; balance: number; ledgerBalance: number; ledgerCount: number; inFlight: number }[] {
   const config = getPledgePoolConfig();
   const addressA = getMerchantSharedAddress();
@@ -402,9 +402,9 @@ export function getCustodyAddressStats(): { address: string; role: string; balan
     return sum + (e.toAddress === addr ? e.amount : 0) - (e.fromAddress === addr ? e.amount : 0);
   }, 0);
 
-  const statsA = { address: addressA, role: '商家共用地址（A）· 铸造入账', balance: Math.max(0, balanceA), ledgerBalance: netOf(addressA), ledgerCount: events.filter((e) => e.toAddress === addressA || e.fromAddress === addressA).length, inFlight: 0 };
-  const statsB = { address: config.rwaReceiveAddress, role: '质押池 RWA 代币接收（B）· 质押/解质押', balance: balanceB, ledgerBalance: netOf(config.rwaReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.rwaReceiveAddress || e.fromAddress === config.rwaReceiveAddress).length, inFlight: 0 };
-  const statsC = { address: config.overdueReceiveAddress, role: '逾期仓单接收（C）· 逾期归汇银', balance: balanceC, ledgerBalance: netOf(config.overdueReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.overdueReceiveAddress || e.fromAddress === config.overdueReceiveAddress).length, inFlight: 0 };
+  const statsA = { address: addressA, role: '商家共用地址（A）· 创建入账', balance: Math.max(0, balanceA), ledgerBalance: netOf(addressA), ledgerCount: events.filter((e) => e.toAddress === addressA || e.fromAddress === addressA).length, inFlight: 0 };
+  const statsB = { address: config.rwaReceiveAddress, role: '质押池 仓单数字化凭证接收（B）· 质押/解质押', balance: balanceB, ledgerBalance: netOf(config.rwaReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.rwaReceiveAddress || e.fromAddress === config.rwaReceiveAddress).length, inFlight: 0 };
+  const statsC = { address: config.overdueReceiveAddress, role: '逾期仓单接收（C）· 逾期归金融机构', balance: balanceC, ledgerBalance: netOf(config.overdueReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.overdueReceiveAddress || e.fromAddress === config.overdueReceiveAddress).length, inFlight: 0 };
   // 在途差额 = 状态机口径 − 流水口径（已申请未完成的转移，如逾期转移已登记未执行）
   for (const s of [statsA, statsB, statsC]) {
     s.inFlight = Math.round((s.balance - s.ledgerBalance) * 100) / 100;
@@ -417,12 +417,12 @@ export interface CustodyHoldingRow {
   receiptId: string;
   receiptNo: string;
   tokenSymbol: string;
-  /** Token 合约地址（V8.7） */
+  /** 数字凭证合约地址（V8.7） */
   tokenContract?: string;
   /** 所在链（V8.7） */
   chain?: string;
   ownerCompany: string;
-  /** 该地址下该仓单代币持仓数量（个，round2） */
+  /** 该地址下该仓单数字凭证持仓数量（个，round2） */
   amount: number;
 }
 
@@ -469,9 +469,9 @@ export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
   };
 
   return [
-    pick(addressA, '商家共用地址（A）· 铸造入账', stats[0], (h) => h.amountA),
-    pick(config.rwaReceiveAddress, '质押池 RWA 代币接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
-    pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归汇银', stats[2], (h) => h.amountC),
+    pick(addressA, '商家共用地址（A）· 创建入账', stats[0], (h) => h.amountA),
+    pick(config.rwaReceiveAddress, '质押池 仓单数字化凭证接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
+    pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归金融机构', stats[2], (h) => h.amountC),
   ];
 }
 

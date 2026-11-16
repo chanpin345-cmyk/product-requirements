@@ -14,9 +14,9 @@ import { isWalletActivated, useMpcWalletSignal } from '@/lib/mpc-wallet';
 import { getScfRoleInfo, can, clearScfLogin, isBusinessLine, isFinanceLine, type ScfRoleInfo } from '@/lib/scf-roles';
 
 /**
- * 汇银供应链金融后台布局（独立门户 /scf）
+ * 金融机构供应链金融后台布局（独立门户 /scf）
  * 登录入口 /auth/scf/login（演示身份登录）；未登录仍可演示直进（无强制门槛）。
- * 汇银品牌翡翠绿侧边栏，区别于平台 admin/intermediary。
+ * 金融机构品牌翡翠绿侧边栏，区别于平台 admin/intermediary。
  */
 const NAV_SECTIONS = [
   {
@@ -69,7 +69,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
-   * V9.49：钱包创建第一优先——汇银管理员钱包未创建前不能进行任何业务操作。
+   * V9.49：钱包创建第一优先——金融机构管理员钱包未创建前不能进行任何业务操作。
    * V9.55 按岗位分权：
    * ① 财务管理员 / 演示直进（可创建钱包的角色）——未创建时点非钱包菜单/直达业务页 → 提醒并引导跳「用户钱包」；
    * ② 业务管理员——「用户钱包」入口不可见（菜单整组隐藏），未创建钱包时点任何业务菜单/直达业务页 →
@@ -86,13 +86,13 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
     if (!walletBlocked || isWalletPage) return;
     if (businessFeatureLocked) {
       toast.warning('该功能暂未开启', {
-        description: '开启需请财务管理岗完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
+        description: '开启需请财务管理岗完成钱包创建——财务管理员创建金融机构管理员钱包后，业务功能将自动开放。',
       });
       router.replace('/scf/dashboard');
       return;
     }
     toast.warning('请先完成钱包创建', {
-      description: '汇银管理员钱包是开展审批、放款、处置等业务的前提——已为你跳转到「用户钱包」',
+      description: '金融机构管理员钱包是开展审批、放款、处置等业务的前提——已为你跳转到「用户钱包」',
     });
     router.replace('/scf/wallet');
   }, [walletBlocked, isWalletPage, businessFeatureLocked, router]);
@@ -104,12 +104,12 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     if (isBusinessLine(roleInfo.role)) {
       toast.warning('该功能暂未开启', {
-        description: '开启需请财务管理岗完成钱包创建——财务管理员创建汇银管理员钱包后，业务功能将自动开放。',
+        description: '开启需请财务管理岗完成钱包创建——财务管理员创建金融机构管理员钱包后，业务功能将自动开放。',
       });
       return;
     }
     toast.warning('请先完成钱包创建', {
-      description: '汇银管理员钱包是开展审批、放款、处置等业务的前提——正在跳转到「用户钱包」',
+      description: '金融机构管理员钱包是开展审批、放款、处置等业务的前提——正在跳转到「用户钱包」',
     });
     router.push('/scf/wallet');
   };
@@ -135,7 +135,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="font-bold text-white text-sm leading-tight truncate">汇银供应链金融</div>
+            <div className="font-bold text-white text-sm leading-tight truncate">金融机构供应链金融</div>
             <div className="text-[10px] text-emerald-300/70">Huiyin SCF Console</div>
           </div>
         )}
@@ -223,7 +223,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
                 <span className="text-xs font-bold text-emerald-300">汇</span>
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-medium text-emerald-50 truncate">汇银供应链金融部</div>
+                <div className="text-xs font-medium text-emerald-50 truncate">金融机构供应链金融部</div>
                 <div className="text-[10px] text-emerald-300/60">{roleInfo.loggedIn ? `${roleInfo.label} · 已登录` : '演示直进 · 全权限'}</div>
               </div>
             </div>
@@ -295,7 +295,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
             </button>
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <Landmark className="h-4 w-4 text-emerald-600" />
-              <span>汇银供应链金融后台</span>
+              <span>金融机构供应链金融后台</span>
               <span className="text-gray-300">/</span>
               <span className="text-gray-900 font-medium">
                 {NAV_SECTIONS.flatMap((s) => s.items).find((i) => pathname.startsWith(i.href))?.label || '总览'}
@@ -305,7 +305,7 @@ export default function ScfLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <NotificationCenter />
             <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              仓单代币化 · 演示环境
+              仓单凭证数字化 · 演示环境
             </span>
           </div>
         </header>

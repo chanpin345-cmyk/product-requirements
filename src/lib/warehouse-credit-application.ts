@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 企业预授信申请数据层（V9.58）——KYB 弹窗授信申请区提交，汇银后台双人复核：
+ * 企业预授信申请数据层（V9.58）——KYB 弹窗授信申请区提交，金融机构后台双人复核：
  * 业务线：运营专员初审（核定授信额度）→ 业务主管复核（确认/调整，finalLimit 生效）；
  * 驳回后企业可修改资料重新提交（round 递增）。
  * 仿 warehouse-issuer-profile 模式：localStorage + 自定义事件跨页广播；
@@ -68,7 +68,7 @@ export interface WarehouseCreditApplication {
   companyName: string;
   companyCode: string;
   contactEmail: string;
-  /** 所属仓库（V9.62：汇银审核时定位商家归属——当前统一汇银无锡仓，多仓扩展预留） */
+  /** 所属保税仓（V9.62：金融机构审核时定位商家归属——当前统一金融机构无锡仓，多仓扩展预留） */
   warehouse: string;
   /** 商户标识（联合登录账号邮箱——多商户扩展预留；当前单商户演示为固定标识） */
   merchantId: string;
@@ -86,7 +86,7 @@ export interface WarehouseCreditApplication {
   financeMaterial: PledgeExtraMaterialFile;
   /** 其他补充资料（选传可多份；历史口径，保留兼容） */
   extraMaterials: PledgeExtraMaterialFile[];
-  /** 期望授信额度（USDC，选填参考值） */
+  /** 期望授信额度（USD 等值，选填参考值） */
   expectedAmount?: number;
   status: CreditApplicationStatus;
   /** 初审核定授信额度（初审通过落，复核前的建议值） */
@@ -157,7 +157,7 @@ export function getCreditApplications(): WarehouseCreditApplication[] {
   // V9.62 兼容回填：warehouse/merchantId 字段为 V9.62 新增，旧记录缺省补默认值
   let patched = false;
   for (const a of list) {
-    if (!a.warehouse) { a.warehouse = '汇银无锡仓'; patched = true; }
+    if (!a.warehouse) { a.warehouse = '金融机构无锡仓'; patched = true; }
     if (!a.merchantId) { a.merchantId = 'wuxi-merchant@huiyin-warehouse.com'; patched = true; }
   }
   if (patched) writeAll(list);
@@ -173,7 +173,7 @@ export function getLatestCreditApplication(): WarehouseCreditApplication | null 
 /** 当前生效授信：最新 status==='approved' 且 finalLimit > 0 */
 export function getActiveCredit(): WarehouseCreditApplication | null {
   // V9.72：有效授信 = 最近一条**已生效**的申请（finalLimit>0）——重申场景下最新一条可能是审批中的新申请，
-  // 但旧的生效授信在重新审批期间仍可用（用户持有效授信额度时铸币/质押/解质押不拦截）。
+  // 但旧的生效授信在重新审批期间仍可用（用户持有效授信额度时创建/质押/解质押不拦截）。
   // 旧实现只看最后一条 → 重申时 hasCredit 误判 false → 有效授信用户被拦截，与 V9.72 门控口径矛盾。
   for (let i = readAll().length - 1; i >= 0; i--) {
     const a = readAll()[i];
@@ -261,7 +261,7 @@ export function submitCreditApplication(input: {
     companyName: profile.companyName,
     companyCode: profile.companyCode,
     contactEmail: profile.contactEmail,
-    warehouse: '汇银无锡仓',
+    warehouse: '金融机构无锡仓',
     merchantId: 'wuxi-merchant@huiyin-warehouse.com',
     companyRegion: input.companyRegion,
     contactPerson: input.contactPerson.trim(),

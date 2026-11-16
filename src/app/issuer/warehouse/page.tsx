@@ -36,9 +36,9 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
 import { createIssuerTaskAssignment } from '@/lib/intermediary-task-assignments';
 
 /**
- * 仓单代币化工作台（发行方门户）
- * 联合登录后进入：仓单列表（汇银线下打包）→ 发起铸币申请（选仓单 + 钱包地址）→ 铸币进度跟踪
- * 整仓代币化：1 仓单 = 1 代币；铸币环节不锁仓；跳过券商复核与证监会审核，由合约技术机构直接部署铸币。
+ * 仓单凭证数字化工作台（发行方门户）
+ * 联合登录后进入：仓单列表（金融机构线下打包）→ 发起数字凭证创建申请（选仓单 + 钱包地址）→ 创建进度跟踪
+ * 整仓数字化：1 仓单 = 1 数字凭证；创建环节不锁仓；跳过券商复核与证监会审核，由合约技术机构直接部署创建。
  */
 export default function WarehouseTokenizationPage() {
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function WarehouseTokenizationPage() {
   const [nowTs] = useState(() => Date.now());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
-  /** 企业信息完善弹窗（未完善时发起铸币/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
+  /** 企业信息完善弹窗（未完善时发起创建/查看入口触发；mounted 后读取，避免 SSR 水合不一致） */
   // V9.68 修订：授信进度专用弹窗（查看进度——不渲染 KYB 全表单）
   const [creditProgressDialogOpen, setCreditProgressDialogOpen] = useState(false);
   // V9.69：授信申请专用弹窗（与 KYB 拆分）
@@ -58,9 +58,9 @@ export default function WarehouseTokenizationPage() {
   // V9.58 企业预授信状态卡
   const searchParams = useSearchParams();
   const [submitting, setSubmitting] = useState(false);
-  /** V9.28 铸币申请材料（五类随附单据，提交申请必传齐全） */
+  /** V9.28 数字凭证创建申请材料（五类随附单据，提交申请必传齐全） */
   const [mintMaterials, setMintMaterials] = useState<MintMaterials>({});
-  /** V9.28 「仓单材料」弹窗目标仓单 id（已铸币仓单查看/预览/下载） */
+  /** V9.28 「仓单材料」弹窗目标仓单 id（已创建仓单查看/预览/下载） */
   const [materialsReceiptId, setMaterialsReceiptId] = useState<string | null>(null);
   /** 仓单列表检索：搜索（仓单号/名称模糊）+ 状态筛选 */
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +83,7 @@ export default function WarehouseTokenizationPage() {
   const receipts = useMemo(() => {
     if (!mounted) return [];
     const all = getAllReceiptsWithState();
-    // 演示友好：可发起铸币申请（未申请 / 铸币失败可重提）的仓单排在最前，组内保持原有顺序
+    // 演示友好：可发起数字凭证创建申请（未申请 / 创建失败可重提）的仓单排在最前，组内保持原有顺序
     const canApplyMint = ({ state }: { state: WarehouseTokenizationState }) =>
       state.pledgeStatus === 'available'
       && ['not_applied', 'mint_failed'].includes(state.alternativeListingStatus);
@@ -141,7 +141,7 @@ export default function WarehouseTokenizationPage() {
       router.push('/issuer/warehouse/wallet');
       return;
     }
-    // V9.68 授信分层门控①：新用户（无授信/审批中）需先完成授信审批生效才能铸币
+    // V9.68 授信分层门控①：新用户（无授信/审批中）需先完成授信审批生效才能创建
     const creditGate = checkCreditGate('mint');
     if (!creditGate.ok) {
       toast.warning(creditGate.title, { description: creditGate.description });
@@ -149,7 +149,7 @@ export default function WarehouseTokenizationPage() {
       return;
     }
     setSelectedReceiptId(receiptId);
-    // V9.28：铸币失败重提时回填此前已上传材料（可逐份替换），首次申请为空
+    // V9.28：创建失败重提时回填此前已上传材料（可逐份替换），首次申请为空
     const prev = receipts.find((r) => r.receipt.id === receiptId)?.state.mintMaterials;
     // V9.110 演示预填：材料未齐时填入演示五类全套（仅表单态，可逐份替换）
     const base = prev ? { ...prev } : {};
@@ -159,12 +159,12 @@ export default function WarehouseTokenizationPage() {
 
   const handleSubmitMint = async () => {
     if (!selectedReceiptId) return;
-    // V9.28 合规：五类铸币材料必传齐全
+    // V9.28 合规：五类创建材料必传齐全
     if (!isMintMaterialsComplete(mintMaterials)) {
-      toast.error('请上传全部铸币材料', { description: '采购合同 / 发货单 / 物流单据 / 报关单 / 入库单 五类单据均必传' });
+      toast.error('请上传全部创建材料', { description: '采购合同 / 发货单 / 物流单据 / 报关单 / 入库单 五类单据均必传' });
       return;
     }
-    // V8.7：无备案地址录入——铸币登记地址直接用商家共用地址（A），代币由托管系统统一铸造至此
+    // V8.7：无备案地址录入——创建登记地址直接用商家共用地址（A），数字凭证由托管系统统一创建至此
     const filingValue = getMerchantSharedAddress();
     setSubmitting(true);
     try {
@@ -172,22 +172,22 @@ export default function WarehouseTokenizationPage() {
       const receipt = receipts.find((r) => r.receipt.id === selectedReceiptId);
       // 1. 状态机推进：待部署（材料随申请落库）
       submitMintApplication(selectedReceiptId, filingValue, mintMaterials);
-      // 2. 派发铸币任务给合约技术服务机构（Starry）
+      // 2. 派发数字凭证创建任务给合约技术服务机构（Starry）
       createIssuerTaskAssignment({
         assetId: selectedReceiptId,
         intermediaryId: 'intermediary_starry',
         intermediaryName: 'Starry 合约技术服务机构',
         intermediaryType: 'contract_tech_firm',
-        taskType: '仓单代币化铸币',
-        sourceNode: '仓单代币化 · 铸币申请',
-        description: `仓单 ${receipt?.receipt.receiptNo}整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：${filingValue}。铸币申请材料五类已随单上传（采购合同/发货单/物流单据/报关单/入库单）。`,
+        taskType: '仓单凭证数字化创建',
+        sourceNode: '仓单凭证数字化 · 数字凭证创建申请',
+        description: `仓单 ${receipt?.receipt.receiptNo}整仓数字化创建任务：完成合约部署与创建，并填写交付信息。接收钱包：${filingValue}。数字凭证创建申请材料五类已随单上传（采购合同/发货单/物流单据/报关单/入库单）。`,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-        assignedBy: '无锡仓商户（汇银联合登录）',
+        assignedBy: '无锡仓商户（金融机构联合登录）',
         status: 'assigned',
-        deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],
+        deliverables: ['合约地址', '创建交易哈希', '创建数量', '交付钱包地址'],
       });
-      // V9.70：铸币材料固化口径提示——传错后果自负
-      toast.success('铸币申请已提交，已通知合约技术服务机构（Starry）', {
+      // V9.70：创建材料固化口径提示——传错后果自负
+      toast.success('数字凭证创建申请已提交，已通知合约技术服务机构（Starry）', {
         description: '请确保五类材料真实准确：材料将随仓单固化，仅首笔质押审批通过前可修改一次，传错后果自负',
       });
       setDialogOpen(false);
@@ -204,13 +204,13 @@ export default function WarehouseTokenizationPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <Warehouse className="h-6 w-6 text-emerald-600" />
-            仓单代币化工作台
+            仓单凭证数字化工作台
           </h1>
         </div>
         {isHuiyinMerchant && (
           <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
             <Warehouse className="h-3.5 w-3.5 mr-1" />
-            汇银无锡仓 · 联合登录商户
+            金融机构无锡仓 · 联合登录商户
           </Badge>
         )}
       </div>
@@ -254,9 +254,9 @@ export default function WarehouseTokenizationPage() {
             <div className="flex flex-wrap gap-1.5">
               {[
                 { key: 'all', label: '全部' },
-                { key: 'mintable', label: '可发起铸币' },
-                { key: 'issuing', label: '铸币中' },
-                { key: 'delivered', label: '已铸币完成' },
+                { key: 'mintable', label: '可发起创建' },
+                { key: 'issuing', label: '创建中' },
+                { key: 'delivered', label: '已创建完成' },
               ].map(({ key, label }) => (
                 <button
                   key={key}
@@ -282,7 +282,7 @@ export default function WarehouseTokenizationPage() {
             filteredReceipts.map(({ receipt, state }) => {
               const badge = getWarehouseBadgeLabel(state);
               const canApply = state.alternativeListingStatus === 'not_applied' && state.pledgeStatus === 'available';
-              // 发行进度展示（3 步，不含"待部署"）：已提交申请即显示「已申请」，部署中/已铸币高亮第二步
+              // 发行进度展示（3 步，不含"待部署"）：已提交申请即显示「已申请」，部署中/已创建高亮第二步
               const issueProgressIndex =
                 state.alternativeListingStatus === 'pending_deployment' || state.alternativeListingStatus === 'not_applied' ? 0
                 : state.alternativeListingStatus === 'deploying' || state.alternativeListingStatus === 'minted' ? 1
@@ -291,7 +291,7 @@ export default function WarehouseTokenizationPage() {
               const issueStepLabels = [
                 state.alternativeListingStatus === 'not_applied' ? '未申请' : '已申请',
                 '部署中',
-                '代币已交付发行方',
+                '数字凭证已交付发行方',
               ];
               const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
               const redeemedTokens = state.redemptionHistory
@@ -323,12 +323,12 @@ export default function WarehouseTokenizationPage() {
                         </div>
                         {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
                           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
-                            <span className="text-gray-500">铸币数量 <b className="text-gray-800">{formatTokenAmount(mintedAmount)} 个</b></span>
+                            <span className="text-gray-500">创建数量 <b className="text-gray-800">{formatTokenAmount(mintedAmount)} 个</b></span>
                             <span className="text-gray-500">已质押 <b className="text-gray-800">{formatTokenAmount(pledgedAmount)} 个</b></span>
                             <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
                             {state.issuerWalletAddress && (
                               <span className="text-gray-500 inline-flex items-center gap-1">
-                                铸币钱包 <CopyableValue value={state.issuerWalletAddress} label="铸币钱包地址" className="text-xs" />
+                                数字凭证接收钱包 <CopyableValue value={state.issuerWalletAddress} label="数字凭证接收钱包地址" className="text-xs" />
                               </span>
                             )}
                           </div>
@@ -339,7 +339,7 @@ export default function WarehouseTokenizationPage() {
                       <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
                         {badge}
                       </Badge>
-                      {/* V9.28 合规：铸币完成（已铸币/已交付）后可查看随附材料 */}
+                      {/* V9.28 合规：创建完成（已创建/已交付）后可查看随附材料 */}
                       {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
                         <Button size="sm" variant="outline" onClick={() => setMaterialsReceiptId(receipt.id)}>
                           <FileText className="h-3.5 w-3.5 mr-1" /> 仓单材料
@@ -347,12 +347,12 @@ export default function WarehouseTokenizationPage() {
                       )}
                       {canApply ? (
                         <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleOpenDialog(receipt.id)}>
-                          发起铸币申请
+                          发起数字凭证创建申请
                           <ChevronRight className="h-4 w-4 ml-1" />
                         </Button>
                       ) : state.alternativeListingStatus === 'mint_failed' && state.pledgeStatus === 'available' ? (
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => handleOpenDialog(receipt.id)}>
-                          <RefreshCw className="h-3.5 w-3.5 mr-1" /> 重新提交铸币申请
+                          <RefreshCw className="h-3.5 w-3.5 mr-1" /> 重新提交数字凭证创建申请
                         </Button>
                       ) : state.alternativeListingStatus === 'delivered_to_issuer'
                         && state.ownership !== 'held_by_huiyin'
@@ -396,7 +396,7 @@ export default function WarehouseTokenizationPage() {
                     </table>
                   </div>
 
-                  {/* 铸币进度（发行状态机 3 步展示：已申请 → 部署中 → 代币已交付发行方；"待部署"并入"已申请"） */}
+                  {/* 创建进度（发行状态机 3 步展示：已申请 → 部署中 → 数字凭证已交付发行方；"待部署"并入"已申请"） */}
                   {issueProgressIndex >= 0 && (
                     <div className="px-4 py-3 border-t border-gray-100 bg-white">
                       <div className="flex items-center gap-1 text-xs">
@@ -411,7 +411,7 @@ export default function WarehouseTokenizationPage() {
                       </div>
                       {state.mintDelivery && (
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
-                          <span>代币符号：<b className="text-gray-500">{state.mintDelivery.tokenSymbol || '—'}</b></span>
+                          <span>数字凭证符号：<b className="text-gray-500">{state.mintDelivery.tokenSymbol || '—'}</b></span>
                           <span>合约：{state.mintDelivery.contractAddress.slice(0, 18)}…</span>
                           <span>链：{state.mintDelivery.chain}</span>
                           <span>TxHash：{state.mintDelivery.mintTxHash.slice(0, 16)}…</span>
@@ -430,11 +430,11 @@ export default function WarehouseTokenizationPage() {
         </CardContent>
       </Card>
 
-      {/* 发起铸币申请 Dialog */}
+      {/* 发起数字凭证创建申请 Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交铸币申请（整仓代币化）' : '发起铸币申请（整仓代币化）'}</DialogTitle>
+            <DialogTitle>{selected?.state.alternativeListingStatus === 'mint_failed' ? '重新提交数字凭证创建申请（整仓数字化）' : '发起数字凭证创建申请（整仓数字化）'}</DialogTitle>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
@@ -450,10 +450,10 @@ export default function WarehouseTokenizationPage() {
                   </div>
                 </div>
                 <div className="mt-2 pt-2 border-t border-emerald-100 text-[11px] text-gray-500">
-                  汇银线下打包核定：{selected.receipt.items.map((i) => `${i.itemName}×${i.quantity}${i.unit}`).join('、')}
+                  金融机构线下打包核定：{selected.receipt.items.map((i) => `${i.itemName}×${i.quantity}${i.unit}`).join('、')}
                 </div>
               </div>
-              {/* V9.28 合规：铸币申请必传五类随附单据 */}
+              {/* V9.28 合规：数字凭证创建申请必传五类随附单据 */}
               <MintMaterialsUploadList materials={mintMaterials} onChange={setMintMaterials} />
             </div>
           )}
@@ -463,16 +463,16 @@ export default function WarehouseTokenizationPage() {
               className="bg-emerald-600 hover:bg-emerald-700"
               onClick={handleSubmitMint}
               disabled={submitting || !isMintMaterialsComplete(mintMaterials)}
-              title={!isMintMaterialsComplete(mintMaterials) ? '五类铸币材料均必传' : undefined}
+              title={!isMintMaterialsComplete(mintMaterials) ? '五类创建材料均必传' : undefined}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              提交铸币申请
+              提交数字凭证创建申请
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* V9.28 仓单材料弹窗（已铸币/已交付仓单：五类随附单据预览 / 下载） */}
+      {/* V9.28 仓单材料弹窗（已创建/已交付仓单：五类随附单据预览 / 下载） */}
       <WarehouseMaterialsDialog
         open={materialsReceiptId !== null}
         onOpenChange={(open) => !open && setMaterialsReceiptId(null)}
