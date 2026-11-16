@@ -151,7 +151,7 @@ export interface TransferOnChainFields {
   bizLabel: string;
 }
 
-/** 链上信息：TxHash / 区块 / 链 / 地址 / 合约（V9.40 起不再展示区块确认数与 Nonce；TxHash 与代币合约完整展示不截断；Gas 费仅在转账信息区展示一行） */
+/** 链上信息：TxHash / 区块 / 链 / 地址 / 合约（V9.40 起不再展示区块确认数与 Nonce；TxHash 与数字凭证合约完整展示不截断；Gas 费仅在转账信息区展示一行） */
 export function TransferOnChainSection({ progress, fields }: { progress: TransferProgress; fields: TransferOnChainFields }) {
   const chain = getWalletChain(fields.chainId);
   return (
@@ -177,7 +177,7 @@ export function TransferOnChainSection({ progress, fields }: { progress: Transfe
       </DetailRow>
       {fields.contractAddress && (
         <DetailRow label="代币合约">
-          <ExplorerLink chain={fields.chainId} kind="token" value={fields.contractAddress} label="代币合约地址" full className="justify-end text-right" />
+          <ExplorerLink chain={fields.chainId} kind="token" value={fields.contractAddress} label="数字凭证合约地址" full className="justify-end text-right" />
         </DetailRow>
       )}
     </div>
