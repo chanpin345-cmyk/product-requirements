@@ -97,7 +97,7 @@ export default function WarehouseLandingPage() {
             <Lock className="h-3.5 w-3.5" /> {L.badge}
           </span>
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">
-            大宗商品仓单
+            仓单
             <span className="bg-gradient-to-r from-emerald-600 via-cyan-500 to-emerald-600 bg-clip-text text-transparent"> {L.heroB}</span>
             ，<br className="hidden sm:block" />{L.heroC}
           </h1>
