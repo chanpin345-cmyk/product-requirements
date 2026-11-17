@@ -22,6 +22,7 @@ import {
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeLoanTermDays, getPledgeAccruedLoanDays, getPledgeFullTermInterest, getReceiptLoanTotals,
   getItemRemainingShelfDays, formatRemainingShelfDays,
   isMintMaterialsComplete, isPledgeMaterialsLocked, cancelPledge, cancelRedemption,
+  getPledgeMaturityDate, evaluateRedemptionOverdueDisposition,
   type ItemSelection, type PledgeRecord, type PledgeStatus, type MintMaterials, type PledgeExtraMaterialFile,
 } from '@/lib/warehouse-tokenization';
 import { getCreditValidity, getLatestCreditApplication, getActiveCredit, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview, type WarehouseCreditApplication } from '@/lib/warehouse-credit-application';
@@ -1634,10 +1635,25 @@ export default function PledgePoolPage() {
                         ))}
                         {approvedPendings.map((approvedPending) => {
                           const due = getRedemptionDueAmounts(approvedPending);
+                          // V9.123 三规则对照提示：还款日期是否在质押单有效期内（决定解押逾期后的处置口径）
+                          const rowMaturity = pledge ? getPledgeMaturityDate(pledge) : null;
+                          const repayDate = approvedPending.latestRepayDate || null;
+                          const withinMaturity = rowMaturity && repayDate ? repayDate <= rowMaturity : null;
                           return (
                             <div key={approvedPending.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
                               <div className="text-blue-800">
                                 <b>金融机构核算审核通过</b>：应还本息 <b className="text-blue-700">{formatReceiptValue(due.total)}</b>（本金 {formatReceiptValue(due.principal)} + 利息 {formatReceiptValue(due.interest)}）· 最晚还款日期 <b>{approvedPending.latestRepayDate || '—'}</b>
+                                {/* V9.123 三规则对照（还款日期 vs 质押单有效日期） */}
+                                {rowMaturity && repayDate && (
+                                  <span className={`block text-xs mt-0.5 ${withinMaturity ? 'text-sky-700' : 'text-amber-700'}`}>
+                                    质押单有效日期 {rowMaturity}
+                                    {withinMaturity
+                                      ? '——还款日期在质押单有效期内：即使解押逾期未还，解押部分货权回归本质押单正常计费（宽限归还，不处置）'
+                                      : repayDate === rowMaturity
+                                        ? '——还款日期=质押单有效日期：正常还款即解质押，逾期未还按协议处置该解押部分货权'
+                                        : '——还款日期在质押单有效期之外：请在限定时间内完成还款，逾期未还将按协议处置该解押部分货权'}
+                                  </span>
+                                )}
                                 <span className="flex flex-wrap items-center gap-x-4 text-blue-800 mt-0.5 text-xs">
                                   <span className="inline-flex items-center gap-x-1">发送钱包（商户 MPC）：<CopyableValue value={approvedPending.repayWalletAddress || getWalletMpcAddress('merchant') || ''} label="发送钱包地址" className="text-[11px]" /></span>
                                   <span className="inline-flex items-center gap-x-1">接收钱包（质押池）：<CopyableValue value={getHkdapReceiveAddress() || ''} label="接收钱包地址" className="text-[11px]" /></span>

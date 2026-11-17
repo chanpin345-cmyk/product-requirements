@@ -336,6 +336,14 @@ export interface RedemptionRecord {
   returnTxHash?: string;
   /** 还款 USDC 转账 txHash（V9.66：商户钱包 → 金融机构收款地址，确认还款时落库；undefined=历史种子未存） */
   repayTxHash?: string;
+  /** V9.123 解押单逾期处置判定：undefined=未判定/正常流程；'grace_period'=还款日在质押单有效期内（宽限期归还，货权回归主质押单正常计费）；'disposal'=还款日在质押单有效期外且逾期未还（按协议处置解押部分货权） */
+  overdueDisposition?: 'grace_period' | 'disposal';
+  /** V9.123 逾期处置判定/执行时间（ISO） */
+  overdueDispositionAt?: string;
+  /** V9.123 逾期处置执行操作方 */
+  overdueDispositionBy?: string;
+  /** V9.123 逾期处置判定说明（展示用：命中规则 + 日期对比） */
+  overdueDispositionNote?: string;
   /** 双指令执行状态（金融机构确认回款后执行）：① 保税仓解锁（V9.29 起由保税仓后台上传解锁仓凭证置 done） + ② 数字凭证返还记录上链；failed=跨系统异步执行失败，可重试 */
   instructionWarehouse: 'pending' | 'done' | 'failed';
   instructionPlatform: 'pending' | 'done' | 'failed';
@@ -550,7 +558,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 29; // V9.57：四岗位双人复核——种子补「初审通过待复核/待放款确认/待回款确认」中间态演示各一笔，旧存档自动重建
+export const DEMO_DATA_VERSION = 30; // V9.123：解押单逾期处置三规则——新增 whr_113 规则①逾期待宽限归还演示种子（还款日期<质押单有效日期），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -1954,6 +1962,74 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           instructionWarehouse: 'done' as const,
           instructionPlatform: 'done' as const,
           unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(7),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '金融机构质押池风控岗',
+      };
+    })(),
+    // ── V9.123 解押单逾期处置三规则演示批 ──
+    // whr_113：质押单有效日期（放款+90 天，远期）> 解押还款日期（已过 2 天）——规则① 逾期待宽限归还演示：
+    //   还款日期在质押单有效期内，解押逾期不处置货权——SCF 行内「逾期宽限归还」按钮（天蓝），执行后数字凭证回补主质押单继续计息
+    (() => {
+      const r = demoReceipts.find((x) => x?.id === 'whr_110')!;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 8 / 365).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_113', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10, loanTermDays: 90 }),
+        tokenAmount: 1,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(11),
+        transferTxHash: '0x113b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
+      };
+      return {
+        receiptId: 'whr_113',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0xe13a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR113X',
+          mintTxHash: '0x113d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(15),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_113_overdue',
+          receiptId: 'whr_113',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          pledgeId: 'plg_seed_113',
+          redeemedTokenAmount: 0.5,
+          redeemedValueShare: 50,
+          principalAmount: Math.round(approved / 2),
+          interestAmount: Number((interest / 2).toFixed(2)),
+          repaidAmount: Number((approved / 2 + interest / 2).toFixed(2)),
+          requestedRepayDate: daysAgo(5).slice(0, 10),
+          repayWalletAddress: MERCHANT_SHARED_ADDRESS,
+          approvalStatus: 'approved' as const,
+          reviewedAt: daysAgo(6),
+          reviewedBy: '运营专员',
+          reviewedPosition: 'ops_specialist' as never,
+          approvedPrincipal: Math.round(approved / 2),
+          approvedInterest: Number((interest / 2).toFixed(2)),
+          approvedTotalAmount: Number((approved / 2 + interest / 2).toFixed(2)),
+          latestRepayDate: daysAgo(2).slice(0, 10),
+          reviewNote: '按申请日计息核定（还款日期早于质押单到期日，逾期宽限归还口径）',
+          secondReviewedAt: daysAgo(5),
+          secondReviewedBy: '业务主管',
+          secondReviewedPosition: 'biz_supervisor' as never,
+          instructionWarehouse: 'pending' as const,
+          instructionPlatform: 'pending' as const,
+          unlockedItems: itemsOf(r).map((ui) => ({ ...ui, quantity: Math.floor(ui.quantity / 2) })),
           redeemedAt: daysAgo(7),
         }],
         burnHistory: [],
@@ -3725,6 +3801,135 @@ export function burnTokens(
   });
   syncReceiptStatus(receiptId);
   return next;
+}
+
+/** V9.123 质押单有效日期（借款到期日）：放款日 + 借款周期（天）；放款时间缺省回退审批/发起时间；无放款为 null。解押还款日期判定与逾期处置的基准日期。 */
+export function getPledgeMaturityDate(p: PledgeRecord): string | null {
+  if (p.releasedHkdap <= 0) return null;
+  const anchor = p.releasedAt ?? p.approvedAt ?? p.startedAt;
+  if (!anchor) return null;
+  const ms = new Date(anchor).getTime() + getPledgeLoanTermDays(p) * 86400000;
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** V9.123 解押单逾期处置三规则判定结果 */
+export interface RedemptionOverdueDispositionDecision {
+  action: 'grace_period' | 'disposal' | null;
+  ruleNo: 0 | 1 | 2 | 3;
+  note: string;
+  pledgeMaturityDate: string | null;
+  latestRepayDate: string | null;
+}
+
+/**
+ * V9.123 解押单逾期处置三规则判定（解押单 approved 且已过最晚还款日期时调用）。
+ * 总纲：判断逾期依据 = 还款日期是否在质押单有效期之内——在有效期内一律不算逾期处置；有效期外看实际还款是否在解押限定时间内完成，未完成按逾期处置。
+ */
+export function evaluateRedemptionOverdueDisposition(
+  redemption: RedemptionRecord,
+  pledge: PledgeRecord | null,
+): RedemptionOverdueDispositionDecision {
+  const today = nowIso().slice(0, 10);
+  const repayDate = redemption.latestRepayDate || null;
+  const maturity = pledge ? getPledgeMaturityDate(pledge) : null;
+  if (!repayDate || today <= repayDate) {
+    return { action: null, ruleNo: 0, note: '未逾期——还款日期未到', pledgeMaturityDate: maturity, latestRepayDate: repayDate };
+  }
+  // 规则① 还款日期 < 质押单有效日期（以质押单为准）：解押逾期不处置——货权回归主质押单正常计费
+  if (maturity && repayDate < maturity) {
+    return { action: 'grace_period', ruleNo: 1, note: `规则① 质押单有效日期（${maturity}）> 解押还款日期（${repayDate}），以质押单为准——解押部分货权回归主质押单正常计费`, pledgeMaturityDate: maturity, latestRepayDate: repayDate };
+  }
+  // 规则③ 还款日期 = 质押单有效日期：正常还款则解质押，未还款则逾期处置
+  if (maturity && repayDate === maturity) {
+    return { action: 'disposal', ruleNo: 3, note: `规则③ 还款日期=质押单有效日期（${repayDate}），未按期还款 → 逾期处置解押部分货权`, pledgeMaturityDate: maturity, latestRepayDate: repayDate };
+  }
+  // 规则② 还款日期 > 质押单有效日期（以还款日期为准）：逾期未还 → 处置解押部分货权；无可比主质押单（无放款）同样按协议处置
+  if (!maturity || repayDate > maturity) {
+    const cmp = maturity ? `规则② 还款日期（${repayDate}）> 质押单有效日期（${maturity}），以还款日期为准` : '规则② 无已放款主质押单可比（无借款敞口），按协议处置';
+    return { action: 'disposal', ruleNo: 2, note: cmp, pledgeMaturityDate: maturity, latestRepayDate: repayDate };
+  }
+  return { action: null, ruleNo: 0, note: '未逾期', pledgeMaturityDate: maturity, latestRepayDate: repayDate };
+}
+
+/** V9.123 解押单逾期处置执行结果 */
+export interface RedemptionOverdueExecutionResult {
+  state: WarehouseTokenizationState;
+  decision: RedemptionOverdueDispositionDecision;
+}
+
+/**
+ * V9.123 执行解押单逾期处置（SCF 解质押审核页「逾期处置」按钮触发；解押单 approved 且已过最晚还款日期）。
+ * 规则①（还款日 < 质押单有效日期，宽限归还）：解押部分货权回归主质押单正常计费——解押数字凭证回补主质押单
+ * （tokenAmount/valueShare 回补、lockedItems 数量回补），解押单落 overdueDisposition='grace_period' 留痕（审核流终止，不再可还款），
+ * 主质押单期限/利率不变继续计息。
+ * 规则②③（还款日 >= 质押单有效日期，按协议处置）：整单处置——货权/数字凭证归金融机构（maturedToHuiyin 语义），
+ * 解押单落 overdueDisposition='disposal' 留痕。
+ */
+export function executeRedemptionOverdueDisposition(
+  receiptId: string,
+  redemptionId: string,
+  operator: ScfOperatorIdentity,
+): RedemptionOverdueExecutionResult | null {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state) return null;
+  const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
+  if (!target) return null;
+  // 关联质押单（pledgeId 指向；旧数据回退当前质押单）
+  const pledge = (target.pledgeId && state.pledgeHistory.find((p) => p.id === target.pledgeId)) || state.pledge || null;
+  const decision = evaluateRedemptionOverdueDisposition(target, pledge);
+  if (!decision.action) return null;
+  const stamp = nowIso();
+  const dispositionNote = decision.note;
+  const dispositionAt = stamp;
+  const dispositionBy = operator.label;
+  const record: RedemptionRecord = {
+    ...target,
+    overdueDisposition: decision.action,
+    overdueDispositionAt: dispositionAt,
+    overdueDispositionBy: dispositionBy,
+    overdueDispositionNote: dispositionNote,
+  };
+  const history = state.redemptionHistory.map((r) => (r.id === redemptionId ? record : r));
+
+  if (decision.action === 'grace_period') {
+    // 规则① 宽限归还：解押数字凭证回补主质押单（凭证数量/占比回补 + 锁仓数量回补），主质押单继续计息
+    const pledgeRec = (target.pledgeId && state.pledgeHistory.find((p) => p.id === target.pledgeId)) || state.pledge;
+    if (!pledgeRec) return null;
+    const patchedPledge: PledgeRecord = {
+      ...pledgeRec,
+      tokenAmount: pledgeRec.tokenAmount + target.redeemedTokenAmount,
+      valueShare: Math.min(100, pledgeRec.valueShare + target.redeemedValueShare),
+      lockedItems: pledgeRec.lockedItems.map((li) => {
+        const back = target.unlockedItems.find((ui) => ui.itemName === li.itemName);
+        return back ? { ...li, quantity: li.quantity + back.quantity } : li;
+      }),
+    };
+    const pledgeHistory = state.pledgeHistory.map((p) => (p.id === patchedPledge.id ? patchedPledge : p));
+    const next = upsertWarehouseTokenizationState(receiptId, {
+      redemptionHistory: history,
+      pledge: patchedPledge.id === state.pledge?.id ? patchedPledge : undefined,
+      pledgeHistory,
+      lastUpdatedBy: operator.label,
+    });
+    syncReceiptStatus(receiptId);
+    // 联动记账：解押待释放的数字凭证未释放，货权回归——商户钱包无需入账（凭证一直在主质押单侧），不记账
+    if (!next) return null;
+    return { state: next, decision };
+  }
+  // 规则②③ 按协议处置：整单货权/数字凭证归金融机构（maturedToHuiyin 语义——transferredToAddress/transferredAt 落库）
+  const config = getPledgePoolConfig();
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    ownership: 'held_by_huiyin',
+    pledgeStatus: 'redeemed',
+    transferredToAddress: config.overdueReceiveAddress,
+    transferredAt: stamp,
+    redemptionHistory: history,
+    lastUpdatedBy: operator.label,
+  });
+  if (!next) return null;
+  syncReceiptStatus(receiptId);
+  return { state: next, decision };
 }
 
 /** 180 天到期未赎回：货权/数字凭证归金融机构 → 金融机构解押释放货权（销毁与否自定） */

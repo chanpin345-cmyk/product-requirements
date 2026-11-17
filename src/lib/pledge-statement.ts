@@ -234,13 +234,18 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
         .filter((r) => r.pledgeId && state.pledgeHistory.some((p) => p.id === r.pledgeId && p.releasedHkdap > 0))
         .map((r) => r.id);
       const relatedRedemptionText = relatedRedemptions.length ? relatedRedemptions.join('、') : '—';
+      // V9.123 处置说明区分三规则：解押单逾期处置（规则②③ 按协议处置）与主质押单到期处置口径不同
+      const redemptionDisposal = state.redemptionHistory.find((r) => r.overdueDisposition === 'disposal');
+      const disposalNote = redemptionDisposal
+        ? `解押单逾期处置（${redemptionDisposal.overdueDispositionNote || '还款日期在质押单有效期外，逾期未还按协议处置'}）`
+        : '到期未赎回 · 货权归金融机构';
       return [
         receipt.receiptNo,
         receipt.name,
         receipt.ownerCompany,
         receipt.warehouse,
         state.transferredAt ? formatDateTime(state.transferredAt) : '—',
-        state.transferredToAddress ? `数字凭证已转移至金融机构接收地址（${state.transferredToAddress.slice(0, 10)}…）` : '到期未赎回 · 货权归金融机构',
+        state.transferredToAddress ? `数字凭证已转移至金融机构接收地址（${state.transferredToAddress.slice(0, 10)}…）· ${disposalNote}` : disposalNote,
         relatedPledgeText,
         relatedRedemptionText,
         { value: totals.totalPrincipal, numFmt: '#,##0.00' },
