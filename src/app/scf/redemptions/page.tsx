@@ -497,12 +497,13 @@ export default function ScfRedemptionsPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
-                          <Badge className={badge.cls}>{badge.text}</Badge>
-                          {/* V9.123 解押单逾期自动处置留痕徽章（读取路径自动执行，无待执行态——见到即已完成） */}
-                          {redemption.overdueDisposition && (
+                          {/* V9.123 修订：逾期留痕单只展示最新状态徽章（替换基础流程态——宽限归还=天蓝 / 按协议处置=紫） */}
+                          {redemption.overdueDisposition ? (
                             <Badge className={redemption.overdueDisposition === 'grace_period' ? 'bg-sky-100 text-sky-800 hover:bg-sky-100' : 'bg-purple-100 text-purple-800 hover:bg-purple-100'}>
                               {redemption.overdueDisposition === 'grace_period' ? '解押逾期 · 已自动宽限归还主质押单继续计息' : '解押逾期 · 已按协议处置 · 货权归金融机构'}
                             </Badge>
+                          ) : (
+                            <Badge className={badge.cls}>{badge.text}</Badge>
                           )}
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
