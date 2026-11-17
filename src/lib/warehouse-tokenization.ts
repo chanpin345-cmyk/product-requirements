@@ -558,7 +558,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 31; // V9.123 修订：解押单逾期自动处置（无需人工按钮）——whr_113 种子改自动宽限归还完成态（凭证已回补 1.5），旧存档自动重建
+export const DEMO_DATA_VERSION = 32; // V9.123 修订三：已逾期演示批补规则②③——whr_114/whr_115 自动处置完成态（货权归金融机构），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 /** V9.123 修订：解押单逾期自动处置幂等留痕 key（已自动执行过的解押单 id 集合，防重复回补/重复处置） */
@@ -2057,6 +2057,158 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         burnHistory: [],
         lastUpdatedAt: daysAgo(1),
         lastUpdatedBy: '金融机构质押池风控岗',
+      };
+    })(),
+    // whr_114：规则② 逾期自动按协议处置完成态演示——还款日期（已过 5 天）> 质押单有效日期（放款+60 天，已过），
+    //   逾期后系统自动执行处置：该解押部分货权/数字凭证归金融机构（整单 ownership→held_by_huiyin、数字凭证转移至逾期接收地址），
+    //   解押单落 overdueDisposition='disposal' 留痕（SCF「已逾期」tab 紫「解押逾期 · 已按协议处置 · 货权归金融机构」徽章）
+    (() => {
+      const r = demoReceipts.find((x) => x?.id === 'whr_111')!;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 8 / 365).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_114', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 90, approvedDaysAgo: 88, loanTermDays: 60 }),
+        tokenAmount: 1,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(89),
+        transferTxHash: '0x114b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
+      };
+      return {
+        receiptId: 'whr_114',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        // 规则② 自动处置完成态：货权/数字凭证已归金融机构（maturedToHuiyin 语义）
+        pledgeStatus: 'redeemed' as const,
+        ownership: 'held_by_huiyin' as const,
+        transferredToAddress: getPledgePoolConfig().overdueReceiveAddress,
+        transferredAt: daysAgo(4),
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0xe14a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR114X',
+          mintTxHash: '0x114d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(92),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_114_disposal',
+          receiptId: 'whr_114',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          pledgeId: 'plg_seed_114',
+          redeemedTokenAmount: 1,
+          redeemedValueShare: 100,
+          principalAmount: approved,
+          interestAmount: interest,
+          repaidAmount: Number((approved + interest).toFixed(2)),
+          requestedRepayDate: daysAgo(10).slice(0, 10),
+          repayWalletAddress: MERCHANT_SHARED_ADDRESS,
+          approvalStatus: 'approved' as const,
+          reviewedAt: daysAgo(12),
+          reviewedBy: '运营专员',
+          reviewedPosition: 'ops_specialist' as never,
+          approvedPrincipal: approved,
+          approvedInterest: interest,
+          approvedTotalAmount: Number((approved + interest).toFixed(2)),
+          latestRepayDate: daysAgo(5).slice(0, 10),
+          reviewNote: '按申请日计息核定（还款日期晚于质押单到期日，逾期自动处置口径）',
+          secondReviewedAt: daysAgo(11),
+          secondReviewedBy: '业务主管',
+          secondReviewedPosition: 'biz_supervisor' as never,
+          // 规则② 自动按协议处置完成态留痕（整单货权归金融机构）
+          overdueDisposition: 'disposal' as const,
+          overdueDispositionAt: daysAgo(4),
+          overdueDispositionBy: '金融机构质押池（逾期自动处置）',
+          overdueDispositionNote: '规则② 还款日期（逾期 5 天）> 质押单有效日期（放款+60 天，已过期），以还款日期为准——该解押部分货权已按协议处置归金融机构',
+          instructionWarehouse: 'pending' as const,
+          instructionPlatform: 'pending' as const,
+          unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(14),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(4),
+        lastUpdatedBy: '金融机构质押池（逾期自动处置）',
+      };
+    })(),
+    // whr_115：规则③ 逾期自动按协议处置完成态演示（还款日期=质押单有效日期，未还款）——
+    //   逾期后系统自动执行处置：货权/数字凭证归金融机构，解押单落 overdueDisposition='disposal' 留痕
+    (() => {
+      const r = demoReceipts.find((x) => x?.id === 'whr_112')!;
+      const approved = Math.round(r.totalValue * 0.7);
+      const interest = Number((approved * 0.073 * 8 / 365).toFixed(2));
+      const pledge = {
+        ...mkPledge('plg_seed_115', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 75, approvedDaysAgo: 73, loanTermDays: 70 }),
+        tokenAmount: 0.6,
+        valueShare: 60,
+        tokenTransferredAt: daysAgo(74),
+        transferTxHash: '0x115b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
+      };
+      return {
+        receiptId: 'whr_115',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        // 规则③ 自动处置完成态（部分解押处置）：货权/数字凭证已归金融机构
+        pledgeStatus: 'redeemed' as const,
+        ownership: 'held_by_huiyin' as const,
+        transferredToAddress: getPledgePoolConfig().overdueReceiveAddress,
+        transferredAt: daysAgo(3),
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0xe15a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR115X',
+          mintTxHash: '0x115d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(78),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [{
+          id: 'rdm_seed_115_disposal',
+          receiptId: 'whr_115',
+          receiptNo: r.receiptNo,
+          receiptName: r.name,
+          pledgeId: 'plg_seed_115',
+          redeemedTokenAmount: 0.6,
+          redeemedValueShare: 60,
+          principalAmount: Math.round(approved * 0.6),
+          interestAmount: Number((interest * 0.6).toFixed(2)),
+          repaidAmount: Number((approved * 0.6 + interest * 0.6).toFixed(2)),
+          requestedRepayDate: daysAgo(8).slice(0, 10),
+          repayWalletAddress: MERCHANT_SHARED_ADDRESS,
+          approvalStatus: 'approved' as const,
+          reviewedAt: daysAgo(9),
+          reviewedBy: '运营专员',
+          reviewedPosition: 'ops_specialist' as never,
+          approvedPrincipal: Math.round(approved * 0.6),
+          approvedInterest: Number((interest * 0.6).toFixed(2)),
+          approvedTotalAmount: Number((approved * 0.6 + interest * 0.6).toFixed(2)),
+          // 规则③：还款日期 = 质押单有效日期（放款+70 天）
+          latestRepayDate: new Date(new Date(`2026-08-28T00:00:00Z`).getTime() + 70 * 86400000).toISOString().slice(0, 10),
+          reviewNote: '按申请日计息核定（还款日期=质押单到期日，逾期自动处置口径）',
+          secondReviewedAt: daysAgo(8),
+          secondReviewedBy: '业务主管',
+          secondReviewedPosition: 'biz_supervisor' as never,
+          // 规则③ 自动按协议处置完成态留痕
+          overdueDisposition: 'disposal' as const,
+          overdueDispositionAt: daysAgo(3),
+          overdueDispositionBy: '金融机构质押池（逾期自动处置）',
+          overdueDispositionNote: '规则③ 还款日期=质押单有效日期，未按期还款——该解押部分货权已按协议处置归金融机构',
+          instructionWarehouse: 'pending' as const,
+          instructionPlatform: 'pending' as const,
+          unlockedItems: itemsOf(r),
+          redeemedAt: daysAgo(11),
+        }],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(3),
+        lastUpdatedBy: '金融机构质押池（逾期自动处置）',
       };
     })(),
     // ── 创建流程演示批：5 张可数字化（从未申请创建，工作台「申请创建」起点）──
