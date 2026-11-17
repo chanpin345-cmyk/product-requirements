@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, FileText, Loader2, Unlock, Warehouse as WarehouseIcon, ArrowLeftRight, Wallet,
-  Landmark, RefreshCcw, ShieldCheck, CheckCircle2, XCircle, CalendarClock, Search, Gavel,
+  Landmark, RefreshCcw, ShieldCheck, CheckCircle2, XCircle, CalendarClock, Search,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +24,7 @@ import {
   useWarehouseTokenizationSignal, getRedemptionDueAmounts, getPledgeAnnualRate, getPledgeAccruedLoanDays, getPledgeLoanTermDays,
   getItemRemainingShelfDays, formatRemainingShelfDays,
   escalateRejectRedemption,
-  evaluateRedemptionOverdueDisposition, executeRedemptionOverdueDisposition, getPledgeMaturityDate,
+  evaluateRedemptionOverdueDisposition, getPledgeMaturityDate,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -134,9 +134,6 @@ export default function ScfRedemptionsPage() {
   // V9.84 回款确认备注（财务管理岗审核意见）
   const [settleConfirmNote, setSettleConfirmNote] = useState('');
   const [settleKey, setSettleKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
-  // V9.123 解押单逾期处置弹窗（approved 态逾期行触发，按三规则判定执行）
-  const [overdueKey, setOverdueKey] = useState<{ receiptId: string; redemptionId: string } | null>(null);
-  const [overdueDialogOpen, setOverdueDialogOpen] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
@@ -169,7 +166,8 @@ export default function ScfRedemptionsPage() {
       const a = redemption.approvalStatus;
       switch (statusFilter) {
         case 'pending_review': return a === 'pending_review';
-        case 'approved': return a === 'approved';
+        case 'approved': return a === 'approved' && !redemption.overdueDisposition;
+        case 'overdue': return !!redemption.overdueDisposition; // V9.123 修订：已逾期（自动宽限归还/按协议处置留痕）
         case 'rejected': return a === 'rejected';
         case 'repaid': return a === 'repaid';
         case 'awaiting_unlock': return a === 'awaiting_unlock';
@@ -399,41 +397,6 @@ export default function ScfRedemptionsPage() {
     toast.success(`${which === 'warehouse' ? '保税仓解锁' : '数字凭证返还'}指令重试成功`);
   };
 
-  /* ============ V9.123 解押单逾期处置（三规则） ============ */
-  const overdueSelected = useMemo(() => findRecord(overdueKey), [findRecord, overdueKey]);
-  const overdueDecisionSelected = useMemo(() => {
-    if (!overdueSelected) return null;
-    const { state, redemption } = overdueSelected;
-    const rowPledge = (redemption.pledgeId && state.pledgeHistory.find((p) => p.id === redemption.pledgeId)) || state.pledge || null;
-    return evaluateRedemptionOverdueDisposition(redemption, rowPledge);
-  }, [overdueSelected]);
-
-  const handleOverdueDisposition = async () => {
-    if (!overdueKey || !overdueSelected || !overdueDecisionSelected?.action) return;
-    setSubmitting(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      const result = executeRedemptionOverdueDisposition(overdueKey.receiptId, overdueKey.redemptionId, getScfOperator());
-      if (!result) {
-        toast.error('操作失败', { description: '该解押单状态已变更，请刷新后重试' });
-        return;
-      }
-      if (result.decision.action === 'grace_period') {
-        toast.success('逾期宽限归还完成 · 解押部分货权回归主质押单正常计费', {
-          description: `${overdueSelected.redemption.receiptNo} ${overdueDecisionSelected.note}——解押数字凭证已回补主质押单，借款继续按原期限计息`,
-        });
-      } else {
-        toast.success('逾期处置执行完成 · 货权/数字凭证已归金融机构', {
-          description: `${overdueSelected.redemption.receiptNo} ${overdueDecisionSelected.note}——处置记录已同步逾期待处置页`,
-        });
-      }
-      setOverdueDialogOpen(false);
-      setOverdueKey(null);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const statusBadge = (r: { approvalStatus: string; settleReviewedBy?: string }) =>
     r.approvalStatus === 'pending_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '待核算审核' }
     : r.approvalStatus === 'pending_second_review' ? { cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100', text: '核算初审通过 · 待业务主管复核' }
@@ -490,6 +453,7 @@ export default function ScfRedemptionsPage() {
                   { key: 'all', label: '全部' },
                   { key: 'pending_review', label: '待核算审核' },
                   { key: 'approved', label: '待用户还款' },
+                  { key: 'overdue', label: '已逾期' },
                   { key: 'repaid', label: '待确认回款' },
                   { key: 'awaiting_unlock', label: '待保税仓解锁凭证' },
                   { key: 'settled', label: '已解质押' },
@@ -519,9 +483,6 @@ export default function ScfRedemptionsPage() {
               const isOpen = expanded === key;
               const due = getRedemptionDueAmounts(redemption);
               const badge = statusBadge(redemption);
-              // V9.123 解押单逾期处置三规则判定（approved 态且已过最晚还款日期、且尚未执行处置时 action 非空——已处置行只显示留痕徽章）
-              const rowPledge = (redemption.pledgeId && state.pledgeHistory.find((p) => p.id === redemption.pledgeId)) || state.pledge || null;
-              const overdueDecision = redemption.approvalStatus === 'approved' && !redemption.overdueDisposition ? evaluateRedemptionOverdueDisposition(redemption, rowPledge) : null;
               return (
                 <div key={key} className="border border-gray-200 rounded-xl overflow-hidden">
                   <div
@@ -537,16 +498,10 @@ export default function ScfRedemptionsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           <Badge className={badge.cls}>{badge.text}</Badge>
-                          {/* V9.123 解押单逾期徽章（approved 态已过最晚还款日期） */}
-                          {overdueDecision?.action && (
-                            <Badge className={overdueDecision.action === 'grace_period' ? 'bg-sky-100 text-sky-800 hover:bg-sky-100' : 'bg-red-100 text-red-700 hover:bg-red-100'}>
-                              解押逾期 · {overdueDecision.action === 'grace_period' ? '宽限归还待执行' : '按协议处置待执行'}
-                            </Badge>
-                          )}
-                          {/* V9.123 逾期处置已完成留痕徽章 */}
+                          {/* V9.123 解押单逾期自动处置留痕徽章（读取路径自动执行，无待执行态——见到即已完成） */}
                           {redemption.overdueDisposition && (
                             <Badge className={redemption.overdueDisposition === 'grace_period' ? 'bg-sky-100 text-sky-800 hover:bg-sky-100' : 'bg-purple-100 text-purple-800 hover:bg-purple-100'}>
-                              {redemption.overdueDisposition === 'grace_period' ? '逾期宽限归还 · 货权已回归主质押单' : '逾期按协议处置 · 货权归金融机构'}
+                              {redemption.overdueDisposition === 'grace_period' ? '解押逾期 · 已自动宽限归还主质押单继续计息' : '解押逾期 · 已按协议处置 · 货权归金融机构'}
                             </Badge>
                           )}
                         </div>
@@ -635,21 +590,7 @@ export default function ScfRedemptionsPage() {
                           <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 确认回款
                         </Button>
                       )}
-                      {/* V9.123 解押单逾期处置（approved 态且已过最晚还款日期）——按三规则判定：宽限归还 / 按协议处置 */}
-                      {redemption.approvalStatus === 'approved' && overdueDecision && overdueDecision.action && can('receipt.mature') && (
-                        <Button
-                          size="sm"
-                          className={overdueDecision.action === 'grace_period' ? 'bg-sky-600 hover:bg-sky-700' : 'bg-red-600 hover:bg-red-700'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOverdueKey({ receiptId: receipt.id, redemptionId: redemption.id });
-                            setOverdueDialogOpen(true);
-                          }}
-                        >
-                          <Gavel className="h-3.5 w-3.5 mr-1" />
-                          {overdueDecision.action === 'grace_period' ? '逾期宽限归还' : '逾期处置'}
-                        </Button>
-                      )}
+                      {/* V9.123 修订：解押单逾期自动处置——读取路径自动执行三规则效果，无需人工点按钮；行内只展示留痕徽章 */}
                     </div>
                   </div>
 
@@ -673,6 +614,13 @@ export default function ScfRedemptionsPage() {
                               : <span>核定本息 <b className="text-gray-800">{formatReceiptValue(getRedemptionDueAmounts(redemption).total)}</b>（本金 {formatReceiptValue(getRedemptionDueAmounts(redemption).principal)} + 利息 {formatReceiptValue(getRedemptionDueAmounts(redemption).interest)}）· 最晚还款日期 <b className="text-gray-800">{redemption.latestRepayDate || '—'}</b>{redemption.reviewNote ? ` · ${redemption.reviewNote}` : ''}</span>}
                             {redemption.reviewedBy ? ` · ${redemption.reviewedBy}` : ''}
                             {redemption.reviewedAt ? ` · ${new Date(redemption.reviewedAt).toLocaleString('zh-CN')}` : ''}
+                          </div>
+                        )}
+                        {/* V9.123 修订：逾期自动处置留痕说明（grace_period=宽限归还 / disposal=按协议处置） */}
+                        {redemption.overdueDisposition && (
+                          <div className={`text-xs ${redemption.overdueDisposition === 'grace_period' ? 'text-sky-700' : 'text-purple-700'}`}>
+                            <b className="text-gray-800">③ 逾期自动处置</b>：{redemption.overdueDisposition === 'grace_period' ? '已自动宽限归还——该解押部分货权回归主质押单正常计费（借款期限/利率不变），无需还款' : '已按协议处置——该解押部分货权/数字凭证归金融机构'}（系统自动执行）
+                            <span className="block text-[11px] text-gray-500 mt-0.5">{redemption.overdueDispositionNote || ''}{redemption.overdueDispositionAt ? ` · ${new Date(redemption.overdueDispositionAt).toLocaleString('zh-CN')}` : ''}</span>
                           </div>
                         )}
                         {redemption.repaidAt && (
@@ -1060,56 +1008,6 @@ export default function ScfRedemptionsPage() {
                 {settleSigning ? '正在交由托管系统执行…' : '确认回款无误 · 指令托管系统释放数字凭证并解锁仓库'}
               </Button>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* V9.123 解押单逾期处置弹窗（三规则判定：宽限归还 / 按协议处置） */}
-      <Dialog open={overdueDialogOpen} onOpenChange={setOverdueDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Gavel className="h-5 w-5 text-red-600" />
-              解押单逾期处置 · 三规则判定
-            </DialogTitle>
-          </DialogHeader>
-          {overdueSelected && overdueDecisionSelected && (
-            <div className="space-y-3">
-              <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-                解押单已超过最晚还款日期（{overdueDecisionSelected.latestRepayDate || '—'}）仍未还款——按逾期处置三规则判定货权归属。
-              </div>
-              <div className="rounded-lg border border-gray-200 p-3 space-y-1.5 text-xs">
-                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-mono text-gray-800">{overdueSelected.redemption.receiptNo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">关联质押单</span><span className="font-mono text-gray-800">{overdueSelected.redemption.pledgeId || overdueSelected.state.pledge?.id || '—'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">解押数字凭证</span><span className="text-gray-800">{overdueSelected.redemption.redeemedTokenAmount} 个（占比 {overdueSelected.redemption.redeemedValueShare.toFixed(2)}%）</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">核定应还本息</span><span className="text-gray-800">{formatReceiptValue(getRedemptionDueAmounts(overdueSelected.redemption).total)}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">解押还款日期</span><span className="text-gray-800">{overdueDecisionSelected.latestRepayDate || '—'}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">质押单有效日期</span><span className="text-gray-800">{overdueDecisionSelected.pledgeMaturityDate || '—'}</span></div>
-              </div>
-              <div className={`rounded-lg p-3 text-sm border ${overdueDecisionSelected.action === 'grace_period' ? 'bg-sky-50 border-sky-200 text-sky-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
-                <b>{overdueDecisionSelected.action === 'grace_period' ? '判定：宽限归还（规则①）' : '判定：按协议处置（规则②③）'}</b>
-                <p className="mt-1 text-xs leading-6">{overdueDecisionSelected.note}</p>
-                <p className="mt-1.5 text-xs leading-6">
-                  {overdueDecisionSelected.action === 'grace_period'
-                    ? '执行后：解押数字凭证回归主质押单继续计费（借款期限/利率不变），解押单作废留痕，不再等待还款。'
-                    : '执行后：该解押部分货权/数字凭证归金融机构（转移至逾期接收地址），处置记录同步逾期待处置页与财务对账单。'}
-                </p>
-              </div>
-              <p className="text-[11px] text-gray-400 leading-5">
-                判定总纲：解押逾期是否处置货权以「还款日期是否在质押单有效期之内」为准——有效期内一律宽限归还；有效期外看实际还款是否在解押限定时间内完成，未完成按逾期处置；两者相等时未还款亦按逾期处置。
-              </p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOverdueDialogOpen(false)}>取消</Button>
-            <Button
-              className={overdueDecisionSelected?.action === 'grace_period' ? 'bg-sky-600 hover:bg-sky-700' : 'bg-red-600 hover:bg-red-700'}
-              onClick={handleOverdueDisposition}
-              disabled={submitting || !overdueDecisionSelected?.action}
-            >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Gavel className="h-4 w-4 mr-1" />}
-              {overdueDecisionSelected?.action === 'grace_period' ? '确认宽限归还' : '确认逾期处置'}
-            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

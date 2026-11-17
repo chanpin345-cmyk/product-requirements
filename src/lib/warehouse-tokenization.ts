@@ -558,9 +558,11 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 30; // V9.123：解押单逾期处置三规则——新增 whr_113 规则①逾期待宽限归还演示种子（还款日期<质押单有效日期），旧存档自动重建
+export const DEMO_DATA_VERSION = 31; // V9.123 修订：解押单逾期自动处置（无需人工按钮）——whr_113 种子改自动宽限归还完成态（凭证已回补 1.5），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
+/** V9.123 修订：解押单逾期自动处置幂等留痕 key（已自动执行过的解押单 id 集合，防重复回补/重复处置） */
+const OVERDUE_AUTO_KEY = 'starrysea_warehouse_tokenization_overdue_auto';
 
 function nowIso() {
   return new Date().toISOString();
@@ -605,6 +607,19 @@ export function getWarehouseTokenizationStates(): WarehouseTokenizationState[] {
     if (isLegacy) {
       localStorage.removeItem(STORAGE_KEY);
       return buildDemoSeedStates();
+    }
+    // V9.123 修订：解押单逾期自动处置——读取路径自动扫描并执行三规则效果（幂等，无需人工点按钮）。
+    // 种子重建后首次读取也会先落盘种子再扫（storedVersion 校验在前面已 return 种子，此处只处理已落盘数据）。
+    const autoApplied = autoApplyOverdueDispositions();
+    if (autoApplied.length) {
+      // 自动执行后广播状态刷新（各门户 signal hook 监听后重读），并重读落盘结果
+      window.dispatchEvent(new CustomEvent(STATE_EVENT, { detail: { updatedAt: nowIso(), source: 'overdue-auto' } }));
+      try {
+        const refreshed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as WarehouseTokenizationState[];
+        return refreshed.filter((s) => s && typeof s.receiptId === 'string');
+      } catch {
+        /* 重读失败回落 parsed（本轮已含自动执行前的状态，下轮读取会再扫） */
+      }
     }
     return parsed.filter((s) => s && typeof s.receiptId === 'string');
   } catch {
@@ -1970,15 +1985,17 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       };
     })(),
     // ── V9.123 解押单逾期处置三规则演示批 ──
-    // whr_113：质押单有效日期（放款+90 天，远期）> 解押还款日期（已过 2 天）——规则① 逾期待宽限归还演示：
-    //   还款日期在质押单有效期内，解押逾期不处置货权——SCF 行内「逾期宽限归还」按钮（天蓝），执行后数字凭证回补主质押单继续计息
+    // whr_113：规则① 逾期自动宽限归还完成态演示——质押单有效日期（放款+90 天，远期）> 解押还款日期（已过 3 天），
+    //   逾期后系统自动执行宽限归还（无需人工点按钮）：解押数字凭证已回补主质押单（tokenAmount 1→1.5、锁仓数量回补）、借款继续计息，
+    //   解押单落 overdueDisposition='grace_period' 留痕（SCF 解质押审核页「已逾期」tab 可见「解押逾期 · 已自动宽限归还主质押单继续计息」徽章）
     (() => {
       const r = demoReceipts.find((x) => x?.id === 'whr_110')!;
       const approved = Math.round(r.totalValue * 0.7);
       const interest = Number((approved * 0.073 * 8 / 365).toFixed(2));
       const pledge = {
         ...mkPledge('plg_seed_113', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 12, approvedDaysAgo: 10, loanTermDays: 90 }),
-        tokenAmount: 1,
+        // 逾期自动回补已完成态：解押的 0.5 个凭证已回补（1 + 0.5 = 1.5）
+        tokenAmount: 1.5,
         valueShare: 100,
         tokenTransferredAt: daysAgo(11),
         transferTxHash: '0x113b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
@@ -2022,11 +2039,16 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           approvedPrincipal: Math.round(approved / 2),
           approvedInterest: Number((interest / 2).toFixed(2)),
           approvedTotalAmount: Number((approved / 2 + interest / 2).toFixed(2)),
-          latestRepayDate: daysAgo(2).slice(0, 10),
-          reviewNote: '按申请日计息核定（还款日期早于质押单到期日，逾期宽限归还口径）',
+          latestRepayDate: daysAgo(3).slice(0, 10),
+          reviewNote: '按申请日计息核定（还款日期早于质押单到期日，逾期自动宽限归还口径）',
           secondReviewedAt: daysAgo(5),
           secondReviewedBy: '业务主管',
           secondReviewedPosition: 'biz_supervisor' as never,
+          // V9.123 修订：逾期自动宽限归还已完成留痕（读取路径自动执行，种子直接落完成态——凭证已回补主质押单 tokenAmount 1.5）
+          overdueDisposition: 'grace_period' as const,
+          overdueDispositionAt: daysAgo(2),
+          overdueDispositionBy: '金融机构质押池（逾期自动处置）',
+          overdueDispositionNote: '规则① 质押单有效日期（放款+90 天）> 解押还款日期，以质押单为准——解押部分货权已自动回归主质押单正常计费（宽限归还，无需处置）',
           instructionWarehouse: 'pending' as const,
           instructionPlatform: 'pending' as const,
           unlockedItems: itemsOf(r).map((ui) => ({ ...ui, quantity: Math.floor(ui.quantity / 2) })),
@@ -3859,8 +3881,9 @@ export interface RedemptionOverdueExecutionResult {
 }
 
 /**
- * V9.123 执行解押单逾期处置（SCF 解质押审核页「逾期处置」按钮触发；解押单 approved 且已过最晚还款日期）。
- * 规则①（还款日 < 质押单有效日期，宽限归还）：解押部分货权回归主质押单正常计费——解押数字凭证回补主质押单
+ * V9.123 修订：解押单逾期处置自动执行（无需人工点按钮）——解押单 approved 态且已过最晚还款日期时，
+ * 读取路径自动扫描并执行三规则效果（幂等留痕防重复），本函数保留为手动兜底入口（同幂等保护）。
+ * 规则①（还款日 < 质押单有效日期，宽限归还）：解押部分货权自动回归主质押单正常计费——解押数字凭证回补主质押单
  * （tokenAmount/valueShare 回补、lockedItems 数量回补），解押单落 overdueDisposition='grace_period' 留痕（审核流终止，不再可还款），
  * 主质押单期限/利率不变继续计息。
  * 规则②③（还款日 >= 质押单有效日期，按协议处置）：整单处置——货权/数字凭证归金融机构（maturedToHuiyin 语义），
@@ -3875,6 +3898,8 @@ export function executeRedemptionOverdueDisposition(
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'approved');
   if (!target) return null;
+  // 幂等保护：已自动执行过的不重复执行
+  if (target.overdueDisposition) return null;
   // 关联质押单（pledgeId 指向；旧数据回退当前质押单）
   const pledge = (target.pledgeId && state.pledgeHistory.find((p) => p.id === target.pledgeId)) || state.pledge || null;
   const decision = evaluateRedemptionOverdueDisposition(target, pledge);
@@ -3930,6 +3955,58 @@ export function executeRedemptionOverdueDisposition(
   if (!next) return null;
   syncReceiptStatus(receiptId);
   return { state: next, decision };
+}
+
+/** V9.123 修订：解押单逾期自动处置幂等留痕（localStorage，记录已自动执行过的解押单 id） */
+function readOverdueAutoSet(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    return new Set(JSON.parse(localStorage.getItem(OVERDUE_AUTO_KEY) || '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeOverdueAutoSet(ids: Set<string>) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(OVERDUE_AUTO_KEY, JSON.stringify([...ids]));
+}
+
+/**
+ * V9.123 修订：解押单逾期自动处置扫描（读取路径挂载，无需人工点按钮）——
+ * 遍历全部仓单，对 approved 态且已过最晚还款日期、且尚未执行处置的解押单自动执行三规则效果：
+ * 规则① 宽限归还（货权回归主质押单继续计息）/ 规则②③ 按协议处置（货权归金融机构）。
+ * 幂等：单笔执行前查解押单 overdueDisposition 与自动留痕集合，防重复回补/重复处置。
+ * @returns 本轮扫描实际执行的解押单 id（供调用方广播状态刷新事件）
+ */
+function autoApplyOverdueDispositions(): string[] {
+  const applied: string[] = [];
+  const autoSet = readOverdueAutoSet();
+  const states = ((): WarehouseTokenizationState[] => {
+    if (typeof window === 'undefined') return [];
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as WarehouseTokenizationState[];
+    } catch {
+      return [];
+    }
+  })();
+  for (const state of states) {
+    for (const r of state.redemptionHistory || []) {
+      if (r.approvalStatus !== 'approved' || r.overdueDisposition) continue;
+      if (autoSet.has(r.id)) continue;
+      const pledge = (r.pledgeId && state.pledgeHistory.find((p) => p.id === r.pledgeId)) || state.pledge || null;
+      const decision = evaluateRedemptionOverdueDisposition(r, pledge);
+      if (!decision.action) continue;
+      // 复用 executeRedemptionOverdueDisposition 主体（单笔写路径同幂等），执行后记自动留痕
+      const result = executeRedemptionOverdueDisposition(state.receiptId, r.id, { label: '金融机构质押池（逾期自动处置）', position: 'both' as never });
+      if (result) {
+        autoSet.add(r.id);
+        applied.push(r.id);
+      }
+    }
+  }
+  if (applied.length) writeOverdueAutoSet(autoSet);
+  return applied;
 }
 
 /** 180 天到期未赎回：货权/数字凭证归金融机构 → 金融机构解押释放货权（销毁与否自定） */

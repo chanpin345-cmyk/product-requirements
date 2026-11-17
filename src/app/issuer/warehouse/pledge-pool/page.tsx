@@ -1603,18 +1603,32 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 待保税仓解锁凭证 / 驳回重提 */}
+                  {/* 解押在途状态横幅：待审核 / 待还款（含确认还款入口）/ 待确认回款 / 待保税仓解锁凭证 / 驳回重提 / V9.123 逾期自动处置留痕 */}
                   {(() => {
                     const pendingReviews = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_review');
                     // V9.74 核算初审通过待业务主管复核（用户侧只读横幅，无操作）
                     const secondReviewPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'pending_second_review');
-                    const approvedPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'approved');
+                    // V9.123 修订：approved 且未逾期的在途解押（已逾期自动处置的不在还款待办中——留痕在逾期历史里）
+                    const approvedPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'approved' && !r.overdueDisposition);
                     const repaidPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid');
                     const awaitingUnlocks = state.redemptionHistory.filter((r) => r.approvalStatus === 'awaiting_unlock');
                     const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
-                    if (pendingReviews.length === 0 && secondReviewPendings.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected) return null;
+                    // V9.123 修订：逾期自动处置留痕（宽限归还=凭证已回补继续计息 / 按协议处置=货权归金融机构）
+                    const overdueDispositions = state.redemptionHistory.filter((r) => r.overdueDisposition);
+                    if (pendingReviews.length === 0 && secondReviewPendings.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected && overdueDispositions.length === 0) return null;
                     return (
                       <div className="space-y-2">
+                        {overdueDispositions.map((r) => (
+                          <div key={r.id} className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${r.overdueDisposition === 'grace_period' ? 'bg-sky-50 border-sky-200 text-sky-700' : 'bg-purple-50 border-purple-200 text-purple-700'}`}>
+                            {r.overdueDisposition === 'grace_period' ? <Undo2 className="h-4 w-4 shrink-0 mt-0.5" /> : <Landmark className="h-4 w-4 shrink-0 mt-0.5" />}
+                            <span className="min-w-0">
+                              {r.overdueDisposition === 'grace_period'
+                                ? <>解押逾期 · 已自动宽限归还：该解押部分货权回归主质押单正常计费（借款期限/利率不变，无需还款，无需处置）</>
+                                : <>解押逾期 · 已按协议处置：该解押部分货权/数字凭证已归金融机构（转移至逾期接收地址）</>}
+                              <span className="block text-xs opacity-80 mt-0.5">解押单 <b className="font-mono">{r.id}</b> · 还款日期 {r.latestRepayDate || '—'} · {r.overdueDispositionNote || ''}（系统自动执行 · 无需操作）</span>
+                            </span>
+                          </div>
+                        ))}
                         {pendingReviews.map((pendingReview) => (
                           <div key={pendingReview.id} className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
                             <Loader2 className="h-4 w-4 shrink-0 mt-0.5" />
