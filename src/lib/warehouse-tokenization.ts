@@ -558,7 +558,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 32; // V9.123 修订三：已逾期演示批补规则②③——whr_114/whr_115 自动处置完成态（货权归金融机构），旧存档自动重建
+export const DEMO_DATA_VERSION = 33; // V9.123 修订四：whr_106 质押复核演示单补质押申请材料快照（复核/放款弹窗「审核文件」面板可见），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 /** V9.123 修订：解押单逾期自动处置幂等留痕 key（已自动执行过的解押单 id 集合，防重复回补/重复处置） */
@@ -2457,6 +2457,15 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           startedAt: daysAgo(1),
           lockStatus: 'locked',
           lockVoucher: { name: `${no}_锁仓凭证.pdf`, size: 400000, uploadedAt: daysAgo(1), uploadedBy: '金融机构无锡仓 · 凭证归档' },
+          // V9.123 修订四：补质押申请材料快照（五类模拟材料——复核弹窗「审核文件」面板可见商户初审前上传的材料；
+          // V9.50 材料快照 map 在本 map 之前跑，本笔新造 pledge 不会经过它，需在此直落）
+          pledgeMaterials: {
+            purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+            shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+            logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+            customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+            warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+          },
           firstReviewedBy: '运营专员',
           firstReviewedAt: at,
           firstReviewedPosition: 'ops_specialist',
