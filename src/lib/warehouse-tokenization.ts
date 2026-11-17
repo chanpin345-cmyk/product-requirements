@@ -558,7 +558,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 33; // V9.123 修订四：whr_106 质押复核演示单补质押申请材料快照（复核/放款弹窗「审核文件」面板可见），旧存档自动重建
+export const DEMO_DATA_VERSION = 34; // V9.124：质押借款逾期监测——whr_116 借款已逾期 12 天演示单（已逾期 chip/红徽章/展开提示），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 /** V9.123 修订：解押单逾期自动处置幂等留痕 key（已自动执行过的解押单 id 集合，防重复回补/重复处置） */
@@ -2209,6 +2209,50 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         burnHistory: [],
         lastUpdatedAt: daysAgo(3),
         lastUpdatedBy: '金融机构质押池（逾期自动处置）',
+      };
+    })(),
+    // ── V9.124 质押借款逾期监测演示批 ──
+    // whr_116：借款已逾期 12 天演示——已放款（远期放款 95 天前 + 90 天周期，到期日已过）、仓单 accruing 计息中，
+    //   质押审核列表「已逾期」chip 可筛出；行内红徽章「借款已逾期 · 12 天」，展开区红提示行（到期即标，不自动处置）
+    (() => {
+      const r = demoReceipts.find((x) => x?.id === 'whr_111')!;
+      const approved = Math.round(r.totalValue * 0.7);
+      const pledge = {
+        ...mkPledge('plg_seed_116', r, { approved: true, approvedAmount: approved, released: approved, startedDaysAgo: 95, approvedDaysAgo: 93, loanTermDays: 90 }),
+        tokenAmount: 1,
+        valueShare: 100,
+        tokenTransferredAt: daysAgo(94),
+        transferTxHash: '0x116b7e2d9a4c1f6e3b8d5a0c7f2e9d4b1a6c3f8e2d5b',
+        transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
+        // 放款留痕（借款起算点：95 天前 → 到期日 = 95-90 = 5 天前已过）
+        releasedAt: daysAgo(95),
+        releasedBy: '财务管理岗',
+        releaseReviewedBy: '财务专员',
+        releaseReviewedAt: daysAgo(96),
+        releaseReviewedPosition: 'fin_specialist' as never,
+      };
+      return {
+        receiptId: 'whr_116',
+        alternativeListingStatus: 'delivered_to_issuer' as const,
+        pledgeStatus: 'accruing' as const,
+        ownership: 'issuer' as const,
+        issuerWalletAddress: MERCHANT_SHARED_ADDRESS,
+        mintDelivery: {
+          contractAddress: '0xe16a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C',
+          chain: 'starrysea' as const,
+          tokenSymbol: 'WHR116X',
+          mintTxHash: '0x116d4a9c2f7e1b6d3a8c5f0e9b4d7a2c6f1e8b3d5a9',
+          mintedAmount: 1,
+          deliveredWallet: MERCHANT_SHARED_ADDRESS,
+          deliveredAt: daysAgo(98),
+          deliveredBy: 'Starry 合约技术服务机构 · 孙工',
+        },
+        pledge,
+        pledgeHistory: [pledge],
+        redemptionHistory: [],
+        burnHistory: [],
+        lastUpdatedAt: daysAgo(1),
+        lastUpdatedBy: '金融机构质押池风控岗',
       };
     })(),
     // ── 创建流程演示批：5 张可数字化（从未申请创建，工作台「申请创建」起点）──
@@ -3994,6 +4038,21 @@ export function getPledgeMaturityDate(p: PledgeRecord): string | null {
   const ms = new Date(anchor).getTime() + getPledgeLoanTermDays(p) * 86400000;
   if (Number.isNaN(ms)) return null;
   return new Date(ms).toISOString().slice(0, 10);
+}
+
+/**
+ * V9.124 质押借款逾期判定（质押审核页「已逾期」监测口径，到期即标、不触发处置）：
+ * 已放款（releasedHkdap>0 且 releasedAt 落库）+ 仓单仍处活跃质押链（未结清）+ 今日已过借款到期日。
+ * 注意区分：releasedAt 语义是确认放款时刻（存在条件），「未结清」由调用方按 pledgeStatus ∈ {accruing, partially_redeemed} 判定；
+ * 与解押单逾期处置（evaluateRedemptionOverdueDisposition，处置后留痕）分属两个口径——本函数是处置前的日期监测。
+ * @returns null=未逾期/不可判定；数字=已逾期天数（today − maturity，自然日）
+ */
+export function getPledgeOverdueDays(p: PledgeRecord, nowMs = Date.now()): number | null {
+  const maturity = getPledgeMaturityDate(p);
+  if (!maturity) return null;
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  if (today <= maturity) return null;
+  return Math.floor((new Date(`${today}T00:00:00Z`).getTime() - new Date(`${maturity}T00:00:00Z`).getTime()) / 86400000);
 }
 
 /** V9.123 解押单逾期处置三规则判定结果 */

@@ -24,7 +24,7 @@ import { FilePreviewDialog, type PreviewableFile } from '@/components/warehouse/
 import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { getScfOperator } from '@/lib/scf-roles';
-import { getRemainingCredit, getCreditHeadroomForAmount } from '@/lib/warehouse-tokenization';
+import { getRemainingCredit, getCreditHeadroomForAmount, getPledgeOverdueDays, getPledgeMaturityDate } from '@/lib/warehouse-tokenization';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 // V9.66 金融机构侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
@@ -262,7 +262,7 @@ export default function ScfPledgesPage() {
 
   const filteredRecords = useMemo(() => {
     const q = receiptFilter.trim().toLowerCase();
-    return records.filter(({ receipt, pledge }) => {
+    return records.filter(({ receipt, pledge, currentStatus }) => {
       const matchQ = !q || pledge.receiptNo.toLowerCase().includes(q) || pledge.receiptName.toLowerCase().includes(q) || pledge.id.toLowerCase().includes(q) || receipt.ownerCompany.toLowerCase().includes(q);
       if (!matchQ) return false;
       if (statusFilter === 'all') return true;
@@ -272,11 +272,13 @@ export default function ScfPledgesPage() {
         case 'approved': return a === 'approved' && !pledge.tokenTransferredAt;
         case 'transferred': return !!pledge.tokenTransferredAt && !pledge.releasedAt && a === 'approved';
         case 'released': return !!pledge.releasedAt;
+        // V9.124 已逾期：已放款且未结清（活跃质押链）且已过借款到期日——关注视角子集（逾期 ⊂ 已放款）
+        case 'overdue': return !!pledge.releasedAt && ['accruing', 'partially_redeemed'].includes(currentStatus) && getPledgeOverdueDays(pledge, nowTs) !== null;
         case 'rejected': return a === 'rejected';
         default: return true;
       }
     });
-  }, [records, receiptFilter, statusFilter]);
+  }, [records, receiptFilter, statusFilter, nowTs]);
 
   const handleApprove = async () => {
     if (!selectedReceiptId || !selected) return;
@@ -551,6 +553,7 @@ export default function ScfPledgesPage() {
                   { key: 'approved', label: '待数字凭证入池' },
                   { key: 'transferred', label: '待放款' },
                   { key: 'released', label: '已放款' },
+                  { key: 'overdue', label: '已逾期' },
                   { key: 'rejected', label: '已驳回' },
                 ].map(({ key, label }) => (
                   <button
@@ -621,6 +624,13 @@ export default function ScfPledgesPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
                           {badge ? <Badge className={badge.cls}>{badge.text}</Badge> : null}
+                          {/* V9.124：借款逾期附加徽章（已放款未结清且已过借款到期日——到期即标的监测口径，红 + 流程态并存） */}
+                          {(() => {
+                            if (!['accruing', 'partially_redeemed'].includes(currentStatus) || !pledge.releasedAt) return null;
+                            const od = getPledgeOverdueDays(pledge, nowTs);
+                            if (od === null) return null;
+                            return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">借款已逾期 · {od} 天</Badge>;
+                          })()}
                           {/* V9.50：待审批且本轮材料有变更时提示「材料已更新」（已审批记录的 log 保留审计不挂徽章） */}
                           {pledge.approvalStatus === 'pending' && (pledge.materialUpdateLog?.length ?? 0) > 0 && (
                             <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 text-[11px]">材料已更新</Badge>
@@ -747,6 +757,17 @@ export default function ScfPledgesPage() {
 
                   {isOpen && (
                     <div className="border-t border-gray-100">
+                      {/* V9.124：借款逾期提示行（已放款未结清且已过借款到期日——到期即标，处置走解押/逾期处置流程） */}
+                      {(() => {
+                        if (!['accruing', 'partially_redeemed'].includes(currentStatus) || !pledge.releasedAt) return null;
+                        const od = getPledgeOverdueDays(pledge, nowTs);
+                        if (od === null) return null;
+                        return (
+                          <div className="px-4 py-2 bg-red-50/60 border-b border-red-100 text-xs text-red-700">
+                            借款已逾期 {od} 天（到期日 {getPledgeMaturityDate(pledge)}）——请通过解押审核或逾期处置流程处理（系统到期即标，不自动处置）。
+                          </div>
+                        );
+                      })()}
                       {/* 锁仓明细（项目目录 / 效期 / 数量） */}
                       <div className="px-4 py-3">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-2">
