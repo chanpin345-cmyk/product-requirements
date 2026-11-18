@@ -703,6 +703,16 @@ export default function PledgePoolPage() {
   const [nowTs] = useState(() => Date.now());
   /** 明天（期望还款日期最小可选值，同样取挂载快照避免渲染期调用 Date.now） */
   const tomorrow = new Date(nowTs + 86400000).toISOString().slice(0, 10);
+  /**
+   * V9.125 B 类横幅展示窗口：流程终结的留痕横幅完成后展示 24 小时，之后从卡片消失（数据保留，历史记录可查）。
+   * 锚点缺省视为已超窗隐藏（防御旧数据）；nowTs 取挂载快照，刷新页面时重算，不做定时器轮询。
+   */
+  const isWithinDisplayWindow = (anchorIso: string | undefined | null): boolean => {
+    if (!anchorIso) return false;
+    const anchorMs = new Date(anchorIso).getTime();
+    if (Number.isNaN(anchorMs)) return false;
+    return nowTs - anchorMs <= 86400000;
+  };
   // 解押利息按金融机构审批录入的借款定价自动计算：年化利率 × 实际用款天数（放款日起算，封顶借款周期；未放款不计息）÷ 365
   const redeemLoanRate = pledgeForRedeem ? getPledgeAnnualRate(pledgeForRedeem) : 8.5;
   const redeemLoanDays = pledgeForRedeem ? getPledgeAccruedLoanDays(pledgeForRedeem, nowTs) : 0;
@@ -1553,8 +1563,8 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* V9.71 质押申请已撤销 · 仓库已解锁货权（终态留痕） */}
-                  {pledge?.approvalStatus === 'cancelled' && !pledge.cancelUnlockPending && (
+                  {/* V9.71 质押申请已撤销 · 仓库已解锁货权（终态留痕）；V9.125 B 类 24h 展示窗口（锚点=仓库解锁完成时间） */}
+                  {pledge?.approvalStatus === 'cancelled' && !pledge.cancelUnlockPending && isWithinDisplayWindow(pledge.cancelUnlockedAt ?? pledge.cancelledAt) && (
                     <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
                       <div className="text-gray-700 flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" />
@@ -1613,9 +1623,11 @@ export default function PledgePoolPage() {
                     const repaidPendings = state.redemptionHistory.filter((r) => r.approvalStatus === 'repaid');
                     const awaitingUnlocks = state.redemptionHistory.filter((r) => r.approvalStatus === 'awaiting_unlock');
                     const rejected = state.redemptionHistory.find((r) => r.approvalStatus === 'rejected') || null;
-                    // V9.123 修订：逾期自动处置留痕（宽限归还=凭证已回补继续计息 / 按协议处置=货权归金融机构）
-                    const overdueDispositions = state.redemptionHistory.filter((r) => r.overdueDisposition);
-                    if (pendingReviews.length === 0 && secondReviewPendings.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected && overdueDispositions.length === 0) return null;
+                    // V9.123 修订：逾期自动处置留痕（宽限归还=凭证已回补继续计息 / 按协议处置=货权归金融机构）；V9.125 B 类 24h 展示窗口
+                    const overdueDispositions = state.redemptionHistory.filter((r) => r.overdueDisposition && isWithinDisplayWindow(r.overdueDispositionAt));
+                    // V9.125 B5：解押完成横幅也在本区展示（24h 窗口内计入非空判断）
+                    const settledRecent = state.redemptionHistory.filter((r) => r.approvalStatus === 'settled' && isWithinDisplayWindow(r.unlockedAt));
+                    if (pendingReviews.length === 0 && secondReviewPendings.length === 0 && approvedPendings.length === 0 && repaidPendings.length === 0 && awaitingUnlocks.length === 0 && !rejected && overdueDispositions.length === 0 && settledRecent.length === 0) return null;
                     return (
                       <div className="space-y-2">
                         {overdueDispositions.map((r) => (
@@ -1736,14 +1748,24 @@ export default function PledgePoolPage() {
                             </div>
                           </div>
                         )}
-                        {/* V9.72 解押申请已撤销（用户撤销被驳回申请 · 终态留痕） */}
-                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'cancelled' && r.cancelledBy === '无锡仓商户').map((r) => (
+                        {/* V9.72 解押申请已撤销（用户撤销被驳回申请 · 终态留痕）；V9.125 B 类 24h 展示窗口 */}
+                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'cancelled' && r.cancelledBy === '无锡仓商户' && isWithinDisplayWindow(r.cancelledAt)).map((r) => (
                           <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
                             <div className="text-gray-700 flex items-center gap-2">
                               <CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" />
                               <b>解押申请已撤销</b>：该笔解押申请已由用户撤销终止
                             </div>
                             <div className="mt-1 text-xs text-gray-500">撤销时间 {r.cancelledAt ? new Date(r.cancelledAt).toLocaleString('zh-CN') : '—'}{r.rejectReason ? ` · 原驳回理由：${r.rejectReason}` : ''}</div>
+                          </div>
+                        ))}
+                        {/* V9.125 B5 解押完成 · 货权已释放（新增正结果横幅 · 24h 展示窗口） */}
+                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'settled' && isWithinDisplayWindow(r.unlockedAt)).map((r) => (
+                          <div key={r.id} className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm">
+                            <div className="text-emerald-700 flex items-center gap-2">
+                              <CheckCircle2 className="h-4 w-4 shrink-0" />
+                              <b>解押完成 · 货权已释放</b>：该笔解押已全部完成，解押数字凭证已返还你的钱包、保税仓已解锁对应商品
+                            </div>
+                            <div className="mt-1 text-xs text-emerald-600/80">解押单 <b className="font-mono">{r.id}</b> · 解押 {r.redeemedTokenAmount} 个数字凭证 · 解锁完成 {r.unlockedAt ? new Date(r.unlockedAt).toLocaleString('zh-CN') : '—'}（本横幅展示 24 小时）</div>
                           </div>
                         ))}
                       </div>

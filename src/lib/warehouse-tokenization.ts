@@ -558,7 +558,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 34; // V9.124：质押借款逾期监测——whr_116 借款已逾期 12 天演示单（已逾期 chip/红徽章/展开提示），旧存档自动重建
+export const DEMO_DATA_VERSION = 35; // V9.125：卡片横幅 A/B 展示规则——B 类 24h 窗口（whr_113 锚点改 1.2h 前窗口内可演示），旧存档自动重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 /** V9.123 修订：解押单逾期自动处置幂等留痕 key（已自动执行过的解押单 id 集合，防重复回补/重复处置） */
@@ -2046,7 +2046,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           secondReviewedPosition: 'biz_supervisor' as never,
           // V9.123 修订：逾期自动宽限归还已完成留痕（读取路径自动执行，种子直接落完成态——凭证已回补主质押单 tokenAmount 1.5）
           overdueDisposition: 'grace_period' as const,
-          overdueDispositionAt: daysAgo(2),
+          overdueDispositionAt: daysAgo(0.05),
           overdueDispositionBy: '金融机构质押池（逾期自动处置）',
           overdueDispositionNote: '规则① 质押单有效日期（放款+90 天）> 解押还款日期，以质押单为准——解押部分货权已自动回归主质押单正常计费（宽限归还，无需处置）',
           instructionWarehouse: 'pending' as const,
