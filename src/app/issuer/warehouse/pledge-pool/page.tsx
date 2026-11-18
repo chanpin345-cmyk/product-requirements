@@ -423,8 +423,9 @@ function LoanInterestTable({ state, receiptId }: { state: Pick<import('@/lib/war
             <td className="px-3 py-2" />
             <td className="px-3 py-2" />
             <td className="px-3 py-2" />
-            <td className="px-3 py-2" />
+            {/* V9.125 修订：合计利息对齐「借款利息」列（原空占位列错位——用户反馈） */}
             <td className="px-3 py-2 text-right font-bold text-emerald-700">{formatReceiptValue(loanTotals.totalInterest)}</td>
+            <td className="px-3 py-2" />
           </tr>
         </tbody>
       </table>
