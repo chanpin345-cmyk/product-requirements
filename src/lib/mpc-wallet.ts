@@ -247,7 +247,21 @@ function writeStore(store: WalletStore) {
 export function getMpcWalletAccount(kind: WalletAccountKind): MpcWalletAccount | null {
   const store = readStore();
   const account = store.accounts[kind];
-  return account && account.activated ? account : null;
+  if (!account || !account.activated) return null;
+  // V9.126 兜底：已激活但资产为空（历史种子脚本/旧存档残留）——按 V9.43 初始资产口径补默认三币种（HKDAP/USDC/USDT），
+  // 不写回存档（下次激活路径仍走 activateWallet 的完整初始资产），仅读取时展示默认展示币种
+  if (!account.assets || account.assets.length === 0) {
+    const now = account.activatedAt || new Date().toISOString();
+    return {
+      ...account,
+      assets: [
+        { symbol: 'USDC', contractAddress: USDC_DEMO_CONTRACT, chain: 'eth', balance: 0, addedAt: now },
+        { symbol: 'HKDAP', contractAddress: HKDAP_DEMO_CONTRACT, chain: 'eth', balance: 0, addedAt: now },
+        { symbol: 'USDT', contractAddress: USDT_DEMO_CONTRACT, chain: 'eth', balance: 0, addedAt: now },
+      ],
+    };
+  }
+  return account;
 }
 
 /** 钱包是否已激活 */
