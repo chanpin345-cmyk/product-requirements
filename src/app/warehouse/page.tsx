@@ -275,10 +275,13 @@ export default function WarehouseLandingPage() {
 
       {/* 页脚 */}
       <footer className="border-t border-slate-200 bg-white py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-slate-500 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <Warehouse className="h-4 w-4" />
-            Starrysea 仓单凭证数字化
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="flex flex-col items-center justify-between gap-4 text-xs text-slate-500 sm:flex-row">
+            <div className="flex items-center gap-2">
+              <Warehouse className="h-4 w-4" />
+              Starrysea 仓单凭证数字化
+            </div>
+            <p className="text-center sm:text-right">{L.footerDisclaimer}</p>
           </div>
         </div>
       </footer>
