@@ -55,7 +55,7 @@ export default function WarehouseLandingPage() {
             <a href="#faq" className="transition-colors hover:text-emerald-600">{L.navFaq}</a>
             <a href="#contact" className="transition-colors hover:text-emerald-600">{L.navContact}</a>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {/* V9.108：三语切换下拉（简/繁/英） */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -76,12 +76,19 @@ export default function WarehouseLandingPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Link
-              href="/auth/huiyin/authorize?from=warehouse"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/40"
+            {/* V9.128：后台入口移至页头右上角 */}
+            <a
+              href="/auth/wms/login"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700"
             >
-              {L.ctaPledge} <ArrowRight className="h-4 w-4" />
-            </Link>
+              <Warehouse className="h-3.5 w-3.5 text-emerald-600" /> {L.entryWarehouse}
+            </a>
+            <a
+              href="/auth/scf/login"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-700"
+            >
+              <Landmark className="h-3.5 w-3.5 text-emerald-600" /> 金融机构后台
+            </a>
           </div>
         </div>
       </header>
@@ -112,18 +119,6 @@ export default function WarehouseLandingPage() {
               去质押借款
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
-            <a
-              href="/auth/wms/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-base font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
-            >
-              <Warehouse className="h-5 w-5 text-emerald-600" /> {L.entryWarehouse}
-            </a>
-            <a
-              href="/auth/scf/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-base font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
-            >
-              <Landmark className="h-5 w-5 text-emerald-600" /> 金融机构后台
-            </a>
           </div>
           {/* 关键指标 */}
           <div className="mx-auto mt-16 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
