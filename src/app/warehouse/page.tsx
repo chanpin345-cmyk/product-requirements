@@ -50,8 +50,8 @@ export default function WarehouseLandingPage() {
             </span>
           </Link>
           <nav className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
-            <a href="#flow" className="transition-colors hover:text-emerald-600">{L.navFlow}</a>
             <a href="#features" className="transition-colors hover:text-emerald-600">{L.navFeatures}</a>
+            <a href="#flow" className="transition-colors hover:text-emerald-600">{L.navFlow}</a>
             <a href="#faq" className="transition-colors hover:text-emerald-600">{L.navFaq}</a>
             <a href="#contact" className="transition-colors hover:text-emerald-600">{L.navContact}</a>
           </nav>
