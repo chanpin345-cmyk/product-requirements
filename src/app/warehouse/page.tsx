@@ -132,6 +132,29 @@ export default function WarehouseLandingPage() {
         </div>
       </section>
 
+      {/* 产品优势 */}
+      <section id="features" className="py-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center">
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">{L.featBadge}</span>
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{L.featTitle}</h2>
+          </div>
+          <div className="mt-14 grid gap-6 sm:grid-cols-2">
+            {features.map((f) => (
+              <div key={f.title} className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
+                  <f.icon className="h-6 w-6" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{f.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* 质押流程 */}
       <section id="flow" className="border-t border-slate-100 bg-slate-50/80 py-24">
         <div className="mx-auto max-w-6xl px-6">
@@ -163,29 +186,6 @@ export default function WarehouseLandingPage() {
             >
               {L.ctaPledge} <ArrowRight className="h-5 w-5" />
             </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 产品优势 */}
-      <section id="features" className="py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="text-center">
-            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">{L.featBadge}</span>
-            <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{L.featTitle}</h2>
-          </div>
-          <div className="mt-14 grid gap-6 sm:grid-cols-2">
-            {features.map((f) => (
-              <div key={f.title} className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
-                  <f.icon className="h-6 w-6" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">{f.desc}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -248,28 +248,6 @@ export default function WarehouseLandingPage() {
               <p className="mt-2 text-sm text-slate-500">{L.contactSupportDesc}</p>
             </a>
           </div>
-        </div>
-      </section>
-
-      {/* 底部 CTA */}
-      <section className="relative overflow-hidden border-t border-slate-100 py-24">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ backgroundImage: 'radial-gradient(ellipse 60% 80% at 50% 110%, rgba(16,185,129,0.12), transparent)' }}
-        />
-        <div className="relative mx-auto max-w-3xl px-6 text-center">
-          <Coins className="mx-auto h-10 w-10 text-emerald-600" />
-          <h2 className="mt-6 text-3xl font-bold text-slate-900 sm:text-4xl">{L.ctaFinal}</h2>
-          <p className="mt-4 text-sm leading-6 text-slate-500 sm:text-base">
-            {L.ctaLead}
-          </p>
-          <Link
-            href="/auth/huiyin/authorize?from=warehouse"
-            className="group mt-10 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-10 py-4 text-lg font-bold text-white shadow-lg shadow-emerald-600/30 transition-all hover:scale-[1.03] hover:bg-emerald-700 hover:shadow-emerald-600/45"
-          >
-            去质押借款
-            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-          </Link>
         </div>
       </section>
 
