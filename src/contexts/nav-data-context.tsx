@@ -263,10 +263,9 @@ export function NAVDataProvider({ children }: { children: React.ReactNode }) {
     initializeFromMock();
   }, [initializeFromMock]);
 
-  if (!initialized) {
-    return null;
-  }
-
+  // 注意：不能在 SSR 阶段因未初始化而 return null——useEffect 不在服务端执行，
+  // 这会让整棵应用树的服务端渲染输出为空（所有页面 404/白屏）。
+  // SSR 时 navData 为空 Map，消费方已做 null 兜底回落到自身数据；客户端挂载后由上方 effect 填充。
   return (
     <NAVDataContext.Provider value={{ getProductNAV, getAllNAVSummaries, getNAVHistory, updateNAV, initializeMockData }}>
       {children}
