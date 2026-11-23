@@ -131,7 +131,7 @@ const getIssuerNavSections = (
   {
     title: '仓单代币化',
     items: [
-      { href: '/issuer/warehouse', label: '仓单代币化工作台', icon: Warehouse },
+      { href: '/issuer/warehouse', label: '仓单资产', icon: Warehouse },
       { href: '/issuer/warehouse/pledge-pool', label: '仓单借款/还款', icon: PoolIcon },
       { href: '/issuer/warehouse/wallet', label: '用户钱包', icon: Wallet },
       { href: '/issuer/warehouse/burn', label: '代币销毁', icon: Flame },

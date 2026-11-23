@@ -268,8 +268,7 @@ export default function ScfPledgesPage() {
       const a = pledge.approvalStatus;
       switch (statusFilter) {
         case 'pending': return a === 'pending';
-        case 'approved': return a === 'approved' && !pledge.tokenTransferredAt;
-        case 'transferred': return !!pledge.tokenTransferredAt && !pledge.releasedAt && a === 'approved';
+        case 'approved': return a === 'approved' && !pledge.releasedAt;
         case 'released': return !!pledge.releasedAt;
         case 'rejected': return a === 'rejected';
         default: return true;
@@ -352,8 +351,8 @@ export default function ScfPledgesPage() {
         return;
       }
       const p = selected.pledge;
-      toast.success('质押审批已生效（待代币入池）', {
-        description: `复核确认初审定价 · 核定放款 ${formatReceiptValue(p.firstReviewedBy ? p.approvedAmount : 0)} · 初审 ${p.firstReviewedBy || '—'} / 复核 ${getScfOperator().label}`,
+      toast.success('质押审批已生效 · 仓单数字凭证已自动铸造', {
+        description: `复核确认初审定价 · 核定放款 ${formatReceiptValue(p.firstReviewedBy ? p.approvedAmount : 0)} · 初审 ${p.firstReviewedBy || '—'} / 复核 ${getScfOperator().label} · 平台已自动铸造仓单数字凭证并交付商户托管钱包（商户无感、材料已锁定），财务双重审核后放款`,
       });
       setReviewDialogOpen(false);
     } finally {
@@ -361,7 +360,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「同意驳回」：释放代币给商户 + 退业务主管重审 */
+  /** V9.88 财务主管「同意驳回」：退业务主管重审（V9.110 代币未入池无释放动作） */
   const handleApproveFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     setSubmitting(true);
@@ -372,8 +371,8 @@ export default function ScfPledgesPage() {
         toast.error('操作失败', { description: '该记录状态已变更，请刷新后重试' });
         return;
       }
-      toast.success('已同意驳回 · 代币已释放给商户', {
-        description: `${selected.receipt.receiptNo} 质押池中 ${formatTokenAmount(selected.pledge.tokenAmount)} 个代币已返还商户 · 退回业务主管（质押复核）重审`,
+      toast.success('已同意驳回 · 退回业务主管重审', {
+        description: `${selected.receipt.receiptNo} 退回业务主管（质押复核）重审 · 已铸仓单凭证不受影响（代币未入池，无释放动作）`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -381,7 +380,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「拒绝驳回」：不释放代币，退财务专员重审（拒绝理由必填） */
+  /** V9.88 财务主管「拒绝驳回」：退财务专员重审（拒绝理由必填） */
   const handleRejectFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!rejectReviewNote.trim()) {
@@ -397,7 +396,7 @@ export default function ScfPledgesPage() {
         return;
       }
       toast.success('已拒绝驳回 · 退回财务专员重审', {
-        description: `${selected.receipt.receiptNo} 代币不入池释放 · 财务专员重新核验（拒绝理由：${rejectReviewNote.trim()}）`,
+        description: `${selected.receipt.receiptNo} 财务专员重新核验（拒绝理由：${rejectReviewNote.trim()}）`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -432,9 +431,7 @@ export default function ScfPledgesPage() {
         return;
       }
       const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）', fin_manager_review: '财务管理岗（复核驳回申请）' }[result.pledge?.rejectedToRole ?? 'merchant'];
-      // V9.89：财务主管驳回（放款确认阶段）——代币已同步释放给商户
-      const tokenReleased = selected.pledge.tokenTransferredAt && !result.pledge?.tokenTransferredAt;
-      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${tokenReleased ? ' · 质押池 RWA 代币已释放给商户' : ''} · 驳回理由：${rejectReason.trim()}` });
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel} · 驳回不影响已铸仓单凭证 · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);
@@ -460,7 +457,7 @@ export default function ScfPledgesPage() {
           return;
         }
         toast.success('放款初审通过 · 待财务管理岗确认转账', {
-          description: '入池凭证核验留痕完成 · 财务管理岗确认（凭据验证 + 真实转账）后放款到账',
+          description: '仓单凭证铸造记录核验留痕完成 · 财务管理岗确认（凭据验证 + 真实转账）后放款；放款时平台自动入池并铸造债权凭证',
         });
         setReleaseDialogOpen(false);
       } finally {
@@ -547,8 +544,7 @@ export default function ScfPledgesPage() {
                 {[
                   { key: 'all', label: '全部' },
                   { key: 'pending', label: '待审批' },
-                  { key: 'approved', label: '待代币入池' },
-                  { key: 'transferred', label: '待放款' },
+                  { key: 'approved', label: '待放款' },
                   { key: 'released', label: '已放款' },
                   { key: 'rejected', label: '已驳回' },
                 ].map(({ key, label }) => (
@@ -592,17 +588,17 @@ export default function ScfPledgesPage() {
               const awaitingSecond = isPledgeAwaitingSecondReview(pledge);
               const awaitingReleaseFirst = isPledgeAwaitingReleaseFirstReviewOrReturned(pledge);
               const awaitingReleaseConfirm = isPledgeAwaitingReleaseConfirm(pledge);
-              const isActive = currentStatus === 'pledged' || currentStatus === 'approved' || currentStatus === 'transferred' || currentStatus === 'accruing';
+              const isActive = currentStatus === 'pledged' || currentStatus === 'approved' || currentStatus === 'accruing';
               const badge =
                 isPending && awaitingFirst ? { text: '待初审（人工定价）', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' } :
                 isPending && awaitingSecond ? { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
                 pledge.approvalStatus === 'cancelled' ? { text: '已撤销', cls: 'bg-gray-100 text-gray-500 hover:bg-gray-100' } :
-                currentStatus === 'approved' ? { text: '已审批 · 待代币入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
-                currentStatus === 'transferred' && awaitingReleaseFirst ? { text: '代币已入池 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
-                currentStatus === 'transferred' && awaitingReleaseConfirm ? { text: '代币已入池 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
-                currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_manager_review' ? { text: '放款初审驳回 · 待财务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
-                currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_specialist' ? { text: '驳回被拒 · 待放款初审重审', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
+                currentStatus === 'approved' && awaitingReleaseFirst ? { text: '凭证已铸 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
+                currentStatus === 'approved' && awaitingReleaseConfirm ? { text: '凭证已铸 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
+                currentStatus === 'approved' && pledge.rejectedToRole === 'fin_manager_review' ? { text: '放款初审驳回 · 待财务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
+                currentStatus === 'approved' && pledge.rejectedToRole === 'fin_specialist' ? { text: '驳回被拒 · 待放款初审重审', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
+                currentStatus === 'approved' ? { text: '凭证已铸 · 待放款', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 currentStatus === 'accruing' ? { text: '已放款', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
                 null;
               return (
@@ -681,7 +677,7 @@ export default function ScfPledgesPage() {
                         </Button>
                       )}
                       {/* V9.38：行级「驳回」按钮移除——驳回功能已内联于审批弹窗底部 */}
-                      {currentStatus === 'transferred' && awaitingReleaseFirst && can('pledge.first_release') && (
+                      {currentStatus === 'approved' && awaitingReleaseFirst && can('pledge.first_release') && (
                         <Button
                           size="sm"
                           className="bg-indigo-600 hover:bg-indigo-700"
@@ -697,7 +693,7 @@ export default function ScfPledgesPage() {
                           <CircleDollarSign className="h-3.5 w-3.5 mr-1" /> 放款初审
                         </Button>
                       )}
-                      {currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_manager_review' && can('pledge.second_release') && (
+                      {currentStatus === 'approved' && pledge.rejectedToRole === 'fin_manager_review' && can('pledge.second_release') && (
                         <Button
                           size="sm"
                           className="bg-orange-600 hover:bg-orange-700"
@@ -711,7 +707,7 @@ export default function ScfPledgesPage() {
                           <Scale className="h-3.5 w-3.5 mr-1" /> 复核驳回申请
                         </Button>
                       )}
-                      {currentStatus === 'transferred' && awaitingReleaseConfirm && can('pledge.second_release') && (role === 'both' || pledge.releaseReviewedPosition !== role) && (
+                      {currentStatus === 'approved' && awaitingReleaseConfirm && can('pledge.second_release') && (role === 'both' || pledge.releaseReviewedPosition !== role) && (
                         <Button
                           size="sm"
                           className="bg-emerald-600 hover:bg-emerald-700"
@@ -817,13 +813,13 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" />审批通过 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>
                         )}
                         {pledge.tokenTransferredAt && (
-                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />代币已入池（放款自动执行）{new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
-                        {currentStatus === 'transferred' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />代币已入池 · 待汇银放款</span>
+                        {currentStatus === 'approved' && (
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />仓单凭证已铸 · 待放款（放款时代币自动入池）</span>
                         )}
                       </div>
                     </div>
@@ -1114,28 +1110,33 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 汇银管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
+      {/* USDC 放款标记 Dialog：V9.110 核验铸造记录 → 汇银管理员钱包凭据验证（邮箱验证码+身份验证器）放款；放款时平台自动入池+铸债权凭证 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              {releaseStage === 'first' ? 'USDC 放款初审 · 核验入池凭证（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
+              {releaseStage === 'first' ? 'USDC 放款初审 · 核验仓单凭证铸造记录（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">入池代币</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单凭证</span><span className="font-medium font-mono text-xs">{selected.mintDelivery?.tokenSymbol || '—'}（{formatTokenAmount(selected.pledge.tokenAmount)} 个在押 · 占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">入池凭证</span>
+                  <span className="text-gray-500 shrink-0">铸造记录（复核通过自动铸造）</span>
                   <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
-                    {selected.pledge.transferTxHash?.slice(0, 20) || '—'}{selected.pledge.tokenTransferredAt ? `（${new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}）` : ''}
-                    {selected.pledge.transferTxHash && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">核验通过 ✓</Badge>}
+                    {selected.mintDelivery ? `合约 ${selected.mintDelivery.contractAddress.slice(0, 12)}… · ${selected.mintDelivery.mintTxHash.slice(0, 14)}…（${new Date(selected.mintDelivery.deliveredAt).toLocaleString('zh-CN')}）` : '—'}
+                    {selected.mintDelivery && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">核验通过 ✓</Badge>}
                   </span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
+                {releaseStage === 'confirm' && (
+                  <div className="pt-1.5 border-t border-gray-100 text-[11px] text-gray-500">
+                    放款执行后平台将自动完成：① 仓单代币由商户托管地址转入质押池（链上存证，商户无感）② 铸造债权数字凭证进入汇银托管钱包（商户不可见）
+                  </div>
+                )}
               </div>
               {/* V9.81：质押商品明细——财务两岗放款初审/确认均可核对该质押单锁仓商品 */}
               <PledgeLockedItemsTable items={selected.pledge.lockedItems} />

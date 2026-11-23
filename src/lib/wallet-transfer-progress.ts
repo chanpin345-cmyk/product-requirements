@@ -17,13 +17,17 @@ export type TransferBizType =
   | 'wallet_transfer'      // 钱包内主动转账
   | 'pledge_release'       // 汇银 USDC 放款
   | 'redemption_repay'     // 商户解押还款（本息 USDC）
-  | 'token_transfer_in';   // 仓单代币转币入池
+  | 'token_transfer_in'    // 仓单代币转币入池（V9.110：放款时平台自动执行）
+  | 'receipt_mint'         // V9.110 复核通过自动铸造仓单数字凭证
+  | 'debt_cert_mint';      // V9.110 放款完成自动铸造债权数字凭证（进汇银托管）
 
 export const TRANSFER_BIZ_LABELS: Record<TransferBizType, string> = {
   wallet_transfer: '钱包转账',
   pledge_release: '质押放款',
   redemption_repay: '解押还款',
   token_transfer_in: '代币入池',
+  receipt_mint: '仓单凭证铸造',
+  debt_cert_mint: '债权凭证铸造',
 };
 
 /** 转账关联的仓单快照（提交时刻从状态机取，详情页不再回读，避免业务态推进后信息漂移） */

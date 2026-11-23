@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard, Globe,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard, Globe, ReceiptText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -32,6 +32,8 @@ const NAV_SECTIONS = [
       { href: '/scf/credits', label: '授信管理', icon: CreditCard, businessOnly: true },
       { href: '/scf/pledges', label: '质押信息', icon: Lock },
       { href: '/scf/redemptions', label: '解质押信息', icon: Unlock },
+      // V9.110 债权凭证：放款自动铸造，汇银必看（商户不可见）
+      { href: '/scf/debt-certificates', label: '债权凭证', icon: ReceiptText },
     ],
   },
   {
