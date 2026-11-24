@@ -491,7 +491,7 @@ export default function PledgePoolPage() {
   const [contractsDialog, setContractsDialog] = useState<{ receiptId: string; pledgeId?: string } | null>(null);
   const router = useRouter();
 
-  // 质押流程（V9.110 四步：选仓单 → 选品类数量 → 材料上传（材料上传移入质押步骤）→ 借款信息与协议签署）
+  // 质押流程（V9.111 修订三 三步：选仓单 → 选品类数量 → 材料上传 → 借款信息；协议由汇银专员初审时上传，商户不签）
   const [pledgeDialogOpen, setPledgeDialogOpen] = useState(false);
   const [pledgeStep, setPledgeStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedPledgeReceiptId, setSelectedPledgeReceiptId] = useState<string | null>(null);
@@ -501,13 +501,9 @@ export default function PledgePoolPage() {
   // V9.70/V9.110：该仓单质押材料是否已固化（铸造完成=复核通过自动铸币）——固化后材料只读
   const [materialsLocked, setMaterialsLocked] = useState(false);
   const [pledgeExtraMaterials, setPledgeExtraMaterials] = useState<PledgeExtraMaterialFile[]>([]);
-  // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）——供汇银业务管理员人工核定参考
+  // V9.52 用款计划（单笔）：期望用款日期 + 金额需求（USDC）
   const [fundDate, setFundDate] = useState('');
   const [fundAmount, setFundAmount] = useState('');
-  // V9.110 协议签署：借款协议 + 质押协议（申请贷款时已签完——预览后勾选即签署）
-  const [loanAgreementSigned, setLoanAgreementSigned] = useState(false);
-  const [pledgeAgreementSigned, setPledgeAgreementSigned] = useState(false);
-  const [agreementPreview, setAgreementPreview] = useState<'loan' | 'pledge' | null>(null);
   // V9.56 对账单统一入口弹窗（在线查看 + 弹窗内下载）
   const [statementDialogOpen, setStatementDialogOpen] = useState(false);
 
@@ -751,9 +747,6 @@ export default function PledgePoolPage() {
     setFundAmount('');
     setSimulateLockFail(false);
     setIsResubmittingPledge(false);
-    setLoanAgreementSigned(false);
-    setPledgeAgreementSigned(false);
-    setAgreementPreview(null);
     setPledgeDialogOpen(true);
   };
 
@@ -788,7 +781,7 @@ export default function PledgePoolPage() {
     setPledgeStep(3);
   };
 
-  /** V9.110 步骤③→④：材料齐全校验后进入借款信息与协议签署（已铸币仓单沿用存档可跳过校验） */
+  /** V9.110 步骤③→④：材料齐全校验后进入借款信息（已铸币仓单沿用存档可跳过校验） */
   const goPledgeStep4 = () => {
     if (!materialsLocked && !isMintMaterialsComplete(pledgeMaterials)) {
       toast.error('请上传齐全五类质押申请材料（复核通过后将锁定不可修改）');
@@ -815,11 +808,7 @@ export default function PledgePoolPage() {
       toast.error('请填写用款计划（期望用款日期与金额需求）');
       return;
     }
-    // V9.110：协议签署校验——借款协议与质押协议均须勾选（申请贷款时已签完，金额利率核定后定死）
-    if (!loanAgreementSigned || !pledgeAgreementSigned) {
-      toast.error('请阅读并签署借款协议与质押协议（两份均须签署后方可提交）');
-      return;
-    }
+    // V9.111 修订三：协议由汇银业务专员初审核定时上传——商户发起质押无需签署
     // V9.67 修订四：提交时再校验授信有效期（弹窗打开后授信可能过期）
     const validity = getCreditValidity();
     if (!validity.hasCredit || !validity.withinTerm) {
@@ -831,12 +820,10 @@ export default function PledgePoolPage() {
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      const signedAt = new Date().toISOString();
       submitPledge(selectedPledgeReceiptId, selections, {
         simulateLockFail,
         fundPlan: { requestedFundDate: fundDate, requestedFundAmount: parsedFundAmount },
         materials: materialsLocked ? undefined : { pledgeMaterials, extraMaterials: pledgeExtraMaterials },
-        agreements: { loanSignedAt: signedAt, pledgeSignedAt: signedAt },
       });
       const totalShare = selections.reduce((s, x) => s + x.valueShare, 0);
       if (simulateLockFail) {
@@ -884,9 +871,6 @@ export default function PledgePoolPage() {
     setFundAmount(String(rec.requestedFundAmount || referenceAmountOf(target.state, target.receipt)));
     // V9.78：驳回重提——仓库已锁仓，品类/数量只读（仅补充材料与用款计划可改）
     setIsResubmittingPledge(true);
-    setLoanAgreementSigned(false);
-    setPledgeAgreementSigned(false);
-    setAgreementPreview(null);
     setPledgeStep(2);
     setPledgeDialogOpen(true);
   };
@@ -1739,13 +1723,13 @@ export default function PledgePoolPage() {
         </CardContent>
       </Card>
 
-      {/* 质押 Dialog（V9.110 四步：① 选择仓单 → ② 选择品类/数量 → ③ 材料上传 → ④ 借款信息与协议签署） */}
+      {/* 质押 Dialog（V9.111 修订三：① 选择仓单 → ② 选择品类/数量 → ③ 材料上传 → ④ 借款信息；协议由汇银专员初审时上传） */}
       <Dialog open={pledgeDialogOpen} onOpenChange={setPledgeDialogOpen}>
         <DialogContent className="sm:max-w-5xl max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-600" />
-              仓单质押借款 · {pledgeStep === 1 ? '选择仓单' : pledgeStep === 2 ? '选择品类与数量' : pledgeStep === 3 ? '质押申请材料' : '借款信息与协议签署'}
+              仓单质押借款 · {pledgeStep === 1 ? '选择仓单' : pledgeStep === 2 ? '选择品类与数量' : pledgeStep === 3 ? '质押申请材料' : '借款信息'}
             </DialogTitle>
           </DialogHeader>
 
@@ -1827,13 +1811,13 @@ export default function PledgePoolPage() {
                   <div className="flex items-center justify-between gap-2">
                     <Button variant="ghost" onClick={() => setPledgeStep(2)}>← 返回品类数量</Button>
                     <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={goPledgeStep4}>
-                      下一步：借款信息与协议签署 <ChevronRight className="h-4 w-4 ml-1" />
+                      下一步：借款信息 <ChevronRight className="h-4 w-4 ml-1" />
                     </Button>
                   </div>
                 </>
               )}
 
-              {/* ── 步骤④ 借款信息与协议签署（V9.110：金额/利率初审核定后定死——商户确认测算值并签署协议） ── */}
+              {/* ── 步骤④ 借款信息 ── */}
               {pledgeStep === 4 && (
                 <>
                   {(() => {
@@ -1881,30 +1865,6 @@ export default function PledgePoolPage() {
                     <div className="font-medium">接收钱包（商户 MPC · 自动，放款 USDC 接收）</div>
                     <CopyableValue value={getWalletMpcAddress('merchant') || '—（未激活）'} label="稳定币接收钱包地址" className="text-sm" />
                   </div>
-                  {/* V9.110 协议签署：借款协议 + 质押协议（预览后勾选即签署，申请贷款时已签完） */}
-                  <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-3 space-y-2">
-                    <div className="text-sm font-medium text-gray-800">
-                      协议签署 <span className="text-red-500">*</span>
-                    </div>
-                    <label className="flex items-start gap-2 text-sm cursor-pointer rounded border border-violet-100 bg-white px-3 py-2">
-                      <Checkbox checked={loanAgreementSigned} onCheckedChange={(v) => setLoanAgreementSigned(v === true)} className="mt-0.5" />
-                      <span className="flex-1">
-                        <button type="button" className="text-violet-700 hover:underline font-medium inline-flex items-center gap-1" onClick={() => setAgreementPreview('loan')}>
-                          <FileText className="h-3.5 w-3.5" /> 借款协议（预览）
-                        </button>
-                        <span className="block text-xs text-gray-500 mt-0.5">已阅读并同意签署借款协议</span>
-                      </span>
-                    </label>
-                    <label className="flex items-start gap-2 text-sm cursor-pointer rounded border border-violet-100 bg-white px-3 py-2">
-                      <Checkbox checked={pledgeAgreementSigned} onCheckedChange={(v) => setPledgeAgreementSigned(v === true)} className="mt-0.5" />
-                      <span className="flex-1">
-                        <button type="button" className="text-violet-700 hover:underline font-medium inline-flex items-center gap-1" onClick={() => setAgreementPreview('pledge')}>
-                          <FileText className="h-3.5 w-3.5" /> 质押协议（预览）
-                        </button>
-                        <span className="block text-xs text-gray-500 mt-0.5">已阅读并同意签署质押协议（仓单质押担保条款）</span>
-                      </span>
-                    </label>
-                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3 flex-wrap">
                       <Button variant="ghost" onClick={() => setPledgeStep(3)}>← 返回材料上传</Button>
@@ -1923,64 +1883,13 @@ export default function PledgePoolPage() {
                     </div>
                     <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handlePledge} disabled={submitting}>
                       {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Lock className="h-4 w-4 mr-1" />}
-                      {isResubmittingPledge ? '确认重新提交质押审核' : '签署并提交质押借款申请'}
+                      {isResubmittingPledge ? '确认重新提交质押审核' : '提交质押借款申请'}
                     </Button>
                   </div>
                 </>
               )}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-
-      {/* V9.110 协议预览弹窗（模拟文档：借款协议/质押协议要点+全文占位） */}
-      <Dialog open={agreementPreview !== null} onOpenChange={(open) => { if (!open) setAgreementPreview(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-violet-600" />
-              {agreementPreview === 'loan' ? '借款协议（要点预览）' : '质押协议（要点预览）'}
-            </DialogTitle>
-          </DialogHeader>
-          {agreementPreview && selectedPledge && (() => {
-            const sels = buildSelections(selectedPledge.receipt, pledgeDrafts);
-            const share = sels.reduce((s, x) => s + x.valueShare, 0);
-            const cfg = getPledgePoolConfig();
-            const estLoan = Math.round(selectedPledge.receipt.totalValue * (share / 100) * (cfg.pledgeRate / 100));
-            const isLoan = agreementPreview === 'loan';
-            return (
-              <div className="space-y-3 text-sm">
-                <div className="rounded border border-gray-200 bg-gray-50 p-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-                  <div className="flex justify-between"><span className="text-gray-500">借款人</span><span className="font-medium">无锡仓商户</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">出借人</span><span className="font-medium">汇银金融机构供应链金融部</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">担保仓单</span><span className="font-medium font-mono text-xs">{selectedPledge.receipt.receiptNo}</span></div>
-                  {isLoan && <div className="flex justify-between"><span className="text-gray-500">借款金额（测算）</span><span className="font-medium">{formatReceiptValue(estLoan)}</span></div>}
-                  {isLoan && <div className="flex justify-between"><span className="text-gray-500">年化利率 / 借款周期</span><span className="font-medium">{cfg.annualRate}% / {cfg.termDays} 天</span></div>}
-                </div>
-                <div className="rounded border border-gray-200 p-3 text-xs text-gray-600 leading-relaxed space-y-1.5">
-                  {isLoan ? (
-                    <>
-                      <p>一、借款用途：借款人因生产经营需要，以登记于汇银无锡仓的仓单质押向出借人申请借款；借款金额、年化利率与借款周期以汇银业务专员初审核定结果为准，核定后不再调整。</p>
-                      <p>二、放款方式：借款经复核生效并完成财务双重审核后，由汇银管理员钱包将核定金额 USDC 转账至借款人登记的稳定币接收钱包地址；放款完成时平台自动将仓单数字凭证转入质押池托管（链上存证）并自动铸造债权数字凭证。</p>
-                      <p>三、还款义务：借款人按核定周期到期还本付息；解质押还款后仓单代币按份额返还借款人托管账户。</p>
-                      <p>四、违约处置：到期未还款的，仓单代币及对应货权按协议移交出借人逾期处置；对应债权数字凭证随之失效。</p>
-                    </>
-                  ) : (
-                    <>
-                      <p>一、质押标的：借款人将其名下仓单（含对应货物的全部权利）质押给出借人；仓单数字凭证铸造后作为质押标的链上存证。</p>
-                      <p>二、质押登记：复核通过后仓单数字凭证自动铸造并暂存借款人托管账户，放款时由平台自动转入出借人质押池托管账户（链上留痕，无需借款人操作）。</p>
-                      <p>三、锁仓与保管：质押期间仓单对应货物由汇银无锡仓锁仓保管，未经出借人同意不得提取、置换或二次质押。</p>
-                      <p>四、解押安排：借款本息结清并经出借人确认后，仓单代币按已结清份额返还借款人托管账户，仓库凭解锁凭证释放货权。</p>
-                    </>
-                  )}
-                  <p className="text-gray-400">—— 本预览为演示原型模拟文档，正式协议以汇银业务专员上传的签署版为准 ——</p>
-                </div>
-              </div>
-            );
-          })()}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAgreementPreview(null)}>关闭预览</Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 

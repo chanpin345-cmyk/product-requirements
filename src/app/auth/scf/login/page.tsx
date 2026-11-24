@@ -134,10 +134,6 @@ export default function ScfLoginPage() {
                     <Label htmlFor="scf-password">密码</Label>
                     <Link href="/auth/scf/forgot-password" className="text-xs text-emerald-700 hover:underline">忘记密码？</Link>
                   </div>
-                  {/* V9.113 白名单邀请注册入口（机构注册制） */}
-                  <Link href="/auth/scf/register" className="text-xs text-emerald-600 hover:underline inline-flex items-center gap-1">
-                    <User className="h-3 w-3" /> 白名单邀请注册（合作企业邮箱自助开通）
-                  </Link>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
@@ -209,23 +205,25 @@ export default function ScfLoginPage() {
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-gray-400 text-center">演示环境：内部邮箱与密码已预填，选择身份后点击登录即可</p>
               </>
             )}
           </div>
         </div>
 
-        <div className="mt-6 text-center space-y-1">
+        <div className="mt-6 text-center space-y-1.5">
+          {/* V9.113 白名单邀请注册入口（机构注册制） */}
+          <Link
+            href="/auth/scf/register"
+            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/90 hover:text-emerald-200"
+          >
+            <User className="h-3.5 w-3.5" /> 白名单邀请注册
+          </Link>
           <Link
             href="/auth/issuer/login"
-            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
+            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200 block"
           >
             前往发行方门户（汇银无锡仓商户联合登录）
           </Link>
-          <p className="text-[11px] text-emerald-200/40 leading-relaxed">
-            汇银供应链金融部 · 仅限内部授权人员访问<br />
-            质押融资业务操作全程留痕可审计
-          </p>
         </div>
       </div>
     </div>

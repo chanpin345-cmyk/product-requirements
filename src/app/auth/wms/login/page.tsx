@@ -171,23 +171,25 @@ export default function WmsLoginPage() {
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-gray-400 text-center">演示环境：邮箱与密码已预填，点击登录即可</p>
               </>
             )}
           </div>
         </div>
 
-        <div className="mt-6 text-center space-y-1">
+        <div className="mt-6 text-center space-y-1.5">
+          {/* V9.113 白名单邀请注册入口（机构注册制） */}
+          <Link
+            href="/auth/wms/register"
+            className="inline-flex items-center gap-1.5 text-sm text-amber-300/90 hover:text-amber-200"
+          >
+            <User className="h-3.5 w-3.5" /> 白名单邀请注册
+          </Link>
           <Link
             href="/auth"
             className="inline-flex items-center gap-1.5 text-sm text-amber-300/80 hover:text-amber-200"
           >
             ← 返回账户入口
           </Link>
-          <p className="text-[11px] text-amber-200/40 leading-relaxed">
-            汇银无锡仓 · 仓库管理系统 · 仅限授权仓库管理员访问<br />
-            锁仓 / 解锁仓凭证由仓库方上传并全程留痕
-          </p>
         </div>
       </div>
     </div>

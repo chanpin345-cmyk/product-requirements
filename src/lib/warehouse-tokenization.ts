@@ -2659,8 +2659,8 @@ export function submitPledge(
     fundPlan?: { requestedFundDate: string; requestedFundAmount: number };
     /** 质押申请材料（V9.110 材料上传移入质押步骤）：五类快照（未铸币仓单须齐全）+ 补充材料；已铸币仓单缺省沿用铸币存档 */
     materials?: { pledgeMaterials: MintMaterials; extraMaterials: PledgeExtraMaterialFile[] };
-    /** V9.110 协议签署留痕：借款协议+质押协议在申请贷款时已勾选签署（两个都签才可提交） */
-    agreements: { loanSignedAt: string; pledgeSignedAt: string };
+    /** V9.111 修订三：协议由汇银业务专员初审核定时上传（contracts 留痕）——商户发起质押不签署，参数保留兼容 */
+    agreements?: { loanSignedAt: string; pledgeSignedAt: string };
   },
   operator = '无锡仓商户',
 ) {
@@ -2675,8 +2675,7 @@ export function submitPledge(
   if (!walletAddress) return null;
   const state = getWarehouseTokenizationState(receiptId);
   const existing = state?.pledge && state.pledge.approvalStatus === 'rejected' ? state.pledge : null;
-  // V9.110：协议签署必传（页面双勾置灰，数据层兜底）
-  if (!opts.agreements?.loanSignedAt || !opts.agreements?.pledgeSignedAt) return null;
+  // V9.111 修订三：协议由汇银业务专员初审核定时上传——商户提交不再校验签署
   // V9.110 材料规则：未铸币仓单（无 mintDelivery）五类材料必传齐全；已铸币仓单沿用铸币存档（材料锁定不可改）
   const isMinted = Boolean(state?.mintDelivery);
   if (!isMinted && opts.materials && !isMintMaterialsComplete(opts.materials.pledgeMaterials)) return null;
@@ -2725,7 +2724,7 @@ export function submitPledge(
     lockedItems: selections,
     termDays: config.termDays,
     // V9.110 协议签署留痕（申请贷款时已签完，SCF 只读展示）
-    signedAgreements: { loanSignedAt: opts.agreements.loanSignedAt, pledgeSignedAt: opts.agreements.pledgeSignedAt },
+    // V9.111 修订三：协议签署留痕由汇银专员初审上传合同承载（contracts），商户侧不落 signedAgreements
     // 稳定币（USDC）接收钱包地址（V9.0：自动取商户 MPC 钱包地址，无需用户录入）
     stablecoinWalletAddress: walletAddress,
     startedAt: existing?.startedAt || now,
