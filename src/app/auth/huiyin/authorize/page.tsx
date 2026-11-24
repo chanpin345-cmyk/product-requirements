@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/auth-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
+import { PlatformFeeAgreementCheckbox } from '@/components/common/platform-fee-agreement';
+import { signFeeAgreement } from '@/lib/platform-fees';
 
 /**
  * 汇银无锡仓 · 仓库系统授权页（模拟外部系统独立视觉——翡翠绿主题，区别于平台 indigo）
@@ -26,6 +28,8 @@ function HuiyinAuthorizeContent() {
   const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [account, setAccount] = useState({ username: 'wuxi-merchant', password: 'Huiyin@2026' });
+  // V9.112 平台付费协议：联合登录时勾选签署（严禁默认勾选；签署留痕随授权落库）
+  const [feeAgreementSigned, setFeeAgreementSigned] = useState(false);
 
   // 已登录且是无锡仓商户 → 直接进工作台（官网入口除外——官网要求停留展示授权页）
   const fromWarehouseLanding = searchParams?.get('from') === 'warehouse';
@@ -40,6 +44,12 @@ function HuiyinAuthorizeContent() {
     setAuthorizing(true);
     setError(null);
     try {
+      // V9.112 付费协议签署留痕（勾选=签字；未勾选已被按钮禁用拦截，此处兜底）
+      if (!feeAgreementSigned) {
+        setError('请先阅读并勾选同意《平台付费服务协议》（勾选即视为电子签字）');
+        return;
+      }
+      signFeeAgreement({ party: 'merchant', signedBy: account.username, source: 'joint_login' });
       // 模拟仓库系统鉴权耗时
       await new Promise((resolve) => setTimeout(resolve, 800));
       const result = await huiyinJointLogin();
@@ -161,10 +171,18 @@ function HuiyinAuthorizeContent() {
                     <p className="text-xs text-gray-400">演示环境：账号密码已预填，点击下方按钮即可完成授权</p>
                   </div>
 
+                  {/* V9.112 平台付费协议：联合登录时勾选签署（严禁默认勾选；未勾选不能授权登录） */}
+                  <PlatformFeeAgreementCheckbox
+                    party="merchant"
+                    checked={feeAgreementSigned}
+                    onSigned={(v) => setFeeAgreementSigned(v)}
+                  />
+
                   <Button
                     className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white"
                     onClick={handleAuthorize}
-                    disabled={authorizing}
+                    disabled={authorizing || !feeAgreementSigned}
+                    title={!feeAgreementSigned ? '请先阅读并勾选同意《平台付费服务协议》' : undefined}
                   >
                     {authorizing ? (
                       <>

@@ -12,6 +12,7 @@ import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, valid
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 import { can, canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 import { getActiveCredit, getCreditValidity } from './warehouse-credit-application';
+import { calcHuiyinLoanFee } from './platform-fees';
 
 /**
  * 仓单代币化跨门户状态层
@@ -3376,12 +3377,16 @@ export function confirmReleasePledge(
   // V9.21 联动记账（放款前置）：放款本金 + gas 自汇银管理员 MPC 钱包转出至用户登记的稳定币接收钱包；
   // 余额不足（含 gas）在此整体失败——与弹窗侧的置灰拦截同口径，作为数据层兜底。
   const releaseToAddress = state.pledge.stablecoinWalletAddress || huiyinWallet.mpcAddress;
+  // V9.112 汇银放款服务费（千三 · 汇银额外支付——不动放款本金，商户实收=核定金额；与商户千二合计千五）
+  const huiyinLoanFee = calcHuiyinLoanFee(state.pledge.approvedAmount);
   const releaseTransfer = walletTransfer('huiyin', {
     toAddress: releaseToAddress,
     toLabel: '商户钱包（USDC 放款）',
     symbol: 'USDC',
     amount: state.pledge.approvedAmount,
     note: `质押放款 · ${state.pledge.receiptNo}`,
+    serviceFee: huiyinLoanFee,
+    serviceFeeNote: `放款服务费 0.3%（千三）· 汇银支付 · 放款总额 ${state.pledge.approvedAmount} USDC`,
   });
   if (!releaseTransfer.success) return null;
   const history = state.pledgeHistory.map((p) => (p.id === record.id ? record : p));
