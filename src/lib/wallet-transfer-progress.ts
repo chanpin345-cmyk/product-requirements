@@ -80,6 +80,11 @@ export interface PendingTransfer {
   amount: number;
   gasFee: number;
   gasSponsor: 'self' | 'sponsored';
+  /** V9.112 平台服务费（独立名目，与 gas 费分列；undefined=该笔无服务费） */
+  serviceFee?: number;
+  serviceFeeNote?: string;
+  /** V9.112 账户管理费（年度扣收，随转账扣；undefined=未扣） */
+  accountFee?: number;
   /** 链 id（eth / base / …），展示走 getWalletChain */
   chainId: string;
   contractAddress?: string;
