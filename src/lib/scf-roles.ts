@@ -232,7 +232,8 @@ export function registerOrgAccount(input: {
   const whitelist = isWhitelistedEmail(email);
   if (!whitelist.ok) return { ok: false, message: '该邮箱不在合作企业白名单内，请联系汇银合作对接人添加后重试' };
   if (isEmailRegistered(email)) return { ok: false, message: '该邮箱已注册，请直接登录或使用找回密码' };
-  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(input.password)) return { ok: false, message: '密码需为字母+数字组合且不少于 8 位' };
+  // V9.111 修订一：密码规则升级——8-20 位，同时包含大写字母、小写字母、数字和特殊字符
+  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(input.password)) return { ok: false, message: '密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符' };
   if (!input.agreementSigned) return { ok: false, message: '请阅读并勾选同意《机构注册服务协议》（勾选即视为电子签字）' };
   const roles = whitelistedRolesFor(input.org).map((r) => r.key);
   if (!roles.includes(input.role)) return { ok: false, message: '所选角色不在该机构可注册范围内' };
