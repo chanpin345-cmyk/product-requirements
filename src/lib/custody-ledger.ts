@@ -483,6 +483,31 @@ export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
     pick(addressA, '商家共用地址（A）· 铸造入账', stats[0], (h) => h.amountA),
     pick(config.rwaReceiveAddress, '质押池 RWA 代币接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
     pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归汇银', stats[2], (h) => h.amountC),
+    // V9.111 修订六：债权凭证托管钱包（D）——持仓行=每笔 active 债权凭证（DC 符号，1 张/笔，面额见 /scf/debt-certificates）
+    (() => {
+      const addressD = getMpcWalletAccount('huiyin')?.mpcAddress ?? '';
+      const rows: CustodyHoldingRow[] = getAllReceiptsWithState()
+        .flatMap(({ state }) => (state.debtCertificates ?? []).filter((c) => c.status === 'active').map((c) => ({
+          receiptId: `${state.receiptId}_${c.pledgeId}`,
+          receiptNo: c.receiptNo,
+          tokenSymbol: c.tokenSymbol,
+          tokenContract: c.contractAddress,
+          chain: 'starrysea' as const,
+          ownerCompany: c.ownerCompany ?? '—',
+          amount: 1,
+        })));
+      const stat = stats[3];
+      return {
+        address: addressD,
+        role: stat?.role ?? '债权凭证托管钱包（D）· 汇银托管',
+        balance: stat?.balance ?? rows.length,
+        ledgerBalance: stat?.ledgerBalance ?? rows.length,
+        inFlight: 0,
+        holdings: rows,
+        sumShown: rows.length,
+        sumRaw: rows.length,
+      };
+    })(),
   ];
 }
 

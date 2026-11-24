@@ -21,7 +21,7 @@ export default function CustodyHoldingsPage() {
   usePledgePoolConfigSignal();
   const [mounted, setMounted] = useState(false);
   const [poolConfig, setPoolConfig] = useState<PledgePoolConfig | null>(null);
-  const [tab, setTab] = useState<'a' | 'b' | 'c'>('a');
+  const [tab, setTab] = useState<'a' | 'b' | 'c' | 'd'>('a');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 50;
@@ -36,7 +36,7 @@ export default function CustodyHoldingsPage() {
     return mounted ? getCustodyAddressHoldings() : [];
   }, [mounted, warehouseSignal]);
 
-  const current = all[tab === 'a' ? 0 : tab === 'b' ? 1 : 2] || null;
+  const current = all[tab === 'a' ? 0 : tab === 'b' ? 1 : tab === 'd' ? 3 : 2] || null;
 
   const q = search.trim().toLowerCase();
   const rows = useMemo(() => {
@@ -45,18 +45,20 @@ export default function CustodyHoldingsPage() {
     return current.holdings.filter((h) => h.receiptNo.toLowerCase().includes(q) || h.tokenSymbol.toLowerCase().includes(q));
   }, [current, q]);
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const switchTab = (k: 'a' | 'b' | 'c') => { setTab(k); setPage(1); };
+  const switchTab = (k: 'a' | 'b' | 'c' | 'd') => { setTab(k); setPage(1); };
 
 
-  const TABS: { key: 'a' | 'b' | 'c'; label: string; tone: string }[] = [
+  const TABS: { key: 'a' | 'b' | 'c' | 'd'; label: string; tone: string }[] = [
     { key: 'a', label: '商家共用地址（A）', tone: 'bg-indigo-600' },
     { key: 'b', label: '质押池地址（B）', tone: 'bg-indigo-600' },
     { key: 'c', label: '逾期地址（C）', tone: 'bg-amber-600' },
+    { key: 'd', label: '债权凭证托管钱包（D）', tone: 'bg-violet-600' },
   ];
 
-  const addressOf = (key: 'a' | 'b' | 'c'): string => {
+  const addressOf = (key: 'a' | 'b' | 'c' | 'd'): string => {
     if (key === 'a') return getMerchantSharedAddress();
     if (key === 'b') return poolConfig?.rwaReceiveAddress || '—';
+    if (key === 'd') return all[3]?.address || '—';
     return poolConfig?.overdueReceiveAddress || '—';
   };
 
