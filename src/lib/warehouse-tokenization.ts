@@ -1487,11 +1487,22 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       pledge: {
         ...mkPledge('plg_seed_021', receipt21, { approved: true, approvedAmount: 28560, released: 0, startedDaysAgo: 4, approvedDaysAgo: 3 }),
         materialsLockedAt: daysAgo(3),
+        // V9.57 双人复核留痕（种子补：该演示单走完初审+复核，退回后业务主管才能看到复核待办）
+        firstReviewedBy: '运营专员',
+        firstReviewedAt: daysAgo(3.5),
+        firstReviewedPosition: 'ops_specialist',
+        approvedBy: '业务主管',
+        approvedPosition: 'biz_supervisor',
       },
       pledgeHistory: [
         {
           ...mkPledge('plg_seed_021', receipt21, { approved: true, approvedAmount: 28560, released: 0, startedDaysAgo: 4, approvedDaysAgo: 3 }),
           materialsLockedAt: daysAgo(3),
+          firstReviewedBy: '运营专员',
+          firstReviewedAt: daysAgo(3.5),
+          firstReviewedPosition: 'ops_specialist',
+          approvedBy: '业务主管',
+          approvedPosition: 'biz_supervisor',
         },
       ],
       redemptionHistory: [],
@@ -3054,10 +3065,11 @@ export function escalateRejectPledge(
   const base: PledgeRecord = { ...pledge, rejectedBy: operator.label, rejectReason: reason, rejectedAt: now };
   let record: PledgeRecord | null = null;
   if (isPledgeAwaitingReleaseConfirm(pledge)) {
-    // V9.110 财务主管（放款确认岗）驳回：退业务主管（质押复核）重审——代币凭证仍在商户托管（未入池），无释放动作
-    record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, rejectedToRole: 'biz_supervisor' as never };
+    // V9.111 修订四：财务主管（放款确认岗）驳回 → 退业务主管（质押复核）重审——退回复核待办须回到 pending
+    // （approvalStatus 撤回 'approved'，否则业务主管在「待审批」筛选与复核按钮下都看不到该记录）
+    record = { ...base, approvalStatus: 'pending' as never, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, rejectedToRole: 'biz_supervisor' as never };
   } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
-    // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」：财务主管同意=退业务主管重审 / 拒绝=退财务专员重审（见 reviewPledgeFinSpecialistReject）
+    // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」（放款流程内驳回，approvalStatus 保持 approved）
     record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'fin_manager_review' as never };
   } else if (isPledgeAwaitingSecondReview(pledge)) {
     // 业务主管驳回 → 运营专员重审：回初审态（初审留痕保留——上一轮由运营专员重审）
@@ -3073,10 +3085,10 @@ export function escalateRejectPledge(
     // V2.1 驳回即解锁
     pledgeStatus = 'available';
   } else if (record.rejectedToRole === 'biz_supervisor') {
-    // 撤回复核态（approved 已清 → 复核待办）
-    pledgeStatus = 'approved' as never;
+    // V9.111 修订四：退回复核待办（approvalStatus 已回 pending → pledgeStatus 回 'pledged' 质押审批中）
+    pledgeStatus = 'pledged' as never;
   } else {
-    // 财务线驳回：pledgeStatus 保持 'approved'（放款流程内退回，凭证已铸不动）
+    // 财务线驳回（fin_manager_review/fin_specialist）：pledgeStatus 保持 'approved'（放款流程内退回，凭证已铸不动）
     pledgeStatus = 'approved';
   }
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -3105,10 +3117,11 @@ export function approvePledgeFinSpecialistReject(
   const pledge = state.pledge;
   if (pledge.rejectedToRole !== 'fin_manager_review') return null;
   if (!can(operator.position, 'pledge.second_release')) return null;
-  // V9.110/V9.111：approved 态代币仍在商户托管（未入池）——驳回无释放动作，退业务主管重审
+  // V9.111 修订四：财务主管同意财务专员驳回 → 退业务主管重审——退回复核待办须回到 pending
   const now = nowIso();
   const record: PledgeRecord = {
     ...pledge,
+    approvalStatus: 'pending',
     approvedAt: undefined,
     approvedBy: undefined,
     approvedPosition: undefined,
@@ -3125,7 +3138,7 @@ export function approvePledgeFinSpecialistReject(
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'approved',
+    pledgeStatus: 'pledged',
     pledge: record,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,

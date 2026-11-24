@@ -592,6 +592,7 @@ export default function ScfPledgesPage() {
               const awaitingReleaseConfirm = isPledgeAwaitingReleaseConfirm(pledge);
               const isActive = currentStatus === 'pledged' || currentStatus === 'approved' || currentStatus === 'accruing';
               const badge =
+                isPending && pledge.rejectedToRole === 'biz_supervisor' ? { text: '财务驳回退回 · 待业务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 isPending && awaitingFirst ? { text: '待初审（人工定价）', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' } :
                 isPending && awaitingSecond ? { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
