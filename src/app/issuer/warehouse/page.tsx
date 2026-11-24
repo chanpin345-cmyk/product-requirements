@@ -190,7 +190,6 @@ export default function WarehouseTokenizationPage() {
           ) : (
             filteredReceipts.map(({ receipt, state }) => {
               const badge = getWarehouseBadgeLabel(state);
-              const canApply = state.alternativeListingStatus === 'not_applied' && state.pledgeStatus === 'available';
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl overflow-hidden">
                   {/* 仓单头 */}
@@ -202,19 +201,6 @@ export default function WarehouseTokenizationPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
-                          {/* V9.111 修订五：资产视角状态徽章（去铸币态文案——统一资产口径） */}
-                          <Badge variant="outline" className="text-[11px]">{{
-                            available: '可质押',
-                            pending_deployment: '准备中',
-                            deploying: '准备中',
-                            minted: '凭证已铸',
-                            mint_failed: '可质押',
-                            delivered_to_issuer: '凭证已铸',
-                            pledged: '质押中',
-                            redeemed: '已解质押',
-                            burned: '已销毁',
-                            held_by_huiyin: '货权归汇银',
-                          }[receipt.status] ?? receipt.status}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
                           {receipt.warehouse} · 打包日 {receipt.packagedAt} · 仓单价值 <span className="font-medium text-gray-700">{formatReceiptValue(receipt.totalValue)}</span>
@@ -222,7 +208,7 @@ export default function WarehouseTokenizationPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      {/* V9.111 修订五：右侧业务态徽章仅在质押/解押/销毁/货权视角时显示（铸币态不重复展示——左徽章已是资产口径） */}
+                      {/* V9.111 修订五：右侧业务态徽章仅在质押/解押/销毁/货权视角时显示 */}
                       {['pledged', 'approved', 'accruing', 'redeemed', 'partially_redeemed', 'burned', 're_pledged'].includes(state.pledgeStatus) || state.ownership === 'held_by_huiyin' || (state.pledgeStatus === 'available' && state.pledge?.lockStatus === 'failed') ? (
                         <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
                           {badge}
@@ -234,13 +220,8 @@ export default function WarehouseTokenizationPage() {
                           <FileText className="h-3.5 w-3.5 mr-1" /> 仓单材料
                         </Button>
                       )}
-                      {canApply ? (
-                        <Button size="sm" variant="outline" onClick={() => router.push('/issuer/warehouse/pledge-pool')}>
-                          去质押借款 <ArrowRight className="h-4 w-4 ml-1" />
-                        </Button>
-                      ) : state.alternativeListingStatus === 'delivered_to_issuer'
-                        && state.ownership !== 'held_by_huiyin'
-                        && state.pledgeStatus !== 'burned' ? (
+                      {/* V9.111 修订五：每张仓单均有「去质押借款」入口（可质押仓单直接借款；质押中仓单去管理借款/还款） */}
+                      {state.ownership !== 'held_by_huiyin' && state.pledgeStatus !== 'burned' ? (
                         <Button size="sm" variant="outline" onClick={() => router.push('/issuer/warehouse/pledge-pool')}>
                           去质押借款 <ArrowRight className="h-4 w-4 ml-1" />
                         </Button>
