@@ -801,9 +801,10 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     handleTaskSubmit(task, file as File, note);
   };
 
-  /** 合约自动化部署：逐步推进 5 个环节，每步生成演示数据；全部完成后自动填写交付材料（V5.9） */
+  /** 合约自动化部署：逐步推进 5 个环节，每步生成演示数据；全部完成后自动填写交付材料（V5.9；V9.114 债权凭证任务同款流程） */
   const startAutoDeploy = async () => {
     if (autoDeployRunning || autoDeployDone) return;
+    const debtTask = selectedTask ? isDebtCertMintTask(selectedTask) : false;
     setAutoDeployRunning(true);
     const stamp = Date.now().toString(16);
     // 阶段性演示数据：每步完成落一个产物
@@ -823,6 +824,26 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       // 每步模拟链上/运维执行耗时
       await new Promise((resolve) => setTimeout(resolve, 900));
       // 步骤完成即回填对应交付字段
+      if (debtTask) {
+        // 债权收益权凭证：同款 10 环节——产物落凭证合约地址 / 凭证符号 / 铸造 TxHash / 交付说明
+        if (step === 0) setWarehouseMintForm((f) => ({ ...f, contractAddress: artifacts.contractAddress }));
+        if (step === 1) setWarehouseMintForm((f) => ({ ...f, note: `已部署汇银身份合约 ${artifacts.identityContract.slice(0, 18)}…（ERC-3643 合规套件）` }));
+        if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `汇银托管钱包已添加到凭证合约白名单（TxHash ${artifacts.whitelistTx.slice(0, 18)}…）` }));
+        if (step === 3) {
+          setWarehouseMintForm((f) => ({
+            ...f,
+            tokenSymbol: `DC-${stamp.slice(-4).toUpperCase()}`,
+            mintTxHash: artifacts.mintTxHash,
+            note: `已铸造债权收益权凭证给汇银托管钱包——到账 1 张凭证（TxHash ${artifacts.mintTxHash.slice(0, 18)}…）`,
+          }));
+        }
+        if (step === 4) setWarehouseMintForm((f) => ({ ...f, note: `已部署销毁池身份合约，销毁池钱包 ${artifacts.burnWalletAddress.slice(0, 18)}…（到期强制锁定/逾期处置）` }));
+        if (step === 5) setWarehouseMintForm((f) => ({ ...f, note: `销毁池钱包已添加到凭证合约白名单（TxHash ${artifacts.whitelistTx2.slice(0, 18)}…）` }));
+        if (step === 6) setWarehouseMintForm((f) => ({ ...f, note: `已配置到期强制锁定策略（结清失效 / 到期 ERC-3643 强制锁定）` }));
+        if (step === 7) setWarehouseMintForm((f) => ({ ...f, note: `已配置锁定与转账策略白名单（TxHash ${artifacts.whitelistTx3.slice(0, 18)}…）` }));
+        if (step === 8) setWarehouseMintForm((f) => ({ ...f, note: `凭证已解禁——转账限制已解除，可正常入托管钱包` }));
+        continue;
+      }
       if (step === 0) setWarehouseMintForm((f) => ({ ...f, contractAddress: artifacts.contractAddress }));
       if (step === 1) setWarehouseMintForm((f) => ({ ...f, note: `已部署商家身份合约 ${artifacts.identityContract.slice(0, 18)}…（ERC-3643 合规套件）` }));
       if (step === 2) setWarehouseMintForm((f) => ({ ...f, note: `商家钱包已添加到代币白名单（TxHash ${artifacts.whitelistTx.slice(0, 18)}…）` }));
@@ -848,7 +869,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     setSelectedTask(task);
     setUploadFile(null);
     setUploadNote(getTaskAttachment(task.id)?.note || '');
-    if (isWarehouseMintTask(task)) {
+    if (isWarehouseMintTask(task) || isDebtCertMintTask(task)) {
       setWarehouseMintForm({
         contractAddress: '',
         chain: 'starrysea',
@@ -1179,13 +1200,13 @@ const taskCenterCard = (
                 {task.status === 'rejected' && (
                   <Button size="sm" variant="destructive" onClick={() => openTaskDialog(task)}>
                     <Upload className="mr-1 h-4 w-4" />
-                    {isWarehouseMintTask(task) ? '重新启动自动化部署' : '重新处理并提交'}
+                    {(isWarehouseMintTask(task) || isDebtCertMintTask(task)) ? '重新启动自动化部署' : '重新处理并提交'}
                   </Button>
                 )}
                 {task.status !== 'completed' && task.status !== 'submitted' && task.status !== 'review' && task.status !== 'rejected' && (
                   <Button size="sm" onClick={() => openTaskDialog(task)}>
                     <Upload className="mr-1 h-4 w-4" />
-                    {isWarehouseMintTask(task) ? '启动自动化部署' : '上传并提交审核'}
+                    {(isWarehouseMintTask(task) || isDebtCertMintTask(task)) ? '启动自动化部署' : '上传并提交审核'}
                   </Button>
                 )}
                 <Button
@@ -1605,9 +1626,6 @@ const onboardingRecord = registeredIntermediary
                           disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
-                      <div className="rounded-lg border bg-emerald-50 p-3 text-xs text-emerald-800">
-                        提交后：仓单状态推进至「代币已交付发行方」，发行方门户实时刷新，可前往「汇银质押池」发起质押融资；记录同步至合约工作台与汇银供应链金融后台。
-                      </div>
                     </div>
                   )}
                   {/* V9.111 修订八：债权收益权数字凭证铸造交付表单（汇银财务主管派发任务 → 填交付信息完成铸造，免审核） */}
@@ -1616,7 +1634,6 @@ const onboardingRecord = registeredIntermediary
                       <div className="flex items-center gap-2">
                         <ReceiptText className="h-4 w-4 text-violet-700" />
                         <p className="text-sm font-semibold text-violet-900">债权收益权数字凭证铸造交付</p>
-                        <p className="text-xs text-gray-500">完成凭证合约部署与铸造 → 填写交付信息提交（免审核）</p>
                       </div>
                       {(() => {
                         const debtAssignment = getAssignmentByTaskId(selectedTask.id);
@@ -1633,6 +1650,44 @@ const onboardingRecord = registeredIntermediary
                           </div>
                         );
                       })()}
+                      {/* V9.114：债权凭证任务同款合约自动化部署（与仓单铸币任务同一 10 环节流程） */}
+                      <div className="rounded-lg border border-violet-300 bg-white p-3 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-violet-800">
+                            <Bot className="h-3.5 w-3.5" /> 合约自动化部署
+                            {autoDeployRunning || autoDeployDone ? <Loader2 className="h-3 w-3 animate-spin text-violet-600" /> : null}
+                          </div>
+                          {!autoDeployDone ? (
+                            <Button size="sm" className="h-7 text-xs bg-violet-600 hover:bg-violet-700" onClick={startAutoDeploy} disabled={autoDeployRunning}>
+                              {autoDeployRunning ? <><Loader2 className="h-3 w-3 animate-spin mr-1" /> 自动部署中…</> : <><Bot className="h-3 w-3 mr-1" /> 启动自动化部署</>}
+                            </Button>
+                          ) : (
+                            <Badge className="bg-violet-100 text-violet-700 hover:bg-violet-100 text-[10px]"><CheckCircle2 className="h-3 w-3 mr-0.5" /> 部署完成 · 材料已自动填写</Badge>
+                          )}
+                        </div>
+                        {(autoDeployRunning || autoDeployDone) && (
+                          <ol className="space-y-1 border-t border-violet-100 pt-2.5">
+                            {AUTO_DEPLOY_STEPS.map((label, i) => {
+                              const done = autoDeployStep > i;
+                              const active = autoDeployStep === i;
+                              const last = i === AUTO_DEPLOY_STEPS.length - 1;
+                              return (
+                                <li key={label} className={`flex items-center gap-2 text-xs ${done ? 'text-violet-700' : active ? 'text-violet-900 font-medium' : 'text-gray-300'}`}>
+                                  {done ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                  ) : active ? (
+                                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-violet-600" />
+                                  ) : (
+                                    <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-200" />
+                                  )}
+                                  <span>{last ? label : `${i + 1}. ${label}`}</span>
+                                  {active && <span className="text-[10px] text-violet-600/80">执行中…</span>}
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        )}
+                      </div>
                       <div className="grid gap-2">
                         <Label className="text-xs text-gray-600">凭证合约地址 *</Label>
                         <Input
@@ -1640,37 +1695,38 @@ const onboardingRecord = registeredIntermediary
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, contractAddress: e.target.value })}
                           placeholder="0x…（债权收益权凭证合约地址）"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">凭证符号 *</Label>
+                        <Label className="text-xs text-gray-600">凭证符号 * {autoDeployDone && <span className="text-[10px] text-violet-600 border border-violet-200 bg-violet-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.tokenSymbol}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, tokenSymbol: e.target.value })}
                           placeholder="如 DC-101-0001"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">铸造交易哈希 *</Label>
+                        <Label className="text-xs text-gray-600">铸造交易哈希 * {autoDeployDone && <span className="text-[10px] text-violet-600 border border-violet-200 bg-violet-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Input
                           value={warehouseMintForm.mintTxHash}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintTxHash: e.target.value })}
                           placeholder="0x…"
                           className="font-mono"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
                       </div>
                       <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">交付说明（选填）</Label>
+                        <Label className="text-xs text-gray-600">交付说明 {autoDeployDone && <span className="text-[10px] text-violet-600 border border-violet-200 bg-violet-50 rounded px-1 py-0.5 ml-1">系统自动生成</span>}</Label>
                         <Textarea
                           value={warehouseMintForm.note}
                           onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, note: e.target.value })}
                           placeholder="填写交付说明，例如部署环境、凭证发行参数、需汇银关注的事项"
                           className="min-h-16"
+                          disabled={autoDeployRunning || autoDeployDone}
                         />
-                      </div>
-                      <div className="rounded-lg border bg-violet-50 p-3 text-xs text-violet-800">
-                        提交后：债权收益权数字凭证铸造进入汇银托管钱包（凭证持有方=汇银），汇银 SCF「债权凭证」页与托管系统实时可见；记录同步至合约工作台。
                       </div>
                     </div>
                   )}

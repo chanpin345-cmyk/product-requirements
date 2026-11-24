@@ -12,16 +12,17 @@ import { getWalletMpcAddress, getMpcWalletAccount, getHkdapReceiveAddress, valid
 import { recordPendingTransfer, type TransferWarehouseSnapshot } from '@/lib/wallet-transfer-progress';
 import { can, canSecondApprove, type ScfOperatorIdentity, type ScfRole as ScfOperatorRole } from './scf-roles';
 import { getActiveCredit, getCreditValidity } from './warehouse-credit-application';
-import { calcHuiyinLoanFee } from './platform-fees';
+import { calcHuiyinLoanFee, calcMerchantServiceFee } from './platform-fees';
 import { createIssuerTaskAssignment } from './intermediary-task-assignments';
+import { recordCustodyInstruction } from './custody-ledger';
 
 /**
  * 仓单代币化跨门户状态层
  * 《异类资产发行（仓单代币化）实施方案》—— 双状态机：
  * ① alternativeListingStatus（发行链）：pending_deployment → deploying → minted → delivered_to_issuer
- * ② pledgeStatus（质押链）：available → pledged → approved（复核通过=材料锁定+仓单凭证已铸·待放款）→ accruing（已放款·计息+自动入池+债权凭证已铸） → redeemed/partially_redeemed → burned/re_pledged
- * V9.110 一步质押重构：材料上传移入质押步骤（复核通过前可改）、复核通过后台自动铸造仓单数字凭证（用户无感）、
- * 放款确认时平台自动转币入池（不再有商户手动入池，'transferred' 态取消）并自动铸造债权数字凭证（进汇银钱包）。
+ * ② pledgeStatus（质押链）：available → pledged → approved（复核通过=材料锁定+仓单凭证已铸·待入池）→ transferred（商户发出入池指令·代币已入池·待放款）→ accruing（已放款·计息） → redeemed/partially_redeemed → burned/re_pledged
+ * V9.114 质押全链路：材料上传在质押步骤（铸币前可改）；复核通过后台自动铸造仓单数字凭证（用户无感）；
+ * 商户手动发出数字凭证入池指令（托管系统执行）；财务双审放款；财务主管发起债权收益权凭证铸造任务派合约技术服务方交付。
  * 仿 rwa-workflow-state 模式：localStorage + 自定义事件广播，发行方门户 / 中介后台 / 汇银供应链金融后台三方联动。
  */
 
@@ -37,6 +38,7 @@ export type PledgeStatus =
   | 'available'
   | 'pledged'
   | 'approved'
+  | 'transferred'
   | 'accruing'
   | 'redeemed'
   | 'partially_redeemed'
@@ -186,6 +188,12 @@ export interface PledgeRecord {
   lockFailedAt?: string;
   /** 仓库锁仓凭证（V9.29：仓库管理员在 WMS 后台上传，上传后质押申请进入汇银审批） */
   lockVoucher?: WarehouseVoucherFile;
+  /** V9.114 电子仓单凭证（仓库管理员上传，选传） */
+  eReceiptVoucher?: WarehouseVoucherFile;
+  /** V9.114 锁仓凭证编码（非必填） */
+  lockVoucherCode?: string;
+  /** V9.114 电子仓单凭证编码（非必填） */
+  eReceiptCode?: string;
   /** 用款计划 · 期望用款日期（V9.52 · 商户申请时填写，YYYY-MM-DD——汇银业务管理员人工核定的审核参考） */
   requestedFundDate?: string;
   /** 用款计划 · 金额需求（V9.52 · 商户申请时填写 USDC——非核定金额，审批时人工核定可与此不同） */
@@ -233,19 +241,24 @@ export function isPledgeAwaitingSecondReview(p: PledgeRecord): boolean {
   return p.approvalStatus === 'pending' && !!p.firstReviewedBy;
 }
 
-/** V9.57 双人复核派生：待放款初审 = 已审批（V9.110：复核通过=凭证已铸·待放款）+未放款+尚未初审核验（V9.88：主管拒绝驳回退财务专员重审同样回到此态）——不再依赖 tokenTransferredAt（入池移至放款时自动执行） */
+/** V9.114 双人复核派生：待放款初审 = 已审批+已入池（商户发出入池指令）+未放款+尚未初审核验（V9.88：主管拒绝驳回退财务专员重审同样回到此态） */
 export function isPledgeAwaitingReleaseFirstReview(p: PledgeRecord): boolean {
-  return p.approvalStatus === 'approved' && !p.releasedAt && !p.releaseReviewedBy;
+  return p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && !p.releaseReviewedBy;
 }
 
 /** V9.88 待放款初审（含被主管拒绝驳回退回重审）：供「放款初审」按钮可见性用 */
 export function isPledgeAwaitingReleaseFirstReviewOrReturned(p: PledgeRecord): boolean {
-  return isPledgeAwaitingReleaseFirstReview(p) || (p.approvalStatus === 'approved' && !p.releasedAt && p.rejectedToRole === 'fin_specialist');
+  return isPledgeAwaitingReleaseFirstReview(p) || (p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && p.rejectedToRole === 'fin_specialist');
 }
 
-/** V9.57 双人复核派生：待放款确认 = 已审批+未放款+初审核验已通过 */
+/** V9.57 双人复核派生：待放款确认 = 已审批+已入池+未放款+初审核验已通过 */
 export function isPledgeAwaitingReleaseConfirm(p: PledgeRecord): boolean {
-  return p.approvalStatus === 'approved' && !p.releasedAt && !!p.releaseReviewedBy;
+  return p.approvalStatus === 'approved' && !!p.tokenTransferredAt && !p.releasedAt && !!p.releaseReviewedBy;
+}
+
+/** V9.114：待商户发出入池指令 = 已审批+凭证已铸+未入池（复核通过+中介铸币完成后，商户手动发起转币入池） */
+export function isPledgeAwaitingTokenTransfer(p: PledgeRecord): boolean {
+  return p.approvalStatus === 'approved' && !p.tokenTransferredAt && !p.releasedAt;
 }
 
 /** V9.57 双人复核派生：待回款初审 = 已还款且尚未初审核对 */
@@ -646,7 +659,7 @@ const STORAGE_KEY = 'starrysea_warehouse_tokenization';
 /** 演示数据版本号：每次修改演示种子数据（新增/调整字段、替换演示地址等）时 +1——
  *  读取时校验 localStorage 中记录的版本，低于当前版本则自动重置为最新种子，
  *  规避「种子只在首次落盘生效、旧源残留旧数据」与跨 origin 数据分裂问题（V4.8）。 */
-export const DEMO_DATA_VERSION = 30; // V9.110：一步质押重构——'transferred' 态取消（入池移至放款自动执行）、复核通过自动铸仓单凭证、放款自动铸债权凭证，种子全量重建
+export const DEMO_DATA_VERSION = 31; // V9.114：质押全链路改造——恢复手动入池与 'transferred' 态、复核通过派中介铸币任务、锁仓加电子仓单凭证，种子全量重建
 const DATA_VERSION_KEY = 'starrysea_warehouse_tokenization_version';
 const STATE_EVENT = 'starrysea-warehouse-tokenization-changed';
 
@@ -2631,6 +2644,8 @@ export interface PledgeContractFile {
   name: string;
   size?: number;
   dataUrl?: string;
+  /** V9.114 合同编码（业务专员上传时非必填录入） */
+  code?: string;
   uploadedAt: string;
   uploadedBy?: string;
 }
@@ -2794,6 +2809,8 @@ export function submitLockVoucher(
   pledgeId: string,
   voucher: WarehouseVoucherFile,
   operator = '汇银无锡仓 · 仓库管理员',
+  /** V9.114：电子仓单凭证（选传）+ 两类凭证的非必填编码 */
+  extras?: { eReceipt?: WarehouseVoucherFile; lockVoucherCode?: string; eReceiptCode?: string },
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -2803,6 +2820,10 @@ export function submitLockVoucher(
     ...target,
     lockStatus: 'locked',
     lockVoucher: voucher,
+    /** V9.114 电子仓单凭证（选传）与两类凭证编码（非必填） */
+    eReceiptVoucher: extras?.eReceipt,
+    lockVoucherCode: extras?.lockVoucherCode?.trim() || undefined,
+    eReceiptCode: extras?.eReceiptCode?.trim() || undefined,
     lockFailReason: undefined,
     lockFailedAt: undefined,
   };
@@ -2942,90 +2963,31 @@ export function secondApprovePledge(
     rejectedAt: undefined,
     rejectedToRole: undefined,
   };
-  // V9.110 自动铸造仓单数字凭证（整仓 1 枚、进商户托管 A 地址，绕开中介部署；已铸跳过）
-  const mintDelivery = state.mintDelivery ?? (receipt ? buildAutoMintDelivery(receipt, record) : undefined);
-  // 材料回写铸币存档（首押：质押申请材料成为铸币存档；二次质押沿用已有存档）
-  const mintMaterials = state.mintMaterials ?? cloneMintMaterials(record.pledgeMaterials);
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
-    alternativeListingStatus: 'delivered_to_issuer',
     pledgeStatus: 'approved',
     pledge: record,
     pledgeHistory: history,
-    mintDelivery,
-    mintMaterials,
     lastUpdatedBy: operator.label,
   });
-  // V9.110 联动记账：仓单代币铸造交付入商户托管钱包（资产不存在自动添加；商户凭证可见、过程无感）
-  if (mintDelivery) {
-    walletDeposit('merchant', {
-      fromAddress: '0x0000000000000000000000000000000000000000',
-      fromLabel: '平台铸造 · 仓单数字凭证',
-      symbol: mintDelivery.tokenSymbol,
-      amount: mintDelivery.mintedAmount,
-      note: `仓单数字凭证铸造 · ${record.receiptNo}`,
-    });
-    // V9.110 链上留痕：铸造凭证生成链上进度单（商户/汇银均可见交易记录=存证）
-    recordPendingTransfer({
-      txHash: mintDelivery.mintTxHash,
-      fromAddress: '0x0000000000000000000000000000000000000000',
-      fromLabel: '平台铸造',
-      toAddress: mintDelivery.deliveredWallet,
-      toLabel: '商户托管地址（A）',
-      symbol: mintDelivery.tokenSymbol,
-      amount: mintDelivery.mintedAmount,
-      gasFee: 0,
-      gasSponsor: 'sponsored',
-      chainId: 'starrysea',
-      note: `仓单数字凭证铸造 · ${record.receiptNo}`,
-      bizType: 'receipt_mint',
-      bizLabel: `仓单凭证铸造 · ${record.receiptNo}`,
-      warehouse: {
-        receiptNo: record.receiptNo,
-        receiptName: record.receiptName,
-        ownerCompany: receipt?.ownerCompany,
-        location: receipt?.warehouse,
-        tokenAmount: mintDelivery.mintedAmount,
-        valueShare: record.valueShare,
-        tokenSymbol: mintDelivery.tokenSymbol,
-        pledgeStatusLabel: PLEDGE_STATUS_LABELS.approved,
-        loanNo: record.id,
-        approvedAmount: record.approvedAmount,
-        annualRate: getPledgeAnnualRate(record),
-        loanTermDays: getPledgeLoanTermDays(record),
-        items: (record.lockedItems || []).map((i) => ({
-          itemName: i.itemName, batchNo: i.batchNo, quantity: i.quantity, unit: i.unit,
-          expiryDate: i.expiryDate, unitPrice: i.unitPrice,
-        })),
-      },
-      followUp: '仓单数字凭证已铸造并交付商户托管地址，材料已锁定；汇银财务双重审核后放款，放款时代币自动转入质押池。',
-      backHref: '/issuer/warehouse/pledge-pool',
-      backLabel: '返回汇银质押池',
-    });
-  }
+  // V9.114：复核通过后自动派发「仓单代币化铸币」任务给合约技术服务机构（管理员启动自动化部署完成铸造交付）
+  const assignment = createIssuerTaskAssignment({
+    assetId: receiptId,
+    intermediaryId: 'intermediary_starry',
+    intermediaryName: 'Starry 合约技术服务机构',
+    intermediaryType: 'contract_tech_firm',
+    taskType: '仓单代币化铸币',
+    sourceNode: '汇银 SCF · 质押复核通过 · 仓单代币铸造',
+    description: `仓单代币化铸币任务：仓单 ${pledge.receiptNo}（${pledge.receiptName}）质押借款复核通过（借款单 ${pledge.id}，核定 ${pledge.approvedAmount} USDC）。请完成合约部署与铸造，交付信息（合约地址/代币符号/铸币 TxHash/接收钱包 ${MERCHANT_SHARED_ADDRESS}）回填后，商户即可发出数字凭证入池指令。`,
+    dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    assignedBy: `汇银 ${operator.label}`,
+    status: 'assigned',
+    deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],
+  });
   syncReceiptStatus(receiptId);
   return next;
 }
 
-/**
- * V9.110 复核通过自动铸造的仓单数字凭证交付要素（模拟链上瞬时铸造）。
- * 不派中介铸币任务（完全绕开中介；中介历史任务数据保留展示）。
- */
-function buildAutoMintDelivery(receipt: WarehouseReceipt, pledge: PledgeRecord): MintTaskDelivery {
-  const seq = receipt.receiptNo.replace('WHX-WHR-', '').replace(/\D/g, '') || receipt.id.replace(/\D/g, '');
-  const ts = Date.now().toString(16);
-  return {
-    contractAddress: `0x${ts.slice(-8).padStart(8, '0')}a4C9f2E7b1D8a3F6c0E5b9A2d7F4c1B8e3A6f9C`,
-    chain: 'starrysea',
-    tokenSymbol: `WHR${seq.slice(-3).padStart(3, '0')}`,
-    mintTxHash: `0x${ts}m${pledge.id.replace(/\D/g, '').slice(-6).padStart(6, '0')}`.replace('m', 'd'),
-    mintedAmount: 1,
-    deliveredWallet: MERCHANT_SHARED_ADDRESS,
-    deliveredAt: nowIso(),
-    deliveredBy: '平台（自动铸造）',
-    note: '复核通过 · 材料确认无误 · 平台自动铸造（商户无感）',
-  };
-}
 /** 汇银驳回质押申请（附理由）→ 状态仍质押中（锁仓保留），发行方可修改后重新提交 */
 export function rejectPledge(receiptId: string, reason: string, operator: ScfOperatorIdentity) {
   const state = getWarehouseTokenizationState(receiptId);
@@ -3186,7 +3148,8 @@ export function rejectPledgeFinSpecialistReject(
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'approved',
+    // V9.114：入池态保留（transferred 下同意驳回同样不回退 approved）
+    pledgeStatus: state.pledgeStatus,
     pledge: record,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
@@ -3323,7 +3286,8 @@ export function firstReviewRelease(
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'approved',
+    // V9.114：入池态保留——tokenTransferredAt 已有（商户已发出入池指令），不得回退 approved
+    pledgeStatus: state.pledgeStatus,
     pledge: record,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
@@ -3353,21 +3317,15 @@ export function confirmReleasePledge(
   if (!huiyinWallet) return null;
   if (!validateWalletVerificationCode('huiyin', huiyinWallet.email, opts.emailCode).valid) return null;
   if (!verifyWalletTwoFaCode('huiyin', opts.twoFaCode)) return null;
-  // ── V9.110 放款确认 = 二合一自动执行（USDC 转账成功后同步落库，单次 upsert 合并全部 patch）──
-  // ① 仓单代币自动入池：tokenTransferred 三件套语义=「放款时平台自动入池」（托管系统执行，商户无感，无用户确认）
+  // ── V9.114 放款确认（用户已手动入池——tokenTransferred 三件套由 recordTokenTransferred 落库）──
   // V9.111 修订八：债权凭证不再放款时自动铸造——由财务主管放款后手动发起「铸造债权收益权数字凭证」任务，派合约技术服务方完成
   const poolNow = nowIso();
-  const poolTxHash = `0x${Date.now().toString(16)}c${pledge.id.replace(/\D/g, '').slice(-4).padStart(4, '0')}`;
   const record: PledgeRecord = {
     ...pledge,
     releasedHkdap: pledge.approvedAmount,
     releasedAt: poolNow,
     releasedBy: operator.label,
     releaseConfirmNote: opts.note?.trim() || undefined,
-    // V9.110 放款时平台自动入池（三件套复用，托管系统执行）
-    tokenTransferredAt: poolNow,
-    transferTxHash: poolTxHash,
-    transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
   };
   // V9.21 联动记账（放款前置）：放款本金 + gas 自汇银管理员 MPC 钱包转出至用户登记的稳定币接收钱包；
   // 余额不足（含 gas）在此整体失败——与弹窗侧的置灰拦截同口径，作为数据层兜底。
@@ -3400,44 +3358,6 @@ export function confirmReleasePledge(
     symbol: 'USDC',
     amount: state.pledge.approvedAmount,
     note: `质押放款 · ${state.pledge.receiptNo}`,
-  });
-  // 链上留痕：放款时自动入池（份额 A→B，托管系统执行）——链下每笔质押链上都有交易记录=存证
-  recordPendingTransfer({
-    txHash: poolTxHash,
-    fromAddress: state.mintDelivery?.deliveredWallet || MERCHANT_SHARED_ADDRESS,
-    fromLabel: '商户托管地址（A）',
-    toAddress: config.rwaReceiveAddress,
-    toLabel: '汇银质押池（B）',
-    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
-    amount: pledge.tokenAmount,
-    gasFee: 0,
-    gasSponsor: 'sponsored',
-    chainId: 'starrysea',
-    note: `放款自动入池 · ${pledge.receiptNo}`,
-    bizType: 'token_transfer_in',
-    bizLabel: `代币入池（放款自动执行）· ${pledge.receiptNo}`,
-    warehouse: {
-      receiptNo: pledge.receiptNo,
-      receiptName: pledge.receiptName,
-      ownerCompany: receipt?.ownerCompany,
-      location: receipt?.warehouse,
-      tokenAmount: pledge.tokenAmount,
-      valueShare: pledge.valueShare,
-      tokenSymbol: state.mintDelivery?.tokenSymbol,
-      pledgeStatusLabel: PLEDGE_STATUS_LABELS.accruing,
-      loanNo: pledge.id,
-      contractNo: pledge.contractNo,
-      approvedAmount: pledge.approvedAmount,
-      annualRate: getPledgeAnnualRate(pledge),
-      loanTermDays: getPledgeLoanTermDays(pledge),
-      items: (pledge.lockedItems || []).map((i) => ({
-        itemName: i.itemName, batchNo: i.batchNo, quantity: i.quantity, unit: i.unit,
-        expiryDate: i.expiryDate, unitPrice: i.unitPrice,
-      })),
-    },
-    followUp: '放款确认后仓单代币份额自动由商户托管地址转入质押池（托管系统执行，链上存证）；债权数字凭证已铸造进入汇银托管钱包。',
-    backHref: '/scf/pledges',
-    backLabel: '返回质押信息',
   });
   // V9.24：登记链上进度——放款提交后进转账详情页看广播/出块/确认全过程
   const releaseNote = `质押放款 · ${pledge.receiptNo}`;
@@ -3482,6 +3402,86 @@ export function confirmReleasePledge(
     backLabel: '返回质押信息',
   });
   return { state: next, transferId: pending.id };
+}
+
+/* ============ V9.114：商户手动发出数字凭证入池指令（复核通过+中介铸币完成后） ============ */
+
+/** 发行方发出数字凭证入池指令（V9.114 恢复商户手动触发）：
+ *  复核通过+仓单凭证铸造交付后，商户在质押池发起托管指令——RWA 代币由商家共用地址（A）转入质押池（B），
+ *  托管系统执行（无需连接钱包）；入池后进入汇银财务初审。 */
+export function recordTokenTransferred(
+  receiptId: string,
+  opts: { signerWallet: string; txHash: string },
+  operator = '无锡仓商户',
+) {
+  const state = getWarehouseTokenizationState(receiptId);
+  if (!state?.pledge) return null;
+  const pledge = state.pledge;
+  // 门控：已审批（凭证已铸）+未入池——商户手动入池指令入口
+  if (!isPledgeAwaitingTokenTransfer(pledge)) return null;
+  const poolTxHash = opts.txHash || `0x${Date.now().toString(16)}c${pledge.id.replace(/\D/g, '').slice(-4).padStart(4, '0')}`;
+  const record: PledgeRecord = {
+    ...pledge,
+    tokenTransferredAt: nowIso(),
+    transferTxHash: poolTxHash,
+    transferSignerWallet: CUSTODY_SYSTEM_OPERATOR,
+  };
+  const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  const next = upsertWarehouseTokenizationState(receiptId, {
+    pledgeStatus: 'transferred',
+    pledge: record,
+    pledgeHistory: history,
+    lastUpdatedBy: operator,
+  });
+  syncReceiptStatus(receiptId);
+  // 托管指令留痕（A→B）+ 链上进度单（存证）
+  const config = getPledgePoolConfig();
+  const receipt = getReceiptById(receiptId);
+  recordCustodyInstruction({
+    action: '托管指令 · 数字凭证入池',
+    receiptNo: pledge.receiptNo,
+    detail: `${pledge.tokenAmount} 个代币由商家共用地址（A）转入质押池（B）`,
+    sourcePortal: '发行方门户',
+    confirmedBy: operator,
+  });
+  recordPendingTransfer({
+    txHash: poolTxHash,
+    fromAddress: state.mintDelivery?.deliveredWallet || MERCHANT_SHARED_ADDRESS,
+    fromLabel: '商户托管地址（A）',
+    toAddress: config.rwaReceiveAddress,
+    toLabel: '汇银质押池（B）',
+    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+    amount: pledge.tokenAmount,
+    gasFee: 0,
+    gasSponsor: 'sponsored',
+    chainId: 'starrysea',
+    note: `数字凭证入池 · ${pledge.receiptNo}`,
+    bizType: 'token_transfer_in',
+    bizLabel: `数字凭证入池（商户指令）· ${pledge.receiptNo}`,
+    warehouse: {
+      receiptNo: pledge.receiptNo,
+      receiptName: pledge.receiptName,
+      ownerCompany: receipt?.ownerCompany,
+      location: receipt?.warehouse,
+      tokenAmount: pledge.tokenAmount,
+      valueShare: pledge.valueShare,
+      tokenSymbol: state.mintDelivery?.tokenSymbol,
+      pledgeStatusLabel: PLEDGE_STATUS_LABELS.transferred,
+      loanNo: pledge.id,
+      contractNo: pledge.contractNo,
+      approvedAmount: pledge.approvedAmount,
+      annualRate: getPledgeAnnualRate(pledge),
+      loanTermDays: getPledgeLoanTermDays(pledge),
+      items: (pledge.lockedItems || []).map((i) => ({
+        itemName: i.itemName, batchNo: i.batchNo, quantity: i.quantity, unit: i.unit,
+        expiryDate: i.expiryDate, unitPrice: i.unitPrice,
+      })),
+    },
+    followUp: '数字凭证入池完成（托管系统执行，链上存证）；汇银财务专员初审、财务管理岗确认放款后，放款本金经汇银管理员钱包转至你的接收钱包。',
+    backHref: '/issuer/warehouse/pledge-pool',
+    backLabel: '返回汇银质押池',
+  });
+  return next;
 }
 
 /* ============ V9.111 修订八：债权收益权数字凭证铸造任务（财务主管发起 → 合约技术服务方交付） ============ */
@@ -3915,12 +3915,16 @@ export function confirmRedemptionRepayment(
   const hkdapReceiveAddress = getHkdapReceiveAddress();
   if (!hkdapReceiveAddress) return null;
   const due = getRedemptionDueAmounts(target);
+  // V9.112 商户还款服务费（千二 · 商户支付——融资款优先扣千二、累计封顶=融资总额×0.2%；gas 费商户钱包支付）
+  const repayServiceFee = calcMerchantServiceFee(due.total).fee;
   const transferResult = walletTransfer('merchant', {
     toAddress: hkdapReceiveAddress,
     toLabel: '汇银质押池（USDC 收款）',
     symbol: 'USDC',
     amount: due.total,
     note: `解押还款 · ${target.receiptNo}`,
+    serviceFee: repayServiceFee,
+    serviceFeeNote: `还款服务费 0.2%（千二）· 商户支付 · 封顶内计收`,
   });
   if (!transferResult.success) return null;
   // 新流程商户必用自己 MPC 地址还款，地址一致性恒一致（字段保留兼容历史种子）
@@ -4228,7 +4232,8 @@ export const ALTERNATIVE_LISTING_LABELS: Record<AlternativeListingStatus, string
 export const PLEDGE_STATUS_LABELS: Record<PledgeStatus, string> = {
   available: '可质押',
   pledged: '质押中 · 审批中',
-  approved: '凭证已铸 · 待放款',
+  approved: '凭证已铸 · 待入池',
+  transferred: '代币已入池 · 待放款',
   accruing: '计息中',
   redeemed: '已解质押（赎回）',
   partially_redeemed: '部分解质押',
@@ -4248,7 +4253,8 @@ export function getWarehouseBadgeLabel(state: WarehouseTokenizationState): strin
   if (state.pledgeStatus === 're_pledged') return '已再次质押';
   // 仓库锁仓失败（V7.5）：货物已解锁回可质押，徽章优先暴露失败态（发行方工作台等跨门户入口可见）
   if (state.pledgeStatus === 'available' && state.pledge?.lockStatus === 'failed') return '仓库锁仓失败 · 货物可重新质押';
-  if (state.pledgeStatus === 'approved') return '凭证已铸 · 待放款';
+  if (state.pledgeStatus === 'approved') return '凭证已铸 · 待入池';
+  if (state.pledgeStatus === 'transferred') return '代币已入池 · 待放款';
   if (state.pledgeStatus === 'accruing') return '质押计息中';
   // V9.29：质押链在途细分——仓库锁仓凭证未上传时徽章为「待仓库锁仓」
   if (state.pledgeStatus === 'pledged') return state.pledge && isPledgeAwaitingLock(state.pledge) ? '待仓库锁仓 · 凭证待上传' : '质押审批中';

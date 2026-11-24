@@ -14,6 +14,7 @@ import {
 } from '@/lib/scf-roles';
 import { signFeeAgreement } from '@/lib/platform-fees';
 import { requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
+import { OrgRegisterAgreementCheckbox } from '@/components/common/org-service-agreement';
 
 /**
  * 汇银供应链金融后台 · 白名单邀请注册（V9.113 · V9.111 修订一：结构对齐注册页参考稿）
@@ -237,13 +238,12 @@ export default function ScfRegisterPage() {
                 </div>
               </div>
 
-              {/* 平台协议勾选（灰底条 · 严禁默认勾选） */}
-              <label className="flex items-start gap-2.5 text-sm cursor-pointer rounded-lg bg-gray-50 border border-gray-100 px-4 py-3.5">
-                <Checkbox checked={registerAgreement} onCheckedChange={(v) => setRegisterAgreement(v === true)} className="mt-0.5" />
-                <span className="flex-1 text-xs text-gray-600 leading-relaxed">
-                  我已阅读并同意 <b className="text-gray-800">Starrysea 平台服务协议、隐私政策与电子签署授权条款</b>
-                </span>
-              </label>
+              {/* 平台协议勾选（灰底条 · 严禁默认勾选 · 协议可查看预览）：用户服务协议 + 钱包平台服务协议 */}
+              <OrgRegisterAgreementCheckbox
+                checked={registerAgreement}
+                onChecked={(v) => { setRegisterAgreement(v); if (error) setError(null); }}
+                kinds={['user', 'wallet']}
+              />
 
               {/* 全宽绿色提交钮 */}
               <button
