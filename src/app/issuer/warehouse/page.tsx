@@ -21,7 +21,7 @@ import { hasWarehouseIssuerProfile, useWarehouseIssuerProfileSignal } from '@/li
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
 import { WarehouseMaterialsDialog } from '@/components/warehouse/mint-materials';
 import type { WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
-import { WAREHOUSE_RECEIPT_STATUS_LABELS, formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { formatReceiptValue } from '@/lib/warehouse-receipts';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 
 /**
@@ -66,22 +66,23 @@ export default function WarehouseTokenizationPage() {
   const receipts = useMemo(() => {
     if (!mounted) return [];
     const all = getAllReceiptsWithState();
-    // 演示友好：可发起铸币申请（未申请 / 铸币失败可重提）的仓单排在最前，组内保持原有顺序
+    // 演示排序沿用（V9.111 修订五后仅排序用）
     const canApplyMint = ({ state }: { state: WarehouseTokenizationState }) =>
       state.pledgeStatus === 'available'
       && ['not_applied', 'mint_failed'].includes(state.alternativeListingStatus);
     return [...all].sort((a, b) => Number(canApplyMint(b)) - Number(canApplyMint(a)));
   }, [mounted]);
 
-  // 检索过滤（搜索 + 状态组合；筛选激活时仅过滤，不打乱既有排序；V8.3 收敛：移除质押/解押/销毁/货权细状态 chip，质押进度由质押池承载）
+  // 检索过滤（搜索 + 状态组合；V9.111 修订五：去铸币态 chip——只留 可质押/凭证已铸 资产视角）
   const matchStatusFilter = (state: WarehouseTokenizationState, filter: string) => {
     const alt = state.alternativeListingStatus;
     const ps = state.pledgeStatus;
     switch (filter) {
       case 'all': return true;
-      case 'mintable': return ['not_applied', 'mint_failed'].includes(alt) && ps === 'available';
-      case 'issuing': return ['pending_deployment', 'deploying', 'minted'].includes(alt);
-      case 'delivered': return alt === 'delivered_to_issuer' && ps === 'available';
+      case 'mintable': return ps === 'available'
+        && state.ownership !== 'held_by_huiyin'
+        && alt !== 'mint_failed' && alt !== 'deploying' && alt !== 'minted';
+      case 'delivered': return alt === 'delivered_to_issuer';
       default: return true;
     }
   };
@@ -98,7 +99,7 @@ export default function WarehouseTokenizationPage() {
   // 各状态筛选的仓单计数（chip 徽标，不点开即可见分布）
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    ['all', 'mintable', 'issuing', 'delivered'].forEach((key) => {
+    ['all', 'mintable', 'delivered'].forEach((key) => {
       counts[key] = receipts.filter(({ state }) => matchStatusFilter(state, key)).length;
     });
     return counts;
@@ -163,8 +164,7 @@ export default function WarehouseTokenizationPage() {
             <div className="flex flex-wrap gap-1.5">
               {[
                 { key: 'all', label: '全部' },
-                { key: 'mintable', label: '未铸币' },
-                { key: 'issuing', label: '铸造中' },
+                { key: 'mintable', label: '可质押' },
                 { key: 'delivered', label: '凭证已铸' },
               ].map(({ key, label }) => (
                 <button
@@ -202,7 +202,19 @@ export default function WarehouseTokenizationPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900 font-mono">{receipt.receiptNo}</span>
-                          <Badge variant="outline" className="text-[11px]">{WAREHOUSE_RECEIPT_STATUS_LABELS[receipt.status]}</Badge>
+                          {/* V9.111 修订五：资产视角状态徽章（去铸币态文案——统一资产口径） */}
+                          <Badge variant="outline" className="text-[11px]">{{
+                            available: '可质押',
+                            pending_deployment: '准备中',
+                            deploying: '准备中',
+                            minted: '凭证已铸',
+                            mint_failed: '可质押',
+                            delivered_to_issuer: '凭证已铸',
+                            pledged: '质押中',
+                            redeemed: '已解质押',
+                            burned: '已销毁',
+                            held_by_huiyin: '货权归汇银',
+                          }[receipt.status] ?? receipt.status}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
                           {receipt.warehouse} · 打包日 {receipt.packagedAt} · 仓单价值 <span className="font-medium text-gray-700">{formatReceiptValue(receipt.totalValue)}</span>
@@ -210,9 +222,12 @@ export default function WarehouseTokenizationPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
-                        {badge}
-                      </Badge>
+                      {/* V9.111 修订五：右侧业务态徽章仅在质押/解押/销毁/货权视角时显示（铸币态不重复展示——左徽章已是资产口径） */}
+                      {['pledged', 'approved', 'accruing', 'redeemed', 'partially_redeemed', 'burned', 're_pledged'].includes(state.pledgeStatus) || state.ownership === 'held_by_huiyin' || (state.pledgeStatus === 'available' && state.pledge?.lockStatus === 'failed') ? (
+                        <Badge className={state.pledgeStatus === 'available' ? 'bg-gray-100 text-gray-700 hover:bg-gray-100' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100'}>
+                          {badge}
+                        </Badge>
+                      ) : null}
                       {/* V9.28 合规：铸币完成（已铸币/已交付）后可查看随附材料 */}
                       {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
                         <Button size="sm" variant="outline" onClick={() => setMaterialsReceiptId(receipt.id)}>
