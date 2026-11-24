@@ -191,29 +191,6 @@ export default function WarehouseTokenizationPage() {
             filteredReceipts.map(({ receipt, state }) => {
               const badge = getWarehouseBadgeLabel(state);
               const canApply = state.alternativeListingStatus === 'not_applied' && state.pledgeStatus === 'available';
-              // 发行进度展示（3 步，不含"待部署"）：已提交申请即显示「已申请」，部署中/已铸币高亮第二步
-              const issueProgressIndex =
-                state.alternativeListingStatus === 'pending_deployment' || state.alternativeListingStatus === 'not_applied' ? 0
-                : state.alternativeListingStatus === 'deploying' || state.alternativeListingStatus === 'minted' ? 1
-                : state.alternativeListingStatus === 'delivered_to_issuer' ? 2
-                : -1;
-              const issueStepLabels = [
-                state.alternativeListingStatus === 'not_applied' ? '未申请' : '已申请',
-                '部署中',
-                '代币已交付发行方',
-              ];
-              const mintedAmount = state.mintDelivery?.mintedAmount ?? 1;
-              const redeemedTokens = state.redemptionHistory
-                .filter((r) => r.approvalStatus === 'settled')
-                .reduce((s, r) => s + r.redeemedTokenAmount, 0);
-              const activePledge = ['pledged', 'approved', 'accruing', 're_pledged'].includes(state.pledgeStatus);
-              const burnedOrHeld = state.pledgeStatus === 'burned' || state.ownership === 'held_by_huiyin';
-              const pledgedAmount = activePledge
-                ? (state.pledge?.tokenAmount ?? mintedAmount)
-                : state.pledgeStatus === 'partially_redeemed'
-                  ? Math.max(0, mintedAmount - redeemedTokens)
-                  : 0;
-              const mintableAmount = burnedOrHeld ? 0 : Math.max(0, mintedAmount - pledgedAmount);
               return (
                 <div key={receipt.id} className="border border-gray-200 rounded-xl overflow-hidden">
                   {/* 仓单头 */}
@@ -230,18 +207,6 @@ export default function WarehouseTokenizationPage() {
                         <div className="text-xs text-gray-500 mt-0.5">
                           {receipt.warehouse} · 打包日 {receipt.packagedAt} · 仓单价值 <span className="font-medium text-gray-700">{formatReceiptValue(receipt.totalValue)}</span>
                         </div>
-                        {['minted', 'delivered_to_issuer'].includes(state.alternativeListingStatus) && (
-                          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
-                            <span className="text-gray-500">铸币数量 <b className="text-gray-800">{formatTokenAmount(mintedAmount)} 个</b></span>
-                            <span className="text-gray-500">已质押 <b className="text-gray-800">{formatTokenAmount(pledgedAmount)} 个</b></span>
-                            <span className="text-gray-500">可质押 <b className="text-emerald-700">{formatTokenAmount(mintableAmount)} 个</b></span>
-                            {state.issuerWalletAddress && (
-                              <span className="text-gray-500 inline-flex items-center gap-1">
-                                铸币钱包 <CopyableValue value={state.issuerWalletAddress} label="铸币钱包地址" className="text-xs" />
-                              </span>
-                            )}
-                          </div>
-                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -300,33 +265,7 @@ export default function WarehouseTokenizationPage() {
                     </table>
                   </div>
 
-                  {/* 铸币进度（发行状态机 3 步展示：已申请 → 部署中 → 代币已交付发行方；"待部署"并入"已申请"） */}
-                  {issueProgressIndex >= 0 && (
-                    <div className="px-4 py-3 border-t border-gray-100 bg-white">
-                      <div className="flex items-center gap-1 text-xs">
-                        {issueStepLabels.map((label, i) => (
-                          <div key={label} className="flex items-center gap-1 flex-1">
-                            <span className={`whitespace-nowrap px-2 py-1 rounded-full ${i <= issueProgressIndex ? 'bg-emerald-100 text-emerald-700 font-medium' : 'bg-gray-100 text-gray-400'}`}>
-                              {label}
-                            </span>
-                            {i < issueStepLabels.length - 1 && <div className={`h-px flex-1 ${i < issueProgressIndex ? 'bg-emerald-400' : 'bg-gray-200'}`} />}
-                          </div>
-                        ))}
-                      </div>
-                      {state.mintDelivery && (
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
-                          <span>代币符号：<b className="text-gray-500">{state.mintDelivery.tokenSymbol || '—'}</b></span>
-                          <span>合约：{state.mintDelivery.contractAddress.slice(0, 18)}…</span>
-                          <span>链：{state.mintDelivery.chain}</span>
-                          <span>TxHash：{state.mintDelivery.mintTxHash.slice(0, 16)}…</span>
-                          {/* 仅质押过（有质押/解押记录）的仓单才提示去质押池查看详情 */}
-                          {(state.pledgeHistory.length > 0 || state.redemptionHistory.length > 0) && (
-                            <span className="inline-flex items-center gap-0.5">详情见质押池 <ExternalLink className="h-3 w-3" /></span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* V9.111 修订五：仓单资产页去逐币信息——铸币数量/已质押/可质押/铸币钱包/代币符号/合约/链/TxHash 全部移除（凭证详情在钱包与质押池查看） */}
                 </div>
               );
             })
