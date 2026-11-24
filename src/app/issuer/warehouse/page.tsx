@@ -115,7 +115,6 @@ export default function WarehouseTokenizationPage() {
             <Warehouse className="h-6 w-6 text-emerald-600" />
             仓单资产
           </h1>
-          <p className="text-xs text-gray-400 mt-1">仓单数字凭证由平台在质押审批复核通过时自动铸造（无需手动申请）；质押借款与材料上传在「仓单借款·还款」进行</p>
         </div>
         {isHuiyinMerchant && (
           <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">

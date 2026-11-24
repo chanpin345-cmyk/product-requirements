@@ -71,9 +71,6 @@ export default function ScfDebtCertificatesPage() {
           <ReceiptText className="h-6 w-6 text-violet-600" />
           债权凭证
         </h1>
-        <p className="text-xs text-gray-400 mt-1">
-          放款完成时平台自动铸造（每笔质押借款一张）· 一期汇银托管（商户不可见）· 携带仓单凭证信息（弱关联，债权转出时仓单代币不跟走）· 生命周期与质押单一致，到期 ERC-3643 强制锁定
-        </p>
       </div>
 
       <Card>
@@ -171,9 +168,8 @@ export default function ScfDebtCertificatesPage() {
                         {c.transferTxHash && <div>转入托管钱包 TxHash：<span className="font-mono">{c.transferTxHash}</span></div>}
                       </div>
                       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600 space-y-1">
-                        <div className="font-medium text-gray-700">关联仓单凭证（弱关联快照 · 转出不跟走）</div>
+                        <div className="font-medium text-gray-700">关联仓单凭证</div>
                         <div>仓单凭证符号：{c.receiptTokenSymbol || '—'}{c.receiptContractAddress ? <> · 合约 <span className="font-mono">{c.receiptContractAddress.slice(0, 14)}…</span></> : null}</div>
-                        <div className="text-gray-400">债权凭证与仓单代币相互独立：SPV/ABS 债权转让（三期）时仓单代币不随债权转出，永留汇银质押池侧。</div>
                       </div>
                     </div>
                   )}
@@ -215,9 +211,6 @@ export default function ScfDebtCertificatesPage() {
                 <div>凭证合约：<span className="font-mono">{detail.contractAddress}</span></div>
                 <div>铸造 TxHash：<span className="font-mono">{detail.mintTxHash}</span></div>
                 {detail.transferTxHash && <div>入托管钱包 TxHash：<span className="font-mono">{detail.transferTxHash}</span></div>}
-              </div>
-              <div className="text-[11px] text-gray-400 leading-relaxed">
-                二期范围：仅债权数字凭证的铸造生成与生命周期管理；SPV/ABS 认购与债权转让为三期迭代。到期锁定通过 ERC-3643 合约强制锁定实现（外部钱包如 SPV 持有的代币同样可被强制锁定）。
               </div>
             </div>
           )}

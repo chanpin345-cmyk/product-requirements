@@ -24,14 +24,13 @@ export function PlatformFeeAgreementCheckbox({ party, checked, onSigned, label }
 }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const defaultLabel = party === 'merchant'
-    ? '我已阅读并同意签署《平台付费服务协议》（勾选即视为电子签字，具有法律效力）'
-    : '我已阅读并同意《平台付费服务协议》（汇银侧签署一次、永久有效；勾选即视为电子签字）';
+    ? '我已阅读并同意签署《平台付费服务协议》'
+    : '我已阅读并同意《平台付费服务协议》（签署一次、永久有效）';
   return (
     <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-3 space-y-2">
       <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
         <ShieldCheck className="h-4 w-4 text-violet-600" />
         平台付费服务协议 <span className="text-red-500">*</span>
-        <span className="text-[11px] font-normal text-gray-400">收费标准/封顶/明细以协议为准</span>
       </div>
       <label className="flex items-start gap-2 text-sm cursor-pointer rounded border border-violet-100 bg-white px-3 py-2">
         <Checkbox

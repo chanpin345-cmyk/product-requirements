@@ -158,7 +158,7 @@ export default function TokenBurnPage() {
         </div>
         <div>
           <div className="font-semibold text-gray-700">代币销毁功能本期暂不可用</div>
-          <div className="text-xs text-gray-500 mt-0.5">销毁入口已下线（商户与汇银侧均不可操作）；用户对代币为只读——可查看不可销毁/转移。功能保留，后续版本按需开启。</div>
+          <div className="text-xs text-gray-500 mt-0.5">代币销毁功能本期暂不可用</div>
         </div>
       </div>
 

@@ -76,7 +76,7 @@ export default function ScfBurnsPage() {
         </div>
         <div>
           <div className="font-semibold text-gray-700">销毁功能本期暂不可用</div>
-          <div className="text-xs text-gray-500 mt-0.5">销毁入口已下线（商户与汇银侧均不可操作）；本页保留历史销毁留痕只读展示，本期不产生新销毁记录。功能保留，后续版本按需开启。</div>
+          <div className="text-xs text-gray-500 mt-0.5">代币销毁功能本期暂不可用</div>
         </div>
       </div>
 

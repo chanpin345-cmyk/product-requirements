@@ -241,7 +241,7 @@ export default function ScfRegisterPage() {
               <label className="flex items-start gap-2.5 text-sm cursor-pointer rounded-lg bg-gray-50 border border-gray-100 px-4 py-3.5">
                 <Checkbox checked={registerAgreement} onCheckedChange={(v) => setRegisterAgreement(v === true)} className="mt-0.5" />
                 <span className="flex-1 text-xs text-gray-600 leading-relaxed">
-                  我已阅读并同意 <b className="text-gray-800">Starrysea 平台服务协议、隐私政策与电子签署授权条款</b>——机构注册制：注册成功即建立平台服务关系；含《平台付费服务协议》（汇银侧签署一次、永久有效，放款服务费千三等收费标准/封顶/明细以协议为准；勾选即视为电子签字，具有法律效力）
+                  我已阅读并同意 <b className="text-gray-800">Starrysea 平台服务协议、隐私政策与电子签署授权条款</b>
                 </span>
               </label>
 

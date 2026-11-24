@@ -1758,7 +1758,7 @@ export default function PledgePoolPage() {
                 emptyText="暂无可质押的仓单"
               />
               <div className="flex items-center justify-between pt-2">
-                <p className="text-xs text-gray-400">共 {pledgeable.length} 张可质押仓单 · 未铸币仓单将在汇银复核通过后自动铸造仓单数字凭证（材料此时上传）</p>
+                <p className="text-xs text-gray-400">共 {pledgeable.length} 张可质押仓单</p>
                 <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={!selectedPledgeReceiptId} onClick={goPledgeStep2}>
                   下一步：选择品类 <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
@@ -1797,7 +1797,7 @@ export default function PledgePoolPage() {
                         <div className="flex justify-between"><span className="text-gray-500">可借金额（价值×质押率 {cfg.pledgeRate}%）</span><span className="font-bold text-emerald-700">{formatReceiptValue(estLoan)}</span></div>
                         <div className="flex justify-between"><span className="text-gray-500">参考利率 / 期限</span><span className="font-medium">{cfg.annualRate}% / {cfg.termDays} 天</span></div>
                         <div className="sm:col-span-2 flex justify-between items-center rounded bg-white/70 border border-emerald-100 px-2 py-1.5">
-                          <span className="text-gray-500 text-xs">授信剩余额度（核定金额以汇银初审核定为准）</span>
+                          <span className="text-gray-500 text-xs">授信剩余额度</span>
                           <span className={`text-xs font-medium ${overCredit ? 'text-red-600' : 'text-emerald-700'}`}>{credit.hasCredit ? formatReceiptValue(credit.remaining) : '无生效授信'}</span>
                         </div>
                         {overCredit && <div className="sm:col-span-2 text-[11px] text-red-600">测算借款金额超出授信剩余额度，请在下一步调整或联系汇银提高授信（当前提交将被拦截）</div>}
@@ -1819,14 +1819,9 @@ export default function PledgePoolPage() {
                   <MintMaterialsUploadList
                     materials={pledgeMaterials}
                     onChange={setPledgeMaterials}
-                    title={materialsLocked ? '质押申请材料（铸币存档 · 五类 · 已锁定不可修改）' : '质押申请材料（五类 · 复核通过后锁定不可修改）'}
+                    title={materialsLocked ? '质押申请材料（铸币存档 · 已锁定）' : '质押申请材料（五类）'}
                     readOnly={materialsLocked}
                   />
-                  {materialsLocked && (
-                    <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800">
-                      该仓单已铸造仓单数字凭证，材料沿用铸币存档（不可修改）；如有变化可在下方补充材料中说明。
-                    </div>
-                  )}
                   {/* V9.111 材料追加规则：铸币后补充材料仅可追加（不可删/不可换）；未铸币（首押可改期）仍可增删 */}
                   <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} appendOnly={materialsLocked} />
                   <div className="flex items-center justify-between gap-2">
@@ -1850,7 +1845,6 @@ export default function PledgePoolPage() {
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 grid gap-x-4 gap-y-2 sm:grid-cols-2 text-sm">
                         <div className="flex justify-between"><span className="text-gray-500">申请借款金额（测算）</span><span className="font-bold text-emerald-700">{formatReceiptValue(estLoan)}</span></div>
                         <div className="flex justify-between"><span className="text-gray-500">参考利率 / 期限</span><span className="font-medium">{cfg.annualRate}% / {cfg.termDays} 天</span></div>
-                        <div className="sm:col-span-2 text-[11px] text-gray-400">最终金额/利率/期限由汇银业务专员初审核定后<b>定死</b>，财务放款环节不再调整；借款协议与质押协议随本申请即时签署生效。</div>
                       </div>
                     );
                   })()}
@@ -1858,7 +1852,6 @@ export default function PledgePoolPage() {
                   <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-2">
                     <div className="text-sm font-medium text-gray-800">
                       用款计划 <span className="text-red-500">*</span>
-                      <span className="text-[11px] font-normal text-gray-400 ml-1.5">供汇银业务管理员核定参考</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
@@ -1892,7 +1885,6 @@ export default function PledgePoolPage() {
                   <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-3 space-y-2">
                     <div className="text-sm font-medium text-gray-800">
                       协议签署 <span className="text-red-500">*</span>
-                      <span className="text-[11px] font-normal text-gray-400 ml-1.5">金额/利率以汇银初审核定为准并写入协议；勾选即视为签署</span>
                     </div>
                     <label className="flex items-start gap-2 text-sm cursor-pointer rounded border border-violet-100 bg-white px-3 py-2">
                       <Checkbox checked={loanAgreementSigned} onCheckedChange={(v) => setLoanAgreementSigned(v === true)} className="mt-0.5" />

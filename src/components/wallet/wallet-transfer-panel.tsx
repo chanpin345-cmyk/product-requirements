@@ -290,7 +290,6 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
                 );
               })}
             </div>
-            <p className="text-[11px] text-gray-400">仓单数字凭证/债权凭证为链上存证资产，只读展示不可转出；仅稳定币（USDC/HKDAP/USDT）可转账。</p>
           </div>
           <div className="space-y-1.5">
             <Label>收款地址 <span className="text-red-500">*</span></Label>
@@ -326,31 +325,19 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               const fee = calcMerchantServiceFee(Number(amount) || 0);
               const quota = getMerchantFeeQuota();
               return (
-                <>
-                  <div className="flex items-center justify-between border-t border-gray-100 pt-1.5">
-                    <span className="text-sm text-gray-500">平台服务费（融资服务费 · 千二 · 封顶内）</span>
-                    <span className="font-mono text-sm font-medium text-gray-800">{fee.fee} {FEE_SYMBOL}</span>
-                  </div>
-                  <div className="text-[11px] text-gray-400 leading-relaxed">
-                    服务费与链上 gas 费为两笔独立名目；累计融资 {quota.financedTotal.toLocaleString()} USDC · 服务费封顶 {quota.feeCap} · 已收 {quota.feeChargedTotal} · 余量 {quota.remaining}（封顶吃满后仅收 gas 费）
-                  </div>
-                  {(Number(amount) || 0) > 0 && (
-                    <div className="text-[11px] text-gray-500">
-                      本笔拆分：融资额度内 {fee.financedPortion}（计千二）+ 超出部分 {fee.nonFinancedPortion}（只收 gas）
-                    </div>
-                  )}
-                </>
+                <div className="flex items-center justify-between border-t border-gray-100 pt-1.5">
+                  <span className="text-sm text-gray-500">平台服务费</span>
+                  <span className="font-mono text-sm font-medium text-gray-800">{fee.fee} {FEE_SYMBOL}</span>
+                </div>
               );
             })()}
-            {/* V9.112 账户管理费提示（纯钱包用户兜底 · 100 USDC/年 · 有融资免收） */}
+            {/* V9.112 账户管理费（到期随转账扣收；有融资免收） */}
             {account === 'merchant' && (() => {
               const due = getAccountManagementFeeDue(account);
-              if (!due.due) return due.waived ? (
-                <div className="text-[11px] text-emerald-600 border-t border-gray-100 pt-1.5">账户管理费：本年度免收（{due.waiveReason}）</div>
-              ) : null;
+              if (!due.due) return null;
               return (
                 <div className="flex items-center justify-between border-t border-gray-100 pt-1.5">
-                  <span className="text-sm text-amber-600">账户管理费（{new Date().getFullYear()} 年度 · 待扣收）</span>
+                  <span className="text-sm text-amber-600">账户管理费</span>
                   <span className="font-mono text-sm font-medium text-amber-700">{due.amount} {FEE_SYMBOL}</span>
                 </div>
               );
@@ -366,7 +353,7 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               const maxTransferable = Math.max(0, Math.floor((balance - Number(gasFee || 0) - (due.due ? due.amount : 0)) * 100) / 100);
               return (
                 <div className="text-[11px] text-red-600 border-t border-gray-100 pt-1.5">
-                  余额不足：合计扣减 {totalDebit}（金额+gas+服务费{due.due ? '+账户管理费' : ''}）超过可用 {balance} · 最大可转 {maxTransferable} {assetSymbol}
+                  余额不足 · 最大可转 {maxTransferable} {assetSymbol}
                 </div>
               );
             })()}

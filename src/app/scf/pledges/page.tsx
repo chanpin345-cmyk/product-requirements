@@ -935,7 +935,6 @@ export default function ScfPledgesPage() {
               {finRejectResubmit && (
                 <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-800 space-y-1">
                   <div className="font-medium">财务驳回退回重审 · 仅可更换合同文件</div>
-                  <div>核定金额/年化利率/借款周期已定死不可修改；材料与物品信息锁定不可改；仅可重新上传业务员上传的借款合同/质押合同（担保合同与附件可选传）——重审通过后重走复核。</div>
                 </div>
               )}
               <div className="space-y-1.5">
@@ -1146,11 +1145,6 @@ export default function ScfPledgesPage() {
                   </span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
-                {releaseStage === 'confirm' && (
-                  <div className="pt-1.5 border-t border-gray-100 text-[11px] text-gray-500">
-                    放款执行后平台将自动完成：① 仓单代币由商户托管地址转入质押池（链上存证，商户无感）② 铸造债权数字凭证进入汇银托管钱包（商户不可见）
-                  </div>
-                )}
               </div>
               {/* V9.81：质押商品明细——财务两岗放款初审/确认均可核对该质押单锁仓商品 */}
               <PledgeLockedItemsTable items={selected.pledge.lockedItems} />
