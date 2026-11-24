@@ -117,8 +117,7 @@ export default function ScfDebtCertificatesPage() {
               { key: 'all', label: '全部' },
               { key: 'active', label: '生效中' },
               { key: 'maturity_locked', label: '已到期锁定' },
-              { key: 'settled_locked', label: '已结清锁定' },
-              { key: 'overdue_disposed', label: '已逾期处置' },
+              // V9.111 修订七：已结清锁定/已逾期处置不设筛选 Tab（种子当前无此态数据；凭证行内徽章仍可见）
             ] as const).map(({ key, label }) => (
               <button
                 key={key}
