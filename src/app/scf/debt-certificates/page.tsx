@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
-  ReceiptText, Loader2, ChevronDown, ChevronRight, Lock, ExternalLink,
+  ReceiptText, Loader2, ChevronDown, ChevronRight, Lock, ExternalLink, Building2, ArrowRight,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +17,7 @@ import {
   useWarehouseTokenizationSignal, type DebtCertificate, type DebtCertificateDisplayStatus,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { getMpcWalletAccount, useMpcWalletSignal } from '@/lib/mpc-wallet';
 
 /**
  * 债权凭证（汇银供应链金融后台 · V9.110 二期）
@@ -34,6 +36,8 @@ export default function ScfDebtCertificatesPage() {
   const [detail, setDetail] = useState<DebtCertificate | null>(null);
 
   useEffect(() => setMounted(true), []);
+  useMpcWalletSignal();
+  useWarehouseTokenizationSignal();
 
   const certs = useMemo(() => {
     if (!mounted) return [] as (DebtCertificate & { statusDisplay: DebtCertificateDisplayStatus })[];
@@ -41,6 +45,10 @@ export default function ScfDebtCertificatesPage() {
       .map((c) => ({ ...c, statusDisplay: deriveDebtStatus(c, nowTs) }))
       .sort((a, b) => (b.mintedAt || '').localeCompare(a.mintedAt || ''));
   }, [mounted, nowTs]);
+
+  // V9.111 修订六：托管钱包（D）持仓汇总——active 凭证张数与面额合计（与 /custody 托管系统 D 地址同步）
+  const walletAddress = mounted ? getMpcWalletAccount('huiyin')?.mpcAddress ?? '' : '';
+  const activeCerts = useMemo(() => certs.filter((c) => c.statusDisplay === 'active'), [certs]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: certs.length };
@@ -72,6 +80,26 @@ export default function ScfDebtCertificatesPage() {
           债权凭证
         </h1>
       </div>
+
+      {/* V9.111 修订六：债权凭证托管钱包（D）持仓汇总卡——与 /custody 托管系统 D 地址同步 */}
+      <Card>
+        <CardContent className="pt-4 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+              <Building2 className="h-4 w-4 text-violet-600" />
+              债权凭证托管钱包（D）· 汇银托管
+            </span>
+            <Link href="/custody/holdings" className="text-[11px] font-medium text-violet-600 hover:text-violet-700 hover:underline underline-offset-2 inline-flex items-center gap-0.5 w-fit">
+              托管系统 · 查看持仓明细 <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-3 text-sm">
+            <div className="flex justify-between sm:block"><span className="text-gray-500 text-xs sm:block">托管地址</span><span className="font-mono text-xs text-gray-700">{walletAddress || '—'}</span></div>
+            <div className="flex justify-between sm:block"><span className="text-gray-500 text-xs sm:block">持仓凭证</span><span className="font-bold text-violet-700">{activeCerts.length} 张（active）</span></div>
+            <div className="flex justify-between sm:block"><span className="text-gray-500 text-xs sm:block">持仓面额合计</span><span className="font-bold text-violet-700">{formatReceiptValue(activeCerts.reduce((s, c) => s + c.faceAmount, 0))}</span></div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-3">
