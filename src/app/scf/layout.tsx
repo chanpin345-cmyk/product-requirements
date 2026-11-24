@@ -47,7 +47,7 @@ const NAV_SECTIONS = [
     title: '仓单资产',
     items: [
       { href: '/scf/receipts', label: '逾期待处置', icon: Package },
-      { href: '/scf/burns', label: '销毁信息', icon: Flame },
+      // V9.111 销毁本期全关：侧栏「销毁信息」入口移除（功能保留日后可开，路由保留）
     ],
   },
 ];

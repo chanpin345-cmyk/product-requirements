@@ -134,7 +134,7 @@ const getIssuerNavSections = (
       { href: '/issuer/warehouse', label: '仓单资产', icon: Warehouse },
       { href: '/issuer/warehouse/pledge-pool', label: '仓单借款/还款', icon: PoolIcon },
       { href: '/issuer/warehouse/wallet', label: '用户钱包', icon: Wallet },
-      { href: '/issuer/warehouse/burn', label: '代币销毁', icon: Flame },
+      // V9.111 销毁本期全关：侧栏「代币销毁」入口移除（功能保留日后可开，路由保留直接访问提示不可用）
     ],
   },
 ];

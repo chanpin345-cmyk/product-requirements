@@ -67,7 +67,18 @@ export default function ScfBurnsPage() {
           <Flame className="h-6 w-6 text-red-600" />
           销毁信息
         </h1>
-              </div>
+      </div>
+
+      {/* V9.111 销毁本期全关：历史留痕只读保留，本期不产生新销毁 */}
+      <div className="rounded-xl border-2 border-gray-300 bg-gray-50 p-4 flex items-start gap-3">
+        <div className="h-10 w-10 rounded-lg bg-gray-400 text-white flex items-center justify-center shrink-0">
+          <Flame className="h-5 w-5" />
+        </div>
+        <div>
+          <div className="font-semibold text-gray-700">销毁功能本期暂不可用</div>
+          <div className="text-xs text-gray-500 mt-0.5">销毁入口已下线（商户与汇银侧均不可操作）；本页保留历史销毁留痕只读展示，本期不产生新销毁记录。功能保留，后续版本按需开启。</div>
+        </div>
+      </div>
 
       {!mounted ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-gray-400" /></div>

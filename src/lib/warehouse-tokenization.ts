@@ -3105,14 +3105,7 @@ export function approvePledgeFinSpecialistReject(
   const pledge = state.pledge;
   if (pledge.rejectedToRole !== 'fin_manager_review') return null;
   if (!can(operator.position, 'pledge.second_release')) return null;
-  // RWA 代币返还商户（联动记账——从质押池地址退回商户共用地址）
-  walletDeposit('merchant', {
-    fromAddress: getPledgePoolConfig().rwaReceiveAddress,
-    fromLabel: '汇银质押池（驳回释放返还）',
-    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
-    amount: pledge.tokenAmount,
-    note: `驳回释放返还 · ${pledge.receiptNo}`,
-  });
+  // V9.110/V9.111：approved 态代币仍在商户托管（未入池）——驳回无释放动作，退业务主管重审
   const now = nowIso();
   const record: PledgeRecord = {
     ...pledge,

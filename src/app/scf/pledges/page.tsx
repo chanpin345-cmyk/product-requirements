@@ -158,6 +158,8 @@ export default function ScfPledgesPage() {
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [amountInput, setAmountInput] = useState('');
+  /** V9.111 财务驳回退回重审模式：初审弹窗仅开放合同替换（金额/利率/周期只读定死；合同可换，其余不可动） */
+  const [finRejectResubmit, setFinRejectResubmit] = useState(false);
   // V9.84 审核备注：初审（运营专员）/复核（业务主管）/放款确认（财务管理岗）弹窗输入，通过后落库供后续环节查看
   const [firstApproveNote, setFirstApproveNote] = useState('');
   const [secondApproveNote, setSecondApproveNote] = useState('');
@@ -658,10 +660,13 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setAmountInput(String(pledge.referenceAmount ?? pledge.approvedAmount));
-                            // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）
-                            setRateInput(String(poolConfig?.annualRate ?? 8.5));
-                            setTermInput(String(pledge.termDays));
+                            // V9.111 财务驳回退回重审（rejectedToRole=fin_specialist 后回到初审）：仅可换合同——金额/利率/周期定死只读
+                            const isFinRejectResubmit = pledge.rejectedToRole === 'fin_specialist' || pledge.rejectedToRole === 'fin_manager_review';
+                            setFinRejectResubmit(isFinRejectResubmit);
+                            setAmountInput(String(pledge.approvedAmount ?? pledge.referenceAmount ?? ''));
+                            // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）；财务驳回重审态定死已有值
+                            setRateInput(String(pledge.annualRate ?? poolConfig?.annualRate ?? 8.5));
+                            setTermInput(String(pledge.loanTermDays ?? pledge.termDays));
                             // V9.35：审批合同文件——打开时重置四类槽位（驳回重提场景可回显此前已传合同）
                             {
                               const prev = pledge.contracts || [];
@@ -673,7 +678,7 @@ export default function ScfPledgesPage() {
                             setApproveDialogOpen(true);
                           }}
                         >
-                          <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> 审批
+                          <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> {pledge.rejectedToRole === 'fin_specialist' || pledge.rejectedToRole === 'fin_manager_review' ? '重审（仅可换合同）' : '审批'}
                         </Button>
                       )}
                       {/* V9.38：行级「驳回」按钮移除——驳回功能已内联于审批弹窗底部 */}
@@ -926,9 +931,16 @@ export default function ScfPledgesPage() {
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               {/* V9.50 更新文件展示模块：本轮新上传/替换材料（log 为空整块隐藏） */}
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
+              {/* V9.111 财务驳回退回重审：仅可换合同——金额/利率/周期定死只读 */}
+              {finRejectResubmit && (
+                <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-800 space-y-1">
+                  <div className="font-medium">财务驳回退回重审 · 仅可更换合同文件</div>
+                  <div>核定金额/年化利率/借款周期已定死不可修改；材料与物品信息锁定不可改；仅可重新上传业务员上传的借款合同/质押合同（担保合同与附件可选传）——重审通过后重走复核。</div>
+                </div>
+              )}
               <div className="space-y-1.5">
-                <Label>人工核定放款金额（USDC）</Label>
-                <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
+                <Label>人工核定放款金额（USDC）{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死 · 不可修改）</span>}</Label>
+                <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 {/* V9.67 修订四：单笔与多笔累计双维度授信门控——超限实时提醒且不可审批通过（触发重新调整授信结果） */}
                 {(() => {
                   const amount = Number(amountInput);
@@ -946,12 +958,12 @@ export default function ScfPledgesPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>年化利率（%）<span className="text-red-500">*</span></Label>
-                  <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" />
+                  <Label>年化利率（%）<span className="text-red-500">*</span>{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死）</span>}</Label>
+                  <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>借款周期（天）<span className="text-red-500">*</span></Label>
-                  <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" />
+                  <Label>借款周期（天）<span className="text-red-500">*</span>{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死）</span>}</Label>
+                  <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 </div>
               </div>
               {/* V9.35 审批合同文件（替代原合同编号 + 单合同文件）：借款合同/质押合同必传、担保合同选传、更多合同文件 */}
@@ -1016,17 +1028,19 @@ export default function ScfPledgesPage() {
             <Textarea value={firstApproveNote} onChange={(e) => setFirstApproveNote(e.target.value)} rows={2} placeholder="如：核定金额与报关价匹配，质押率在授信范围内，同意提交复核" />
           </div>
           <DialogFooter>
-            {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
-            <Button
-              variant="outline"
-              className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
-            >
-              <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
-            </Button>
+            {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作；V9.111 财务驳回重审模式隐藏驳回（已驳回过，仅可换合同重提） */}
+            {!finRejectResubmit && (
+              <Button
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50"
+                onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+              >
+                <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
+              </Button>
+            )}
             <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleApprove} disabled={submitting || (Number(amountInput) > 0 && !getCreditHeadroomForAmount(Number(amountInput)).ok)}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-              初审通过 · 提交业务主管复核
+              {finRejectResubmit ? '重审通过 · 提交业务主管复核（合同已更换）' : '初审通过 · 提交业务主管复核'}
             </Button>
           </DialogFooter>
         </DialogContent>

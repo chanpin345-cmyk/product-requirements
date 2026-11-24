@@ -1827,7 +1827,8 @@ export default function PledgePoolPage() {
                       该仓单已铸造仓单数字凭证，材料沿用铸币存档（不可修改）；如有变化可在下方补充材料中说明。
                     </div>
                   )}
-                  <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} />
+                  {/* V9.111 材料追加规则：铸币后补充材料仅可追加（不可删/不可换）；未铸币（首押可改期）仍可增删 */}
+                  <PledgeExtraMaterialsUploadList files={pledgeExtraMaterials} onChange={setPledgeExtraMaterials} appendOnly={materialsLocked} />
                   <div className="flex items-center justify-between gap-2">
                     <Button variant="ghost" onClick={() => setPledgeStep(2)}>← 返回品类数量</Button>
                     <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={goPledgeStep4}>

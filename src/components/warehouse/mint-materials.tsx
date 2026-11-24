@@ -294,9 +294,11 @@ function materialDocRows(label: string, file: MintMaterialFile): [string, string
  * 质押补充材料上传区（V9.50）：自由命名 · 可多份 · 可增删/重传/预览（选传，不设数量上限）。
  * 与五类材料区分：五类必传不可移除；补充材料按 id 增删改，重传同 id 覆盖（提交时 diff 判 replaced）。
  */
-export function PledgeExtraMaterialsUploadList({ files, onChange }: {
+export function PledgeExtraMaterialsUploadList({ files, onChange, appendOnly = false }: {
   files: PledgeExtraMaterialFile[];
   onChange: (updater: (prev: PledgeExtraMaterialFile[]) => PledgeExtraMaterialFile[]) => void;
+  /** V9.111 材料追加规则：铸币后补充材料仅可追加（append）——不可删除、不可重传替换（映射关系更新、token 不变） */
+  appendOnly?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -312,6 +314,11 @@ export function PledgeExtraMaterialsUploadList({ files, onChange }: {
     try {
       const dataUrl = await readFileAsDataUrl(f);
       const base = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' };
+      if (replaceId && appendOnly) {
+        // V9.111 appendOnly：铸币后不可重传替换——仅可追加新文件（映射关系更新、代币不变）
+        toast.warning('材料已锁定 · 仅可追加', { description: '核心五类材料铸币后锁定不可改；补充材料仅可追加新文件，不可替换或删除已有材料（映射关系更新、代币不变）' });
+        return;
+      }
       if (replaceId) {
         // 重新上传：同 id 覆盖（uploadedAt 更新 → 提交时 diff 判 replaced）
         onChange((prev) => prev.map((x) => (x.id === replaceId ? { ...x, ...base } : x)));
@@ -325,6 +332,11 @@ export function PledgeExtraMaterialsUploadList({ files, onChange }: {
   };
 
   const handleRemove = (id: string) => {
+    // V9.111 appendOnly：铸币后补充材料不可删除（仅追加）
+    if (appendOnly) {
+      toast.warning('材料已锁定 · 仅可追加', { description: '补充材料铸币后仅可追加新文件，不可删除已有材料' });
+      return;
+    }
     onChange((prev) => prev.filter((f) => f.id !== id));
     if (previewId === id) setPreviewId(null);
   };
@@ -367,23 +379,26 @@ export function PledgeExtraMaterialsUploadList({ files, onChange }: {
                 <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-blue-600 hover:text-blue-700" onClick={() => setPreviewId(file.id)}>
                   <Eye className="h-3.5 w-3.5 mr-0.5" /> 预览
                 </Button>
-                <label className="inline-flex items-center h-7 px-2.5 rounded-md text-xs cursor-pointer border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
-                  {busy ? '读取中…' : '重新上传'}
+                <label className={`inline-flex items-center h-7 px-2.5 rounded-md text-xs transition-colors ${appendOnly ? 'cursor-not-allowed border border-gray-100 bg-gray-50 text-gray-300' : 'cursor-pointer border border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                  {busy ? '读取中…' : appendOnly ? '已锁定' : '重新上传'}
                   <input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.webp"
                     className="hidden"
-                    disabled={busy}
+                    disabled={busy || appendOnly}
                     onChange={(e) => { void handlePick(e.target.files?.[0], file.id); e.target.value = ''; }}
                   />
                 </label>
-                <button
-                  type="button"
-                  className="h-7 w-7 rounded-md flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                  onClick={() => handleRemove(file.id)}
-                >
-                  <XCircle className="h-4 w-4" />
-                </button>
+                {/* V9.111 appendOnly：铸币后补充材料不可删除（仅追加），删除按钮隐藏 */}
+                {!appendOnly && (
+                  <button
+                    type="button"
+                    className="h-7 w-7 rounded-md flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                    onClick={() => handleRemove(file.id)}
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
           ))}
