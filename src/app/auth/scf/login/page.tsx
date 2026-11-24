@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDemoMode } from '@/contexts/demo-mode-context';
+import { verifyOrgAccount } from '@/lib/scf-roles';
 import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
 import { setScfLoginRole, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
@@ -52,12 +53,19 @@ export default function ScfLoginPage() {
         setError('请输入有效的邮箱地址（内部邮箱格式）');
         return;
       }
+      // V9.113 白名单注册账户优先校验（注册制账户与演示账户并存）
+      const orgAccount = verifyOrgAccount(account.username, account.password);
       const stored = getScfAccount();
-      if (account.username.trim() !== stored.username || account.password !== stored.password) {
+      if (!orgAccount && (account.username.trim() !== stored.username || account.password !== stored.password)) {
         setError('邮箱或密码不正确（演示账户：scf@huiyin-warehouse.com，初始密码 Huiyin@2026）');
         return;
       }
-      setScfLoginRole(role);
+      // V9.113 注册账户登录时以其注册角色为默认选中（可改选）
+      if (orgAccount && ['ops_specialist', 'biz_supervisor', 'fin_specialist', 'fin_manager'].includes(orgAccount.role)) {
+        setRole(orgAccount.role as typeof role);
+      }
+      const effectiveRole = orgAccount && ['ops_specialist', 'biz_supervisor', 'fin_specialist', 'fin_manager'].includes(orgAccount.role) ? (orgAccount.role as typeof role) : role;
+      setScfLoginRole(effectiveRole);
       // 同步演示控制台角色，便于浮窗身份联动
       if (!demoModeEnabled) toggleDemoMode();
       switchRole('scf_huiyin');
@@ -126,6 +134,10 @@ export default function ScfLoginPage() {
                     <Label htmlFor="scf-password">密码</Label>
                     <Link href="/auth/scf/forgot-password" className="text-xs text-emerald-700 hover:underline">忘记密码？</Link>
                   </div>
+                  {/* V9.113 白名单邀请注册入口（机构注册制） */}
+                  <Link href="/auth/scf/register" className="text-xs text-emerald-600 hover:underline inline-flex items-center gap-1">
+                    <User className="h-3 w-3" /> 白名单邀请注册（合作企业邮箱自助开通）
+                  </Link>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input

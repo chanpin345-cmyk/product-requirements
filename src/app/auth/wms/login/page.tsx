@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import { getWmsAccount, WMS_DEFAULT_ACCOUNT } from '@/lib/wms-auth';
+import { verifyOrgAccount } from '@/lib/scf-roles';
 
 /**
  * 汇银无锡仓 · 仓库管理系统（WMS）· 登录页（V9.29，仓库方独立视觉——琥珀主题，
@@ -52,7 +53,9 @@ export default function WmsLoginPage() {
         return;
       }
       const stored = getWmsAccount();
-      if (account.username.trim() !== stored.username || account.password !== stored.password) {
+      // V9.113 白名单注册账户优先校验（注册制账户与演示账户并存）
+      const orgAccount = verifyOrgAccount(account.username, account.password);
+      if (!orgAccount && (account.username.trim() !== stored.username || account.password !== stored.password)) {
         setError('邮箱或密码不正确（演示账户：wms@huiyin-warehouse.com，初始密码 Wms@2026）');
         return;
       }
@@ -121,6 +124,8 @@ export default function WmsLoginPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="wms-password">密码</Label>
+                    {/* V9.113 白名单邀请注册入口（机构注册制） */}
+                    <Link href="/auth/wms/register" className="text-xs text-amber-700 hover:underline">白名单邀请注册</Link>
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
