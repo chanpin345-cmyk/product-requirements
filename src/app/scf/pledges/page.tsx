@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle, ShieldCheck, Scale } from 'lucide-react';
+import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle, ShieldCheck, Scale, ReceiptText } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
 import { formatWalletAmount, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, getWalletTransferQuote, requestWalletVerificationCode, useMpcWalletSignal } from '@/lib/mpc-wallet';
@@ -32,6 +32,7 @@ import {
   getPledgeFullTermInterest, getPledgeAnnualRate, getPledgeLoanTermDays, PLEDGE_CONTRACT_LABELS, type PledgeContractFile,
   getItemRemainingShelfDays, formatRemainingShelfDays,
   approvePledgeFinSpecialistReject, rejectPledgeFinSpecialistReject,
+  assignDebtCertMintTask, type PledgeRecord,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
@@ -166,6 +167,9 @@ export default function ScfPledgesPage() {
   const [releaseConfirmNote, setReleaseConfirmNote] = useState('');
   // V9.88 财务主管复核财务专员驳回：弹窗目标与意见输入（同意=可附意见；拒绝=拒绝理由必填）
   const [rejectReviewDialogOpen, setRejectReviewDialogOpen] = useState(false);
+  /** V9.111 修订八：债权收益权凭证铸造任务（财务主管发起 → 派合约技术服务方） */
+  const [debtCertDialogOpen, setDebtCertDialogOpen] = useState(false);
+  const [debtCertTarget, setDebtCertTarget] = useState<{ receiptId: string; pledgeId: string; receiptNo: string } | null>(null);
   const [rejectReviewNote, setRejectReviewNote] = useState('');
   /** V9.35 审批合同文件：借款合同/质押合同必传、担保合同选传 + 更多合同文件（替代原合同编号 + 单合同文件） */
   const [contractLoan, setContractLoan] = useState<PreviewableFile | null>(null);
@@ -416,6 +420,26 @@ export default function ScfPledgesPage() {
     return '驳回后发行方可修改并重新提交';
   })();
 
+  /** V9.111 修订八：发起「铸造债权收益权数字凭证」任务（派合约技术服务方） */
+  const handleAssignDebtCertTask = () => {
+    if (!debtCertTarget) return;
+    setSubmitting(true);
+    try {
+      const result = assignDebtCertMintTask(debtCertTarget.receiptId, getScfOperator());
+      if (!result) {
+        toast.error('任务发起失败', { description: '该记录状态已变更或任务已发起，请刷新后重试' });
+        return;
+      }
+      toast.success('铸造任务已发起 · 已派发合约技术服务方', {
+        description: `${debtCertTarget.receiptNo} 的债权收益权数字凭证铸造任务已派发给 Starry 合约技术服务机构，交付完成后凭证进入汇银托管钱包（债权凭证页可见）`,
+      });
+      setDebtCertDialogOpen(false);
+      setDebtCertTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleReject = async () => {
     if (!selectedReceiptId || !selected) return;
     if (!rejectReason.trim()) {
@@ -602,6 +626,8 @@ export default function ScfPledgesPage() {
                 currentStatus === 'approved' && pledge.rejectedToRole === 'fin_manager_review' ? { text: '放款初审驳回 · 待财务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 currentStatus === 'approved' && pledge.rejectedToRole === 'fin_specialist' ? { text: '驳回被拒 · 待放款初审重审', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 currentStatus === 'approved' ? { text: '凭证已铸 · 待放款', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
+                currentStatus === 'accruing' && pledge.debtCertTask?.status === 'minted' ? { text: '已放款 · 债权凭证已铸', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
+                currentStatus === 'accruing' && pledge.debtCertTask?.status === 'pending_task' ? { text: '已放款 · 凭证铸造任务待交付', cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100' } :
                 currentStatus === 'accruing' ? { text: '已放款', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
                 null;
               return (
@@ -732,6 +758,20 @@ export default function ScfPledgesPage() {
                           }}
                         >
                           <CircleDollarSign className="h-3.5 w-3.5 mr-1" /> 确认放款
+                        </Button>
+                      )}
+                      {/* V9.111 修订八：财务主管放款后发起「铸造债权收益权数字凭证」任务 → 派合约技术服务方 */}
+                      {currentStatus === 'accruing' && !pledge.debtCertTask?.status && can('pledge.second_release') && (
+                        <Button
+                          size="sm"
+                          className="bg-violet-600 hover:bg-violet-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDebtCertTarget({ receiptId: receipt.id, pledgeId: pledge.id, receiptNo: pledge.receiptNo });
+                            setDebtCertDialogOpen(true);
+                          }}
+                        >
+                          <ReceiptText className="h-3.5 w-3.5 mr-1" /> 铸造债权收益权凭证
                         </Button>
                       )}
                     </div>
@@ -1436,6 +1476,37 @@ export default function ScfPledgesPage() {
         operator={{ name: getScfOperator().label }}
         scopeLabel={`${receiptFilter.trim() ? '筛选结果' : '全部'} · ${statementEntries.length} 张仓单`}
       />
+
+      {/* V9.111 修订八：发起「铸造债权收益权数字凭证」任务弹窗（财务主管 · 放款后） */}
+      <Dialog open={debtCertDialogOpen} onOpenChange={setDebtCertDialogOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ReceiptText className="h-5 w-5 text-violet-600" />
+              发起铸造 · 债权收益权数字凭证
+            </DialogTitle>
+          </DialogHeader>
+          {debtCertTarget && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{debtCertTarget.receiptNo}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">承接方</span><span className="font-medium">Starry 合约技术服务机构</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">交付物</span><span className="font-medium text-xs">凭证合约地址 / 铸造 TxHash / 凭证符号 / 铸造数量</span></div>
+              </div>
+              <div className="text-[11px] text-gray-500 leading-relaxed">
+                发起后铸造任务派发至中介门户（合约技术服务机构）；其完成铸造交付后，债权收益权数字凭证进入汇银托管钱包（债权凭证页可见），本笔借款单标记「凭证已铸」。
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDebtCertDialogOpen(false)}>取消</Button>
+            <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleAssignDebtCertTask} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
+              发起铸造任务
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

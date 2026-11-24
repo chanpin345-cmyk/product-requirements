@@ -41,6 +41,7 @@ import {
   Bot,
   CheckCircle2,
   Loader2,
+  ReceiptText,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
@@ -67,7 +68,8 @@ import {
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
 import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
 import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
-import { startContractDeployment, completeMintDelivery, getReceiptWithState, useWarehouseTokenizationSignal } from '@/lib/warehouse-tokenization';
+import { startContractDeployment, completeMintDelivery, getReceiptWithState, useWarehouseTokenizationSignal, completeDebtCertMint, getPledgeAnnualRate, getPledgeLoanTermDays } from '@/lib/warehouse-tokenization';
+import { formatReceiptValue } from '@/lib/warehouse-receipts';
 import { MintMaterialsInlineList } from '@/components/warehouse/mint-materials';
 import { toast } from 'sonner';
 
@@ -542,6 +544,10 @@ const isContractInfoEntryTask = (task: Task) =>
 const isWarehouseMintTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('仓单代币化铸币');
 
+/** V9.111 修订八：债权收益权数字凭证铸造任务（汇银财务主管放款后派发 → 合约技术服务方交付） */
+const isDebtCertMintTask = (task: Task) =>
+  myType === 'contract_tech_firm' && (task.taskName || '').includes('债权收益权数字凭证铸造');
+
 const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
   return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
 };
@@ -931,6 +937,67 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
       return;
     }
 
+    // V9.111 修订八：债权收益权凭证铸造任务免审核——交付信息直接铸造 DebtCertificate（进汇银托管钱包），任务即时完成
+    if (isDebtCertMintTask(task)) {
+      const debtAssignment = getAssignmentByTaskId(task.id);
+      const debtReceiptId = debtAssignment?.assetId || '';
+      if (!warehouseMintForm.contractAddress.trim() || !warehouseMintForm.mintTxHash.trim() || !warehouseMintForm.tokenSymbol.trim()) {
+        toast.error('请填写凭证合约地址、铸造交易哈希与凭证符号');
+        return;
+      }
+      const cert = completeDebtCertMint(
+        debtReceiptId,
+        {
+          contractAddress: warehouseMintForm.contractAddress.trim(),
+          tokenSymbol: warehouseMintForm.tokenSymbol.trim(),
+          mintTxHash: warehouseMintForm.mintTxHash.trim(),
+        },
+        currentIntermediary?.contactPerson || 'Starry 合约技术服务机构',
+      );
+      if (!cert) {
+        toast.error('凭证铸造失败', { description: '该借款单的任务状态已变更（可能已交付），请刷新后重试' });
+        return;
+      }
+      // 铸造成功后才标记任务 completed（失败早退不标记——避免任务卡成 completed 无法重试）
+      if (debtAssignment) {
+        updateIssuerTaskAssignmentById(debtAssignment.id, { status: 'completed' });
+        appendTaskOperationLog({
+          assignmentId: debtAssignment.id,
+          assetId: debtAssignment.assetId,
+          assetName: debtAssignment.assetName,
+          intermediaryId: debtAssignment.intermediaryId,
+          intermediaryName: debtAssignment.intermediaryName,
+          intermediaryType: myType,
+          taskType: debtAssignment.taskType,
+          operation: 'submitted',
+          operator: currentIntermediary.contactPerson,
+          detail: '债权收益权数字凭证铸造交付完成，凭证进入汇银托管钱包。',
+        });
+        setAssignmentRefreshKey((prev) => prev + 1);
+      }
+      // 同步合约工作台记录（starrysea_contract_records）
+      appendContractRecord({
+        assetName: debtAssignment?.assetName || task.project,
+        project: task.project,
+        client: task.client,
+        chain: 'starrysea',
+        contractAddress: cert.contractAddress,
+        tokenSymbol: cert.tokenSymbol,
+        mintTxHash: cert.mintTxHash,
+        mintedAmount: 1,
+        note: warehouseMintForm.note.trim() || note.trim(),
+        techLead: currentIntermediary?.contactPerson || '孙工',
+      });
+      setTaskStatusOverrides((prev) => ({ ...prev, [task.id]: 'completed' }));
+      setSelectedTask((prev) => (prev?.id === task.id ? { ...prev, status: 'completed' } : prev));
+      setUploadFile(null);
+      setSelectedTask(null);
+      setShowTaskDialog(false);
+      toast.success('债权收益权凭证铸造完成', {
+        description: `${cert.certNo}（${cert.tokenSymbol}）已进入汇银托管钱包，汇银 SCF 债权凭证页实时可见。`,
+      });
+      return;
+    }
     const assignment = getAssignmentByTaskId(task.id);
 
     if (assignment) {
@@ -1540,6 +1607,70 @@ const onboardingRecord = registeredIntermediary
                       </div>
                       <div className="rounded-lg border bg-emerald-50 p-3 text-xs text-emerald-800">
                         提交后：仓单状态推进至「代币已交付发行方」，发行方门户实时刷新，可前往「汇银质押池」发起质押融资；记录同步至合约工作台与汇银供应链金融后台。
+                      </div>
+                    </div>
+                  )}
+                  {/* V9.111 修订八：债权收益权数字凭证铸造交付表单（汇银财务主管派发任务 → 填交付信息完成铸造，免审核） */}
+                  {isDebtCertMintTask(selectedTask) && (
+                    <div className="space-y-4 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
+                      <div className="flex items-center gap-2">
+                        <ReceiptText className="h-4 w-4 text-violet-700" />
+                        <p className="text-sm font-semibold text-violet-900">债权收益权数字凭证铸造交付</p>
+                        <p className="text-xs text-gray-500">完成凭证合约部署与铸造 → 填写交付信息提交（免审核）</p>
+                      </div>
+                      {(() => {
+                        const debtAssignment = getAssignmentByTaskId(selectedTask.id);
+                        const debtReceiptId = debtAssignment?.assetId || '';
+                        const view = debtReceiptId ? getReceiptWithState(debtReceiptId) : null;
+                        const pledge = view?.state.pledge;
+                        if (!pledge) return null;
+                        return (
+                          <div className="rounded-lg border border-violet-200 bg-white p-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
+                            <div className="flex justify-between"><span className="text-gray-500">底层仓单</span><span className="font-medium font-mono">{pledge.receiptNo}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-500">借款单</span><span className="font-medium font-mono">{pledge.id.slice(0, 18)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-500">放款本金（面额）</span><span className="font-bold text-violet-700">{formatReceiptValue(pledge.approvedAmount)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-500">年化利率 / 借款周期</span><span className="font-medium">{getPledgeAnnualRate(pledge)}% / {getPledgeLoanTermDays(pledge)} 天</span></div>
+                          </div>
+                        );
+                      })()}
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">凭证合约地址 *</Label>
+                        <Input
+                          value={warehouseMintForm.contractAddress}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, contractAddress: e.target.value })}
+                          placeholder="0x…（债权收益权凭证合约地址）"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">凭证符号 *</Label>
+                        <Input
+                          value={warehouseMintForm.tokenSymbol}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, tokenSymbol: e.target.value })}
+                          placeholder="如 DC-101-0001"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">铸造交易哈希 *</Label>
+                        <Input
+                          value={warehouseMintForm.mintTxHash}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, mintTxHash: e.target.value })}
+                          placeholder="0x…"
+                          className="font-mono"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label className="text-xs text-gray-600">交付说明（选填）</Label>
+                        <Textarea
+                          value={warehouseMintForm.note}
+                          onChange={(e) => setWarehouseMintForm({ ...warehouseMintForm, note: e.target.value })}
+                          placeholder="填写交付说明，例如部署环境、凭证发行参数、需汇银关注的事项"
+                          className="min-h-16"
+                        />
+                      </div>
+                      <div className="rounded-lg border bg-violet-50 p-3 text-xs text-violet-800">
+                        提交后：债权收益权数字凭证铸造进入汇银托管钱包（凭证持有方=汇银），汇银 SCF「债权凭证」页与托管系统实时可见；记录同步至合约工作台。
                       </div>
                     </div>
                   )}
