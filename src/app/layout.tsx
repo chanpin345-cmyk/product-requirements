@@ -4,8 +4,6 @@ import "./globals.css";
 import { I18nProvider } from "@/i18n";
 import { AuthProvider } from "@/contexts/auth-context";
 import { DemoModeProvider } from "@/contexts/demo-mode-context";
-import { InvestorDataProvider } from "@/contexts/investor-data-context";
-import { NAVDataProvider } from "@/contexts/nav-data-context";
 import { Toaster } from "@/components/ui/sonner";
 import { DemoModeSwitcher } from "@/components/common/demo-mode-switcher";
 
@@ -71,13 +69,7 @@ export default function RootLayout({
         <DemoModeProvider>
           <AuthProvider>
             <I18nProvider>
-              <InvestorDataProvider>
-                <NAVDataProvider>
-                  {children}
-                  <Toaster richColors position="top-right" />
-                  <DemoModeSwitcher />
-                </NAVDataProvider>
-              </InvestorDataProvider>
+              {children}
             </I18nProvider>
           </AuthProvider>
         </DemoModeProvider>

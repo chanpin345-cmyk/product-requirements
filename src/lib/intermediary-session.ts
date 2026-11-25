@@ -27,18 +27,8 @@ export interface IntermediarySession {
 
 function getDemoIntermediaryEmailByRole(role: DemoRole | null): string | null {
   switch (role) {
-    case 'intermediary_licensed':
-    case 'issuer_intermediary':
-      return 'ops@hkvasp.com';
-    case 'intermediary_law':
-      return 'partner@globallaw.com';
-    case 'intermediary_accounting':
-      return 'audit@kpmg.com';
-    case 'intermediary_security':
-      return 'security@securechain.io';
-    case 'intermediary_secretary':
-      return 'secretary@victoriafund.hk';
     case 'intermediary_contract_tech':
+      return 'tech@chaincontract.io';
       return 'tech@chaincontract.io';
     default:
       return null;
@@ -90,21 +80,7 @@ export function isCustomRegisteredIntermediary(email: string) {
 }
 
 export function mapIntermediaryTypeToDemoRole(type: IntermediaryType): DemoRole {
-  switch (type) {
-    case 'fund_secretary':
-      return 'intermediary_secretary';
-    case 'law_firm':
-      return 'intermediary_law';
-    case 'accounting_firm':
-      return 'intermediary_accounting';
-    case 'security_audit_firm':
-      return 'intermediary_security';
-    case 'contract_tech_firm':
-      return 'intermediary_contract_tech';
-    case 'licensed_entity':
-    case 'rating_agency':
-    case 'valuation_agency':
-    default:
-      return 'intermediary_licensed';
-  }
+  // 纯仓单项目：仅合约技术服务机构有演示身份，其余类型统一回落
+  if (type === 'contract_tech_firm') return 'intermediary_contract_tech';
+  return 'intermediary_contract_tech';
 }

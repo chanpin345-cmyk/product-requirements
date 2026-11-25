@@ -22,9 +22,7 @@ import {
   Briefcase,
   Landmark,
 } from 'lucide-react';
-import { useInvestorData } from '@/contexts/investor-data-context';
 import { useDemoMode } from '@/contexts/demo-mode-context';
-import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
 import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
 import {
   getIntermediaryType,
@@ -56,41 +54,6 @@ const MOCK_NOTIFICATIONS: Notification[] = [
   { id: '6', type: 'info', title: '白名单更新', description: '5个新钱包地址已加入绿色能源收益基金白名单', timestamp: '5小时前', read: true },
 ];
 
-const INVESTOR_STATIC_NOTIFICATIONS: Notification[] = [
-  {
-    id: 'investor-platform-1',
-    type: 'info',
-    title: '平台提醒：KYC 资料有效期更新',
-    description: '平台已更新投资者认证资料有效期提示，认购前请确认认证状态可用。',
-    timestamp: '20分钟前',
-    read: false,
-    actionUrl: '/investor/settings',
-    actionLabel: '查看认证',
-    source: 'platform',
-  },
-  {
-    id: 'investor-issuer-1',
-    type: 'success',
-    title: '发行方公告：全球美元货币市场基金月报已发布',
-    description: '富通资管发布了最新运营月报，包含资产规模、NAV 和收益分配说明。',
-    timestamp: '1小时前',
-    read: false,
-    actionUrl: '/investor/assets/1',
-    actionLabel: '查看产品',
-    source: 'issuer',
-  },
-  {
-    id: 'investor-issuer-2',
-    type: 'warning',
-    title: '发行方通知：绿色能源基础设施基金赎回窗口即将开启',
-    description: '下一期赎回窗口将在 3 个工作日后开启，请提前确认持仓和钱包状态。',
-    timestamp: '昨天',
-    read: true,
-    actionUrl: '/investor/redemptions',
-    actionLabel: '查看赎回',
-    source: 'issuer',
-  },
-];
 
 const INTERMEDIARY_STATIC_NOTIFICATIONS: Notification[] = [
   {
@@ -125,7 +88,6 @@ const TYPE_CONFIG = {
 export function NotificationCenter() {
   const router = useRouter();
   const pathname = usePathname() || '/';
-  const { subscriptions, dividendBatches } = useInvestorData();
   const { currentRole } = useDemoMode();
   const isInvestorPortal = pathname === '/' || pathname.startsWith('/investor') || pathname.startsWith('/auth/investor');
   const isIntermediaryPortal = pathname.startsWith('/intermediary');
@@ -135,8 +97,6 @@ export function NotificationCenter() {
   const isWmsPortal = pathname.startsWith('/wms');
   // WMS 保税仓后台：实时读取仓单状态机待办（待锁仓 / 待解锁凭证），与凭证工作台数字一致
   const warehouseSignal = useWarehouseTokenizationSignal();
-  const pendingSubscriptions = subscriptions.filter(s => ['pending_payment', 'pending_confirmation'].includes(s.status));
-  const pendingDividends = dividendBatches.filter(d => d.status === 'ready');
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
@@ -154,44 +114,13 @@ export function NotificationCenter() {
 
   const notifications = useMemo<Notification[]>(() => {
     if (isInvestorPortal) {
-      const investorTodoNotifications: Notification[] = [
-        {
-          id: 'investor-todo-dividend',
-          type: pendingDividends.length > 0 ? 'success' : 'info',
-          title: pendingDividends.length > 0 ? '我的下一步：领取待发放分红' : '我的下一步：浏览新的 数字化凭证产品',
-          description: pendingDividends.length > 0
-            ? `当前有 ${pendingDividends.length} 个分红批次可领取。`
-            : '查看资产风险、收益、锁定期和 KYC 门槛。',
-          timestamp: '刚刚',
-          read: false,
-          actionUrl: pendingDividends.length > 0 ? '/investor/dividends' : '/investor/assets',
-          actionLabel: pendingDividends.length > 0 ? '领取分红' : '浏览产品',
-          source: 'todo',
-        },
-        {
-          id: 'investor-todo-subscription',
-          type: pendingSubscriptions.length > 0 ? 'warning' : 'info',
-          title: pendingSubscriptions.length > 0 ? '我的下一步：跟进认购确认' : '我的下一步：查看交易记录',
-          description: pendingSubscriptions.length > 0
-            ? `${pendingSubscriptions.length} 笔认购仍在支付或链上确认中。`
-            : '复核认购、赎回和分红的完整流水。',
-          timestamp: '刚刚',
-          read: pendingSubscriptions.length === 0,
-          actionUrl: '/investor/subscriptions',
-          actionLabel: pendingSubscriptions.length > 0 ? '跟进认购' : '查看记录',
-          source: 'todo',
-        },
-      ];
-      return [...investorTodoNotifications, ...INVESTOR_STATIC_NOTIFICATIONS]
-        .filter(n => !hiddenIds.has(n.id))
-        .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
+      return [];
     }
 
     if (isIntermediaryPortal && intermediaryType) {
       const assignments = getStoredIssuerTaskAssignments().filter(
         a => a.intermediaryType === intermediaryType
       );
-      const reviewFeedbacks = getReviewFeedbacksForAudience(intermediaryType);
 
       const pendingTasks = assignments.filter(a => a.status === 'assigned' || a.status === 'in_progress');
       const rejectedTasks = assignments.filter(a => a.status === 'blocked');
@@ -227,20 +156,6 @@ export function NotificationCenter() {
         });
       }
 
-      if (reviewFeedbacks.length > 0) {
-        const firstFeedback = reviewFeedbacks[0];
-        intermediaryTodoNotifications.push({
-          id: 'intermediary-todo-review',
-          type: 'warning',
-          title: '审核反馈待处理',
-          description: `${firstFeedback.assetName} 有 ${reviewFeedbacks.length} 项审核反馈需要补正。`,
-          timestamp: '30分钟前',
-          read: false,
-          actionUrl: '/intermediary/workbench',
-          actionLabel: '查看反馈',
-          source: 'todo',
-        });
-      }
 
       const deadlineNearTasks = assignments.filter(a => {
         if (a.status === 'completed') return false;
@@ -579,8 +494,6 @@ export function NotificationCenter() {
     warehouseSignal,
     intermediaryType,
     currentRole,
-    pendingDividends.length,
-    pendingSubscriptions.length,
     readIds,
   ]);
 

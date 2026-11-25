@@ -1,6 +1,22 @@
 'use client';
 
-import { getSharedAssetById, getLifecycleStatusLabel, SHARED_TASK_STATUS_OPTIONS } from '@/lib/rwa-demo-shared';
+/** 纯仓单项目：原依赖 rwa-demo-shared（基金/债券资产库）——仓单任务 assetId=receiptId 查不到共享资产，
+ *  落 fallback（assetId 兜底）。此处内联最小替代，保持函数签名不变。 */
+const SHARED_TASK_STATUS_OPTIONS = [
+  { value: 'active', label: '已上线' },
+  { value: 'rejected', label: '已驳回' },
+  { value: 'pending_review', label: '审核中' },
+  { value: 'suspended', label: '暂停中' },
+  { value: 'liquidating', label: '清算中' },
+] as const;
+
+function getSharedAssetById(_id: string): { name: string; code: string; lifecycleStatus: string } | null {
+  return null;
+}
+
+function getLifecycleStatusLabel(status: string) {
+  return SHARED_TASK_STATUS_OPTIONS.find((item) => item.value === status)?.label || status;
+}
 
 export type IssuerTaskAssignmentStatus = 'assigned' | 'in_progress' | 'completed' | 'blocked';
 

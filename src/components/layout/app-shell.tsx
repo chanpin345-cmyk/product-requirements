@@ -79,7 +79,6 @@ import { NotificationCenter } from '@/components/common/notification-center';
 import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { Breadcrumb } from '@/components/common/breadcrumb';
-import { getReviewFeedbacksForAudience } from '@/lib/review-feedback';
 import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
 import {
   hasCompletedEnterpriseOnboarding,
@@ -110,24 +109,10 @@ type NavSectionConfig = {
 };
 
 // Navigation items for different user types
-const getInvestorNavItems = (_t: ReturnType<typeof useI18n>['t']) => [
-  { href: '/', label: '首页', icon: Home },
-  { href: '/investor/assets', label: '投资广场', icon: ShoppingBag, phase1: true },
-  { href: '/investor', label: '我的仪表盘', icon: LayoutDashboard },
-  { href: '/investor/smart-advisor', label: '智能投顾', icon: Sparkles },
-  { href: '/investor/community', label: '投资者社区', icon: MessageSquare },
-];
-
 const getIssuerNavSections = (
   _t: ReturnType<typeof useI18n>['t'],
   _options?: { licensedBrokerMode?: boolean },
 ): NavSectionConfig[] => [
-  {
-    title: '发行主线',
-    items: [
-      { href: '/issuer/assets', label: '资产管理', icon: Building2, phase2: true },
-    ],
-  },
   {
     title: '仓单数字化',
     items: [
@@ -155,84 +140,32 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
     title: '工作台',
     items: [
       { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-    ],
-  },
-];
-
-// 持牌券商 — 额外接管运营功能
-const getLicensedEntityNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
-  {
-    title: '工作台',
-    items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-      { href: '/intermediary/collaboration', label: '机构协作', icon: Briefcase, phase2: true },
-      { href: '/intermediary/operations/operations-dashboard', label: '运营数据仪表', icon: BarChart3, phase2: true },
-      { href: '/intermediary/operations/fundraising-wallets', label: '项目管理', icon: Wallet, phase2: true },
-      { href: '/intermediary/operations/task-templates', label: '任务模板管理', icon: LayoutTemplate, phase2: true },
-      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-    ],
-  },
-  {
-    title: '运营执行',
-    items: [
-      { href: '/intermediary/operations/whitelist', label: '白名单管理', icon: Snowflake, phase2: true },
-      { href: '/intermediary/operations/communications', label: '投资者沟通', icon: Megaphone, phase2: true },
-    ],
-  },
-];
-
-const getFundSecretaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
-  {
-    title: '工作台',
-    items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-      { href: '/intermediary/secretary-ops', label: '基金秘书总览', icon: ClipboardList, phase2: true },
-      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
-    ],
-  },
-];
-
-const getContractTechFirmNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
-  {
-    title: '工作台',
-    items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
       { href: '/intermediary/contract-projects', label: '合约工作台', icon: Cog, phase2: true },
-      { href: '/intermediary/files', label: '资料中心', icon: FolderOpen, phase2: true },
     ],
   },
 ];
+
+const getContractTechFirmNavSections = getIntermediaryNavSections;
 
 const INTERMEDIARY_ROLE_LINK_META: Record<IntermediaryType, { slug: string; label: string; shortLabel: string }> = {
-  licensed_entity: { slug: 'licensed-broker', label: '持牌券商', shortLabel: '券商' },
   law_firm: { slug: 'law-firm', label: '律师事务所', shortLabel: '律所' },
-  accounting_firm: { slug: 'accounting-firm', label: '会计事务所', shortLabel: '会计' },
+  accounting_firm: { slug: 'accounting-firm', label: '会计师事务所', shortLabel: '会计' },
   security_audit_firm: { slug: 'security-audit', label: '技术审计机构', shortLabel: '技审' },
   fund_secretary: { slug: 'fund-secretary', label: '基金秘书', shortLabel: '秘书' },
+  licensed_entity: { slug: 'licensed-broker', label: '持牌券商', shortLabel: '券商' },
   contract_tech_firm: { slug: 'contract-tech', label: '合约技术服务机构', shortLabel: '合约技术' },
 };
 
 const ROLE_BY_INTERMEDIARY_SLUG: Record<string, DemoRole> = {
-  'licensed-broker': 'intermediary_licensed',
-  'law-firm': 'intermediary_law',
-  'accounting-firm': 'intermediary_accounting',
-  'security-audit': 'intermediary_security',
-  'fund-secretary': 'intermediary_secretary',
   'contract-tech': 'intermediary_contract_tech',
 };
 
 const DEMO_INTERMEDIARY_EMAIL_BY_ROLE: Partial<Record<DemoRole, string>> = {
-  intermediary_licensed: 'ops@hkvasp.com',
-  intermediary_law: 'partner@globallaw.com',
-  intermediary_accounting: 'audit@kpmg.com',
-  intermediary_security: 'security@securechain.io',
-  intermediary_secretary: 'secretary@victoriafund.hk',
   intermediary_contract_tech: 'tech@chaincontract.io',
 };
 
 function getIntermediaryRoleMeta(role: DemoRole | null) {
-  const type = getIntermediaryType(role) || 'accounting_firm';
+  const type = getIntermediaryType(role) || 'contract_tech_firm';
   return INTERMEDIARY_ROLE_LINK_META[type];
 }
 
@@ -244,38 +177,6 @@ function withIntermediaryRoleParam(href: string, role: DemoRole | null) {
   const nextQuery = params.toString();
   return nextQuery ? `${path}?${nextQuery}` : path;
 }
-
-const getAdminNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionConfig[] => [
-  {
-    title: '总览与资产',
-    items: [
-      { href: '/admin/assets', label: '资产中心', icon: Building2, phase2: true },
-    ],
-  },
-  {
-    title: '准入审核',
-    items: [
-      { href: '/admin/kyc', label: '合格投资者审核', icon: Shield, phase2: true },
-      { href: '/admin/issuers', label: '发行方审核', icon: Landmark, phase2: true },
-      { href: '/admin/intermediaries', label: '中介机构审核', icon: Scale, phase2: true },
-    ],
-  },
-  {
-    title: '合规与风控',
-    items: [
-      { href: '/admin/asset-attributes', label: '资产属性配置', icon: Layers, phase2: true },
-    ],
-  },
-  {
-    title: '平台运营',
-    items: [
-      { href: '/admin/users', label: '用户管理', icon: Users, phase2: true },
-      { href: '/admin/admin-accounts', label: '管理员账户', icon: Shield, phase2: true },
-      { href: '/admin/support-tickets', label: '客服工单', icon: Headphones, phase2: true },
-      { href: '/admin/broadcast', label: '消息推送', icon: Megaphone, phase2: true },
-    ],
-  },
-];
 
 interface NavItemProps {
   href: string;
@@ -335,7 +236,7 @@ export function AppShell({ children }: AppShellProps) {
   const [issuerPendingCount, setIssuerPendingCount] = useState(0);
   const [intermediaryPendingCount, setIntermediaryPendingCount] = useState(0);
   const [currentIntermediaryEmail, setCurrentIntermediaryEmail] = useState<string | null>(() => getCurrentIntermediarySession()?.email || null);
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
   const router = useRouter();
   const { t } = useI18n();
   const { user, isAuthenticated, logout } = useAuth();
@@ -466,17 +367,10 @@ export function AppShell({ children }: AppShellProps) {
 
   const getNavSections = (): NavSectionConfig[] => {
     if (isCustodyPath) return getCustodyNavSections(t);
-    if (isAdminPath) return getAdminNavSections(t);
-    if (isIssuerPath) {
-      return getIssuerNavSections(t);
-    }
-    if (isIntermediaryPath) {
-      if (isLicensedIntermediary(currentRole)) return getLicensedEntityNavSections(t);
-      if (isFundSecretary(currentRole)) return getFundSecretaryNavSections(t);
-      if (isContractTechFirm(currentRole)) return getContractTechFirmNavSections(t);
-      return getIntermediaryNavSections(t);
-    }
-    return [{ title: undefined, items: getInvestorNavItems(t) }];
+    if (isIssuerPath) return getIssuerNavSections(t);
+    if (isIntermediaryPath) return getIntermediaryNavSections(t);
+    // 非四大门户路径（/wms、/wallet、/warehouse 官网等）：scf/wms/wallet 有各自 layout，默认空导航
+    return [];
   };
 
   const navSections = getNavSections();
@@ -486,22 +380,13 @@ export function AppShell({ children }: AppShellProps) {
     if (typeof window === 'undefined') return;
 
     const refreshPending = () => {
-      setIssuerPendingCount(getReviewFeedbacksForAudience('issuer').length);
+      setIssuerPendingCount(0);
 
       if (isIntermediaryPath) {
-        const roleType = isLicensedIntermediary(currentRole)
-          ? 'licensed_entity'
-          : isFundSecretary(currentRole)
-            ? 'fund_secretary'
-          : currentRole === 'intermediary_law'
-            ? 'law_firm'
-            : currentRole === 'intermediary_security'
-              ? 'security_audit_firm'
-              : 'accounting_firm';
         const pendingAssignments = getStoredIssuerTaskAssignments().filter(
-          (assignment) => assignment.intermediaryType === roleType && assignment.status !== 'completed',
+          (assignment) => assignment.intermediaryType === 'contract_tech_firm' && assignment.status !== 'completed',
         ).length;
-        setIntermediaryPendingCount(pendingAssignments + getReviewFeedbacksForAudience(roleType).length);
+        setIntermediaryPendingCount(pendingAssignments);
       } else {
         setIntermediaryPendingCount(0);
       }

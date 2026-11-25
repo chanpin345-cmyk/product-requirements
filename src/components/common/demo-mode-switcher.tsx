@@ -47,47 +47,20 @@ export function DemoModeSwitcher() {
 
   // 角色对应门户路由
   const getRoleRoute = (role: DemoRole): string => {
-    if (role.startsWith('investor_')) return '/investor';
-    if (role === 'issuer_project') return '/issuer';
-    if (role.startsWith('intermediary_')) {
-      const slugMap: Record<string, string> = {
-        intermediary_licensed: 'licensed-broker',
-        intermediary_law: 'law-firm',
-        intermediary_accounting: 'accounting-firm',
-        intermediary_security: 'security-audit',
-        intermediary_secretary: 'fund-secretary',
-        intermediary_contract_tech: 'contract-tech',
-      };
-      const slug = slugMap[role] || 'licensed-broker';
-      return `/intermediary?role=${slug}`;
-    }
+    if (role === 'issuer_project') return '/issuer/warehouse';
+    if (role === 'intermediary_contract_tech') return '/intermediary/workbench';
     if (role === 'scf_huiyin') return '/scf/dashboard';
     if (role === 'custody_system') return '/custody';
     if (role === 'wallet_console') return '/wallet';
     if (role === 'wms_warehouse') return '/wms';
-    if (role === 'admin') return '/admin';
-    return '/';
+    return '/warehouse';
   };
 
   // 获取角色对应的图标
   const getRoleIcon = (role: DemoRole) => {
     switch (role) {
-      case 'investor_retail':
-      case 'investor_accredited':
-      case 'investor_institutional':
-        return User;
       case 'issuer_project':
         return Building2;
-      case 'intermediary_law':
-        return Scale;
-      case 'intermediary_accounting':
-        return Calculator;
-      case 'intermediary_security':
-        return Lock;
-      case 'intermediary_secretary':
-        return FileText;
-      case 'intermediary_licensed':
-        return Landmark;
       case 'intermediary_contract_tech':
         return Cog;
       case 'scf_huiyin':
@@ -96,8 +69,8 @@ export function DemoModeSwitcher() {
         return Lock;
       case 'wallet_console':
         return Wallet;
-      case 'admin':
-        return Shield;
+      case 'wms_warehouse':
+        return Building2;
       default:
         return Briefcase;
     }

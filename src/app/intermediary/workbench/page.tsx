@@ -46,11 +46,6 @@ import {
 import { useRouter } from 'next/navigation';
 import { getIntermediaryType, useDemoMode, type IntermediaryType } from '@/contexts/demo-mode-context';
 import {
-  getReviewFeedbacksForAudience,
-  markReviewFeedbackResubmitted,
-  type ReviewFeedback,
-} from '@/lib/review-feedback';
-import {
   getStoredIssuerTaskAssignments,
   updateIssuerTaskAssignmentById,
   updateIssuerTaskAssignmentsForAssetAndType,
@@ -66,8 +61,6 @@ import {
   INTERMEDIARY_UPLOAD_MAX_SIZE_MB,
 } from '@/lib/intermediary-upload-rules';
 import { getStatusClassName, getStatusLabel } from '@/lib/status-dictionary';
-import { getStoredProducts, saveStoredProducts } from '@/lib/product-utils';
-import { getRwaWorkflowState, upsertRwaWorkflowState } from '@/lib/rwa-workflow-state';
 import { startContractDeployment, completeMintDelivery, getReceiptWithState, useWarehouseTokenizationSignal, completeDebtCertMint, getPledgeAnnualRate, getPledgeLoanTermDays } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
 import { MintMaterialsInlineList } from '@/components/warehouse/mint-materials';
@@ -96,70 +89,6 @@ uploadedAt: string;
 status: 'submitted';
 }
 
-type WalletMaintenanceKey =
-  | 'fundraisingPrimary'
-  | 'reserveIssuer'
-  | 'mintReceipt'
-  | 'operation'
-  | 'owner'
-  | 'agent';
-
-type WalletMaintenanceForm = Record<WalletMaintenanceKey, string[]>;
-
-type SecretaryTaskCategory = 'nav' | 'annual-yield' | 'dividend' | 'general';
-
-interface SecretaryMaintenanceForm {
-  nav: string;
-  annualYield: string;
-  dividend: string;
-  documents: string;
-  note: string;
-}
-
-const FIRST_LAUNCH_WALLET_FIELDS: Array<{
-  key: WalletMaintenanceKey;
-  label: string;
-  helper: string;
-  allowMultiple: boolean;
-}> = [
-  { key: 'fundraisingPrimary', label: '募资钱包（项目方）', helper: '项目方募资入口，可维护多个钱包，并指定主募资钱包与副募资钱包用于收款、分账和容灾对账。', allowMultiple: true },
-  { key: 'reserveIssuer', label: '备用金钱包（项目方）', helper: '项目方备用金与应急资金钱包，可维护多个钱包，并指定主备用金钱包与副备用金钱包用于手续费、垫资和应急流动性。', allowMultiple: true },
-  { key: 'mintReceipt', label: '仓单数字化凭证创建接收钱包（持牌券商）', helper: '由持牌券商维护，仓单数字化凭证化完成后首先接收凭证数量数字凭证。', allowMultiple: false },
-  { key: 'operation', label: '仓单数字化凭证运营钱包（持牌券商）', helper: '由持牌券商维护，负责白名单、公告通知、分红发放与后续运营调度。', allowMultiple: false },
-  { key: 'owner', label: 'Owner权限钱包（项目方）', helper: '项目方 Owner 权限钱包，用于保留核心治理权限与关键参数确认。', allowMultiple: false },
-  { key: 'agent', label: 'Agent权限钱包（持牌券商）', helper: '持牌券商 Agent 权限钱包，用于执行白名单、投资者运营与链上运营动作。', allowMultiple: false },
-];
-
-const DEFAULT_FIRST_LAUNCH_WALLET_FORM: WalletMaintenanceForm = {
-  fundraisingPrimary: [
-    '0xA15F3c92D6a8e7F10B5A6f3C9E2b4d1F7cB90101',
-    '0xB27E4a03C9f2D8A11F6b3C2e0A7d5E9b4cF81202',
-  ],
-  reserveIssuer: [
-    '0xC39A5b14E0d3F9B22A7c4D3f1B8e6F0c5dA72303',
-    '0xD41B6c25F1e4A0C33B8d5E4a2C9f7A1d6eB63404',
-  ],
-  mintReceipt: ['0xE52C7d36A2f5B1D44C9e6F5b3D0a8B2e7fC74505'],
-  operation: ['0xF63D8e47B3a6C2E55D0f7A6c4E1b9C3f8aD85606'],
-  owner: ['0xA74E9f58C4b7D3F66E1a8B7d5F2c0D4a9bE96707'],
-  agent: ['0xB85F0a69D5c8E4A77F2b9C8e6A3d1E5b0cF07808'],
-};
-
-const DEFAULT_SECRETARY_FORM: SecretaryMaintenanceForm = {
-  nav: '1.0000',
-  annualYield: '0.0%',
-  dividend: '季度分红 4.2%',
-  documents: '基金秘书_净值与分红维护说明.pdf',
-  note: '根据董事会审议结果更新净值与收益披露口径。',
-};
-
-function resolveSecretaryTaskCategory(taskTitle: string, taskType: string): SecretaryTaskCategory {
-  const text = `${taskTitle} ${taskType}`.toLowerCase();
-  if (text.includes('nav') || text.includes('净值')) return 'nav';
-  if (text.includes('年化') || text.includes('收益') || text.includes('yield')) return 'annual-yield';
-  if (text.includes('分红') || text.includes('dividend')) return 'dividend';
-  return 'general';
-}
 
 const TASK_ATTACHMENT_STORAGE_KEY = 'rwa_platform_intermediary_task_attachments';
 
@@ -180,35 +109,6 @@ function saveTaskAttachments(attachments: TaskAttachment[]) {
 }
 
 const mockTasks: Task[] = [
-  { id: '1', intermediaryType: 'accounting_firm', project: '亚太绿色债券基金审计', type: 'audit', status: 'pending', priority: 'high', deadline: '2026-06-15', client: 'Green Finance Ltd.', description: '2026年Q2财务审计与底层资产抽样核验' },
-  { id: '2', intermediaryType: 'law_firm', project: '全球货币市场基金合规审查', type: 'legal_opinion', status: 'pending', priority: 'medium', deadline: '2026-06-20', client: 'Global Asset Management', description: 'SFC合规法律意见书与销售辖区限制确认' },
- { id: '3', intermediaryType: 'accounting_firm', project: '科技创新股权基金估值', type: 'valuation', status: 'rejected', priority: 'high', deadline: '2026-06-10', client: 'TechVenture Capital', description: '基金资产独立估值报告复核', rejectReason: '估值模型缺少最近一期底层资产现金流假设，请补充估值依据后重新提交。' },
-  { id: '4', intermediaryType: 'law_firm', project: '绿色能源基础设施基金', type: 'compliance', status: 'completed', priority: 'low', deadline: '2026-05-30', client: 'Green Finance Ltd.', description: '发行文件合规条款与风险揭示检查' },
-  { id: '5', intermediaryType: 'accounting_firm', project: '亚太投资级债券基金', type: 'audit', status: 'pending', priority: 'medium', deadline: '2026-07-01', client: 'Asia Bond Partners', description: '半年度审计报告' },
-  { id: '6', intermediaryType: 'security_audit_firm', project: '全球美元货币市场基金', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-06-12', client: '富通资管', description: '申购合约与白名单合约安全审计' },
-  { id: '7', intermediaryType: 'security_audit_firm', project: '亚太投资级债券基金', type: 'security_audit', status: 'pending', priority: 'medium', deadline: '2026-06-26', client: '环球资本', description: '跨链部署脚本与管理员权限复测' },
-{ id: '8', intermediaryType: 'licensed_entity', project: '绿色能源基础设施基金', taskName: '首发任务 - 维护数字化凭证6类钱包', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-05', client: '绿源资本', description: '在首发任务中维护当前 数字化凭证的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图等资料。' },
-{ id: '8-wallet-demo-unsubmitted', intermediaryType: 'licensed_entity', project: '亚太投资级债券基金', taskName: '首发任务 - 未提交6类钱包维护', type: 'fundraising_wallet', status: 'pending', priority: 'high', deadline: '2026-06-28', client: '环球资本', description: '持牌券商需维护该 数字化凭证的 6 类钱包地址，并上传钱包地址确认表、内部审批或链上地址截图后提交审核。' },
-
-{ id: '9', intermediaryType: 'licensed_entity', project: '全球美元货币市场基金', type: 'investor_management', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '富通资管', description: '机构投资者额度调整与异常交易复核' },
-  { id: '10', intermediaryType: 'licensed_entity', project: '标普500指数ETF', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-06-22', client: 'Index Fund Partners', description: '月度运营报告和投资者沟通公告' },
-  { id: '11', intermediaryType: 'fund_secretary', project: '全球不动产收益基金秘书治理', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-06-09', client: '环球资产管理有限公司', description: '更新 NAV 披露、董事会纪要与周年申报日历' },
-  { id: '12', intermediaryType: 'fund_secretary', project: '亚太科技股权基金秘书档案', type: 'compliance', status: 'pending', priority: 'medium', deadline: '2026-06-18', client: '科创投资管理有限公司', description: '整理股东决议、SCR 与项目披露档案' },
-  { id: '13', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-15', client: 'Green Finance Ltd.', description: 'Q2 基金净值更新报告', rejectReason: '管理后台后置审核认为审计确认函缺少签字页，持牌券商已驳回，请补充完整签字页后重新提交。' },
-  { id: '14', intermediaryType: 'accounting_firm', project: '亚太绿色债券基金', type: 'audit', status: 'rejected', priority: 'high', deadline: '2026-07-20', client: 'Green Finance Ltd.', description: '2026 年度中期审计报告补充版', rejectReason: '管理后台后置审核认为仍有两项关联方交易未披露，持牌券商已驳回，请进一步补充关联方交易披露内容。' },
-  { id: '15', intermediaryType: 'law_firm', project: '亚太绿色债券基金', type: 'legal_opinion', status: 'rejected', priority: 'high', deadline: '2026-07-22', client: 'Green Finance Ltd.', description: '法律意见书更新版', rejectReason: '管理后台后置审核认为政策引用不完整，缺少最新发布的两项细则，持牌券商已驳回，请补充政策引用依据。' },
-  { id: '16', intermediaryType: 'fund_secretary', project: '科技创新股权基金', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-18', client: 'TechVenture Capital', description: 'Q2 NAV 净值更新', rejectReason: '估值依据不充分，缺少底层资产公允价值评估报告，请补充后重新提交。' },
-  { id: '17', intermediaryType: 'security_audit_firm', project: '全球不动产收益基金', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-16', client: '环球资产管理有限公司', description: '智能合约安全审计报告', rejectReason: '存在高危漏洞 CVE-2026-12345，请修复后重新提交复测报告。' },
-  { id: '18', intermediaryType: 'accounting_firm', project: '全球美元货币市场基金', type: 'audit', status: 'pending', priority: 'high', deadline: '2026-07-25', client: '富通资管', description: 'Q3 财务审计报告（待审核）' },
-  { id: '19', intermediaryType: 'law_firm', project: '全球不动产收益基金', type: 'legal_opinion', status: 'pending', priority: 'medium', deadline: '2026-07-28', client: '环球资产管理有限公司', description: '年度合规法律意见书（待审核）' },
-  { id: '20', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '富通资管', description: 'Q3 NAV 净值更新（待审核）' },
-  { id: '21', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: 'Q2 预估年化收益更新', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-12', client: 'Green Finance Ltd.', description: '根据最新市场利率和底层资产收益情况，更新 Q2 预估年化收益率，并上传收益测算说明和董事会确认函。' },
-  { id: '22', intermediaryType: 'fund_secretary', project: '亚太绿色债券基金', taskName: '季度分红方案维护', type: 'operation', status: 'review', priority: 'high', deadline: '2026-07-18', client: 'Green Finance Ltd.', description: '提交 2026 年 Q2 季度分红方案，包括分红比例、除息日、派息日等信息，并上传董事会决议和分红测算说明。' },
-  { id: '23', intermediaryType: 'fund_secretary', project: '全球不动产收益基金', taskName: '月度 NAV 净值披露', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-15', client: '环球资产管理有限公司', description: '更新 6 月末 NAV 净值，上传估值底稿和托管行确认函，同步到投资者披露页。' },
-  { id: '24', intermediaryType: 'fund_secretary', project: '科技创新股权基金', taskName: '年化收益口径更新', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-20', client: 'TechVenture Capital', description: '根据最新项目退出预期调整预估年化收益口径，更新收益测算模型说明文件并上传。' },
-  { id: '25', intermediaryType: 'fund_secretary', project: '全球美元货币市场基金', taskName: '半年分红公告维护', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '富通资管', description: '2026 年上半年分红公告已完成维护并同步披露，包括分红金额、到账时间和税务说明。' },
-  { id: '26', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: 'Q2 NAV 净值更新', type: 'operation', status: 'rejected', priority: 'high', deadline: '2026-07-08', client: '环球资本', description: 'Q2 末 NAV 净值更新', rejectReason: '净值波动较大（超过 3%），请补充底层资产估值变动说明及外部审计师确认函后重新提交。' },
-  { id: '27', intermediaryType: 'fund_secretary', project: '亚太投资级债券基金', taskName: '分红政策更新', type: 'compliance', status: 'pending', priority: 'low', deadline: '2026-07-25', client: '环球资本', description: '更新基金分红政策说明文档，明确分红频率、分红比例和分红条件，并上传合规审核确认。' },
   { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成数字凭证合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
   { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 HKDAP/USDT 双币种入金、凭证数量记账与 NAV 同步初始化。' },
   { id: '30', intermediaryType: 'contract_tech_firm', project: '绿色能源基础设施基金', taskName: '白名单注册合约升级', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-26', client: '绿源资本', description: '升级 Polygon 白名单注册合约至 v1.2.0，新增 KYC 到期自动失效与批量同步优化逻辑。' },
@@ -452,12 +352,9 @@ export default function IntermediaryWorkbenchPage() {
   const [projectFilter, setProjectFilter] = useState('all');
   const [showTaskDialog, setShowTaskDialog] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [reviewFeedbacks, setReviewFeedbacks] = useState<ReviewFeedback[]>([]);
 const [taskAttachments, setTaskAttachments] = useState<TaskAttachment[]>(() => readTaskAttachments());
 const [uploadFile, setUploadFile] = useState<File | null>(null);
 const [uploadNote, setUploadNote] = useState('');
-const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMaintenanceForm>(DEFAULT_FIRST_LAUNCH_WALLET_FORM);
-  const [secretaryForm, setSecretaryForm] = useState<SecretaryMaintenanceForm>(DEFAULT_SECRETARY_FORM);
   /** 仓单凭证数字化数字凭证创建表单：合约地址 / 链 / 数字凭证符号 / 创建 TxHash / 创建数量 / 交付钱包地址 */
   const [warehouseMintForm, setWarehouseMintForm] = useState({
     contractAddress: '',
@@ -525,18 +422,12 @@ const [walletMaintenanceForm, setWalletMaintenanceForm] = useState<WalletMainten
   });
 
  useEffect(() => {
- setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
  setTaskAttachments(readTaskAttachments());
  }, [myType, assignmentRefreshKey]);
 
 const getAssignmentByTaskId = (taskId: string) =>
 dynamicAssignments.find((assignment) => assignment.id === taskId);
 
-const isFirstLaunchWalletTask = (task: Task) =>
-  myType === 'licensed_entity' && task.type === 'fundraising_wallet';
-
-const isSecretaryTask = (task: Task) =>
-  myType === 'fund_secretary' && (task.type === 'operation' || task.type === 'compliance');
 const isContractInfoEntryTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('录入') && (task.taskName || '').includes('合约');
 
@@ -548,117 +439,7 @@ const isWarehouseMintTask = (task: Task) =>
 const isDebtCertMintTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('债权收益权数字凭证铸造');
 
-const getSecretaryTaskCategory = (task: Task): SecretaryTaskCategory => {
-  return resolveSecretaryTaskCategory(task.taskName || task.project, task.type);
-};
-
-const updateWalletMaintenanceField = (key: WalletMaintenanceKey, index: number, value: string) => {
-  setWalletMaintenanceForm((prev) => ({
-    ...prev,
-    [key]: prev[key].map((item, itemIndex) => (itemIndex === index ? value : item)),
-  }));
-};
-
-const addWalletMaintenanceAddress = (key: WalletMaintenanceKey) => {
-  setWalletMaintenanceForm((prev) => ({
-    ...prev,
-    [key]: [...prev[key], ''],
-  }));
-};
-
-const handleWalletMaintenanceSubmit = (task: Task, file: File | null, note: string) => {
-  const missingWallet = FIRST_LAUNCH_WALLET_FIELDS.find((field) => !walletMaintenanceForm[field.key].some((address) => address.trim()));
-  if (missingWallet) {
-    toast.error(`请先维护${missingWallet.label}`);
-    return;
-  }
-
-  const walletLines = FIRST_LAUNCH_WALLET_FIELDS.map(
-    (field) => `${field.label}：${walletMaintenanceForm[field.key].filter((address) => address.trim()).map((address, index) => `${index + 1}. ${address.trim()}`).join('；')}`,
-  );
-  const mergedNote = [
-    '首发任务钱包地址维护完成',
-    ...walletLines,
-    note.trim() ? `资料说明：${note.trim()}` : '',
-  ].filter(Boolean).join('\n');
-
-  handleTaskSubmit(task, file as File, mergedNote);
-};
-
-const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: string) => {
-  const category = getSecretaryTaskCategory(task);
-  const navValue = Number.parseFloat(secretaryForm.nav);
-  const annualYieldValue = Number.parseFloat(secretaryForm.annualYield.replace('%', ''));
-
-  if (category === 'nav' && (Number.isNaN(navValue) || navValue <= 0)) {
-    toast.error('请填写有效 NAV 数值');
-    return;
-  }
-  if (category === 'annual-yield' && Number.isNaN(annualYieldValue)) {
-    toast.error('请填写有效年化收益');
-    return;
-  }
-
-  const assignment = getAssignmentByTaskId(task.id);
-  if (assignment) {
-    const products = getStoredProducts();
-    const productIndex = products.findIndex((p) => p.id === assignment.assetId);
-    if (productIndex >= 0) {
-      if (category === 'nav' || category === 'general') {
-        products[productIndex].initialNav = navValue > 0 ? navValue : products[productIndex].initialNav;
-      }
-      if (category === 'annual-yield' || category === 'general') {
-        products[productIndex].expectedReturn = !Number.isNaN(annualYieldValue) ? annualYieldValue : products[productIndex].expectedReturn;
-      }
-      products[productIndex].updatedAt = new Date().toISOString();
-      saveStoredProducts(products);
-    }
-
-    upsertRwaWorkflowState(
-      assignment.assetId,
-      {
-        lastUpdatedBy: '基金秘书',
-        latestStatusNote: '基金秘书已更新净值、预估年化、分红安排并上传相关说明文件。',
-        secretaryMaintenance: {
-          nav: navValue > 0 ? navValue : undefined,
-          annualYield: !Number.isNaN(annualYieldValue) ? annualYieldValue : undefined,
-          dividendRate: secretaryForm.dividend,
-          notes: secretaryForm.note || note,
-          documentNames: secretaryForm.documents
-            .split(/[；;\n]/)
-            .map((item) => item.trim())
-            .filter(Boolean),
-          updatedAt: new Date().toISOString(),
-          updatedBy: '基金秘书',
-        },
-      },
-      products[productIndex] || undefined,
-    );
-  }
-
-  const maintenanceLines: string[] = [];
-  if (category === 'nav' || category === 'general') {
-    maintenanceLines.push(`NAV净值：${secretaryForm.nav}`);
-  }
-  if (category === 'annual-yield' || category === 'general') {
-    maintenanceLines.push(`预估年化：${secretaryForm.annualYield}`);
-  }
-  if (category === 'dividend' || category === 'general') {
-    maintenanceLines.push(`分红安排：${secretaryForm.dividend}`);
-  }
-  maintenanceLines.push(`相关文件：${secretaryForm.documents}`);
-
-  const mergedNote = [
-    '基金秘书数据维护完成',
-    ...maintenanceLines,
-    note.trim() ? `补充说明：${note.trim()}` : '',
-    secretaryForm.note ? `维护说明：${secretaryForm.note}` : '',
-  ].filter(Boolean).join('\n');
-
-  handleTaskSubmit(task, file as File, mergedNote);
-};
-
-  const handleContractEntrySubmit = (task: Task, file: File | null, note: string) => {
+const handleContractEntrySubmit = (task: Task, file: File | null, note: string) => {
     if (!contractEntryForm.name.trim() || !contractEntryForm.address.trim()) {
       toast.error('请填写合约名称与合约地址');
       return;
@@ -870,9 +651,7 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
     setUploadFile(null);
     // 演示预填：说明文案按任务类型填拟真样例（可修改）
     setUploadNote(
-      isFirstLaunchWalletTask(task) ? '钱包地址确认表已维护：商家/质押池/销毁池三地址已核对（演示样例）'
-      : isSecretaryTask(task) ? '本期 NAV 与年化数据按托管行对账单口径维护（演示样例）'
-      : isWarehouseMintTask(task) ? '合约部署记录与链上截图见交付说明（演示样例）'
+      isWarehouseMintTask(task) ? '合约部署记录与链上截图见交付说明（演示样例）'
       : isContractInfoEntryTask(task) ? '合约部署环境与审批编号已核对（演示样例）'
       : '报告覆盖范围与版本说明见附件（演示样例）',
     );
@@ -929,31 +708,6 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
           backupFeeder: '',
         },
       });
-    }
-    if (isSecretaryTask(task)) {
-      const assignment = getAssignmentByTaskId(task.id);
-      let nav = '1.0000';
-      let annualYield = '0.0%';
-      let dividend = '季度分红 4.2%';
-      let documents = '基金秘书_净值与分红维护说明.pdf';
-      let note = '根据董事会审议结果更新净值与收益披露口径。';
-      if (assignment) {
-        const products = getStoredProducts();
-        const product = products.find((p) => p.id === assignment.assetId);
-        if (product) {
-          nav = (product.initialNav || 1).toFixed(4);
-          annualYield = `${product.expectedReturn.toFixed(1)}%`;
-        }
-        const workflow = getRwaWorkflowState(assignment.assetId);
-        if (workflow.secretaryMaintenance) {
-          if (workflow.secretaryMaintenance.nav) nav = workflow.secretaryMaintenance.nav.toFixed(4);
-          if (workflow.secretaryMaintenance.annualYield) annualYield = `${workflow.secretaryMaintenance.annualYield.toFixed(1)}%`;
-          if (workflow.secretaryMaintenance.dividendRate) dividend = workflow.secretaryMaintenance.dividendRate;
-          if (workflow.secretaryMaintenance.documentNames?.length) documents = workflow.secretaryMaintenance.documentNames.join('；');
-          if (workflow.secretaryMaintenance.notes) note = workflow.secretaryMaintenance.notes;
-        }
-      }
-      setSecretaryForm({ nav, annualYield, dividend, documents, note });
     }
     setShowTaskDialog(true);
   };
@@ -1097,15 +851,6 @@ const handleSecretaryMaintenanceSubmit = (task: Task, file: File | null, note: s
   });
   const todoCount = tasks.filter((task) => task.status !== 'completed' && task.status !== 'submitted').length;
   const processedCount = tasks.filter((task) => task.status === 'completed' || task.status === 'submitted').length;
-  const handleResubmitFeedback = (feedback: ReviewFeedback) => {
-    markReviewFeedbackResubmitted(feedback.id);
-    updateIssuerTaskAssignmentsForAssetAndType(
-      feedback.assetId,
-      myType,
-      { status: 'assigned' },
-    );
-    setReviewFeedbacks(getReviewFeedbacksForAudience(myType));
-  };
 
   const statusLabel = (s: string) => {
     return getStatusLabel('task', s);
@@ -1315,37 +1060,6 @@ const onboardingRecord = registeredIntermediary
         <p className="text-gray-500 mt-1">{currentIntermediary.type}后台 · 在这里集中查看待处理和已处理任务，并直接完成被指派事项</p>
       </div>
 
-      {reviewFeedbacks.length > 0 && (
-        <Card className="border-red-200 bg-red-50/70">
-          <CardContent className="space-y-3 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-5 w-5 text-red-600" />
-                <div>
-                  <p className="font-semibold text-red-900">平台审核驳回待补正</p>
-                  <p className="text-xs text-red-700">管理后台驳回的资料会出现在本机构任务中心，可重新提交审核。</p>
-                </div>
-              </div>
-              <Badge className="bg-red-100 text-red-700">{reviewFeedbacks.length} 项待处理</Badge>
-            </div>
-            <div className="space-y-2">
-              {reviewFeedbacks.map(feedback => (
-                <div key={feedback.id} className="flex flex-col gap-3 rounded-lg border border-red-100 bg-white p-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{feedback.assetCode} · {feedback.assetName}</p>
-                    {feedback.fileName && <p className="mt-1 text-xs text-gray-600">被驳回文件：{feedback.fileName}</p>}
-                    <p className="mt-1 text-xs text-red-700"><span className="font-semibold">驳回原因：</span>{feedback.reason}</p>
-                  </div>
-                  <Button size="sm" className="gap-1" onClick={() => handleResubmitFeedback(feedback)}>
-                    <FileText className="h-3.5 w-3.5" />
-                    重新提交审核
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
 {taskCenterCard}
 
@@ -1392,124 +1106,18 @@ const onboardingRecord = registeredIntermediary
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3">
                   <p className="text-xs font-semibold text-red-700">任务资料被驳回</p>
                   <p className="mt-1 text-sm text-red-800">{selectedTask.rejectReason || '审核方要求补正后重新提交。'}</p>
-                  {reviewFeedbacks.find((feedback) => feedback.assetName && selectedTask.project.includes(feedback.assetName))?.fileName && (
-                    <p className="mt-2 text-xs text-red-700">
-                      对应文件：{reviewFeedbacks.find((feedback) => feedback.assetName && selectedTask.project.includes(feedback.assetName))?.fileName}
-                    </p>
-                  )}
                 </div>
               )}
 	              {selectedTask.status !== 'completed' && selectedTask.status !== 'submitted' && selectedTask.status !== 'review' && (
 	                <div className="space-y-3 rounded-lg border p-4">
 	                  <div>
 	                    <p className="text-sm font-semibold text-gray-900">
-	                      {isFirstLaunchWalletTask(selectedTask) ? '维护首发任务钱包地址并上传资料' : isSecretaryTask(selectedTask) ? '维护基金秘书数据并上传资料' : '上传任务交付材料'}
+	                      {'上传任务交付材料'}
 	                    </p>
 	                    <p className="mt-1 text-xs text-gray-500">
-	                      {isFirstLaunchWalletTask(selectedTask)
-? `请维护当前 数字化凭证首发任务所需的 6 类钱包地址，并上传钱包地址确认表、审批文件或链上截图。单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。`
-                        : isSecretaryTask(selectedTask)
-                          ? `请填写上方的维护数据，并上传对应的说明文件或审批材料。支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`
-	                        : `支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`}
+	                      {`支持 ${INTERMEDIARY_UPLOAD_ACCEPTED_FORMATS}，单文件不超过 ${INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。提交后任务进入“已处理请等待审核”。`}
 	                    </p>
 	                  </div>
-                  {isFirstLaunchWalletTask(selectedTask) && (
-                    <div className="space-y-3">
-                      {FIRST_LAUNCH_WALLET_FIELDS.map((field) => (
-                        <div key={field.key} className="rounded-lg border bg-gray-50/60 p-3">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <p className="text-xs font-semibold text-gray-700">{field.label}</p>
-                              <p className="mt-1 text-xs leading-5 text-gray-500">{field.helper}</p>
-                            </div>
-                            {field.allowMultiple && (
-<Button type="button" size="sm" variant="outline" onClick={() => addWalletMaintenanceAddress(field.key)}>
-                                新增钱包
-                              </Button>
-                            )}
-                          </div>
-                          <div className="mt-3 space-y-2">
-                            {walletMaintenanceForm[field.key].map((address, index) => (
-                              <div key={`${field.key}-${index}`} className="flex items-center gap-2">
-                                <Badge variant="outline" className="shrink-0">
-                                  {field.allowMultiple ? (index === 0 ? '主钱包' : `副钱包 ${index}`) : '钱包'}
-                                </Badge>
-                                <Input
-                                  value={address}
-                                  onChange={(event) => updateWalletMaintenanceField(field.key, index, event.target.value)}
-                                  placeholder="请输入链上钱包地址"
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {isSecretaryTask(selectedTask) && (
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 p-3">
-                        <LineChart className="h-5 w-5 text-cyan-600" />
-                        <div>
-                          <p className="text-sm font-semibold text-cyan-900">基金秘书数据维护</p>
-                          <p className="text-xs text-cyan-700">
-                            任务类别：{getSecretaryTaskCategory(selectedTask) === 'nav' ? 'NAV净值维护' : getSecretaryTaskCategory(selectedTask) === 'annual-yield' ? '预估年化收益' : getSecretaryTaskCategory(selectedTask) === 'dividend' ? '分红维护' : '综合维护'}
-                          </p>
-                        </div>
-                      </div>
-                      {(getSecretaryTaskCategory(selectedTask) === 'nav' || getSecretaryTaskCategory(selectedTask) === 'general') && (
-                        <div className="space-y-2">
-                          <Label>NAV 净值</Label>
-                          <Input
-                            value={secretaryForm.nav}
-                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, nav: e.target.value }))}
-                            placeholder="请输入 NAV 净值，如 1.0000"
-                          />
-                        </div>
-                      )}
-                      {(getSecretaryTaskCategory(selectedTask) === 'annual-yield' || getSecretaryTaskCategory(selectedTask) === 'general') && (
-                        <div className="space-y-2">
-                          <Label>预估年化收益</Label>
-                          <Input
-                            value={secretaryForm.annualYield}
-                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, annualYield: e.target.value }))}
-                            placeholder="请输入年化收益，如 4.2%"
-                          />
-                        </div>
-                      )}
-                      {(getSecretaryTaskCategory(selectedTask) === 'dividend' || getSecretaryTaskCategory(selectedTask) === 'general') && (
-                        <div className="space-y-2">
-                          <Label>分红安排</Label>
-                          <Input
-                            value={secretaryForm.dividend}
-                            onChange={(e) => setSecretaryForm((prev) => ({ ...prev, dividend: e.target.value }))}
-                            placeholder="请输入分红安排，如 季度分红 4.2%"
-                          />
-                        </div>
-                      )}
-                      <div className="space-y-2">
-                        <Label>相关文件</Label>
-                        <Input
-                          value={secretaryForm.documents}
-                          onChange={(e) => setSecretaryForm((prev) => ({ ...prev, documents: e.target.value }))}
-                          placeholder="示例：基金秘书_净值与分红维护说明.pdf；董事会决议.pdf"
-                        />
-                        <p className="text-xs text-muted-foreground">多个文件可用分号分隔，单文件不超过 {INTERMEDIARY_UPLOAD_MAX_SIZE_MB}MB。</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>维护说明</Label>
-                        <Textarea
-                          value={secretaryForm.note}
-                          onChange={(e) => setSecretaryForm((prev) => ({ ...prev, note: e.target.value }))}
-                          placeholder="填写维护说明，例如数据来源、审批编号、需审核人关注的事项"
-                          className="min-h-20"
-                        />
-                      </div>
-                      <div className="rounded-lg border bg-slate-50 p-3 text-xs text-gray-600">
-                        当前维护结果会同步到基金秘书后台摘要、发行方协作状态、管理后台审核详情与投资者披露数据，形成基金秘书在治理协同中的职责闭环。
-                      </div>
-                    </div>
-                  )}
                   {isWarehouseMintTask(selectedTask) && (
                     <div className="space-y-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
                       <div className="flex items-center gap-2">
@@ -2076,7 +1684,7 @@ const onboardingRecord = registeredIntermediary
 	                  <Textarea
 	                    value={uploadNote}
 	                    onChange={(event) => setUploadNote(event.target.value)}
-	                    placeholder={isFirstLaunchWalletTask(selectedTask) ? '填写钱包维护说明，例如地址来源、审批编号、链网络和需审核人关注的事项' : isSecretaryTask(selectedTask) ? '填写补充说明，例如数据来源、审批编号、需审核人关注的事项' : isContractInfoEntryTask(selectedTask) ? '填写合约录入说明，例如部署环境、审核编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
+	                    placeholder={isContractInfoEntryTask(selectedTask) ? '填写合约录入说明，例如部署环境、审核编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
 	                    className="min-h-24"
 	                  />
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center hover:bg-gray-50">
@@ -2094,7 +1702,7 @@ const onboardingRecord = registeredIntermediary
                       {uploadFile ? uploadFile.name : '选择任务文件'}
                     </span>
                     <span className="mt-1 text-xs text-gray-500">
-	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isFirstLaunchWalletTask(selectedTask) ? '点击选择钱包地址确认表、审批文件或链上截图' : isSecretaryTask(selectedTask) ? '点击选择维护说明文件、董事会决议或审批材料' : isWarehouseMintTask(selectedTask) ? '点击选择部署记录、链上截图（可选）' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
+	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isWarehouseMintTask(selectedTask) ? '点击选择部署记录、链上截图（可选）' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
                     </span>
                   </label>
                   <div className="flex justify-end">
@@ -2102,14 +1710,6 @@ const onboardingRecord = registeredIntermediary
 	                      disabled={isWarehouseMintTask(selectedTask) && !autoDeployDone}
 	                      title={isWarehouseMintTask(selectedTask) && !autoDeployDone ? '请先完成合约自动化部署' : undefined}
 	                      onClick={() => {
-	                        if (isFirstLaunchWalletTask(selectedTask)) {
-	                          handleWalletMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
-	                          return;
-	                        }
-	                        if (isSecretaryTask(selectedTask)) {
-	                          handleSecretaryMaintenanceSubmit(selectedTask, uploadFile, uploadNote);
-	                          return;
-	                        }
 	                        if (isWarehouseMintTask(selectedTask)) {
 	                          if (!autoDeployDone) {
 	                            toast.error('请先启动并完成合约自动化部署（全部环节完成后交付材料将自动填写）');
@@ -2126,7 +1726,7 @@ const onboardingRecord = registeredIntermediary
 	                      }}
 	                    >
 	                      <Upload className="mr-1 h-4 w-4" />
-	                      {isFirstLaunchWalletTask(selectedTask) ? '完成钱包维护并提交审核' : isSecretaryTask(selectedTask) ? '完成维护并提交审核' : isWarehouseMintTask(selectedTask) ? '执行自动化部署并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
+	                      {isWarehouseMintTask(selectedTask) ? '执行自动化部署并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
 	                    </Button>
                   </div>
                 </div>
