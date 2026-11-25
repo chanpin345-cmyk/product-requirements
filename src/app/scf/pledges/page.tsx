@@ -874,7 +874,7 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
                         {currentStatus === 'approved' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />仓单凭证已铸 · 待商户发出入池指令</span>
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />仓单凭证已铸 · 待商户确认质押</span>
                         )}
                       </div>
                     </div>

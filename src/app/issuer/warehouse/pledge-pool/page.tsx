@@ -487,7 +487,7 @@ export default function PledgePoolPage() {
   const [loanInfoReceiptId, setLoanInfoReceiptId] = useState<string | null>(null);
   /** V9.77 修订四：合同查看弹窗（横幅/还款横幅行内「查看合同」链接共用） */
   const [contractsDialog, setContractsDialog] = useState<{ receiptId: string; pledgeId?: string } | null>(null);
-  // V9.114 数字凭证入池指令弹窗（凭证已铸·待入池态 → 商户手动发出，托管系统执行）
+  // V9.114 确认质押弹窗（凭证已铸·待入池态 → 商户手动确认，托管系统执行数字凭证入池）
   const [poolInstructionTarget, setPoolInstructionTarget] = useState<{ receiptId: string; pledgeId: string; tokenSymbol: string; tokenAmount: number } | null>(null);
   const [poolInstructionSubmitting, setPoolInstructionSubmitting] = useState(false);
   const router = useRouter();
@@ -833,7 +833,7 @@ export default function PledgePoolPage() {
         });
       } else {
         toast.success('质押申请已提交，等待仓库锁仓', {
-          description: `选定 ${selections.length} 个品类 · 对应 ${formatTokenAmount(totalShare / 100)} 个代币；汇银审批链：业务专员初审 → 业务主管复核 → 合约技术铸造仓单凭证 → 你发出入池指令 → 财务双重审核放款`,
+          description: `选定 ${selections.length} 个品类 · 对应 ${formatTokenAmount(totalShare / 100)} 个代币；汇银审批链：业务专员初审 → 业务主管复核 → 合约技术铸造仓单凭证 → 你确认质押（数字凭证入池）→ 财务双重审核放款`,
         });
       }
       setPledgeDialogOpen(false);
@@ -842,7 +842,7 @@ export default function PledgePoolPage() {
     }
   };
 
-  /** V9.114 数字凭证入池指令：凭证已铸·待入池 → 用户发出指令 → 托管系统执行（仓库代币入质押池）→ 待放款 */
+  /** V9.114 确认质押：凭证已铸·待入池 → 用户确认 → 托管系统执行（仓库代币入质押池）→ 待放款 */
   const handlePoolInstruction = async () => {
     if (!poolInstructionTarget) return;
     setPoolInstructionSubmitting(true);
@@ -856,7 +856,7 @@ export default function PledgePoolPage() {
         toast.error('入池指令执行失败', { description: '该质押单状态已变更，请刷新后重试' });
         return;
       }
-      toast.success('数字凭证入池指令已执行 · 代币已入质押池', {
+      toast.success('确认质押成功 · 代币已入质押池', {
         description: `${poolInstructionTarget.tokenSymbol} ${formatTokenAmount(poolInstructionTarget.tokenAmount)} 个已转入质押池 · 进入汇银财务双重审核放款环节`,
       });
       setPoolInstructionTarget(null);
@@ -1565,7 +1565,7 @@ export default function PledgePoolPage() {
                     </div>
                   )}
 
-                  {/* V9.114 复核通过 · 仓单凭证已铸 · 待商户发出入池指令（合约技术服务方铸造完成后，商户手动发指令） */}
+                  {/* V9.114 复核通过 · 仓单凭证已铸 · 待商户确认质押（合约技术服务方铸造完成后，商户手动确认） */}
                   {state.pledgeStatus === 'approved' && pledge && (
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-lg bg-sky-50 border border-sky-200 p-3">
                       <div className="text-sm text-gray-600 w-full">
@@ -1584,7 +1584,7 @@ export default function PledgePoolPage() {
                         </span>
                       </div>
                       <Button size="sm" className="bg-sky-600 hover:bg-sky-700 shrink-0" onClick={() => setPoolInstructionTarget({ receiptId: receipt.id, pledgeId: pledge.id, tokenSymbol: state.mintDelivery?.tokenSymbol || '—', tokenAmount: pledge.tokenAmount })}>
-                        <ArrowDownToLine className="h-3.5 w-3.5 mr-1" /> 发出入池指令
+                        <ArrowDownToLine className="h-3.5 w-3.5 mr-1" /> 确认质押
                       </Button>
                     </div>
                   )}
@@ -2204,12 +2204,12 @@ export default function PledgePoolPage() {
         </DialogContent>
       </Dialog>
 
-      {/* V9.114 数字凭证入池指令（托管系统统一确认弹窗）：凭证已铸·待入池 → 商户发指令 → 代币入质押池 */}
+      {/* V9.114 确认质押（托管系统统一确认弹窗）：凭证已铸·待入池 → 商户确认 → 代币入质押池 */}
       <CustodyConfirmDialog
         open={poolInstructionTarget !== null}
         onClose={() => setPoolInstructionTarget(null)}
-        title="托管系统执行确认 · 数字凭证入池"
-        confirmLabel="确认指令 · 数字凭证入池"
+        title="托管系统执行确认 · 确认质押（数字凭证入池）"
+        confirmLabel="确认指令 · 确认质押"
         executing={poolInstructionSubmitting}
         onConfirm={handlePoolInstruction}
         summary={poolInstructionTarget ? (
