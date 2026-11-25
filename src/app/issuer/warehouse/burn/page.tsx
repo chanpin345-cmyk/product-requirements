@@ -68,7 +68,7 @@ export default function TokenBurnPage() {
     if (!entry) return 1;
     const { pledge, pledgeStatus } = entry.state;
     if (!pledge) return 1;
-    if (pledgeStatus === 'pledged' || pledgeStatus === 'approved' || pledgeStatus === 'transferred' || pledgeStatus === 'accruing') {
+    if (pledgeStatus === 'pledged' || pledgeStatus === 'approved' || pledgeStatus === 'accruing') {
       // 全额在押（尚未解押）
       return Math.max(0, 1 - pledge.tokenAmount);
     }
@@ -155,6 +155,17 @@ export default function TokenBurnPage() {
         </h1>
       </div>
 
+      {/* V9.111 销毁本期全关：页面入口下线（功能保留日后可开）——直达路由显示不可用横幅并禁用操作 */}
+      <div className="rounded-xl border-2 border-gray-300 bg-gray-50 p-4 flex items-start gap-3">
+        <div className="h-10 w-10 rounded-lg bg-gray-400 text-white flex items-center justify-center shrink-0">
+          <Flame className="h-5 w-5" />
+        </div>
+        <div>
+          <div className="font-semibold text-gray-700">代币销毁功能本期暂不可用</div>
+          <div className="text-xs text-gray-500 mt-0.5">代币销毁功能本期暂不可用</div>
+        </div>
+      </div>
+
       {/* V9.75 修订二：未完善提示改授信导向（客户信息清单随授信申请提交，KYB 弹窗下线） */}
       {mounted && !profileComplete && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
@@ -200,7 +211,8 @@ export default function TokenBurnPage() {
                       {max < 1 ? ` · 在押 ${formatTokenAmount(1 - max)} 个，未质押余额 ${formatTokenAmount(max)} 个` : ' · 未质押余额 1 个'}
                     </div>
                   </div>
-                  <Button size="sm" variant="destructive" onClick={() => openBurnDialog(receipt.id)}>
+                  {/* 销毁本期全关：操作按钮禁用（功能保留） */}
+                  <Button size="sm" variant="destructive" disabled title="销毁功能本期暂不可用（入口已下线，功能保留日后可开）">
                     <Flame className="h-3.5 w-3.5 mr-1" /> 销毁数字凭证
                   </Button>
                 </div>

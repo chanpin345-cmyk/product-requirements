@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard, Globe,
+  Landmark, LayoutDashboard, Lock, Unlock, Package, Flame, Menu, X, Warehouse, LogOut, LogIn, KeyRound, Wallet, CircleAlert, CreditCard, Globe, ReceiptText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -32,6 +32,8 @@ const NAV_SECTIONS = [
       { href: '/scf/credits', label: '授信管理', icon: CreditCard, businessOnly: true },
       { href: '/scf/pledges', label: '质押审核', icon: Lock },
       { href: '/scf/redemptions', label: '解质押审核', icon: Unlock },
+      // 债权凭证：放款后由财务主管发起铸造任务，中介交付铸造（金融机构必看，商户不可见）
+      { href: '/scf/debt-certificates', label: '债权凭证', icon: ReceiptText },
     ],
   },
   {
@@ -45,7 +47,7 @@ const NAV_SECTIONS = [
     title: '仓单资产',
     items: [
       { href: '/scf/receipts', label: '逾期待处置', icon: Package },
-      { href: '/scf/burns', label: '销毁信息', icon: Flame },
+      // V9.111 销毁本期全关：侧栏「销毁信息」入口移除（功能保留日后可开，路由保留）
     ],
   },
 ];

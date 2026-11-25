@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useDemoMode } from '@/contexts/demo-mode-context';
+import { verifyOrgAccount } from '@/lib/scf-roles';
 import { getScfAccount, SCF_DEFAULT_ACCOUNT } from '../change-password/page';
 import { setScfLoginRole, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
@@ -52,12 +53,19 @@ export default function ScfLoginPage() {
         setError('请输入有效的邮箱地址（内部邮箱格式）');
         return;
       }
+      // V9.113 白名单注册账户优先校验（注册制账户与演示账户并存）
+      const orgAccount = verifyOrgAccount(account.username, account.password);
       const stored = getScfAccount();
-      if (account.username.trim() !== stored.username || account.password !== stored.password) {
+      if (!orgAccount && (account.username.trim() !== stored.username || account.password !== stored.password)) {
         setError('邮箱或密码不正确（演示账户：scf@huiyin-warehouse.com，初始密码 Huiyin@2026）');
         return;
       }
-      setScfLoginRole(role);
+      // V9.113 注册账户登录时以其注册角色为默认选中（可改选）
+      if (orgAccount && ['ops_specialist', 'biz_supervisor', 'fin_specialist', 'fin_manager'].includes(orgAccount.role)) {
+        setRole(orgAccount.role as typeof role);
+      }
+      const effectiveRole = orgAccount && ['ops_specialist', 'biz_supervisor', 'fin_specialist', 'fin_manager'].includes(orgAccount.role) ? (orgAccount.role as typeof role) : role;
+      setScfLoginRole(effectiveRole);
       // 同步演示控制台角色，便于浮窗身份联动
       if (!demoModeEnabled) toggleDemoMode();
       switchRole('scf_huiyin');
@@ -197,16 +205,22 @@ export default function ScfLoginPage() {
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-gray-400 text-center">演示环境：内部邮箱与密码已预填，选择身份后点击登录即可</p>
               </>
             )}
           </div>
         </div>
 
-        <div className="mt-6 text-center space-y-1">
+        <div className="mt-6 text-center space-y-1.5">
+          {/* V9.113 白名单邀请注册入口（机构注册制） */}
+          <Link
+            href="/auth/scf/register"
+            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/90 hover:text-emerald-200"
+          >
+            <User className="h-3.5 w-3.5" /> 白名单邀请注册
+          </Link>
           <Link
             href="/auth/issuer/login"
-            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200"
+            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200 block"
           >
             前往发行方门户（金融机构无锡仓商户联合登录）
           </Link>
@@ -214,6 +228,7 @@ export default function ScfLoginPage() {
             金融机构供应链金融部 · 仅限内部授权人员访问<br />
             质押融资业务操作全程留痕可审计
           </p>
+
         </div>
       </div>
     </div>

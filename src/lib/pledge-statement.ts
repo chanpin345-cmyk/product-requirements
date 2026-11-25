@@ -92,7 +92,7 @@ function tokenSplitOf(state: WarehouseTokenizationState): { pledgedAmount: numbe
   const settledRedeemed = state.redemptionHistory
     .filter((r) => r.approvalStatus === 'settled')
     .reduce((sum, r) => sum + r.redeemedTokenAmount, 0);
-  const activePledge = ['pledged', 'approved', 'transferred', 'accruing'].includes(state.pledgeStatus);
+  const activePledge = ['pledged', 'approved', 'accruing'].includes(state.pledgeStatus);
   const pledgedAmount = activePledge
     ? Math.max(0, state.pledge?.tokenAmount ?? mintedAmount)
     : state.pledgeStatus === 'partially_redeemed'
@@ -110,7 +110,7 @@ export const REDEMPTION_HEADERS = ['解押单号', '仓单号', '关联质押单
 export const OVERDUE_HEADERS = ['仓单号', '仓单名称', '归属商家', '仓库', '处置时间', '处置说明', '关联质押单', '关联解押单', '已放款本金（USDC）', '货权归属'];
 
 /** 仓单借款状态判定（V9.66）：活跃质押链状态 = 在途借款（计息中），其余 = 已结清/无借款 */
-const ACTIVE_PLEDGE_STATES = ['pledged', 'approved', 'transferred', 'accruing', 'partially_redeemed', 're_pledged'];
+const ACTIVE_PLEDGE_STATES = ['pledged', 'approved', 'accruing', 'partially_redeemed', 're_pledged'];
 
 /** 单仓单在途借款敞口：活跃质押链下当前/最近一次质押记录的已放款本金，减去部分解押已结清数字凭证占比折算本金 */
 function outstandingLoanOf(state: WarehouseTokenizationState, nowMs: number): { principal: number; accruedInterest: number } {

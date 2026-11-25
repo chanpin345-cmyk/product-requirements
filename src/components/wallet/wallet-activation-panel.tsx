@@ -17,6 +17,8 @@ import {
 } from '@/lib/mpc-wallet';
 import { DEMO_TOTP_CODE, verifyTOTP } from '@/lib/totp';
 import { TotpQrCode } from '@/components/wallet/totp-qr-code';
+import { PlatformFeeAgreementCheckbox } from '@/components/common/platform-fee-agreement';
+import { signFeeAgreement, hasFeeAgreement } from '@/lib/platform-fees';
 
 /**
  * 钱包激活向导（共享组件，商户/金融机构/平台三账户复用）：
@@ -56,6 +58,8 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // V9.112 平台付费协议：勾选=签字（法律效力 · 严禁默认勾选）——签署留痕随激活落库；已签署（换绑/恢复场景）自动回显
+  const [feeAgreementSigned, setFeeAgreementSigned] = useState(false);
   /** V9.23：创建 / 恢复进行中加载态（'create' | 'recover' | null） */
   const [provisioning, setProvisioning] = useState<'create' | 'recover' | null>(null);
   const [provisionProgress, setProvisionProgress] = useState(0);
@@ -295,6 +299,12 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     setSubmitting(true);
     try {
       await runProvisioning('create');
+      // V9.112 付费协议签署留痕（勾选=签字；未勾选已被按钮禁用拦截，此处兜底）
+      if (!feeAgreementSigned && !hasFeeAgreement('merchant')) {
+        setError('请先阅读并勾选同意《平台付费服务协议》（勾选即视为电子签字）');
+        return;
+      }
+      signFeeAgreement({ party: 'merchant', signedBy: email.trim().toLowerCase(), source: 'wallet_activation' });
       activateWallet(account, {
         email: email.trim().toLowerCase(),
         totpSecret,
@@ -657,8 +667,14 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span>该口令将用于钱包丢失后的找回功能（恢复流程需校验），请务必妥善保存；下一步将强制下载口令文件备份。</span>
               </div>
+              {/* V9.112 平台付费协议：勾选=签字（法律效力 · 严禁默认勾选）——未勾选不能激活 */}
+              <PlatformFeeAgreementCheckbox
+                party="merchant"
+                checked={feeAgreementSigned}
+                onSigned={(v) => setFeeAgreementSigned(v)}
+              />
             </div>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleActivate} disabled={submitting}>
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleActivate} disabled={submitting || !feeAgreementSigned} title={!feeAgreementSigned ? '请先阅读并勾选同意《平台付费服务协议》' : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
               确认激活钱包
             </Button>

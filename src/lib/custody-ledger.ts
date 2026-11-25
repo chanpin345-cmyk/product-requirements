@@ -3,6 +3,8 @@
 import { getAllReceiptsWithState, DEMO_DATA_VERSION, type PledgeRecord, type RedemptionRecord, type BurnRecord, type WarehouseTokenizationState } from '@/lib/warehouse-tokenization';
 import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
 import { getPledgePoolConfig, getMerchantSharedAddress, CUSTODY_SYSTEM_OPERATOR, type PledgePoolConfig } from '@/lib/pledge-pool-config';
+import { getMpcWalletAccount } from '@/lib/mpc-wallet';
+import { listPendingTransfers } from '@/lib/wallet-transfer-progress';
 
 /**
  * 数字化凭证托管钱包系统 · 数字凭证事件流水层（V8.1）
@@ -376,7 +378,8 @@ export function computeReceiptCustodySplit(receipt: WarehouseReceipt, state: War
   };
 }
 
-/** 三类地址当前托管数字凭证统计（balance=状态机口径含在途；ledgerBalance=事件流水口径已完成动作；inFlight=在途差额） */
+/** 四类地址当前托管数字化凭证统计（balance=状态机口径含在途；ledgerBalance=事件流水口径已完成动作；inFlight=在途差额）。
+ *  新增第四卡「债权凭证托管钱包（D）· 金融机构托管」——持有全部债权数字凭证（每笔已放款质押一张，余额=active 凭证张数）。 */
 export function getCustodyAddressStats(): { address: string; role: string; balance: number; ledgerBalance: number; ledgerCount: number; inFlight: number }[] {
   const config = getPledgePoolConfig();
   const addressA = getMerchantSharedAddress();
@@ -395,6 +398,10 @@ export function getCustodyAddressStats(): { address: string; role: string; balan
     balanceC += split.amountC;
   }
 
+  // V9.111 修订六：债权凭证托管钱包（D）——金融机构 MPC 地址；balance=active 状态凭证张数（整笔粒度 1 张/笔）
+  const debtWalletAddress = getMpcWalletAccount('huiyin')?.mpcAddress ?? '';
+  const activeDebtCount = receipts.reduce((sum, { state }) => sum + (state.debtCertificates ?? []).filter((c) => c.status === 'active').length, 0);
+
   // 余额勾稽：各地址的流水净流入（+入 −出）
   const netOf = (addr: string) => events.reduce((sum, e) => {
     if (e.type === 'mint') return sum + (e.toAddress === addr ? e.amount : 0);
@@ -405,11 +412,13 @@ export function getCustodyAddressStats(): { address: string; role: string; balan
   const statsA = { address: addressA, role: '商家共用地址（A）· 创建入账', balance: Math.max(0, balanceA), ledgerBalance: netOf(addressA), ledgerCount: events.filter((e) => e.toAddress === addressA || e.fromAddress === addressA).length, inFlight: 0 };
   const statsB = { address: config.rwaReceiveAddress, role: '质押池 仓单数字化凭证接收（B）· 质押/解质押', balance: balanceB, ledgerBalance: netOf(config.rwaReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.rwaReceiveAddress || e.fromAddress === config.rwaReceiveAddress).length, inFlight: 0 };
   const statsC = { address: config.overdueReceiveAddress, role: '逾期仓单接收（C）· 逾期归金融机构', balance: balanceC, ledgerBalance: netOf(config.overdueReceiveAddress), ledgerCount: events.filter((e) => e.toAddress === config.overdueReceiveAddress || e.fromAddress === config.overdueReceiveAddress).length, inFlight: 0 };
+  // 债权凭证托管钱包（D）：ledger 口径按 debt_cert_mint 进度单聚合，余额=active 凭证张数
+  const statsD = { address: debtWalletAddress || '—（金融机构钱包未激活）', role: '债权凭证托管钱包（D）· 金融机构托管', balance: activeDebtCount, ledgerBalance: activeDebtCount, ledgerCount: (typeof window !== 'undefined' ? listPendingTransfers() : []).filter((t) => t.bizType === 'debt_cert_mint').length, inFlight: 0 };
   // 在途差额 = 状态机口径 − 流水口径（已申请未完成的转移，如逾期转移已登记未执行）
   for (const s of [statsA, statsB, statsC]) {
     s.inFlight = Math.round((s.balance - s.ledgerBalance) * 100) / 100;
   }
-  return [statsA, statsB, statsC];
+  return [statsA, statsB, statsC, statsD];
 }
 
 /** 单地址分仓单持仓行 */
@@ -472,6 +481,31 @@ export function getCustodyAddressHoldings(): CustodyAddressHoldings[] {
     pick(addressA, '商家共用地址（A）· 创建入账', stats[0], (h) => h.amountA),
     pick(config.rwaReceiveAddress, '质押池 仓单数字化凭证接收（B）· 质押/解质押', stats[1], (h) => h.amountB),
     pick(config.overdueReceiveAddress, '逾期仓单接收（C）· 逾期归金融机构', stats[2], (h) => h.amountC),
+    // 债权凭证托管钱包（D）——持仓行=每笔 active 债权凭证（DC 符号，1 张/笔，面额见 /scf/debt-certificates）
+    (() => {
+      const addressD = getMpcWalletAccount('huiyin')?.mpcAddress ?? '';
+      const rows: CustodyHoldingRow[] = getAllReceiptsWithState()
+        .flatMap(({ state }) => (state.debtCertificates ?? []).filter((c) => c.status === 'active').map((c) => ({
+          receiptId: `${state.receiptId}_${c.pledgeId}`,
+          receiptNo: c.receiptNo,
+          tokenSymbol: c.tokenSymbol,
+          tokenContract: c.contractAddress,
+          chain: 'starrysea' as const,
+          ownerCompany: c.ownerCompany ?? '—',
+          amount: 1,
+        })));
+      const stat = stats[3];
+      return {
+        address: addressD,
+        role: stat?.role ?? '债权凭证托管钱包（D）· 金融机构托管',
+        balance: stat?.balance ?? rows.length,
+        ledgerBalance: stat?.ledgerBalance ?? rows.length,
+        inFlight: 0,
+        holdings: rows,
+        sumShown: rows.length,
+        sumRaw: rows.length,
+      };
+    })(),
   ];
 }
 

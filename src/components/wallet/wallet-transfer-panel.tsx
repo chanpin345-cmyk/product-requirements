@@ -9,8 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletTwoFaCode, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { getAccountManagementFeeDue, getHkdapReceiveAddress, getMpcWalletAccount, getTwoFaLockMessage, getTwoFaLockState, requestWalletVerificationCode, validateWalletVerificationCode, verifyWalletTwoFaCode, walletTransfer, WALLET_ACCOUNT_LABELS, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { calcMerchantServiceFee, getMerchantFeeQuota, FEE_SYMBOL, MERCHANT_SERVICE_FEE_RATE } from '@/lib/platform-fees';
 import { DEMO_TOTP_FILL_CODE } from '@/lib/demo-autofill';
+
+/** V9.112 服务费率展示用（千二 → 0.2%） */
+const MERCHANT_FEE_RATE_PCT = `${MERCHANT_SERVICE_FEE_RATE * 100}%`;
+
+/** 仓单数字化凭证/债权凭证只读判定：WHR 与 DC- 前缀为链上存证资产，不可转出 */
+function isReadOnlyTokenSymbol(symbol: string): boolean {
+  return /^(WHR|DC-)/.test(symbol);
+}
 import { WalletLoginDialog } from '@/components/wallet/wallet-login-dialog';
 import { isWalletLoggedIn } from '@/lib/wallet-auth-session';
 import { WalletTwoFaLockNotice, useTwoFaLock } from '@/components/wallet/wallet-twofa-lock-notice';
@@ -136,7 +145,19 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
       const finalNote = pendingRedemption
         ? (note.trim() ? `${note.trim()}（解押还款 · ${pendingRedemption.receiptNo}）` : `解押还款 · ${pendingRedemption.receiptNo}`)
         : note;
-      const result = walletTransfer(account, { toAddress, toLabel: resolveContactLabel(toAddress), symbol: assetSymbol, amount: amountNum, note: finalNote, gasFee: gasNum });
+      // V9.112：服务费与账户管理费随转账扣收（两笔名目独立于 gas；服务费=融资款千二封顶内，账户管理费到期才扣）
+      const feeCalc = account === 'merchant' && assetSymbol === 'USDC' ? calcMerchantServiceFee(amountNum) : { fee: 0, financedPortion: 0, nonFinancedPortion: amountNum };
+      const result = walletTransfer(account, {
+        toAddress,
+        toLabel: resolveContactLabel(toAddress),
+        symbol: assetSymbol,
+        amount: amountNum,
+        note: finalNote,
+        gasFee: gasNum,
+        serviceFee: feeCalc.fee,
+        serviceFeeNote: feeCalc.fee > 0 ? `融资服务费 ${MERCHANT_FEE_RATE_PCT}（千二）· 封顶内计收 ${feeCalc.financedPortion} USDC 部分` : undefined,
+        chargeAccountFee: account === 'merchant' && assetSymbol === 'USDC',
+      });
       if (!result.success || !result.account) { setError(result.message || '转账失败'); return; }
       // V9.24：转账非即时完成——登记链上进度并跳转转账详情页
       const record = result.account.transfers[0];
@@ -155,6 +176,9 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
         amount: amountNum,
         gasFee: record?.gasFee ?? gasNum,
         gasSponsor: record?.gasSponsor ?? 'self',
+        serviceFee: record?.serviceFee,
+        serviceFeeNote: record?.serviceFeeNote,
+        accountFee: record?.accountFee,
         chainId: asset?.chain || 'eth',
         contractAddress: asset?.contractAddress,
         note: record?.note,
@@ -256,20 +280,24 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
               <div>仓单 <span className="font-mono">{pendingRedemption.receiptNo}</span> · 核定应还本息 <b>{pendingRedemption.dueTotal.toLocaleString()} USDC</b></div>
             </div>
           )}
-          {/* 转出资产 chips */}
+          {/* 转出资产 chips：仓单数字化凭证/债权凭证只读——不可转出，仅稳定币可转 */}
           <div className="space-y-1.5">
             <Label>转出资产</Label>
             <div className="flex flex-wrap gap-1.5">
-              {acct.assets.map((a) => (
-                <button
-                  key={a.symbol}
-                  type="button"
-                  className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${assetSymbol === a.symbol ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white border-gray-200 text-gray-600 hover:border-emerald-300'}`}
-                  onClick={() => setAssetSymbol(a.symbol)}
-                >
-                  {a.symbol} · {a.balance.toLocaleString()}
-                </button>
-              ))}
+              {acct.assets.map((a) => {
+                const readonly = isReadOnlyTokenSymbol(a.symbol);
+                return (
+                  <button
+                    key={a.symbol}
+                    type="button"
+                    title={readonly ? '仓单/债权代币只读 · 不可转出（链上存证资产）' : undefined}
+                    className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${assetSymbol === a.symbol ? 'bg-emerald-600 text-white border-emerald-600' : readonly ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white border-gray-200 text-gray-600 hover:border-emerald-300'}`}
+                    onClick={() => { if (!readonly) setAssetSymbol(a.symbol); }}
+                  >
+                    {a.symbol} · {a.balance.toLocaleString()}{readonly ? '（只读）' : ''}
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="space-y-1.5">
@@ -295,10 +323,49 @@ export function WalletTransferPanel({ account, mode = 'transfer', preselectSymbo
             </div>
             <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
           </div>
-          {/* V9.68 修订三：Gas 费改为「预估手续费」固定展示——不再提供档位选择与自定义矿工费输入 */}
-          <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2.5">
-            <span className="text-sm text-gray-500">预估手续费</span>
-            <span className="font-mono text-sm font-medium text-gray-800">{gasFee} {assetSymbol}</span>
+          {/* V9.68 修订三：Gas 费固定展示；V9.112 两笔名目拆列——真实链上 gas 费 + 平台服务费（严禁混同） */}
+          <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-500">预估手续费（链上 gas 费）</span>
+              <span className="font-mono text-sm font-medium text-gray-800">{gasFee} {assetSymbol}</span>
+            </div>
+            {/* V9.112 平台服务费（merchant）：融资款优先扣千二（累计封顶=融资总额×0.2%），吃满封顶只收 gas */}
+            {account === 'merchant' && assetSymbol === 'USDC' && (() => {
+              const fee = calcMerchantServiceFee(Number(amount) || 0);
+              const quota = getMerchantFeeQuota();
+              return (
+                <div className="flex items-center justify-between border-t border-gray-100 pt-1.5">
+                  <span className="text-sm text-gray-500">平台服务费</span>
+                  <span className="font-mono text-sm font-medium text-gray-800">{fee.fee} {FEE_SYMBOL}</span>
+                </div>
+              );
+            })()}
+            {/* V9.112 账户管理费（到期随转账扣收；有融资免收） */}
+            {account === 'merchant' && (() => {
+              const due = getAccountManagementFeeDue(account);
+              if (!due.due) return null;
+              return (
+                <div className="flex items-center justify-between border-t border-gray-100 pt-1.5">
+                  <span className="text-sm text-amber-600">账户管理费</span>
+                  <span className="font-mono text-sm font-medium text-amber-700">{due.amount} {FEE_SYMBOL}</span>
+                </div>
+              );
+            })()}
+            {/* V9.112 最大可转金额提示（余额不够覆盖金额+gas+服务费+管理费时） */}
+            {(Number(amount) || 0) > 0 && account === 'merchant' && assetSymbol === 'USDC' && (() => {
+              const amountNum = Number(amount);
+              const balance = acct.assets.find((a) => a.symbol === 'USDC')?.balance ?? 0;
+              const fee = calcMerchantServiceFee(amountNum);
+              const due = getAccountManagementFeeDue(account);
+              const totalDebit = amountNum + Number(gasFee || 0) + fee.fee + (due.due ? due.amount : 0);
+              if (balance >= totalDebit) return null;
+              const maxTransferable = Math.max(0, Math.floor((balance - Number(gasFee || 0) - (due.due ? due.amount : 0)) * 100) / 100);
+              return (
+                <div className="text-[11px] text-red-600 border-t border-gray-100 pt-1.5">
+                  余额不足 · 最大可转 {maxTransferable} {assetSymbol}
+                </div>
+              );
+            })()}
           </div>
           <div className="space-y-1.5">
             <Label>备注（选填）</Label>

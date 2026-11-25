@@ -161,24 +161,28 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
  * + 已选文件回显 + 凭证编号选填（编号拼入凭证文件名，落库后可在预览/下载中追溯）。
  * onConfirm 返回 true 表示数据层落库成功（弹窗由父级关闭）。
  */
-function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, onConfirm }: {
+function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, onConfirm, withEReceipt = false }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   hint: string;
   noPlaceholder: string;
-  onConfirm: (voucher: WarehouseVoucherFile) => boolean;
+  onConfirm: (voucher: WarehouseVoucherFile, extras?: { eReceipt?: WarehouseVoucherFile; lockVoucherCode?: string; eReceiptCode?: string }) => boolean;
+  /** V9.114 锁仓场景：额外上传电子仓单凭证（选传）+ 两类凭证编码（非必填） */
+  withEReceipt?: boolean;
 }) {
   const [picked, setPicked] = useState<{ name: string; size: number; dataUrl?: string } | null>(null);
   const [voucherNo, setVoucherNo] = useState('');
+  const [eReceiptPicked, setEReceiptPicked] = useState<{ name: string; size: number; dataUrl?: string } | null>(null);
+  const [eReceiptNo, setEReceiptNo] = useState('');
   const [busy, setBusy] = useState(false);
 
   // 每次打开重置选择态
   useEffect(() => {
-    if (open) { setPicked(null); setVoucherNo(''); setBusy(false); }
+    if (open) { setPicked(null); setVoucherNo(''); setEReceiptPicked(null); setEReceiptNo(''); setBusy(false); }
   }, [open]);
 
-  /** V9.110 演示预填：一键填入拟真演示凭证（无本地文件也可完整演示上传流程） */
+  /** 演示预填：一键填入拟真演示凭证（无本地文件也可完整演示上传流程） */
   const handleDemoFill = () => {
     const isLock = /锁仓/.test(title);
     const seq = String(Math.floor(Math.random() * 900) + 100);
@@ -191,7 +195,7 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
     toast.info('已填入演示凭证', { description: '文件与凭证编号为拟真演示数据，可直接确认上传' });
   };
 
-  const handlePick = async (f: File | undefined) => {
+  const handlePick = async (f: File | undefined, target: 'main' | 'eReceipt') => {
     if (!f) return;
     if (f.size > MAX_FILE_BYTES) {
       toast.error('单文件不能超过 200MB');
@@ -200,7 +204,8 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
     setBusy(true);
     try {
       const dataUrl = await readFileAsDataUrl(f);
-      setPicked({ name: f.name, size: f.size, dataUrl });
+      if (target === 'main') setPicked({ name: f.name, size: f.size, dataUrl });
+      else setEReceiptPicked({ name: f.name, size: f.size, dataUrl });
     } finally {
       setBusy(false);
     }
@@ -212,14 +217,24 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
       return;
     }
     const no = voucherNo.trim();
-    const ok = onConfirm({
+    const voucher: WarehouseVoucherFile = {
       name: no ? `${no}_${picked.name}` : picked.name,
       size: picked.size,
       dataUrl: picked.dataUrl,
       uploadedAt: new Date().toISOString(),
       uploadedBy: OPERATOR,
-    });
-    if (ok) { setPicked(null); setVoucherNo(''); }
+    };
+    const eNo = eReceiptNo.trim();
+    const eReceipt: WarehouseVoucherFile | undefined = withEReceipt && eReceiptPicked ? {
+      name: eNo ? `${eNo}_${eReceiptPicked.name}` : eReceiptPicked.name,
+      size: eReceiptPicked.size,
+      dataUrl: eReceiptPicked.dataUrl,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: OPERATOR,
+    } : undefined;
+    const extras = withEReceipt ? { eReceipt, lockVoucherCode: no || undefined, eReceiptCode: eNo || undefined } : undefined;
+    const ok = onConfirm(voucher, extras);
+    if (ok) { setPicked(null); setVoucherNo(''); setEReceiptPicked(null); setEReceiptNo(''); }
   };
 
   return (
@@ -242,7 +257,7 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
                 className="hidden"
                 disabled={busy}
-                onChange={(e) => { void handlePick(e.target.files?.[0]); e.target.value = ''; }}
+                onChange={(e) => { void handlePick(e.target.files?.[0], 'main'); e.target.value = ''; }}
               />
             </label>
           </div>
@@ -255,6 +270,33 @@ function VoucherUploadDialog({ open, onOpenChange, title, hint, noPlaceholder, o
               placeholder={noPlaceholder}
             />
           </div>
+          {/* V9.114 锁仓场景：电子仓单凭证（选传）+ 电子仓单凭证编码（非必填） */}
+          {withEReceipt && (
+            <>
+              <div className="space-y-2">
+                <Label>电子仓单凭证（选传）</Label>
+                <label className={`flex items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-5 text-sm cursor-pointer transition-colors ${eReceiptPicked ? 'border-violet-300 bg-violet-50/60 text-violet-800' : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-violet-300 hover:bg-violet-50/40'}`}>
+                  {busy ? '读取中…' : eReceiptPicked ? <><CheckCircle2 className="h-4 w-4 text-violet-600" />{eReceiptPicked.name}{`（${(eReceiptPicked.size / 1024 / 1024).toFixed(1)} MB）`}</> : <><FileText className="h-4 w-4" />点击选择电子仓单凭证文件（PDF / 图片）</>}
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    className="hidden"
+                    disabled={busy}
+                    onChange={(e) => { void handlePick(e.target.files?.[0], 'eReceipt'); e.target.value = ''; }}
+                  />
+                </label>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="wms-ereceipt-no">电子仓单凭证编码（选填）</Label>
+                <Input
+                  id="wms-ereceipt-no"
+                  value={eReceiptNo}
+                  onChange={(e) => setEReceiptNo(e.target.value)}
+                  placeholder="如 ER-2026-0001"
+                />
+              </div>
+            </>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
@@ -450,8 +492,8 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const handleLockConfirm = (t: LockPendingRow, voucher: WarehouseVoucherFile) => {
-    const next = submitLockVoucher(t.receipt.id, t.pledge.id, voucher, OPERATOR);
+  const handleLockConfirm = (t: LockPendingRow, voucher: WarehouseVoucherFile, extras?: { eReceipt?: WarehouseVoucherFile; lockVoucherCode?: string; eReceiptCode?: string }) => {
+    const next = submitLockVoucher(t.receipt.id, t.pledge.id, voucher, OPERATOR, extras);
     if (!next) {
       toast.error('上传失败', { description: '该质押申请状态已变更（非待锁仓），请刷新后重试' });
       return false;
@@ -683,14 +725,15 @@ export function VoucherWorkspace({ mode }: { mode: 'lock' | 'unlock' }) {
         </Card>
       </Link>
 
-      {/* 上传锁仓凭证弹窗 */}
+      {/* 上传锁仓凭证弹窗（V9.114：含电子仓单凭证选传与两类编码） */}
       <VoucherUploadDialog
         open={lockTarget !== null}
         onOpenChange={(open) => !open && setLockTarget(null)}
         title={lockTarget ? `上传锁仓凭证 · ${lockTarget.receipt.receiptNo}` : '上传锁仓凭证'}
         hint="上传货物锁仓完成的凭证（仓单锁定回单/现场封存照片等）。"
         noPlaceholder="如 WMS-LOCK-2026-0001"
-        onConfirm={(voucher) => (lockTarget ? handleLockConfirm(lockTarget, voucher) : false)}
+        withEReceipt
+        onConfirm={(voucher, extras) => (lockTarget ? handleLockConfirm(lockTarget, voucher, extras) : false)}
       />
 
       {/* 回执锁仓失败弹窗 */}

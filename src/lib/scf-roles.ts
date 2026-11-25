@@ -160,3 +160,98 @@ export function canSecondApprove(
   if (operatorPosition === 'both' || firstPosition === 'both') return true;
   return firstPosition !== operatorPosition;
 }
+
+/* ============ V9.113 白名单邀请注册（机构注册制——注册才有服务关系） ============ */
+
+/**
+ * 合作企业邮箱白名单：名单内邮箱可自助设密码注册（角色自选、两岗四角色配满）。
+ * 演示白名单含金融机构后台四岗位与仓库后台（WMS）管理员样例；正式环境由金融机构合作企业名单维护。
+ */
+export const INVITE_WHITELIST_EMAILS: { email: string; org: 'huiyin' | 'wms'; note: string }[] = [
+  { email: 'ops-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）' },
+  { email: 'fin-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）' },
+  { email: 'supervisor-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）' },
+  { email: 'manager-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）' },
+  { email: 'keeper-new@wuxi-warehouse.com', org: 'wms', note: '无锡保税仓（仓库管理员）' },
+];
+
+/** 邮箱是否在合作白名单内（大小写不敏感） */
+export function isWhitelistedEmail(email: string): { ok: boolean; org?: 'huiyin' | 'wms'; note?: string } {
+  const normalized = email.trim().toLowerCase();
+  const hit = INVITE_WHITELIST_EMAILS.find((w) => w.email === normalized);
+  return hit ? { ok: true, org: hit.org, note: hit.note } : { ok: false };
+}
+
+/** 白名单内邮箱可注册的角色范围：金融机构四岗位自选（两岗四角色配满）；仓库后台固定仓库管理员 */
+export function whitelistedRolesFor(org: 'huiyin' | 'wms'): { key: string; label: string; line?: string; desc?: string }[] {
+  if (org === 'wms') return [{ key: 'warehouse_keeper', label: '仓库管理员', desc: '锁仓凭证 · 解锁仓凭证' }];
+  return SCF_POSITIONS.map((p) => ({ key: p.key, label: p.label, line: p.line, desc: p.desc }));
+}
+
+/* 注册账户存档（localStorage `starrysea_org_accounts`）：邮箱+密码哈希模拟+机构+角色+注册协议签署留痕 */
+
+const ORG_ACCOUNTS_KEY = 'starrysea_org_accounts';
+const ORG_ACCOUNTS_EVENT = 'starrysea-org-accounts-changed';
+
+export interface OrgAccount {
+  email: string;
+  /** 演示原型：明文存档（正式环境须哈希加盐） */
+  password: string;
+  org: 'huiyin' | 'wms';
+  /** 注册所选角色（huiyin=SCF_POSITIONS key；wms=warehouse_keeper） */
+  role: string;
+  /** 注册协议签署（V9.113 嵌入本期：勾选式，不默认勾） */
+  registerAgreementSignedAt?: string;
+  registeredAt: string;
+}
+
+function readOrgAccounts(): OrgAccount[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(ORG_ACCOUNTS_KEY);
+    return raw ? (JSON.parse(raw) as OrgAccount[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 该邮箱是否已被注册 */
+export function isEmailRegistered(email: string): boolean {
+  return readOrgAccounts().some((a) => a.email === email.trim().toLowerCase());
+}
+
+/** 白名单注册：校验名单 → 设密码 → 选角色 → 注册协议签署（勾选式不默认勾）→ 落账户存档 */
+export function registerOrgAccount(input: {
+  email: string;
+  password: string;
+  org: 'huiyin' | 'wms';
+  role: string;
+  agreementSigned: boolean;
+}): { ok: true; account: OrgAccount } | { ok: false; message: string } {
+  const email = input.email.trim().toLowerCase();
+  const whitelist = isWhitelistedEmail(email);
+  if (!whitelist.ok) return { ok: false, message: '该邮箱不在合作企业白名单内，请联系金融机构合作对接人添加后重试' };
+  if (isEmailRegistered(email)) return { ok: false, message: '该邮箱已注册，请直接登录或使用找回密码' };
+  // V9.111 修订一：密码规则升级——8-20 位，同时包含大写字母、小写字母、数字和特殊字符
+  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(input.password)) return { ok: false, message: '密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符' };
+  if (!input.agreementSigned) return { ok: false, message: '请阅读并勾选同意《机构注册服务协议》（勾选即视为电子签字）' };
+  const roles = whitelistedRolesFor(input.org).map((r) => r.key);
+  if (!roles.includes(input.role)) return { ok: false, message: '所选角色不在该机构可注册范围内' };
+  const account: OrgAccount = {
+    email,
+    password: input.password,
+    org: input.org,
+    role: input.role,
+    registerAgreementSignedAt: new Date().toISOString(),
+    registeredAt: new Date().toISOString(),
+  };
+  localStorage.setItem(ORG_ACCOUNTS_KEY, JSON.stringify([...readOrgAccounts(), account]));
+  window.dispatchEvent(new CustomEvent(ORG_ACCOUNTS_EVENT));
+  return { ok: true, account };
+}
+
+/** 注册账户登录校验（与演示账户并存——登录页先查注册账户再回落演示账户） */
+export function verifyOrgAccount(email: string, password: string): OrgAccount | null {
+  const account = readOrgAccounts().find((a) => a.email === email.trim().toLowerCase() && a.password === password);
+  return account ?? null;
+}

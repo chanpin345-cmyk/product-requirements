@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle, ShieldCheck, Scale } from 'lucide-react';
+import { Lock, Loader2, ChevronDown, ChevronRight, CircleDollarSign, CheckCircle2, Clock, ClipboardCheck, Wallet, FileText, Ban, Eye, Landmark, Upload, XCircle, ShieldCheck, Scale, ReceiptText } from 'lucide-react';
 import { useScfPermission } from '@/lib/scf-roles';
 import { demoPledgeContracts, DEMO_TOTP_FILL_CODE } from '@/lib/demo-autofill';
 import { getPledgePoolConfig, usePledgePoolConfigSignal, type PledgePoolConfig } from '@/lib/pledge-pool-config';
@@ -25,6 +25,7 @@ import { downloadMaterialFile } from '@/components/warehouse/mint-materials';
 import { ReceiptReviewFilesPanel, PledgeMaterialUpdatesPanel } from '@/components/warehouse/receipt-review-files';
 import { getScfOperator } from '@/lib/scf-roles';
 import { getRemainingCredit, getCreditHeadroomForAmount, getPledgeOverdueDays, getPledgeMaturityDate } from '@/lib/warehouse-tokenization';
+import { calcHuiyinLoanFee } from '@/lib/platform-fees';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
 // V9.66 金融机构侧财务对账单：与商户侧同一数据构建层（预览与导出同源）
 import { PledgeStatementPreviewDialog } from '@/components/warehouse/pledge-statement-preview';
@@ -33,6 +34,7 @@ import {
   getPledgeFullTermInterest, getPledgeAnnualRate, getPledgeLoanTermDays, PLEDGE_CONTRACT_LABELS, type PledgeContractFile,
   getItemRemainingShelfDays, formatRemainingShelfDays,
   approvePledgeFinSpecialistReject, rejectPledgeFinSpecialistReject,
+  assignDebtCertMintTask, type PledgeRecord,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
 
@@ -51,11 +53,14 @@ async function readContractDataUrl(f: File): Promise<string | undefined> {
   });
 }
 
-/** 单个合同槽（V9.35 审批弹窗）：标题 + 必传标记 + 选择/重传 + 已选回显（预览/移除） */
-function ContractSlot({ label, required, file, onPick, onClear, onPreview }: {
+/** 单个合同槽（V9.35 审批弹窗；V9.114 加非必填合同编码）：标题 + 必传标记 + 编码输入 + 选择/重传 + 已选回显（预览/移除） */
+function ContractSlot({ label, required, file, code, onCodeChange, onPick, onClear, onPreview }: {
   label: string;
   required?: boolean;
   file: PreviewableFile | null;
+  /** V9.114 合同编码（非必填） */
+  code?: string;
+  onCodeChange?: (code: string) => void;
   onPick: (f: PreviewableFile) => void;
   onClear: () => void;
   onPreview: (f: PreviewableFile) => void;
@@ -101,6 +106,12 @@ function ContractSlot({ label, required, file, onPick, onClear, onPreview }: {
           </label>
         </div>
       </div>
+      {/* V9.114 合同编码（非必填） */}
+      {onCodeChange && (
+        <div className="mt-2 pt-2 border-t border-gray-100">
+          <Input value={code ?? ''} onChange={(e) => onCodeChange(e.target.value)} placeholder="合同编码（选填，如 HT-LOAN-2026-001）" className="h-8 text-xs font-mono" />
+        </div>
+      )}
     </div>
   );
 }
@@ -159,18 +170,27 @@ export default function ScfPledgesPage() {
   const [approveDialogOpen, setApproveDialogOpen] = useState(false);
   const [selectedReceiptId, setSelectedReceiptId] = useState<string | null>(null);
   const [amountInput, setAmountInput] = useState('');
+  /** V9.111 财务驳回退回重审模式：初审弹窗仅开放合同替换（金额/利率/周期只读定死；合同可换，其余不可动） */
+  const [finRejectResubmit, setFinRejectResubmit] = useState(false);
   // V9.84 审核备注：初审（运营专员）/复核（业务主管）/放款确认（财务管理岗）弹窗输入，通过后落库供后续环节查看
   const [firstApproveNote, setFirstApproveNote] = useState('');
   const [secondApproveNote, setSecondApproveNote] = useState('');
   const [releaseConfirmNote, setReleaseConfirmNote] = useState('');
   // V9.88 财务主管复核财务专员驳回：弹窗目标与意见输入（同意=可附意见；拒绝=拒绝理由必填）
   const [rejectReviewDialogOpen, setRejectReviewDialogOpen] = useState(false);
+  /** V9.111 修订八：债权收益权凭证铸造任务（财务主管发起 → 派合约技术服务方） */
+  const [debtCertDialogOpen, setDebtCertDialogOpen] = useState(false);
+  const [debtCertTarget, setDebtCertTarget] = useState<{ receiptId: string; pledgeId: string; receiptNo: string } | null>(null);
   const [rejectReviewNote, setRejectReviewNote] = useState('');
   /** V9.35 审批合同文件：借款合同/质押合同必传、担保合同选传 + 更多合同文件（替代原合同编号 + 单合同文件） */
   const [contractLoan, setContractLoan] = useState<PreviewableFile | null>(null);
   const [contractPledge, setContractPledge] = useState<PreviewableFile | null>(null);
   const [contractGuarantee, setContractGuarantee] = useState<PreviewableFile | null>(null);
-  const [contractOthers, setContractOthers] = useState<PreviewableFile[]>([]);
+  // V9.114 合同编码（非必填）：借款/质押/担保合同各一，更多合同逐份携带
+  const [contractLoanCode, setContractLoanCode] = useState('');
+  const [contractPledgeCode, setContractPledgeCode] = useState('');
+  const [contractGuaranteeCode, setContractGuaranteeCode] = useState('');
+  const [contractOthers, setContractOthers] = useState<(PreviewableFile & { code?: string })[]>([]);
   // 借款定价输入（年化利率 % / 借款周期 天）：金融机构审批时人工录入
   const [rateInput, setRateInput] = useState('');
   const [termInput, setTermInput] = useState('');
@@ -253,7 +273,7 @@ export default function ScfPledgesPage() {
    */
   const releaseQuote = useMemo(() => {
     if (!selected) return null;
-    return getWalletTransferQuote('huiyin', { symbol: 'HKDAP', amount: selected.pledge.approvedAmount });
+    return getWalletTransferQuote('huiyin', { symbol: 'USDC', amount: selected.pledge.approvedAmount });
   }, [selected, walletSignal]);
 
   /** V9.39：金融机构管理员钱包身份验证器锁定态——锁定期内禁用放款确认 */
@@ -269,8 +289,7 @@ export default function ScfPledgesPage() {
       const a = pledge.approvalStatus;
       switch (statusFilter) {
         case 'pending': return a === 'pending';
-        case 'approved': return a === 'approved' && !pledge.tokenTransferredAt;
-        case 'transferred': return !!pledge.tokenTransferredAt && !pledge.releasedAt && a === 'approved';
+        case 'approved': return a === 'approved' && !pledge.releasedAt;
         case 'released': return !!pledge.releasedAt;
         // V9.124 已逾期：已放款且未结清（活跃质押链）且已过借款到期日——关注视角子集（逾期 ⊂ 已放款）
         case 'overdue': return !!pledge.releasedAt && ['accruing', 'partially_redeemed'].includes(currentStatus) && getPledgeOverdueDays(pledge, nowTs) !== null;
@@ -317,11 +336,11 @@ export default function ScfPledgesPage() {
     const now = new Date().toISOString();
     const operator = getScfOperator();
     const contracts: PledgeContractFile[] = [
-      { kind: 'loan', ...contractLoan, uploadedAt: now, uploadedBy: operator.label },
-      { kind: 'pledge', ...contractPledge, uploadedAt: now, uploadedBy: operator.label },
+      { kind: 'loan', ...contractLoan, code: contractLoanCode.trim() || undefined, uploadedAt: now, uploadedBy: operator.label },
+      { kind: 'pledge', ...contractPledge, code: contractPledgeCode.trim() || undefined, uploadedAt: now, uploadedBy: operator.label },
     ];
-    if (contractGuarantee) contracts.push({ kind: 'guarantee', ...contractGuarantee, uploadedAt: now, uploadedBy: operator.label });
-    contractOthers.forEach((f) => contracts.push({ kind: 'other', ...f, uploadedAt: now, uploadedBy: operator.label }));
+    if (contractGuarantee) contracts.push({ kind: 'guarantee', ...contractGuarantee, code: contractGuaranteeCode.trim() || undefined, uploadedAt: now, uploadedBy: operator.label });
+    contractOthers.forEach((f) => contracts.push({ kind: 'other', ...f, code: f.code?.trim() || undefined, uploadedAt: now, uploadedBy: operator.label }));
     setSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 600));
@@ -351,12 +370,12 @@ export default function ScfPledgesPage() {
       await new Promise((resolve) => setTimeout(resolve, 600));
       const result = secondApprovePledge(selectedReceiptId, { note: secondApproveNote }, getScfOperator());
       if (!result) {
-        toast.error('复核失败', { description: '复核人须与初审人不同岗位（演示直进可代岗），或该记录状态已变更' });
+        toast.error('复核失败', { description: '复核人须与初审人不同岗位，或该记录状态已变更' });
         return;
       }
       const p = selected.pledge;
-      toast.success('质押审批已生效（待数字凭证入池）', {
-        description: `复核确认初审定价 · 核定放款 ${formatReceiptValue(p.firstReviewedBy ? p.approvedAmount : 0)} · 初审 ${p.firstReviewedBy || '—'} / 复核 ${getScfOperator().label}`,
+      toast.success('质押审批已生效 · 已派发仓单数字化凭证铸造任务', {
+        description: `复核确认初审定价 · 核定放款 ${formatReceiptValue(p.firstReviewedBy ? p.approvedAmount : 0)} · 初审 ${p.firstReviewedBy || '—'} / 复核 ${getScfOperator().label} · 合约技术服务方完成铸造后商户确认质押（数字化凭证入池），财务双重审核后放款`,
       });
       setReviewDialogOpen(false);
     } finally {
@@ -364,7 +383,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「同意驳回」：释放数字凭证给商户 + 退业务主管重审 */
+  /** V9.88 财务主管「同意驳回」：退业务主管重审（已入池凭证不释放） */
   const handleApproveFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     setSubmitting(true);
@@ -375,8 +394,8 @@ export default function ScfPledgesPage() {
         toast.error('操作失败', { description: '该记录状态已变更，请刷新后重试' });
         return;
       }
-      toast.success('已同意驳回 · 数字凭证已释放给商户', {
-        description: `${selected.receipt.receiptNo} 质押池中 ${formatTokenAmount(selected.pledge.tokenAmount)} 个数字凭证已返还商户 · 退回业务主管（质押复核）重审`,
+      toast.success('已同意驳回 · 退回业务主管重审', {
+        description: `${selected.receipt.receiptNo} 退回业务主管（质押复核）重审 · 已铸仓单凭证不受影响（数字化凭证已入池不释放）`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -412,11 +431,31 @@ export default function ScfPledgesPage() {
   const rejectToHint = (() => {
     if (!selected) return '';
     const p = selected.pledge;
-    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将释放 仓单数字化凭证给商户，并退回业务主管（质押复核）重审';
+    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将退回业务主管（质押复核）重审（已入池凭证不释放）';
     if (isPledgeAwaitingReleaseFirstReview(p)) return '驳回后退回业务主管（质押复核）重审';
     if (isPledgeAwaitingSecondReview(p)) return '驳回后退回运营专员（质押初审）重审';
     return '驳回后发行方可修改并重新提交';
   })();
+
+  /** 债权收益权凭证铸造任务发起（派合约技术服务方） */
+  const handleAssignDebtCertTask = () => {
+    if (!debtCertTarget) return;
+    setSubmitting(true);
+    try {
+      const result = assignDebtCertMintTask(debtCertTarget.receiptId, getScfOperator());
+      if (!result) {
+        toast.error('任务发起失败', { description: '该记录状态已变更或任务已发起，请刷新后重试' });
+        return;
+      }
+      toast.success('铸造任务已发起 · 已派发合约技术服务方', {
+        description: `${debtCertTarget.receiptNo} 的债权收益权数字凭证铸造任务已派发给 Starry 合约技术服务机构，交付完成后凭证进入金融机构托管钱包（债权凭证页可见）`,
+      });
+      setDebtCertDialogOpen(false);
+      setDebtCertTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleReject = async () => {
     if (!selectedReceiptId || !selected) return;
@@ -435,9 +474,7 @@ export default function ScfPledgesPage() {
         return;
       }
       const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）', fin_manager_review: '财务管理岗（复核驳回申请）' }[result.pledge?.rejectedToRole ?? 'merchant'];
-      // V9.89：财务主管驳回（放款确认阶段）——数字凭证已同步释放给商户
-      const tokenReleased = selected.pledge.tokenTransferredAt && !result.pledge?.tokenTransferredAt;
-      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${tokenReleased ? ' · 质押池 仓单数字化凭证已释放给商户' : ''} · 驳回理由：${rejectReason.trim()}` });
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel} · 驳回不影响已铸仓单凭证 · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);
@@ -463,7 +500,7 @@ export default function ScfPledgesPage() {
           return;
         }
         toast.success('放款初审通过 · 待财务管理岗确认转账', {
-          description: '入池凭证核验留痕完成 · 财务管理岗确认（凭据验证 + 真实转账）后放款到账',
+          description: '入池凭证核验留痕完成 · 财务管理岗确认（凭据验证 + 真实转账）后放款',
         });
         setReleaseDialogOpen(false);
       } finally {
@@ -596,17 +633,22 @@ export default function ScfPledgesPage() {
               const awaitingSecond = isPledgeAwaitingSecondReview(pledge);
               const awaitingReleaseFirst = isPledgeAwaitingReleaseFirstReviewOrReturned(pledge);
               const awaitingReleaseConfirm = isPledgeAwaitingReleaseConfirm(pledge);
-              const isActive = currentStatus === 'pledged' || currentStatus === 'approved' || currentStatus === 'transferred' || currentStatus === 'accruing';
+              const isActive = currentStatus === 'pledged' || currentStatus === 'approved' || currentStatus === 'accruing';
               const badge =
+                isPending && pledge.rejectedToRole === 'biz_supervisor' ? { text: '财务驳回退回 · 待业务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 isPending && awaitingFirst ? { text: '待初审（人工定价）', cls: 'bg-amber-100 text-amber-800 hover:bg-amber-100' } :
                 isPending && awaitingSecond ? { text: '初审通过 · 待业务主管复核', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
                 pledge.approvalStatus === 'rejected' ? { text: '已驳回', cls: 'bg-red-100 text-red-700 hover:bg-red-100' } :
                 pledge.approvalStatus === 'cancelled' ? { text: '已撤销', cls: 'bg-gray-100 text-gray-500 hover:bg-gray-100' } :
-                currentStatus === 'approved' ? { text: '已审批 · 待数字凭证入池', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
+                currentStatus === 'approved' && !pledge.tokenTransferredAt ? { text: '凭证已铸 · 待商户确认质押', cls: 'bg-sky-100 text-sky-800 hover:bg-sky-100' } :
                 currentStatus === 'transferred' && awaitingReleaseFirst ? { text: '数字凭证已入池 · 待放款初审', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
                 currentStatus === 'transferred' && awaitingReleaseConfirm ? { text: '数字凭证已入池 · 待放款确认', cls: 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100' } :
                 currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_manager_review' ? { text: '放款初审驳回 · 待财务主管复核', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
                 currentStatus === 'transferred' && pledge.rejectedToRole === 'fin_specialist' ? { text: '驳回被拒 · 待放款初审重审', cls: 'bg-orange-100 text-orange-800 hover:bg-orange-100' } :
+                currentStatus === 'transferred' ? { text: '数字化凭证已入池 · 待放款', cls: 'bg-blue-100 text-blue-800 hover:bg-blue-100' } :
+                currentStatus === 'approved' ? { text: '凭证已铸 · 待商户确认质押', cls: 'bg-sky-100 text-sky-800 hover:bg-sky-100' } :
+                currentStatus === 'accruing' && pledge.debtCertTask?.status === 'minted' ? { text: '已放款 · 债权凭证已铸', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
+                currentStatus === 'accruing' && pledge.debtCertTask?.status === 'pending_task' ? { text: '已放款 · 凭证铸造任务待交付', cls: 'bg-violet-100 text-violet-800 hover:bg-violet-100' } :
                 currentStatus === 'accruing' ? { text: '已放款', cls: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100' } :
                 null;
               return (
@@ -673,10 +715,13 @@ export default function ScfPledgesPage() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
-                            setAmountInput(String(pledge.referenceAmount ?? pledge.approvedAmount));
-                            // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）
-                            setRateInput(String(poolConfig?.annualRate ?? 8.5));
-                            setTermInput(String(pledge.termDays));
+                            // V9.111 财务驳回退回重审（rejectedToRole=fin_specialist 后回到初审）：仅可换合同——金额/利率/周期定死只读
+                            const isFinRejectResubmit = pledge.rejectedToRole === 'fin_specialist' || pledge.rejectedToRole === 'fin_manager_review';
+                            setFinRejectResubmit(isFinRejectResubmit);
+                            setAmountInput(String(pledge.approvedAmount ?? pledge.referenceAmount ?? ''));
+                            // 借款定价预填：利率取池参数默认，周期预填申请的质押期限（均可改）；财务驳回重审态定死已有值
+                            setRateInput(String(pledge.annualRate ?? poolConfig?.annualRate ?? 8.5));
+                            setTermInput(String(pledge.loanTermDays ?? pledge.termDays));
                             // V9.35：审批合同文件——打开时重置四类槽位（驳回重提场景可回显此前已传合同）
                             {
                               const prev = pledge.contracts || [];
@@ -685,13 +730,17 @@ export default function ScfPledgesPage() {
                               setContractPledge(prev.find((c) => c.kind === 'pledge') || demo.pledge);
                               setContractGuarantee(prev.find((c) => c.kind === 'guarantee') || demo.guarantee);
                               setContractOthers(prev.filter((c) => c.kind === 'other').length > 0 ? prev.filter((c) => c.kind === 'other') : demo.others);
+                              // V9.114 合同编码回显（驳回重提场景回显此前编码，初次为空）
+                              setContractLoanCode(prev.find((c) => c.kind === 'loan')?.code ?? '');
+                              setContractPledgeCode(prev.find((c) => c.kind === 'pledge')?.code ?? '');
+                              setContractGuaranteeCode(prev.find((c) => c.kind === 'guarantee')?.code ?? '');
                             }
                             // V9.110 演示预填：初审备注拟真文案（可修改）
                             setFirstApproveNote('核定金额与报关价匹配，质押率在授信范围内，同意提交复核');
                             setApproveDialogOpen(true);
                           }}
                         >
-                          <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> 审批
+                          <ClipboardCheck className="h-3.5 w-3.5 mr-1" /> {pledge.rejectedToRole === 'fin_specialist' || pledge.rejectedToRole === 'fin_manager_review' ? '重审（仅可换合同）' : '审批'}
                         </Button>
                       )}
                       {/* V9.38：行级「驳回」按钮移除——驳回功能已内联于审批弹窗底部 */}
@@ -750,6 +799,20 @@ export default function ScfPledgesPage() {
                           }}
                         >
                           <CircleDollarSign className="h-3.5 w-3.5 mr-1" /> 确认放款
+                        </Button>
+                      )}
+                      {/* V9.111 修订八：财务主管放款后发起「铸造债权收益权数字凭证」任务 → 派合约技术服务方 */}
+                      {currentStatus === 'accruing' && !pledge.debtCertTask?.status && can('pledge.second_release') && (
+                        <Button
+                          size="sm"
+                          className="bg-violet-600 hover:bg-violet-700"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDebtCertTarget({ receiptId: receipt.id, pledgeId: pledge.id, receiptNo: pledge.receiptNo });
+                            setDebtCertDialogOpen(true);
+                          }}
+                        >
+                          <ReceiptText className="h-3.5 w-3.5 mr-1" /> 铸造债权收益权凭证
                         </Button>
                       )}
                     </div>
@@ -848,13 +911,16 @@ export default function ScfPledgesPage() {
                           <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-500" />审批通过 {new Date(pledge.approvedAt).toLocaleString('zh-CN')}</span>
                         )}
                         {pledge.tokenTransferredAt && (
-                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />数字凭证已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
+                          <span className="inline-flex items-center gap-1"><Wallet className="h-3 w-3 text-indigo-500" />数字化凭证已入池 {new Date(pledge.tokenTransferredAt).toLocaleString('zh-CN')}{pledge.transferSignerWallet ? ` · 执行：${pledge.transferSignerWallet}` : ''}{pledge.transferTxHash ? ` · ${pledge.transferTxHash.slice(0, 14)}…` : ''}</span>
                         )}
                         {pledge.releasedAt && (
                           <span className="inline-flex items-center gap-1"><CircleDollarSign className="h-3 w-3 text-emerald-500" />已放款 {formatReceiptValue(pledge.releasedHkdap)} · {new Date(pledge.releasedAt).toLocaleString('zh-CN')}{pledge.stablecoinWalletAddress ? ' · 接收钱包 ' : ''}{pledge.stablecoinWalletAddress && <CopyableValue value={pledge.stablecoinWalletAddress} label="接收钱包地址" className="text-[11px]" />}{pledge.releasedBy ? ` · ${pledge.releasedBy}` : ''}</span>
                         )}
+                        {currentStatus === 'approved' && (
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />仓单数字化凭证已铸 · 待商户确认质押（入池）</span>
+                        )}
                         {currentStatus === 'transferred' && (
-                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />数字凭证已入池 · 待金融机构放款</span>
+                          <span className="inline-flex items-center gap-1 text-amber-700"><Clock className="h-3 w-3 text-amber-500" />数字化凭证已入池 · 待金融机构放款</span>
                         )}
                       </div>
                     </div>
@@ -961,9 +1027,15 @@ export default function ScfPledgesPage() {
               <ReceiptReviewFilesPanel receiptId={selected.receipt.id} pledgeId={selected.pledge.id} />
               {/* V9.50 更新文件展示模块：本轮新上传/替换材料（log 为空整块隐藏） */}
               <PledgeMaterialUpdatesPanel pledge={selected.pledge} receiptNo={selected.receipt.receiptNo} />
+              {/* V9.111 财务驳回退回重审：仅可换合同——金额/利率/周期定死只读 */}
+              {finRejectResubmit && (
+                <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-800 space-y-1">
+                  <div className="font-medium">财务驳回退回重审 · 仅可更换合同文件</div>
+                </div>
+              )}
               <div className="space-y-1.5">
-                <Label>人工核定放款金额（USDC）</Label>
-                <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" />
+                <Label>人工核定放款金额（USDC）{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死 · 不可修改）</span>}</Label>
+                <Input type="number" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 {/* V9.67 修订四：单笔与多笔累计双维度授信门控——超限实时提醒且不可审批通过（触发重新调整授信结果） */}
                 {(() => {
                   const amount = Number(amountInput);
@@ -981,12 +1053,12 @@ export default function ScfPledgesPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>年化利率（%）<span className="text-red-500">*</span></Label>
-                  <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" />
+                  <Label>年化利率（%）<span className="text-red-500">*</span>{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死）</span>}</Label>
+                  <Input type="number" min={0} step={0.1} value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>借款周期（天）<span className="text-red-500">*</span></Label>
-                  <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" />
+                  <Label>借款周期（天）<span className="text-red-500">*</span>{finRejectResubmit && <span className="text-[11px] text-orange-600 font-normal">（已定死）</span>}</Label>
+                  <Input type="number" min={1} step={1} value={termInput} onChange={(e) => setTermInput(e.target.value)} className="h-11" disabled={finRejectResubmit} />
                 </div>
               </div>
               {/* V9.35 审批合同文件（替代原合同编号 + 单合同文件）：借款合同/质押合同必传、担保合同选传、更多合同文件 */}
@@ -994,16 +1066,19 @@ export default function ScfPledgesPage() {
                 <div className="text-sm font-medium text-gray-800">审批合同文件</div>
                 <ContractSlot
                   label="借款合同" required file={contractLoan}
+                  code={contractLoanCode} onCodeChange={setContractLoanCode}
                   onPick={setContractLoan} onClear={() => setContractLoan(null)}
                   onPreview={(f) => openPreview(f, '借款合同', [['仓单', selected.receipt.receiptNo], ['质押数字凭证', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
                 <ContractSlot
                   label="质押合同" required file={contractPledge}
+                  code={contractPledgeCode} onCodeChange={setContractPledgeCode}
                   onPick={setContractPledge} onClear={() => setContractPledge(null)}
                   onPreview={(f) => openPreview(f, '质押合同', [['仓单', selected.receipt.receiptNo], ['质押数字凭证', `${formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 ${selected.pledge.valueShare.toFixed(2)}%）`], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
                 <ContractSlot
                   label="担保合同" file={contractGuarantee}
+                  code={contractGuaranteeCode} onCodeChange={setContractGuaranteeCode}
                   onPick={setContractGuarantee} onClear={() => setContractGuarantee(null)}
                   onPreview={(f) => openPreview(f, '担保合同', [['仓单', selected.receipt.receiptNo], ['核定金额', formatReceiptValue(Number(amountInput) || 0)], ['签署日期', new Date().toLocaleDateString('zh-CN')]])}
                 />
@@ -1029,14 +1104,22 @@ export default function ScfPledgesPage() {
                     </label>
                   </div>
                   {contractOthers.length > 0 && (
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       {contractOthers.map((f, i) => (
-                        <div key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="text-gray-500 truncate">{f.name}{f.size ? ` · ${(f.size / 1024).toFixed(0)} KB` : ''}</span>
-                          <span className="flex items-center gap-1.5 shrink-0">
-                            <button type="button" className="text-blue-600 hover:underline" onClick={() => openPreview(f, '合同文件', [['仓单', selected.receipt.receiptNo]])}>预览</button>
-                            <button type="button" className="text-gray-400 hover:text-red-600" onClick={() => setContractOthers((prev) => prev.filter((_, idx) => idx !== i))}><XCircle className="h-3.5 w-3.5" /></button>
-                          </span>
+                        <div key={`${f.name}-${i}`} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-gray-500 truncate">{f.name}{f.size ? ` · ${(f.size / 1024).toFixed(0)} KB` : ''}</span>
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              <button type="button" className="text-blue-600 hover:underline" onClick={() => openPreview(f, '合同文件', [['仓单', selected.receipt.receiptNo]])}>预览</button>
+                              <button type="button" className="text-gray-400 hover:text-red-600" onClick={() => setContractOthers((prev) => prev.filter((_, idx) => idx !== i))}><XCircle className="h-3.5 w-3.5" /></button>
+                            </span>
+                          </div>
+                          <Input
+                            value={f.code ?? ''}
+                            onChange={(e) => setContractOthers((prev) => prev.map((o, idx) => (idx === i ? { ...o, code: e.target.value } : o)))}
+                            placeholder="合同编码（选填）"
+                            className="h-8 text-xs font-mono"
+                          />
                         </div>
                       ))}
                     </div>
@@ -1051,17 +1134,19 @@ export default function ScfPledgesPage() {
             <Textarea value={firstApproveNote} onChange={(e) => setFirstApproveNote(e.target.value)} rows={2} placeholder="如：核定金额与报关价匹配，质押率在授信范围内，同意提交复核" />
           </div>
           <DialogFooter>
-            {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作 */}
-            <Button
-              variant="outline"
-              className="text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => { setRejectReason('质押率核定与报关价匹配性存疑，需发行方补充材料后重新发起'); setRejectDialogOpen(true); }}
-            >
-              <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
-            </Button>
+            {/* V9.36：审批弹窗去掉「取消」，直接展示驳回 + 审核通过两个决策动作；财务驳回重审模式隐藏驳回（已驳回过，仅可换合同重提） */}
+            {!finRejectResubmit && (
+              <Button
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50"
+                onClick={() => { setRejectReason(''); setRejectDialogOpen(true); }}
+              >
+                <Ban className="h-4 w-4 mr-1" /> 驳回质押申请
+              </Button>
+            )}
             <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleApprove} disabled={submitting || (Number(amountInput) > 0 && !getCreditHeadroomForAmount(Number(amountInput)).ok)}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-              初审通过 · 提交业务主管复核
+              {finRejectResubmit ? '重审通过 · 提交业务主管复核（合同已更换）' : '初审通过 · 提交业务主管复核'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1145,25 +1230,25 @@ export default function ScfPledgesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* USDC 放款标记 Dialog：V9.0 凭据化——核验入池凭证 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器）放款；历史种子托管流水号保留兼容 */}
+      {/* USDC 放款标记 Dialog：核验铸造记录与入池凭证 → 金融机构管理员钱包凭据验证（邮箱验证码+身份验证器）放款 */}
       <Dialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-emerald-600" />
-              {releaseStage === 'first' ? 'USDC 放款初审 · 核验入池凭证（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
+              {releaseStage === 'first' ? 'USDC 放款初审 · 核验仓单凭证铸造记录（财务专员）' : 'USDC 放款确认 · 凭据验证并执行转账（财务管理岗）'}
             </DialogTitle>
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
               <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{selected.receipt.receiptNo}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500">入池数字凭证</span><span className="font-medium">{formatTokenAmount(selected.pledge.tokenAmount)} 个（占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">仓单凭证</span><span className="font-medium font-mono text-xs">{selected.mintDelivery?.tokenSymbol || '—'}（{formatTokenAmount(selected.pledge.tokenAmount)} 个在押 · 占比 {selected.pledge.valueShare.toFixed(4)}%）</span></div>
                 <div className="flex justify-between gap-3 items-center">
-                  <span className="text-gray-500 shrink-0">入池凭证</span>
+                  <span className="text-gray-500 shrink-0">铸造记录</span>
                   <span className="font-medium font-mono text-xs break-all text-right flex items-center gap-2">
-                    {selected.pledge.transferTxHash?.slice(0, 20) || '—'}{selected.pledge.tokenTransferredAt ? `（${new Date(selected.pledge.tokenTransferredAt).toLocaleString('zh-CN')}）` : ''}
-                    {selected.pledge.transferTxHash && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">核验通过 ✓</Badge>}
+                    {selected.mintDelivery ? `合约 ${selected.mintDelivery.contractAddress.slice(0, 12)}… · ${selected.mintDelivery.mintTxHash.slice(0, 14)}…（${new Date(selected.mintDelivery.deliveredAt).toLocaleString('zh-CN')}）` : '—'}
+                    {selected.mintDelivery && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] shrink-0">核验通过 ✓</Badge>}
                   </span>
                 </div>
                 <div className="flex justify-between"><span className="text-gray-500">审批核定</span><span className="font-bold text-emerald-700 text-base">{formatReceiptValue(selected.pledge.approvedAmount)}</span></div>
@@ -1200,15 +1285,22 @@ export default function ScfPledgesPage() {
                     <span className="font-medium">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.balance)}` : '—'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">预估手续费</span>
+                    <span className="text-gray-500">预估手续费（链上 gas 费）</span>
                     <span className="font-medium font-mono">
                       {releaseQuote ? `${formatWalletAmount(releaseQuote.gasFee)} ${releaseQuote.symbol}` : '—'}
-                      <span className="text-gray-400 font-normal font-sans ml-1">（{releaseQuote?.gasSponsor === 'sponsored' ? '对方代付' : '本钱包支付'}）</span>
+                      <span className="text-gray-400 font-normal font-sans ml-1">（金融机构管理员钱包支付）</span>
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">平台服务费（放款服务费 0.3% · 千三）</span>
+                    <span className="font-medium font-mono">
+                      {releaseQuote ? `${formatWalletAmount(calcHuiyinLoanFee(selected.pledge.approvedAmount))} ${releaseQuote.symbol}` : '—'}
+                      <span className="text-gray-400 font-normal font-sans ml-1">（金融机构支付 · 额外支付 · 不动放款本金）</span>
                     </span>
                   </div>
                   <div className="flex justify-between border-t border-emerald-100 pt-1.5">
-                    <span className="text-gray-500">合计扣减</span>
-                    <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.totalDebit)}` : '—'}</span>
+                    <span className="text-gray-500">合计扣减（本金 + gas + 平台服务费）</span>
+                    <span className="font-medium font-mono">{releaseQuote ? `${releaseQuote.symbol} ${formatWalletAmount(releaseQuote.totalDebit + calcHuiyinLoanFee(selected.pledge.approvedAmount))}` : '—'}</span>
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="text-gray-500 shrink-0">目标链</span>
@@ -1240,7 +1332,6 @@ export default function ScfPledgesPage() {
                 <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-2">
                   <Label className="text-xs text-indigo-800">核验备注（选填）</Label>
                   <Input value={releaseReviewNote} onChange={(e) => setReleaseReviewNote(e.target.value)} placeholder="如：入池凭证核验无误（签名钱包 / TxHash / 入池时间一致）" className="h-9 text-sm" />
-                  <p className="text-[11px] text-gray-400">初审仅核验入池凭证与放款要素，不执行转账——财务管理岗确认（凭据验证）后才真实放款。</p>
                 </div>
               )}
               {/* V9.69：确认视图展示放款初审留痕（财务专员核验意见——财务管理岗确认前可见） */}
@@ -1282,12 +1373,12 @@ export default function ScfPledgesPage() {
                     </Button>
                   </div>
                   {releaseIssuedCode && (
-                    <p className="text-xs text-indigo-700 bg-white border border-indigo-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{releaseIssuedCode}</span>（演示环境回显）</p>
+                    <p className="text-xs text-indigo-700 bg-white border border-indigo-200 rounded px-2 py-1">验证码：<span className="font-mono font-semibold">{releaseIssuedCode}</span></p>
                   )}
                 </div>
                 <div className="space-y-1">
                   <Input type="text" maxLength={6} inputMode="numeric" value={releaseTwoFaCode} onChange={(e) => setReleaseTwoFaCode(e.target.value.replace(/\D/g, ''))} placeholder="身份验证器验证码（6 位）" className="h-9 font-mono tracking-widest" />
-                  <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码（演示环境可输入 123456）</p>
+                  <p className="text-[11px] text-gray-400">打开验证器 App 获取当前动态码</p>
                 </div>
                 {/* V9.39：身份验证器连续错误达上限后的锁定提示 */}
                 <WalletTwoFaLockNotice message={releaseTwoFaLockMessage} />
@@ -1366,8 +1457,8 @@ export default function ScfPledgesPage() {
               </div>
               {/* 复核意见（同意=选填 / 拒绝=必填理由） */}
               <div className="space-y-1.5">
-                <Label>复核意见{!rejectReviewNote.trim() && <span className="text-[11px] text-gray-400 ml-1">同意驳回可附说明；拒绝驳回时此项为拒绝理由（必填）</span>}</Label>
-                <Textarea value={rejectReviewNote} onChange={(e) => setRejectReviewNote(e.target.value)} rows={2} placeholder="如：同意——入池凭证与核定要素不符属实，释放数字凭证退回业务主管重审 / 拒绝——凭证核验无误，请重新核验" />
+                <Label>复核意见</Label>
+                <Textarea value={rejectReviewNote} onChange={(e) => setRejectReviewNote(e.target.value)} rows={2} placeholder="如：同意——入池凭证与核定要素不符属实 / 拒绝——凭证核验无误，请重新核验" />
               </div>
             </div>
           )}
@@ -1413,8 +1504,6 @@ export default function ScfPledgesPage() {
               <div className="space-y-1.5">
                 <Label>驳回理由（必填）</Label>
                 <Input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="如：质押率过高需补充担保 / 品类清单需调整 / 入池凭证与审批不符" />
-                {/* V9.79：逐级驳回对象提示（按当前驳回岗判定） */}
-                <p className="text-[11px] text-gray-400">{rejectToHint}</p>
               </div>
             </div>
           )}
@@ -1457,6 +1546,37 @@ export default function ScfPledgesPage() {
         operator={{ name: getScfOperator().label }}
         scopeLabel={`${receiptFilter.trim() ? '筛选结果' : '全部'} · ${statementEntries.length} 张仓单`}
       />
+
+      {/* V9.111 修订八：发起「铸造债权收益权数字凭证」任务弹窗（财务主管 · 放款后） */}
+      <Dialog open={debtCertDialogOpen} onOpenChange={setDebtCertDialogOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ReceiptText className="h-5 w-5 text-violet-600" />
+              发起铸造 · 债权收益权数字凭证
+            </DialogTitle>
+          </DialogHeader>
+          {debtCertTarget && (
+            <div className="space-y-4">
+              <div className="border border-gray-200 rounded-lg p-3 text-sm space-y-1">
+                <div className="flex justify-between"><span className="text-gray-500">仓单</span><span className="font-medium font-mono text-sm">{debtCertTarget.receiptNo}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">承接方</span><span className="font-medium">Starry 合约技术服务机构</span></div>
+                <div className="flex justify-between"><span className="text-gray-500">交付物</span><span className="font-medium text-xs">凭证合约地址 / 铸造 TxHash / 凭证符号 / 铸造数量</span></div>
+              </div>
+              <div className="text-[11px] text-gray-500 leading-relaxed">
+                发起后铸造任务派发至中介门户（合约技术服务机构）；其完成铸造交付后，债权收益权数字凭证进入金融机构托管钱包（债权凭证页可见），本笔借款单标记「凭证已铸」。
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDebtCertDialogOpen(false)}>取消</Button>
+            <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleAssignDebtCertTask} disabled={submitting}>
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ReceiptText className="h-4 w-4 mr-1" />}
+              发起铸造任务
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

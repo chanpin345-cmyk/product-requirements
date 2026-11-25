@@ -800,8 +800,9 @@ export default function ScfRedemptionsPage() {
                 <PledgeContractsPanel receiptId={reviewTarget.receiptId} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label>核定本金（USDC）</Label>
-                    <Input type="number" min={0} value={reviewPrincipal} onChange={(e) => setReviewPrincipal(e.target.value)} className="h-10" />
+                    {/* V9.114 需求六：本金数据业务员不可修改（只读核算，利息可核定） */}
+                    <Label>核定本金（USDC）<span className="text-[11px] text-gray-400 font-normal ml-1">（只读）</span></Label>
+                    <Input type="number" min={0} value={reviewPrincipal} readOnly className="h-10 bg-gray-50 text-gray-500" />
                   </div>
                   <div className="space-y-1.5">
                     <Label>核定利息（USDC）</Label>

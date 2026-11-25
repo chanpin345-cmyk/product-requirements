@@ -146,6 +146,11 @@ export interface TransferOnChainFields {
   amount: number;
   gasFee: number;
   gasSponsor: 'self' | 'sponsored';
+  /** V9.112 平台服务费（独立名目） */
+  serviceFee?: number;
+  serviceFeeNote?: string;
+  /** V9.112 账户管理费 */
+  accountFee?: number;
   contractAddress?: string;
   note?: string;
   bizLabel: string;
@@ -184,16 +189,25 @@ export function TransferOnChainSection({ progress, fields }: { progress: Transfe
   );
 }
 
-/** 转账信息：付款方 / 收款方 / 金额 / Gas / 合计扣减 / 业务类型 / 备注 */
+/** 转账信息：付款方 / 收款方 / 金额 / Gas / 平台服务费 / 账户管理费 / 合计扣减 / 业务类型 / 备注 */
 export function TransferBizSection({ fields }: { fields: TransferOnChainFields }) {
+  const extraFees = (fields.serviceFee ?? 0) + (fields.accountFee ?? 0);
   return (
     <div className="space-y-2.5 text-sm">
       <DetailRow label="付款方"><span className="font-medium text-xs">{fields.fromLabel}</span></DetailRow>
       <DetailRow label="收款方"><span className="font-medium text-xs">{fields.toLabel}</span></DetailRow>
       <DetailRow label="转账金额"><span className="font-medium">{fields.symbol} {formatWalletAmount(fields.amount)}</span></DetailRow>
-      <DetailRow label="预估手续费"><span className="font-mono text-xs">{formatWalletAmount(fields.gasFee)} {fields.symbol}</span></DetailRow>
+      <DetailRow label="预估手续费（链上 gas 费）"><span className="font-mono text-xs">{formatWalletAmount(fields.gasFee)} {fields.symbol}</span></DetailRow>
+      {(fields.serviceFee ?? 0) > 0 && (
+        <DetailRow label="平台服务费">
+          <span className="font-mono text-xs">{formatWalletAmount(fields.serviceFee!)} {fields.symbol}{fields.serviceFeeNote ? <span className="text-gray-400 ml-1">（{fields.serviceFeeNote}）</span> : null}</span>
+        </DetailRow>
+      )}
+      {(fields.accountFee ?? 0) > 0 && (
+        <DetailRow label="账户管理费"><span className="font-mono text-xs">{formatWalletAmount(fields.accountFee!)} {fields.symbol}</span></DetailRow>
+      )}
       <DetailRow label="合计扣减">
-        <span className="font-medium">{fields.symbol} {formatWalletAmount(fields.gasSponsor === 'sponsored' ? fields.amount : fields.amount + fields.gasFee)}</span>
+        <span className="font-medium">{fields.symbol} {formatWalletAmount(fields.gasSponsor === 'sponsored' ? fields.amount + extraFees : fields.amount + fields.gasFee + extraFees)}</span>
       </DetailRow>
       <DetailRow label="业务类型"><span className="text-xs">{fields.bizLabel}</span></DetailRow>
       {fields.note && <DetailRow label="备注"><span className="text-xs text-right">{fields.note}</span></DetailRow>}

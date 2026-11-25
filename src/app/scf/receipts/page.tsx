@@ -289,7 +289,8 @@ export default function ScfReceiptsPage() {
                           <Unlock className="h-3.5 w-3.5 mr-1" /> 金融机构解质押 · 解锁仓库
                         </Button>
                       )}
-                      {!alreadyBurned && state.heldPledgeReleased && (
+                      {/* V9.111 销毁本期全关：自行销毁操作入口隐藏（功能保留日后可开） */}
+                      {false && !alreadyBurned && state.heldPledgeReleased && (
                         <Button
                           size="sm"
                           variant="destructive"

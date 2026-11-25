@@ -26,7 +26,7 @@ export default function ScfDashboardPage() {
 
   const stats = useMemo(() => {
     const pledged = receipts.filter((r) =>
-      ['pledged', 'approved', 'transferred', 'accruing'].includes(r.state.pledgeStatus),
+      ['pledged', 'approved', 'accruing'].includes(r.state.pledgeStatus),
     );
     const totalPledgedValue = pledged.reduce((sum, r) => sum + (r.state.pledge?.approvedAmount || 0), 0);
     const totalReleasedHkdap = pledged.reduce((sum, r) => sum + (r.state.pledge?.releasedHkdap || 0), 0);

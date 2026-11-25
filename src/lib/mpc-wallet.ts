@@ -41,6 +41,12 @@ export interface WalletTransferRecord {
   gasFee?: number;
   /** V9.4：gas 代付方（self=本钱包支付 / sponsored=对方代付） */
   gasSponsor?: 'self' | 'sponsored';
+  /** V9.112：平台服务费（独立名目，严禁与 gas 费混同——链上可查 gas，服务费为平台收费需单列） */
+  serviceFee?: number;
+  /** V9.112：服务费说明（如「融资服务费 0.2%（千二）· 封顶内计收」/「放款服务费 0.3%（千三）· 金融机构支付」） */
+  serviceFeeNote?: string;
+  /** V9.112：账户管理费（年度扣收，随转账一并扣，记录名目） */
+  accountFee?: number;
 }
 
 export interface WalletContact {
@@ -858,22 +864,31 @@ function updateAccount(kind: WalletAccountKind, mutate: (account: MpcWalletAccou
 /** 钱包转账：余额校验 → 扣减 + out 记录 */
 export function walletTransfer(
   kind: WalletAccountKind,
-  input: { toAddress: string; toLabel?: string; symbol: string; amount: number; note?: string; gasFee?: number; gasSponsor?: 'self' | 'sponsored' },
-): { success: boolean; message?: string; account?: MpcWalletAccount } {
+  input: { toAddress: string; toLabel?: string; symbol: string; amount: number; note?: string; gasFee?: number; gasSponsor?: 'self' | 'sponsored'; serviceFee?: number; serviceFeeNote?: string; chargeAccountFee?: boolean },
+): { success: boolean; message?: string; account?: MpcWalletAccount; serviceFee?: number; accountFee?: number } {
   if (!input.toAddress?.trim()) return { success: false, message: '请输入收款地址' };
   if (!input.amount || input.amount <= 0) return { success: false, message: '请输入有效的转账金额' };
   const gasFee = input.gasFee !== undefined && input.gasFee >= 0 ? input.gasFee : DEFAULT_WALLET_GAS_FEE;
   const gasSponsor: 'self' | 'sponsored' = input.gasSponsor === 'sponsored' ? 'sponsored' : 'self';
-  // V9.4：本钱包支付 gas 时需余额覆盖（金额 + gas）；对方代付时仅校验金额
+  // V9.112 平台服务费：独立名目（调用方传入，费率与封顶规则见 platform-fees.ts；严禁与 gas 费混同展示）
+  const serviceFee = input.serviceFee !== undefined && input.serviceFee > 0 ? input.serviceFee : 0;
+  // V9.112 账户管理费：纯钱包用户兜底（chargeAccountFee=true 且到期未缴 → 随转账扣 100 USDC/年；有融资免收）
+  let accountFee = 0;
+  if (input.chargeAccountFee && input.symbol === 'USDC') {
+    accountFee = getAccountManagementFeeDue(kind).amount;
+  }
+  // V9.4：本钱包支付 gas 时需余额覆盖（金额 + gas + 服务费 + 账户管理费）；对方代付时校验金额 + 服务费 + 管理费
+  const extraDebit = serviceFee + accountFee;
   const result = updateAccount(kind, (account) => {
     const asset = account.assets.find((a) => a.symbol === input.symbol);
     if (!asset) return null;
-    if (gasSponsor === 'self' && asset.balance < input.amount + gasFee) return null;
-    if (gasSponsor === 'sponsored' && asset.balance < input.amount) return null;
+    if (gasSponsor === 'self' && asset.balance < input.amount + gasFee + extraDebit) return null;
+    if (gasSponsor === 'sponsored' && asset.balance < input.amount + extraDebit) return null;
     asset.balance -= input.amount;
     if (gasSponsor === 'self') {
       asset.balance -= gasFee;
     }
+    asset.balance -= extraDebit;
     const record: WalletTransferRecord = {
       id: genId('wt'),
       direction: 'out',
@@ -886,12 +901,68 @@ export function walletTransfer(
       note: input.note,
       gasFee,
       gasSponsor,
+      serviceFee: serviceFee > 0 ? serviceFee : undefined,
+      serviceFeeNote: input.serviceFeeNote,
+      accountFee: accountFee > 0 ? accountFee : undefined,
     };
     account.transfers.unshift(record);
     return account;
   });
-  if (!result) return { success: false, message: gasSponsor === 'self' ? '转账失败：资产不存在或余额不足（需覆盖金额 + gas 费）' : '转账失败：资产不存在或余额不足' };
-  return { success: true, account: result };
+  if (!result) return { success: false, message: gasSponsor === 'self' ? '转账失败：资产不存在或余额不足（需覆盖金额 + gas 费 + 平台服务费）' : '转账失败：资产不存在或余额不足' };
+  // V9.112 账户管理费扣收成功 → 落缴费留痕（本年度不再重收）
+  if (accountFee > 0) {
+    markAccountManagementFeePaid(kind, accountFee);
+  }
+  return { success: true, account: result, serviceFee: serviceFee > 0 ? serviceFee : undefined, accountFee: accountFee > 0 ? accountFee : undefined };
+}
+
+/* ============ V9.112 账户管理费（纯钱包用户兜底 · 100 USDC/年 · 有融资免收） ============ */
+
+/** 账户管理费年费标准（USDC/年）——与 platform-fees.ACCOUNT_MANAGEMENT_FEE_YEARLY 保持一致 */
+export const ACCOUNT_FEE_YEARLY = 100;
+const ACCOUNT_FEE_PAID_KEY = 'starrysea_account_management_fee';
+const ACCOUNT_FEE_EVENT = 'starrysea-account-management-fee-changed';
+
+interface AccountFeePaidRecord {
+  kind: WalletAccountKind;
+  amount: number;
+  chargedAt: string;
+  feeYear: string;
+}
+
+function readAccountFeePaid(): AccountFeePaidRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(ACCOUNT_FEE_PAID_KEY);
+    return raw ? (JSON.parse(raw) as AccountFeePaidRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 账户管理费到期判定：本计费年度未缴 → 到期（随该用户下次转账扣收）；
+ * 有融资（账户存在「质押放款」到账记录）则当年免收（类信用卡免年费）——纯钱包用户兜底堵「只当钱包用」漏洞。
+ */
+export function getAccountManagementFeeDue(kind: WalletAccountKind, nowMs = Date.now()): { due: boolean; amount: number; waived?: boolean; waiveReason?: string } {
+  const feeYear = String(new Date(nowMs).getFullYear());
+  if (readAccountFeePaid().some((r) => r.kind === kind && r.feeYear === feeYear)) {
+    return { due: false, amount: 0 };
+  }
+  const account = getMpcWalletAccount(kind);
+  const hasFinancing = (account?.transfers ?? []).some((r) => r.direction === 'in' && (r.note ?? '').includes('质押放款'));
+  if (hasFinancing) {
+    return { due: false, amount: 0, waived: true, waiveReason: '本年度有融资记录，账户管理费免收（类信用卡免年费）' };
+  }
+  return { due: true, amount: ACCOUNT_FEE_YEARLY };
+}
+
+/** 扣收成功落缴费留痕（本计费年度不再重收） */
+function markAccountManagementFeePaid(kind: WalletAccountKind, amount: number, nowMs = Date.now()) {
+  if (typeof window === 'undefined') return;
+  const record: AccountFeePaidRecord = { kind, amount, chargedAt: new Date(nowMs).toISOString(), feeYear: String(new Date(nowMs).getFullYear()) };
+  localStorage.setItem(ACCOUNT_FEE_PAID_KEY, JSON.stringify([...readAccountFeePaid(), record]));
+  window.dispatchEvent(new CustomEvent(ACCOUNT_FEE_EVENT));
 }
 
 /** 钱包入账：资产不存在自动添加 + 入账 + in 记录（供 tokenization 联动调用） */

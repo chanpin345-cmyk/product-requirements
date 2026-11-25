@@ -26,7 +26,8 @@ export function WalletAssetsPanel({ account, onAssetClick }: { account: WalletAc
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {acct.assets.map((a) => (
+          {/* V9.111 修订五：资产列表仅展示稳定币（USDC/HKDAP/USDT）——仓单代币/债权凭证（WHR/DC-）不入列表，凭证在托管持仓与质押借款页查看 */}
+          {acct.assets.filter((a) => !/^(WHR|DC-)/.test(a.symbol)).map((a) => (
             <button
               key={a.symbol}
               type="button"

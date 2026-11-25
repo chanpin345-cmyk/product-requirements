@@ -17,13 +17,17 @@ export type TransferBizType =
   | 'wallet_transfer'      // 钱包内主动转账
   | 'pledge_release'       // 金融机构 USDC 放款
   | 'redemption_repay'     // 商户解押还款（本息 USDC）
-  | 'token_transfer_in';   // 仓单数字凭证转币入池
+  | 'token_transfer_in'    // 仓单数字化凭证转币入池（商户确认质押 · 托管系统执行）
+  | 'receipt_mint'         // 复核通过派发铸造任务 · 仓单数字化凭证铸造进度单
+  | 'debt_cert_mint';      // 债权收益权数字凭证铸造进度单（进金融机构托管）
 
 export const TRANSFER_BIZ_LABELS: Record<TransferBizType, string> = {
   wallet_transfer: '钱包转账',
   pledge_release: '质押放款',
   redemption_repay: '解押还款',
-  token_transfer_in: '数字凭证入池',
+  token_transfer_in: '数字化凭证入池',
+  receipt_mint: '仓单凭证铸造',
+  debt_cert_mint: '债权凭证铸造',
 };
 
 /** 转账关联的仓单快照（提交时刻从状态机取，详情页不再回读，避免业务态推进后信息漂移） */
@@ -76,6 +80,11 @@ export interface PendingTransfer {
   amount: number;
   gasFee: number;
   gasSponsor: 'self' | 'sponsored';
+  /** V9.112 平台服务费（独立名目，与 gas 费分列；undefined=该笔无服务费） */
+  serviceFee?: number;
+  serviceFeeNote?: string;
+  /** V9.112 账户管理费（年度扣收，随转账扣；undefined=未扣） */
+  accountFee?: number;
   /** 链 id（eth / base / …），展示走 getWalletChain */
   chainId: string;
   contractAddress?: string;
