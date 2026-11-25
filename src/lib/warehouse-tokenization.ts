@@ -3374,6 +3374,9 @@ export function confirmReleasePledge(
     amount: state.pledge.approvedAmount,
     gasFee: releaseRecord?.gasFee ?? DEFAULT_WALLET_GAS_FEE,
     gasSponsor: releaseRecord?.gasSponsor ?? 'self',
+    // V9.114 平台服务费（放款服务费千三）随进度单落库——转账详情页可见
+    serviceFee: releaseTransfer.serviceFee,
+    serviceFeeNote: releaseTransfer.serviceFee ? `放款服务费 0.3%（千三）· 汇银支付` : undefined,
     chainId: 'eth',
     note: releaseRecord?.note,
     bizType: 'pledge_release',
@@ -3958,6 +3961,9 @@ export function confirmRedemptionRepayment(
     amount: due.total,
     gasFee: repayRecord?.gasFee ?? DEFAULT_WALLET_GAS_FEE,
     gasSponsor: repayRecord?.gasSponsor ?? 'self',
+    // V9.114 平台服务费（还款服务费千二）随进度单落库——转账详情页可见
+    serviceFee: transferResult.serviceFee,
+    serviceFeeNote: transferResult.serviceFee ? `还款服务费 0.2%（千二）· 商户支付` : undefined,
     chainId: 'eth',
     note: repayRecord?.note,
     bizType: 'redemption_repay',
