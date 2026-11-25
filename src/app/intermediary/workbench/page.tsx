@@ -109,15 +109,11 @@ function saveTaskAttachments(attachments: TaskAttachment[]) {
 }
 
 const mockTasks: Task[] = [
-  { id: '28', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '智能合约开发方案评审', type: 'security_audit', status: 'pending', priority: 'high', deadline: '2026-07-19', client: '环球资本', description: '基于 ERC-3643 标准完成数字凭证合约开发方案评审，含白名单、强制赎回与转让限制逻辑设计稿。' },
-  { id: '29', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '资金池合约部署与初始化', type: 'security_audit', status: 'review', priority: 'high', deadline: '2026-07-22', client: 'Global Asset Management', description: '部署资金池合约至 Ethereum 主网，完成 HKDAP/USDT 双币种入金、凭证数量记账与 NAV 同步初始化。' },
-  { id: '30', intermediaryType: 'contract_tech_firm', project: '绿色能源基础设施基金', taskName: '白名单注册合约升级', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-07-26', client: '绿源资本', description: '升级 Polygon 白名单注册合约至 v1.2.0，新增 KYC 到期自动失效与批量同步优化逻辑。' },
-  { id: '31', intermediaryType: 'contract_tech_firm', project: '科技创新股权基金', taskName: '治理合约部署', type: 'security_audit', status: 'completed', priority: 'high', deadline: '2026-06-30', client: '科创投资管理有限公司', description: '基于 Arbitrum 部署股权基金治理合约，集成提案、投票、执行三段式流程与多重签名时间锁。' },
-  { id: '32', intermediaryType: 'contract_tech_firm', project: '标普500指数ETF', taskName: 'NAV预言机合约开发', type: 'security_audit', status: 'rejected', priority: 'high', deadline: '2026-07-10', client: '富通资管', description: 'NAV 预言机合约开发与多签保护方案评审。', rejectReason: '多签阈值设置偏低（2/3），安全审计建议提升为 3/5 多签后再重新部署。' },
-  { id: '33', intermediaryType: 'contract_tech_firm', project: '全球不动产收益基金', taskName: '收益分配合约草稿', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-08-05', client: '基金秘书', description: '面向不动产基金的收益分配合约草稿评审，尚未正式部署上链，待内部评审通过后安排部署。' },
-  { id: '34', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-07-28', client: '环球资本', description: '将数字凭证合约从 v2.1.0 升级到 v2.2.0，修复批量转让事件顺序问题并优化 Gas 消耗。' },
-  { id: '35', intermediaryType: 'contract_tech_firm', project: '全球美元货币市场基金', taskName: '合约部署与初始化记录归档', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-06-15', client: 'Global Asset Management', description: '资金池合约部署记录、初始化参数与 TxHash 已整理归档并交付发行方存档。' },
-  { id: '36', intermediaryType: 'contract_tech_firm', project: '亚太投资级债券基金', taskName: '录入数字凭证合约信息', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-07-30', client: '环球资本', description: '根据持牌券商提供的数字凭证参数，录入 仓单数字化凭证合约信息，包括合约地址、数字凭证名称、数字凭证符号、精度、供应量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
+  { id: 'wh-mint-1', intermediaryType: 'contract_tech_firm', project: '纺织面料仓单', taskName: '仓单代币化铸币', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-08-28', client: '无锡仓商户（汇银联合登录）', description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（演示种子任务——配套发行方门户「待部署」状态仓单）' },
+  { id: 'wh-debt-1', intermediaryType: 'contract_tech_firm', project: '家纺床品仓单', taskName: '债权收益权数字凭证铸造', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-08-20', client: '汇银 金融机构', description: '债权收益权数字凭证铸造任务：底层资产为仓单 WHX-WHR-2026-008（家纺床品仓单）质押借款，放款本金 70,000 USDC · 年化 8.5% · 借款周期 90 天。完成凭证合约部署与铸造，交付信息回填后凭证进入汇银托管钱包。' },
+  { id: 'wh-mint-2', intermediaryType: 'contract_tech_firm', project: '精酿啤酒矿泉水仓单', taskName: '仓单代币化铸币', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-12-05', client: '无锡仓商户（汇银联合登录）', description: '仓单 WHX-WHR-2026-021（精酿啤酒·矿泉水仓单）质押借款（借款单 plg_seed_021，核定 28,560 USDC）复核通过后派发的整仓代币化铸币任务：完成合约部署与铸造，交付信息（合约地址/代币符号/铸币 TxHash/接收钱包）回填后，商户即可确认质押。' },
+  { id: 'wh-contract-1', intermediaryType: 'contract_tech_firm', project: '仓单数字化凭证合约', taskName: '录入数字凭证合约信息', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-12-10', client: '汇银 金融机构', description: '根据仓单质押借款业务参数，录入 仓单数字化凭证合约信息，包括合约地址、数字化凭证名称、符号（WHR 前缀）、精度、数量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
+  { id: 'wh-contract-2', intermediaryType: 'contract_tech_firm', project: '债权收益权凭证合约', taskName: '凭证合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-12-15', client: '汇银 金融机构', description: '债权收益权数字凭证合约（DC 前缀）升级：优化到期强制锁定（ERC-3643）与结清失效逻辑的事件顺序，同步升级维护说明交付金融机构存档。' },
 ];
 
 const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
@@ -209,10 +205,8 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
     accent: 'from-orange-500 via-amber-500 to-yellow-600',
     icon: Cog,
     quickNav: [
-      { label: '合约工作台', href: '/intermediary/contract-projects', icon: Cog },
-      { label: '资料中心', href: '/intermediary/files', icon: FileText },
       { label: '任务中心', href: '/intermediary/workbench', icon: Briefcase },
-      { label: '知识库', href: '/intermediary/knowledge-base', icon: FileText },
+      { label: '合约工作台', href: '/intermediary/contract-projects', icon: Cog },
     ],
   },
 };
@@ -383,7 +377,7 @@ const [uploadNote, setUploadNote] = useState('');
 
   const [contractEntryForm, setContractEntryForm] = useState({
     name: '',
-    type: 'erc3643_token' as 'erc20_token' | 'erc3643_token' | 'dividend' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other',
+    type: 'erc3643_token' as 'erc3643_token' | 'erc3643_debt' | 'other',
     chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism' | 'bitcoin',
     address: '',
     version: 'v1.0.0',
@@ -395,29 +389,6 @@ const [uploadNote, setUploadNote] = useState('');
       tokenSymbol: '',
       decimals: '18',
       totalSupply: '',
-    },
-    dividendInfo: {
-      dividendFrequency: '',
-      dividendRatio: '',
-      exDividendDate: '',
-      paymentDate: '',
-      dividendToken: '',
-    },
-    governanceInfo: {
-      votingPeriod: '',
-      votingThreshold: '',
-      proposalThreshold: '',
-      executionDelay: '',
-      timelockAddress: '',
-      quorum: '',
-    },
-    navOracleInfo: {
-      navUpdateFrequency: '',
-      dataSource: '',
-      dataFeeder: '',
-      deviationThreshold: '',
-      heartbeatInterval: '',
-      backupFeeder: '',
     },
   });
 
@@ -449,21 +420,6 @@ const handleContractEntrySubmit = (task: Task, file: File | null, note: string) 
       toast.error('请填写数字凭证名称与数字凭证符号');
       return;
     }
-    if (contractEntryForm.type === 'dividend' &&
-      (!contractEntryForm.dividendInfo.dividendFrequency || !contractEntryForm.dividendInfo.dividendRatio.trim())) {
-      toast.error('请填写分红频率与分红比例');
-      return;
-    }
-    if (contractEntryForm.type === 'governance' &&
-      (!contractEntryForm.governanceInfo.votingPeriod.trim() || !contractEntryForm.governanceInfo.votingThreshold.trim())) {
-      toast.error('请填写投票周期与投票通过阈值');
-      return;
-    }
-    if (contractEntryForm.type === 'nav_oracle' &&
-      (!contractEntryForm.navOracleInfo.navUpdateFrequency || !contractEntryForm.navOracleInfo.dataSource.trim() || !contractEntryForm.navOracleInfo.dataFeeder.trim())) {
-      toast.error('请填写 NAV 更新频率、数据来源与数据写入者地址');
-      return;
-    }
     try {
       const now = new Date();
       const timestamp = now.getTime();
@@ -485,29 +441,6 @@ const handleContractEntrySubmit = (task: Task, file: File | null, note: string) 
           tokenSymbol: contractEntryForm.tokenInfo.tokenSymbol.trim(),
           decimals: contractEntryForm.tokenInfo.decimals,
           totalSupply: contractEntryForm.tokenInfo.totalSupply.trim(),
-        } : undefined,
-        dividendInfo: contractEntryForm.type === 'dividend' ? {
-          dividendFrequency: contractEntryForm.dividendInfo.dividendFrequency,
-          dividendRatio: contractEntryForm.dividendInfo.dividendRatio.trim(),
-          exDividendDate: contractEntryForm.dividendInfo.exDividendDate,
-          paymentDate: contractEntryForm.dividendInfo.paymentDate,
-          dividendToken: contractEntryForm.dividendInfo.dividendToken.trim(),
-        } : undefined,
-        governanceInfo: contractEntryForm.type === 'governance' ? {
-          votingPeriod: contractEntryForm.governanceInfo.votingPeriod.trim(),
-          votingThreshold: contractEntryForm.governanceInfo.votingThreshold.trim(),
-          proposalThreshold: contractEntryForm.governanceInfo.proposalThreshold.trim(),
-          executionDelay: contractEntryForm.governanceInfo.executionDelay.trim(),
-          timelockAddress: contractEntryForm.governanceInfo.timelockAddress.trim(),
-          quorum: contractEntryForm.governanceInfo.quorum.trim(),
-        } : undefined,
-        navOracleInfo: contractEntryForm.type === 'nav_oracle' ? {
-          navUpdateFrequency: contractEntryForm.navOracleInfo.navUpdateFrequency,
-          dataSource: contractEntryForm.navOracleInfo.dataSource.trim(),
-          dataFeeder: contractEntryForm.navOracleInfo.dataFeeder.trim(),
-          deviationThreshold: contractEntryForm.navOracleInfo.deviationThreshold.trim(),
-          heartbeatInterval: contractEntryForm.navOracleInfo.heartbeatInterval.trim(),
-          backupFeeder: contractEntryForm.navOracleInfo.backupFeeder.trim(),
         } : undefined,
         deployer: '0xA6B7...8C9E',
         deployDate: contractEntryForm.deployDate,
@@ -683,29 +616,6 @@ const handleContractEntrySubmit = (task: Task, file: File | null, note: string) 
           tokenSymbol: '',
           decimals: '18',
           totalSupply: '',
-        },
-        dividendInfo: {
-          dividendFrequency: '',
-          dividendRatio: '',
-          exDividendDate: '',
-          paymentDate: '',
-          dividendToken: '',
-        },
-        governanceInfo: {
-          votingPeriod: '',
-          votingThreshold: '',
-          proposalThreshold: '',
-          executionDelay: '',
-          timelockAddress: '',
-          quorum: '',
-        },
-        navOracleInfo: {
-          navUpdateFrequency: '',
-          dataSource: '',
-          dataFeeder: '',
-          deviationThreshold: '',
-          heartbeatInterval: '',
-          backupFeeder: '',
         },
       });
     }
@@ -1358,7 +1268,7 @@ const onboardingRecord = registeredIntermediary
                         <Input
                           value={contractEntryForm.name}
                           onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })}
-                          placeholder="如：亚太投资级债券基金数字凭证合约"
+                          placeholder="如：仓单数字化凭证合约（WHR 前缀）"
                         />
                       </div>
                       <div className="grid gap-3 md:grid-cols-2">
@@ -1378,13 +1288,8 @@ const onboardingRecord = registeredIntermediary
                           >
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="erc20_token">ERC-20 数字凭证合约</SelectItem>
-                              <SelectItem value="erc3643_token">ERC-3643 合规数字凭证合约</SelectItem>
-                              <SelectItem value="dividend">分红合约</SelectItem>
-                              <SelectItem value="fund_pool">基金资金池合约</SelectItem>
-                              <SelectItem value="whitelist_registry">白名单注册合约</SelectItem>
-                              <SelectItem value="nav_oracle">NAV 预言机合约</SelectItem>
-                              <SelectItem value="governance">治理合约</SelectItem>
+                              <SelectItem value="erc3643_token">ERC-3643 仓单数字化凭证合约</SelectItem>
+                              <SelectItem value="erc3643_debt">ERC-3643 债权收益权数字凭证合约</SelectItem>
                               <SelectItem value="other">其他合约</SelectItem>
                             </SelectContent>
                           </Select>
@@ -1463,190 +1368,6 @@ const onboardingRecord = registeredIntermediary
                                 value={contractEntryForm.tokenInfo.totalSupply}
                                 onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, totalSupply: e.target.value } })}
                                 placeholder="如：100000000"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {contractEntryForm.type === 'dividend' && (
-                        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3">
-                          <div className="flex items-center gap-2">
-                            <FileCode className="h-4 w-4 text-amber-700" />
-                            <p className="text-sm font-semibold text-amber-900">分红信息</p>
-                          </div>
-                          <div className="grid gap-3 md:grid-cols-2">
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">分红频率 *</Label>
-                              <Select
-                                value={contractEntryForm.dividendInfo.dividendFrequency}
-                                onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendFrequency: v } })}
-                              >
-                                <SelectTrigger><SelectValue placeholder="请选择分红频率" /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="monthly">每月</SelectItem>
-                                  <SelectItem value="quarterly">每季度</SelectItem>
-                                  <SelectItem value="semi_annual">每半年</SelectItem>
-                                  <SelectItem value="annual">每年</SelectItem>
-                                  <SelectItem value="irregular">不定期</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">分红比例 *</Label>
-                              <Input
-                                value={contractEntryForm.dividendInfo.dividendRatio}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendRatio: e.target.value } })}
-                                placeholder="如：4.2% 或 0.042"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">除息日</Label>
-                              <Input
-                                type="date"
-                                value={contractEntryForm.dividendInfo.exDividendDate}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, exDividendDate: e.target.value } })}
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">派息日</Label>
-                              <Input
-                                type="date"
-                                value={contractEntryForm.dividendInfo.paymentDate}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, paymentDate: e.target.value } })}
-                              />
-                            </div>
-                            <div className="grid gap-2 md:col-span-2">
-                              <Label className="text-xs text-gray-600">分红数字凭证</Label>
-                              <Input
-                                value={contractEntryForm.dividendInfo.dividendToken}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, dividendInfo: { ...contractEntryForm.dividendInfo, dividendToken: e.target.value } })}
-                                placeholder="如：USDC 或 赎回凭证数量对应的数字凭证符号"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {contractEntryForm.type === 'governance' && (
-                        <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-3">
-                          <div className="flex items-center gap-2">
-                            <FileCode className="h-4 w-4 text-violet-700" />
-                            <p className="text-sm font-semibold text-violet-900">治理信息</p>
-                          </div>
-                          <div className="grid gap-3 md:grid-cols-2">
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">投票周期（小时）*</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.votingPeriod}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, votingPeriod: e.target.value } })}
-                                placeholder="如：72"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">投票通过阈值（%）*</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.votingThreshold}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, votingThreshold: e.target.value } })}
-                                placeholder="如：51"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">提案数字凭证持有量阈值</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.proposalThreshold}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, proposalThreshold: e.target.value } })}
-                                placeholder="如：100000"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">执行延迟（小时）</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.executionDelay}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, executionDelay: e.target.value } })}
-                                placeholder="如：48"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">法定人数（%）</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.quorum}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, quorum: e.target.value } })}
-                                placeholder="如：30"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">时间锁合约地址</Label>
-                              <Input
-                                value={contractEntryForm.governanceInfo.timelockAddress}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, governanceInfo: { ...contractEntryForm.governanceInfo, timelockAddress: e.target.value } })}
-                                placeholder="0x 开头的时间锁合约地址"
-                                className="font-mono text-sm"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {contractEntryForm.type === 'nav_oracle' && (
-                        <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-3">
-                          <div className="flex items-center gap-2">
-                            <FileCode className="h-4 w-4 text-sky-700" />
-                            <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
-                          </div>
-                          <div className="grid gap-3 md:grid-cols-2">
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">NAV 更新频率 *</Label>
-                              <Select
-                                value={contractEntryForm.navOracleInfo.navUpdateFrequency}
-                                onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, navUpdateFrequency: v } })}
-                              >
-                                <SelectTrigger><SelectValue placeholder="请选择更新频率" /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="realtime">实时</SelectItem>
-                                  <SelectItem value="hourly">每小时</SelectItem>
-                                  <SelectItem value="daily">每日</SelectItem>
-                                  <SelectItem value="weekly">每周</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">数据来源 *</Label>
-                              <Input
-                                value={contractEntryForm.navOracleInfo.dataSource}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, dataSource: e.target.value } })}
-                                placeholder="如：基金秘书 T-1 净值"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">数据写入者地址 *</Label>
-                              <Input
-                                value={contractEntryForm.navOracleInfo.dataFeeder}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, dataFeeder: e.target.value } })}
-                                placeholder="0x 开头的写入者地址"
-                                className="font-mono text-sm"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">偏差阈值（%）</Label>
-                              <Input
-                                value={contractEntryForm.navOracleInfo.deviationThreshold}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, deviationThreshold: e.target.value } })}
-                                placeholder="如：2"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">心跳间隔（秒）</Label>
-                              <Input
-                                value={contractEntryForm.navOracleInfo.heartbeatInterval}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, heartbeatInterval: e.target.value } })}
-                                placeholder="如：86400"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">备用写入者地址</Label>
-                              <Input
-                                value={contractEntryForm.navOracleInfo.backupFeeder}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, navOracleInfo: { ...contractEntryForm.navOracleInfo, backupFeeder: e.target.value } })}
-                                placeholder="0x 开头的备用写入者地址"
-                                className="font-mono text-sm"
                               />
                             </div>
                           </div>

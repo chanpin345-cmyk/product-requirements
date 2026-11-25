@@ -44,39 +44,13 @@ import { cn } from '@/lib/utils';
 
 type ContractChain = 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism' | 'bitcoin';
 type ContractStatus = 'draft' | 'deployed' | 'under_review' | 'needs_upgrade' | 'deprecated';
-type ContractType = 'erc20_token' | 'erc3643_token' | 'dividend' | 'fund_pool' | 'whitelist_registry' | 'nav_oracle' | 'governance' | 'other';
+type ContractType = 'erc3643_token' | 'erc3643_debt' | 'other';
 
 interface TokenInfo {
   tokenName: string;
   tokenSymbol: string;
   decimals: string;
   totalSupply: string;
-}
-
-interface DividendInfo {
-  dividendFrequency: string;
-  dividendRatio: string;
-  exDividendDate: string;
-  paymentDate: string;
-  dividendToken: string;
-}
-
-interface GovernanceInfo {
-  votingPeriod: string;
-  votingThreshold: string;
-  proposalThreshold: string;
-  executionDelay: string;
-  timelockAddress: string;
-  quorum: string;
-}
-
-interface NavOracleInfo {
-  navUpdateFrequency: string;
-  dataSource: string;
-  dataFeeder: string;
-  deviationThreshold: string;
-  heartbeatInterval: string;
-  backupFeeder: string;
 }
 
 interface ContractRecord {
@@ -92,9 +66,6 @@ interface ContractRecord {
   sourceHash?: string;
   abiHash?: string;
   tokenInfo?: TokenInfo;
-  dividendInfo?: DividendInfo;
-  governanceInfo?: GovernanceInfo;
-  navOracleInfo?: NavOracleInfo;
   deployer: string;
   deployDate: string;
   lastUpgradeDate?: string;
@@ -163,13 +134,8 @@ const CHAIN_LABEL: Record<ContractChain, string> = {
 };
 
 const CONTRACT_TYPE_LABEL: Record<ContractType, string> = {
-  erc20_token: 'ERC-20 代币合约',
-  erc3643_token: 'ERC-3643 合规代币合约',
-  dividend: '分红合约',
-  fund_pool: '基金资金池合约',
-  whitelist_registry: '白名单注册合约',
-  nav_oracle: 'NAV 预言机合约',
-  governance: '治理合约',
+  erc3643_token: 'ERC-3643 仓单数字化凭证合约',
+  erc3643_debt: 'ERC-3643 债权收益权数字凭证合约',
   other: '其他合约',
 };
 
@@ -199,181 +165,57 @@ const STATUS_ICON: Record<ContractStatus, typeof Clock> = {
 
 const initialMockContracts: ContractRecord[] = [
   {
-    id: 'contract_001',
-    name: '亚太投资级债券基金代币合约',
-    project: '亚太投资级债券基金',
-    client: '环球资本',
+    id: 'contract_wh_001',
+    name: '仓单数字化凭证合约（WHR 系列）',
+    project: '仓单代币化 · WHX-WHR-2026 系列',
+    client: '无锡仓商户（汇银联合登录）',
     type: 'erc3643_token',
     chain: 'starrysea',
-    address: '0x7aB3c9D2eF8410a29E76c4B5d8A1f23E6c7B9a01',
-    version: 'v2.1.0',
-    status: 'deployed',
-    tokenInfo: {
-      tokenName: '亚太债券基金代币',
-      tokenSymbol: 'APBF',
-      decimals: '18',
-      totalSupply: '50000000',
-    },
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-04-12',
-    lastUpgradeDate: '2026-06-03',
-    nextReviewDate: '2026-09-15',
-    techLead: '孙工',
-    description: '基于 ERC-3643 标准实现的合规债券基金代币合约，集成白名单校验、强制赎回与转让限制逻辑。',
-    upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-04-12', summary: '初始部署：代币发行、白名单与赎回模块', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0xab12...90ef' },
-      { version: 'v2.0.0', date: '2026-05-08', summary: '新增分红自动派发与解锁期配置', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x77cd...3a01' },
-      { version: 'v2.1.0', date: '2026-06-03', summary: '修复批量转让事件顺序问题，优化 Gas', upgradeType: 'security', upgradeLead: '孙工', txHash: '0x9d4f...c2b8' },
-    ],
-  },
-  {
-    id: 'contract_002',
-    name: '全球美元货币市场基金资金池合约',
-    project: '全球美元货币市场基金',
-    client: 'Global Asset Management',
-    type: 'fund_pool',
-    chain: 'ethereum',
-    address: '0x3C8e1F9b0A4d7256aB18c3E2f5D8a9410c7Bd2E5',
-    version: 'v1.3.0',
-    status: 'needs_upgrade',
-    sourceHash: '0x2c5d...8a7b',
-    abiHash: '0x6e9a...b4c3',
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-03-20',
-    lastUpgradeDate: '2026-05-25',
-    nextReviewDate: '2026-07-30',
-    techLead: '孙工',
-    description: '美元货币市场基金资金池合约，支持 USDC/USDT 双币种入金、份额记账与每日 NAV 同步。',
-    upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-03-20', summary: '初始部署：入金/赎回/份额记录', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x11ab...77cd' },
-      { version: 'v1.2.0', date: '2026-04-18', summary: '新增 NAV 预言机接入与 T+1 结算', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x33ef...88ab' },
-      { version: 'v1.3.0', date: '2026-05-25', summary: '增加滑点保护与大额赎回延迟', upgradeType: 'compliance', upgradeLead: '孙工', txHash: '0x55c1...99d3' },
-    ],
-  },
-  {
-    id: 'contract_003',
-    name: '绿色能源基础设施基金白名单注册合约',
-    project: '绿色能源基础设施基金',
-    client: '绿源资本',
-    type: 'whitelist_registry',
-    chain: 'polygon',
-    address: '0x5E2d4a1B9c0f8736aB1d4E5f6C7a8B9c0D1e2F3a',
-    version: 'v1.1.0',
-    status: 'deployed',
-    sourceHash: '0x7a8b...1c2d',
-    abiHash: '0x9c0d...5e6f',
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-05-02',
-    lastUpgradeDate: '2026-05-20',
-    nextReviewDate: '2026-08-02',
-    techLead: '李工程师',
-    description: '基于 Polygon 部署的合格投资者白名单注册合约，与持牌券商运营系统通过事件订阅同步。',
-    upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-05-02', summary: '初始部署：注册/移除/批量同步', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x22ab...11cd' },
-      { version: 'v1.1.0', date: '2026-05-20', summary: '新增 KYC 到期自动失效逻辑', upgradeType: 'compliance', upgradeLead: '李工程师', txHash: '0x44ef...33ab' },
-    ],
-  },
-  {
-    id: 'contract_004',
-    name: '科技创新股权基金治理合约',
-    project: '科技创新股权基金',
-    client: '科创投资管理有限公司',
-    type: 'governance',
-    chain: 'arbitrum',
-    address: '0x9B8e7C6d5A4f3E2b1C0D9e8F7a6B5c4D3e2F1a0B',
-    version: 'v1.0.0',
-    status: 'deployed',
-    sourceHash: '0xa1b2...f3e4',
-    abiHash: '0xc5d6...a7b8',
-    governanceInfo: {
-      votingPeriod: '72',
-      votingThreshold: '51',
-      proposalThreshold: '100000',
-      executionDelay: '48',
-      timelockAddress: '0x1a2b...3c4d',
-      quorum: '30',
-    },
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-05-15',
-    nextReviewDate: '2026-11-15',
-    techLead: '孙工',
-    description: '股权基金治理合约，支持提案、投票、执行三段式流程，集成多重签名与时间锁。',
-    upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-05-15', summary: '初始部署：提案/投票/执行/时间锁', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0x66ab...55cd' },
-    ],
-  },
-  {
-    id: 'contract_005',
-    name: '标普500指数ETF NAV预言机合约',
-    project: '标普500指数ETF',
-    client: '富通资管',
-    type: 'nav_oracle',
-    chain: 'starrysea',
-    address: '0x2A1b3C4d5E6f7A8b9C0d1E2f3A4b5C6d7E8f9A0b',
-    version: 'v0.9.0',
-    status: 'under_review',
-    sourceHash: '0xd4e5...9a0b',
-    abiHash: '0xf1a2...c3d4',
-    navOracleInfo: {
-      navUpdateFrequency: 'daily',
-      dataSource: '基金秘书 T-1 净值',
-      dataFeeder: '0xA6B7...8C9E',
-      deviationThreshold: '2',
-      heartbeatInterval: '86400',
-      backupFeeder: '0xC1D2...3E4F',
-    },
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-06-05',
-    techLead: '李工程师',
-    description: 'NAV 预言机合约，由基金秘书每日写入最新净值，供前端展示与赎回定价使用。当前进入安全审计阶段。',
-    upgradeHistory: [
-      { version: 'v0.9.0', date: '2026-06-05', summary: '预发布版本：NAV 写入/读取/多签保护', upgradeType: 'feature', upgradeLead: '李工程师', txHash: '0x88ab...77cd' },
-    ],
-  },
-  {
-    id: 'contract_006',
-    name: '全球不动产收益基金 ERC-20 收益分配合约',
-    project: '全球不动产收益基金',
-    client: '基金秘书',
-    type: 'erc20_token',
-    chain: 'optimism',
-    address: '0x6F7e8D9c0B1a2C3d4E5f6A7b8C9d0E1f2A3b4C5d',
-    version: 'v2.0.0-rc1',
-    status: 'draft',
-    sourceHash: '0xb2c3...d6e7',
-    abiHash: '0xe8f9...1a2b',
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-06-18',
-    techLead: '孙工',
-    description: '面向不动产基金的收益分配合约草稿，正在内部评审，尚未正式部署上链。',
-    upgradeHistory: [],
-  },
-  {
-    id: 'contract_007',
-    name: '全球不动产收益基金分红合约',
-    project: '全球不动产收益基金',
-    client: '基金秘书',
-    type: 'dividend',
-    chain: 'starrysea',
-    address: '0x8A9b0C1d2E3f4A5b6C7d8E9f0A1b2C3d4E5f6A7B',
+    address: '0x2e7B9d4A6f1C3a8E5b0D6c9F2a4B7e1C8d3A5f0b',
     version: 'v1.2.0',
     status: 'deployed',
-    dividendInfo: {
-      dividendFrequency: 'quarterly',
-      dividendRatio: '4.2%',
-      exDividendDate: '2026-06-30',
-      paymentDate: '2026-07-15',
-      dividendToken: 'USDC',
+    tokenInfo: {
+      tokenName: '仓单数字化凭证',
+      tokenSymbol: 'WHR',
+      decimals: '18',
+      totalSupply: '按仓单批次一仓单一代币',
     },
-    deployer: '0xA6B7...8C9E',
-    deployDate: '2026-04-20',
-    lastUpgradeDate: '2026-06-10',
-    nextReviewDate: '2026-10-20',
+    deployer: '0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4',
+    deployDate: '2026-08-12',
+    lastUpgradeDate: '2026-10-08',
+    nextReviewDate: '2027-01-08',
     techLead: '孙工',
-    description: '面向不动产基金的分红自动派发合约，支持按季度向合格持有者分配收益，集成除息日与派息日管理。',
+    description: '基于 ERC-3643 标准实现的仓单数字化凭证合约：一仓单一代币，集成商家/质押池/销毁池白名单校验、质押冻结与转让限制逻辑，覆盖 WHX-WHR-2026-001~037 仓单批次。',
     upgradeHistory: [
-      { version: 'v1.0.0', date: '2026-04-20', summary: '初始部署：分红派发与除息日管理', txHash: '0x12ab...34cd' },
-      { version: 'v1.2.0', date: '2026-06-10', summary: '新增多代币分红与自动到账通知', txHash: '0x56ef...78ab' },
+      { version: 'v1.0.0', date: '2026-08-12', summary: '初始部署：铸币、白名单与质押冻结模块', upgradeLead: '孙工', txHash: '0xab12...90ef' },
+      { version: 'v1.1.0', date: '2026-09-10', summary: '新增解押释放与逾期处置转账接口', upgradeType: 'feature', upgradeLead: '孙工', txHash: '0xcd34...12ab' },
+      { version: 'v1.2.0', date: '2026-10-08', summary: '优化批量铸币 Gas 消耗，支持电子仓单凭证哈希上链存证', upgradeType: 'optimization', upgradeLead: '孙工', txHash: '0xef56...34cd' },
+    ],
+  },
+  {
+    id: 'contract_dc_001',
+    name: '债权收益权数字凭证合约（DC 系列）',
+    project: '仓单质押借款 · 债权收益权凭证',
+    client: '汇银 金融机构',
+    type: 'erc3643_token',
+    chain: 'starrysea',
+    address: '0x8bC2d5E7f9A3b1C4d6E8f0A2b4C6d8E0f2A4B6c8',
+    version: 'v1.0.0',
+    status: 'deployed',
+    tokenInfo: {
+      tokenName: '债权收益权数字凭证',
+      tokenSymbol: 'DC',
+      decimals: '18',
+      totalSupply: '每笔质押借款一张（HY-DC-2026-0001 起）',
+    },
+    deployer: '0xD7E8...9F0A',
+    deployDate: '2026-11-20',
+    lastUpgradeDate: '',
+    nextReviewDate: '2027-02-20',
+    techLead: '孙工',
+    description: '债权收益权数字凭证合约：每笔已放款质押借款铸造一张（面额=放款本金），持有人固定为金融机构托管钱包（D），集成到期强制锁定、结清失效与逾期处置失效逻辑。',
+    upgradeHistory: [
+      { version: 'v1.0.0', date: '2026-11-20', summary: '初始部署：凭证铸造、托管钱包白名单与到期锁定策略', upgradeLead: '孙工', txHash: '0xdc01...88fe' },
     ],
   },
 ];
@@ -529,7 +371,7 @@ export default function ContractProjectsPage() {
             合约工作台
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            展示合约技术服务机构已完成的智能合约开发、部署、升级与维护记录，覆盖代币、资金池、白名单、预言机与治理等合约类型。合约记录由任务中心录入并同步，本页支持查看详情与记录升级。
+            展示仓单代币化铸币与债权收益权数字凭证铸造的合约部署、升级与维护记录。合约记录由任务中心「启动自动化部署」交付时写入并同步，本页支持查看详情与记录升级。
           </p>
         </div>
       </div>
@@ -915,67 +757,8 @@ export default function ContractProjectsPage() {
                 </div>
               )}
 
-              {selectedContract.dividendInfo && (
-                <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
-                  <div className="flex items-center gap-2">
-                    <FileCode2 className="h-4 w-4 text-amber-700" />
-                    <p className="text-sm font-semibold text-amber-900">分红信息</p>
-                  </div>
-                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
-                    <span>分红频率：{selectedContract.dividendInfo.dividendFrequency || '—'}</span>
-                    <span>分红比例：{selectedContract.dividendInfo.dividendRatio || '—'}</span>
-                    <span>除息日：{selectedContract.dividendInfo.exDividendDate || '—'}</span>
-                    <span>派息日：{selectedContract.dividendInfo.paymentDate || '—'}</span>
-                    <span className="md:col-span-2">分红代币：{selectedContract.dividendInfo.dividendToken || '—'}</span>
-                  </div>
-                </div>
-              )}
 
-              {selectedContract.governanceInfo && (
-                <div className="space-y-3 rounded-lg border border-violet-200 bg-violet-50/40 p-4">
-                  <div className="flex items-center gap-2">
-                    <FileCode2 className="h-4 w-4 text-violet-700" />
-                    <p className="text-sm font-semibold text-violet-900">治理信息</p>
-                  </div>
-                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
-                    <span>投票周期：{selectedContract.governanceInfo.votingPeriod ? `${selectedContract.governanceInfo.votingPeriod} 小时` : '—'}</span>
-                    <span>投票通过阈值：{selectedContract.governanceInfo.votingThreshold ? `${selectedContract.governanceInfo.votingThreshold}%` : '—'}</span>
-                    <span>提案代币持有量阈值：{selectedContract.governanceInfo.proposalThreshold || '—'}</span>
-                    <span>执行延迟：{selectedContract.governanceInfo.executionDelay ? `${selectedContract.governanceInfo.executionDelay} 小时` : '—'}</span>
-                    <span>法定人数：{selectedContract.governanceInfo.quorum ? `${selectedContract.governanceInfo.quorum}%` : '—'}</span>
-                    <span className="md:col-span-2">时间锁合约地址：
-                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
-                        {selectedContract.governanceInfo.timelockAddress || '—'}
-                      </code>
-                    </span>
-                  </div>
-                </div>
-              )}
 
-              {selectedContract.navOracleInfo && (
-                <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50/40 p-4">
-                  <div className="flex items-center gap-2">
-                    <FileCode2 className="h-4 w-4 text-sky-700" />
-                    <p className="text-sm font-semibold text-sky-900">NAV 预言机信息</p>
-                  </div>
-                  <div className="grid gap-2 text-xs text-gray-700 md:grid-cols-2">
-                    <span>NAV 更新频率：{selectedContract.navOracleInfo.navUpdateFrequency || '—'}</span>
-                    <span>数据来源：{selectedContract.navOracleInfo.dataSource || '—'}</span>
-                    <span>偏差阈值：{selectedContract.navOracleInfo.deviationThreshold ? `${selectedContract.navOracleInfo.deviationThreshold}%` : '—'}</span>
-                    <span>心跳间隔：{selectedContract.navOracleInfo.heartbeatInterval ? `${selectedContract.navOracleInfo.heartbeatInterval} 秒` : '—'}</span>
-                    <span>数据写入者：
-                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
-                        {selectedContract.navOracleInfo.dataFeeder || '—'}
-                      </code>
-                    </span>
-                    <span>备用写入者：
-                      <code className="ml-1 rounded bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
-                        {selectedContract.navOracleInfo.backupFeeder || '—'}
-                      </code>
-                    </span>
-                  </div>
-                </div>
-              )}
 
               {selectedContract.description && (
                 <div className="space-y-1 rounded-lg border p-4">

@@ -75,7 +75,7 @@
 - 发行方 · 金融机构质押池（质押/解质押）：`/issuer/warehouse/pledge-pool`
 - 发行方 · 数字凭证销毁（独立页面）：`/issuer/warehouse/burn`
 - 合约技术服务机构 · 任务中心（数字凭证创建任务）：`/intermediary/workbench?role=contract-tech`
-- 合约技术服务机构 · 合约工作台：`/intermediary/contract-projects?role=contract-tech`
+- 合约技术服务机构 · 合约工作台（仓单数字化凭证 WHR / 债权收益权凭证 DC 两类合约记录）：`/intermediary/contract-projects?role=contract-tech`
 - 金融机构供应链金融后台 · 总览：`/scf/dashboard`
 - 金融机构供应链金融后台 · 质押池配置：`/scf/pledge-pool`
 - 金融机构供应链金融后台 · 质押信息：`/scf/pledges`
