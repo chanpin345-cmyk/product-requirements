@@ -15,6 +15,7 @@ import { getActiveCredit, getCreditValidity } from './warehouse-credit-applicati
 import { calcHuiyinLoanFee, calcMerchantServiceFee } from './platform-fees';
 import { createIssuerTaskAssignment } from './intermediary-task-assignments';
 import { recordCustodyInstruction } from './custody-ledger';
+import { ceilTokenAmount, ceilUsdcAmount } from './decimal-rules';
 
 /**
  * 仓单凭证数字化跨门户状态层
@@ -445,17 +446,17 @@ export function getPledgeAccruedLoanDays(p: PledgeRecord, nowMs = Date.now()): n
   return Math.max(0, Math.min(days, getPledgeLoanTermDays(p)));
 }
 
-/** 按日计提借款利息（2 位舍入）：principal 由调用方传入（全额=已放款额，部分解押传占比折算值），helper 不做折算 */
+/** 按日计提借款利息（4 位 · 只入不舍——V9.127 全局小数位规则）：principal 由调用方传入（全额=已放款额，部分解押传占比折算值），helper 不做折算 */
 export function getPledgeAccruedInterest(p: PledgeRecord, principal: number, nowMs?: number): number {
   if (principal <= 0) return 0;
   const days = getPledgeAccruedLoanDays(p, nowMs);
-  return Math.round(principal * (getPledgeAnnualRate(p) / 100) * (days / 365) * 100) / 100;
+  return ceilUsdcAmount(principal * (getPledgeAnnualRate(p) / 100) * (days / 365));
 }
 
-/** 借款利息（全周期口径，仓单信息展示用）：已放款本金 × 年化利率% × 借款周期 ÷ 365；未放款为 0 */
+/** 借款利息（全周期口径，仓单信息展示用）：已放款本金 × 年化利率% × 借款周期 ÷ 365（4 位 · 只入不舍）；未放款为 0 */
 export function getPledgeFullTermInterest(p: PledgeRecord): number {
   if (p.releasedHkdap <= 0) return 0;
-  return Math.round(p.releasedHkdap * (getPledgeAnnualRate(p) / 100) * (getPledgeLoanTermDays(p) / 365) * 100) / 100;
+  return ceilUsdcAmount(p.releasedHkdap * (getPledgeAnnualRate(p) / 100) * (getPledgeLoanTermDays(p) / 365));
 }
 
 /** 仓单总借款本息（对质押历史中已放款记录求和；逐笔利息已 2 位舍入，合计=逐行之和勾稽） */
@@ -3035,7 +3036,7 @@ export function submitPledge(
         extraMaterials: (existing?.extraMaterials ?? []).map((f) => ({ ...f })),
       };
   const valueShare = selections.reduce((sum, s) => sum + s.valueShare, 0);
-  const tokenAmount = valueShare / 100;
+  const tokenAmount = ceilTokenAmount(valueShare / 100);
   const pledgeRate = config.pledgeRate;
   const referenceAmount = Math.round(receipt.totalValue * (valueShare / 100) * (pledgeRate / 100));
   const now = nowIso();

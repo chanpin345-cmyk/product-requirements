@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { MERCHANT_SHARED_ADDRESS } from '@/lib/pledge-pool-config';
 import { generateBase32Secret, verifyTOTP } from '@/lib/totp';
+import { formatUsdcAmount } from './decimal-rules';
 
 /**
  * 仓单凭证数字化 · MPC 钱包数据层（V9.0）
@@ -331,11 +332,11 @@ export function getReservedWalletChains(): WalletChainDescriptor[] {
 export const DEFAULT_WALLET_GAS_FEE = 0.0001;
 
 /**
- * 转账金额展示（最多 8 位小数、不补尾随零）。
- * 注意：toLocaleString 默认只保留 3 位小数，会把 gas（0.0001）从「合计扣减」里截掉。
+ * 转账金额展示（USDC 4 位小数上限 · 只入不舍 · 尾随 0 截去——V9.127 全局小数位规则）。
+ * gas（0.0001）为 4 位小数，4 位上限不会截掉。
  */
 export function formatWalletAmount(value: number): string {
-  return value.toLocaleString('zh-CN', { maximumFractionDigits: 8 });
+  return formatUsdcAmount(value);
 }
 
 export type WalletTransferQuoteReason =

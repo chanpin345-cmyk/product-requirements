@@ -675,9 +675,11 @@ export function getReceiptById(id: string): WarehouseReceipt | undefined {
   return WAREHOUSE_RECEIPTS.find((r) => r.id === id || r.receiptNo === id);
 }
 
-/** 仓单系统统一计价单位：港元USDC USDC（全程无人民币口径） */
+import { formatTokenAmountPrecise, formatUsdcAmount } from './decimal-rules';
+
+/** 仓单系统统一计价单位：USDC（4 位小数上限 · 只入不舍 · 尾随 0 截去——V9.127 全局小数位规则） */
 export function formatReceiptValue(value: number): string {
-  return `USDC ${value.toLocaleString('zh-CN')}`;
+  return `USDC ${formatUsdcAmount(value)}`;
 }
 
 /* ============ 价值占比 ↔ 数字凭证数量映射（创建时核定，生命周期内不变） ============ */
@@ -718,8 +720,8 @@ export function calcValueOfSelection(
   return selections.reduce((sum, s) => sum + s.unitPrice * s.quantity, 0);
 }
 
-/** 格式化数字凭证数量：保留 4 位小数（支持 0.23 个这类小数数字凭证凭证数量） */
+/** 格式化数字凭证数量：10 位小数上限 · 只入不舍进位 · 尾随 0 截去（V9.127 全局小数位规则） */
 export function formatTokenAmount(amount: number): string {
-  return amount.toFixed(4).replace(/\.?0+$/, '') || '0';
+  return formatTokenAmountPrecise(amount);
 }
 

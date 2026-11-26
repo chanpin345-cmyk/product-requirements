@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
@@ -109,7 +110,7 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
               </div>
               <div className="text-right sm:pl-10">
                 <div className="text-[11px] text-gray-400">资产总额</div>
-                <div className="text-xl font-bold text-emerald-700">≈ {totalInHkdap.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC</div>
+                <div className="text-xl font-bold text-emerald-700">≈ {formatUsdcAmount(totalInHkdap)} USDC</div>
               </div>
             </div>
             {/* V9.60 退出钱包登录（登录态才显示） */}
@@ -192,7 +193,7 @@ function WalletAssetDetail({ account, symbol, onBack, onReceive, onTransfer }: {
       <Card>
         <CardContent className="pt-4 pb-5 space-y-4">
           <div className="text-center space-y-1.5 py-2">
-            <div className="text-3xl font-bold text-gray-900">{asset.balance.toLocaleString()}</div>
+            <div className="text-3xl font-bold text-gray-900">{formatUsdcAmount(asset.balance)}</div>
             <div className="text-xs text-gray-400">{symbol} 余额</div>
             <div className="text-[11px] text-gray-400 font-mono break-all px-6">{asset.contractAddress}</div>
           </div>

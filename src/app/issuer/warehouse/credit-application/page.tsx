@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowLeft, Building2, CheckCircle2, CreditCard, FileEdit, Loader2, Save, Sparkles } from 'lucide-react';
@@ -318,8 +319,8 @@ export default function CreditApplicationPage() {
       {activeCredit && !reapplyOpen && !creditExpired && (
         <Card>
           <CardContent className="pt-6 space-y-1.5 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{activeCredit.finalLimit?.toLocaleString('zh-CN')} USDC</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')} / {rem.remaining.toLocaleString('zh-CN')} USDC</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">生效授信额度</span><span className="font-semibold text-emerald-800">{formatUsdcAmount(activeCredit.finalLimit ?? 0)} USDC</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">在途占用 / 剩余</span><span className="text-gray-800">{formatUsdcAmount(rem.occupied)} / {formatUsdcAmount(rem.remaining)} USDC</span></div>
             {validity.expiresAt && <div className="flex justify-between"><span className="text-gray-500">有效期</span><span className="text-gray-800">至 {validity.expiresAt.toLocaleDateString('zh-CN')}（剩余 {validity.remainingDays} 天）</span></div>}
             <button type="button" className="text-blue-600 hover:underline text-sm" onClick={() => setReapplyOpen(true)}>调整授信（重新申请）→</button>
           </CardContent>
@@ -330,7 +331,7 @@ export default function CreditApplicationPage() {
       {creditExpired && (
         <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-sm text-red-700 space-y-0.5">
           <div className="font-medium">授信已过期——质押借款申请已被暂停</div>
-          <div>原授信额度 {activeCredit?.finalLimit?.toLocaleString('zh-CN') ?? '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
+          <div>原授信额度 {activeCredit?.finalLimit != null ? formatUsdcAmount(activeCredit.finalLimit) : '—'} USDC · 有效期至 {validity.expiresAt?.toLocaleDateString('zh-CN') ?? '—'}</div>
         </div>
       )}
 

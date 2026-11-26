@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,7 +40,7 @@ function creditHistoryBlock(
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-medium text-gray-700 shrink-0">第 {a.round} 轮</span>
                 <span className="text-gray-500 truncate">
-                  {a.status === 'approved' ? `已授信 ${(a.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
+                  {a.status === 'approved' ? `已授信 ${(a.finalLimit ?? formatUsdcAmount(0))} USDC`
                     : a.status === 'rejected' ? `已驳回（${a.rejectedStage === 'second' ? '复核' : '初审'}）· ${a.rejectReason}`
                     : CREDIT_STATUS_LABELS[a.status]}
                 </span>
@@ -226,14 +227,14 @@ export default function IssuerSettingsPage() {
                   <div className="grid gap-3 sm:grid-cols-3 text-sm">
                     <div className={`rounded-lg border px-3 py-2 ${expired ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/60'}`}>
                       <div className="text-xs text-gray-500">生效授信额度</div>
-                      <div className={`font-bold text-base ${expired ? 'text-red-800' : 'text-emerald-800'}`}>{rem.limit.toLocaleString('zh-CN')} USDC</div>
+                      <div className={`font-bold text-base ${expired ? 'text-red-800' : 'text-emerald-800'}`}>{formatUsdcAmount(rem.limit)} USDC</div>
                     </div>
                     <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">授信利率</div><div className={`font-bold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{active.finalAnnualRate ? `${active.finalAnnualRate}% 年化` : '—'}</div></div>
                     <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">授信期限</div><div className={`font-bold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{active.finalTermDays ? `${active.finalTermDays} 天` : '长期有效'}</div></div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3 text-sm">
-                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">在途占用</div><div className="font-semibold text-gray-800">{rem.occupied.toLocaleString('zh-CN')} USDC</div></div>
-                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">剩余可用</div><div className={`font-bold ${rem.remaining > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{rem.remaining.toLocaleString('zh-CN')} USDC</div></div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">在途占用</div><div className="font-semibold text-gray-800">{formatUsdcAmount(rem.occupied)} USDC</div></div>
+                    <div className="rounded-lg border border-gray-200 px-3 py-2"><div className="text-xs text-gray-500">剩余可用</div><div className={`font-bold ${rem.remaining > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{formatUsdcAmount(rem.remaining)} USDC</div></div>
                     <div className={`rounded-lg border px-3 py-2 ${expired ? 'border-red-200 bg-red-50/60' : 'border-gray-200'}`}>
                       <div className="text-xs text-gray-500">授信有效期</div>
                       <div className={`font-semibold text-base ${expired ? 'text-red-700' : 'text-gray-800'}`}>{validity.expiresAt ? `至 ${validity.expiresAt.toLocaleDateString('zh-CN')}（剩 ${validity.remainingDays} 天）` : '长期有效'}</div>

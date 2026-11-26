@@ -33,6 +33,7 @@ import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import { IssuerKybInfoPanel } from '@/components/warehouse/issuer-kyb-info-panel';
 import { useScfPermission, getScfOperator } from '@/lib/scf-roles';
 import { formatReceiptValue } from '@/lib/warehouse-receipts';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 
 /** 授信状态徽章（V9.58 四态） */
 function creditBadge(a: WarehouseCreditApplication): { text: string; cls: string } | null {
@@ -421,7 +422,7 @@ export default function ScfCreditsPage() {
                                     <div className="flex items-center gap-2 min-w-0">
                                       <span className="font-medium text-gray-700 shrink-0">第 {h.round} 轮</span>
                                       <span className="text-gray-500 truncate">
-                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? 0).toLocaleString('zh-CN')} USDC`
+                                        {h.status === 'approved' ? `已授信 ${(h.finalLimit ?? formatUsdcAmount(0))} USDC`
                                           : h.status === 'rejected' ? `已驳回（${h.rejectedStage === 'second' ? '复核' : '初审'}）· ${h.rejectReason}`
                                           : CREDIT_STATUS_LABELS[h.status]}
                                       </span>

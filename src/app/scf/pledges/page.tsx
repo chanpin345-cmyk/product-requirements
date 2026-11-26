@@ -37,6 +37,7 @@ import {
   assignDebtCertMintTask, type PledgeRecord,
 } from '@/lib/warehouse-tokenization';
 import { formatReceiptValue, formatTokenAmount } from '@/lib/warehouse-receipts';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 
 /**
  * 质押审核（金融机构供应链金融后台）
@@ -1008,11 +1009,11 @@ export default function ScfPledgesPage() {
                     <div className="flex justify-between gap-3">
                       <span className="text-gray-500 shrink-0">企业授信额度（生效 / 占用 / 剩余）</span>
                       <span className="text-right text-xs">
-                        <span className="font-medium text-gray-800">{rem.limit.toLocaleString('zh-CN')}</span>
+                        <span className="font-medium text-gray-800">{formatUsdcAmount(rem.limit)}</span>
                         <span className="text-gray-400 mx-1">/</span>
-                        <span className="text-gray-800">{rem.occupied.toLocaleString('zh-CN')}</span>
+                        <span className="text-gray-800">{formatUsdcAmount(rem.occupied)}</span>
                         <span className="text-gray-400 mx-1">/</span>
-                        <span className={`font-semibold ${rem.remaining >= Number(amountInput || 0) ? 'text-emerald-700' : 'text-red-600'}`}>{rem.remaining.toLocaleString('zh-CN')}</span>
+                        <span className={`font-semibold ${rem.remaining >= Number(amountInput || 0) ? 'text-emerald-700' : 'text-red-600'}`}>{formatUsdcAmount(rem.remaining)}</span>
                       </span>
                     </div>
                   ) : (
@@ -1053,7 +1054,7 @@ export default function ScfPledgesPage() {
                   return (
                     <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                       <div className="font-medium">{head.mode === 'single' ? '单笔核定金额超出授信总额' : '多笔累计超出授信总额'}</div>
-                      <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {head.excess.toLocaleString('zh-CN')} USDC）</div>
+                      <div>生效授信 {formatUsdcAmount(head.limit)} · 在途占用 {formatUsdcAmount(head.occupied)} · 本笔核定 {formatUsdcAmount(head.amount)}{head.mode === 'cumulative' ? ' · 累计超限' : ''}（超出 {formatUsdcAmount(head.excess)} USDC）</div>
                       <div>无法审批通过——请对该商户重新调整授信结果（授信管理 → 调整额度）后再审批，或降低本笔核定金额。</div>
                     </div>
                   );
@@ -1211,7 +1212,7 @@ export default function ScfPledgesPage() {
                 return (
                   <div className="rounded-md border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700 space-y-0.5">
                     <div className="font-medium">该笔核定已超出授信总额（{head.mode === 'single' ? '单笔超限' : '多笔累计超限'}）</div>
-                    <div>生效授信 {head.limit.toLocaleString('zh-CN')} · 在途占用 {head.occupied.toLocaleString('zh-CN')} · 本笔核定 {head.amount.toLocaleString('zh-CN')}（超出 {head.excess.toLocaleString('zh-CN')} USDC）——无法审批生效，请重新调整授信结果后复核。</div>
+                    <div>生效授信 {formatUsdcAmount(head.limit)} · 在途占用 {formatUsdcAmount(head.occupied)} · 本笔核定 {formatUsdcAmount(head.amount)}（超出 {formatUsdcAmount(head.excess)} USDC）——无法审批生效，请重新调整授信结果后复核。</div>
                   </div>
                 );
               })()}

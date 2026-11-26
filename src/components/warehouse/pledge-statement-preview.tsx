@@ -8,6 +8,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ function PreviewCell({ cell }: { cell: StatementCell }) {
     return <td className="px-2 py-1.5 whitespace-nowrap text-xs text-gray-700 border-b border-gray-100">{cell}</td>;
   }
   const text = cell.numFmt === '#,##0.00'
-    ? cell.value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ? formatUsdcAmount(cell.value)
     : String(cell.value);
   return <td className="px-2 py-1.5 whitespace-nowrap text-xs text-gray-900 text-right border-b border-gray-100">{text}</td>;
 }

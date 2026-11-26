@@ -18,6 +18,7 @@
  */
 
 import { getMpcWalletAccount } from '@/lib/mpc-wallet';
+import { ceilTo, USDC_DECIMALS } from './decimal-rules';
 
 /** 商户转账服务费率：千二（0.2%） */
 export const MERCHANT_SERVICE_FEE_RATE = 0.002;
@@ -135,6 +136,7 @@ export function calcHuiyinLoanFee(loanAmount: number): number {
  * （getAccountManagementFeeDue / walletTransfer chargeAccountFee），本文件导出标准额供协议与展示层引用。
  */
 
+/** 服务费按产品小数位规则只入不舍到 4 位（V9.127），不做四舍五入 */
 function round2(n: number): number {
-  return Math.round(n * 100) / 100;
+  return ceilTo(n, USDC_DECIMALS);
 }

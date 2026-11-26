@@ -17,6 +17,7 @@
  */
 
 import type { WarehouseReceipt } from '@/lib/warehouse-receipts';
+import { formatUsdcAmount } from './decimal-rules';
 import { WAREHOUSE_RECEIPT_STATUS_LABELS } from '@/lib/warehouse-receipts';
 import {
   getReceiptLoanTotals, getPledgeAccruedLoanDays, getPledgeAnnualRate, getPledgeFullTermInterest,
@@ -227,7 +228,7 @@ export function buildPledgeStatementTables(entries: PledgeStatementEntry[], now:
       // 关联质押单：该仓单全部已放款质押记录（单号+放款本金，多笔顿号拼接）
       const relatedPledges = state.pledgeHistory
         .filter((p) => p.releasedHkdap > 0)
-        .map((p) => `${p.id}（${p.releasedHkdap.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}）`);
+        .map((p) => `${p.id}（${formatUsdcAmount(p.releasedHkdap)}）`);
       const relatedPledgeText = relatedPledges.length ? relatedPledges.join('、') : '—';
       // 关联解押单：解押记录 pledgeId 指向该仓单已放款质押单的申请（无则 —，逾期处置前一般无解押）
       const relatedRedemptions = state.redemptionHistory

@@ -32,6 +32,7 @@ import { CreditCard as CreditCardIcon } from 'lucide-react';
 import {
   formatReceiptValue, formatTokenAmount, getUnitValueShare, type WarehouseReceipt,
 } from '@/lib/warehouse-receipts';
+import { formatUsdcAmount } from '@/lib/decimal-rules';
 import { usePledgePoolConfigSignal, CUSTODY_SYSTEM_OPERATOR, getPledgePoolConfig } from '@/lib/pledge-pool-config';
 import { calcMerchantServiceFee } from '@/lib/platform-fees';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -1195,7 +1196,7 @@ export default function PledgePoolPage() {
             <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 ${expired ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-emerald-50/60'}`}>
               <div className={`flex items-center gap-3 text-sm ${expired ? 'text-red-800' : 'text-emerald-800'}`}>
                 <div className={`h-8 w-8 rounded-lg text-white flex items-center justify-center shrink-0 ${expired ? 'bg-red-600' : 'bg-emerald-600'}`}><CreditCardIcon className="h-4 w-4" /></div>
-                <span>{expired ? '授信已过期' : '已授信'} {rem.limit.toLocaleString('zh-CN')} USDC · 在途占用 {rem.occupied.toLocaleString('zh-CN')} · 剩余 <b>{rem.remaining.toLocaleString('zh-CN')}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
+                <span>{expired ? '授信已过期' : '已授信'} {formatUsdcAmount(rem.limit)} USDC · 在途占用 {formatUsdcAmount(rem.occupied)} · 剩余 <b>{formatUsdcAmount(rem.remaining)}</b>{termText}{latest.status === 'approved' && latest.round > 1 ? ' · 新一轮授信申请审批中' : ''}</span>
               </div>
               <Button variant="ghost" size="sm" className="shrink-0 text-gray-500" onClick={() => router.push('/issuer/warehouse/credit-application')}>调整授信</Button>
             </div>
