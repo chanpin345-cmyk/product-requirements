@@ -102,7 +102,6 @@ export default function IssuerSettingsPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">企业资料</h1>
-          <p className="mt-1 text-gray-500">邮箱注册后先创建登录账户，发行主体资料与企业材料可在首次登录后补齐。</p>
         </div>
         <Badge className={issuerUser.approvalStatus === 'kyb_approved' ? 'bg-emerald-100 text-emerald-700' : isRejected ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}>
           {issuerStatusLabel}
