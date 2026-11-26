@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, Calendar, Eye, CreditCard } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
-import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
+import { getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
@@ -91,7 +91,6 @@ export default function IssuerSettingsPage() {
   }
 
   const onboardingRecord = getEnterpriseOnboardingRecord('issuer', issuerUser.email);
-  const onboardingStatus = getEnterpriseOnboardingCleanupStatus(onboardingRecord, issuerUser.createdAt);
   const issuerStatusLabel =
     issuerUser.approvalStatus === 'kyb_approved'
       ? '已生效'
@@ -355,26 +354,20 @@ export default function IssuerSettingsPage() {
           <CardTitle className="text-base">企业材料状态</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className={`flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between ${isRejected ? 'border border-red-200 bg-red-50' : 'border border-amber-200 bg-amber-50'}`}>
-            <div>
-              <p className={isRejected ? 'text-sm font-medium text-red-900' : 'text-sm font-medium text-amber-900'}>
-                {isRejected ? '管理后台审核未通过' : onboardingStatus.label}
-              </p>
-              <p className={isRejected ? 'mt-1 text-sm text-red-800' : 'mt-1 text-sm text-amber-800'}>
-                {isRejected ? '请根据驳回原因更新企业材料后重新提交审核。' : onboardingStatus.description}
-              </p>
-              {isRejected && (
+          {isRejected && (
+            <div className="flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between border border-red-200 bg-red-50">
+              <div>
+                <p className="text-sm font-medium text-red-900">管理后台审核未通过</p>
+                <p className="mt-1 text-sm text-red-800">请根据驳回原因更新企业材料后重新提交审核。</p>
                 <p className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
                   <span className="font-semibold">驳回原因：</span>{issuerUser.rejectionReason || '企业认证材料未通过，请补充公司授权书、被授权人身份证或企业证照后重新提交。'}
                 </p>
-              )}
-            </div>
-            {issuerUser.approvalStatus !== 'kyb_approved' && (
-              <Button asChild size="sm" className={isRejected ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-amber-600 text-white hover:bg-amber-700'}>
-                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">{isRejected ? '重新提交企业材料' : '去补齐企业材料'}</Link>
+              </div>
+              <Button asChild size="sm" className="bg-red-600 text-white hover:bg-red-700">
+                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">重新提交企业材料</Link>
               </Button>
-            )}
-          </div>
+            </div>
+          )}
 
           {onboardingRecord ? (
             <div className="space-y-3">
