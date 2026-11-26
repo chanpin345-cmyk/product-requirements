@@ -5,10 +5,9 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, Calendar, Eye, CreditCard } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Calendar, Eye, CreditCard } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
-import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
 import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
 import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
@@ -65,7 +64,6 @@ function displayProfileValue(value?: string | null) {
 
 export default function IssuerSettingsPage() {
   const { user } = useAuth();
-  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   // V9.59 仓单业务侧：KYB 企业信息 + 企业预授信（用户资料页归档展示）
   // V9.69：授信申请/进度专用弹窗（与 KYB 拆分）
   const [creditApplyDialogOpen, setCreditApplyDialogOpen] = useState(false);
@@ -412,32 +410,6 @@ export default function IssuerSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">安全设置</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <TwoFactorAuthSettings 
-            enabled={twoFAEnabled} 
-            onEnabledChange={setTwoFAEnabled} 
-            email={issuerUser?.contactEmail} 
-          />
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100">
-                <Key className="h-5 w-5 text-indigo-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">账户密码</p>
-                <p className="text-xs text-gray-500">定期修改密码以保障账户安全</p>
-              </div>
-            </div>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/auth/issuer/change-password">修改密码</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       <MaterialPreviewDialog
         open={previewMaterial !== null}
