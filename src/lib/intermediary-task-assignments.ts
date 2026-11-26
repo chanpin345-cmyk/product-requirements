@@ -170,7 +170,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     intermediaryId: 'intermediary_18',
     intermediaryName: '链合约技术服务有限公司',
     intermediaryType: 'contract_tech_firm',
-    taskType: '仓单凭证数字化数字凭证创建',
+    taskType: '仓单代币化铸币',
     sourceNode: '仓单凭证数字化 · 铸币申请',
     assignmentMode: 'broker_operation',
     description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓数字化数字凭证创建任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（演示种子任务——配套发行方门户「待部署」状态仓单）',

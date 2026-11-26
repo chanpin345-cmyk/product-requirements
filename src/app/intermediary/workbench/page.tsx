@@ -404,7 +404,12 @@ const isContractInfoEntryTask = (task: Task) =>
 
 /** 仓单凭证数字化数字凭证创建任务：发行方（金融机构联合登录）提交数字凭证创建申请后自动派发给合约技术服务机构 */
 const isWarehouseMintTask = (task: Task) =>
-  myType === 'contract_tech_firm' && (task.taskName || '').includes('仓单凭证数字化创建');
+  myType === 'contract_tech_firm' && (
+    (task.taskName || '').includes('仓单代币化铸币') ||
+    (task.taskName || '').includes('仓单凭证数字化创建') ||
+    (task.type === 'operation' && (task.description || '').includes('整仓代币化铸币任务')) ||
+    (task.taskName || task.project || '').includes('仓单凭证数字化')
+  );
 
 /** V9.111 修订八：债权收益权数字凭证铸造任务（金融机构财务主管放款后派发 → 合约技术服务方交付） */
 const isDebtCertMintTask = (task: Task) =>
