@@ -1419,7 +1419,7 @@ export default function ScfPledgesPage() {
               ) : (
                 <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={handleRelease} disabled={submitting || releaseTwoFaLocked || (releaseQuote !== null && !releaseQuote.sufficient)} title={releaseTwoFaLocked ? releaseTwoFaLockMessage || undefined : releaseQuote && !releaseQuote.sufficient ? releaseQuote.blockMessage : undefined}>
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-                核验无误 · 确认放款 {selected ? formatReceiptValue(selected.pledge.approvedAmount) : ''}
+                核验无误 · 确认放款
               </Button>
             )}
               </div>
