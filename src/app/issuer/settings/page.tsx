@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, FileBadge2, Calendar, Globe, Eye, CreditCard } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Key, Calendar, Eye, CreditCard } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingCleanupStatus, getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { TwoFactorAuthSettings } from '@/components/common/two-factor-auth-settings';
@@ -62,12 +62,6 @@ function displayProfileValue(value?: string | null) {
   return value && value !== '待补充' ? value : '登录后待补充';
 }
 
-function getDocTypeLabel(docType?: string): string {
-  if (!docType) return '—';
-  if (docType === 'domestic_business_license') return '境内营业执照';
-  if (docType === 'overseas_cr_certificate') return '境外 CR 证书';
-  return docType;
-}
 
 export default function IssuerSettingsPage() {
   const { user } = useAuth();
@@ -108,7 +102,6 @@ export default function IssuerSettingsPage() {
         : '待生效';
   const isRejected = issuerUser.approvalStatus === 'kyb_rejected';
 
-  const docTypeLabel = getDocTypeLabel(onboardingRecord?.docType);
   const contactEmail = onboardingRecord?.profile?.contactEmail || issuerUser.contactEmail;
   const jurisdiction = onboardingRecord?.profile?.jurisdiction || issuerUser.jurisdiction;
 
@@ -169,13 +162,6 @@ export default function IssuerSettingsPage() {
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
-              <FileBadge2 className="h-4 w-4" />
-              证照类型
-            </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{docTypeLabel}</p>
-          </div>
-          <div className="rounded-lg border p-4">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
               <MapPin className="h-4 w-4" />
               注册管辖区
             </div>
@@ -187,13 +173,6 @@ export default function IssuerSettingsPage() {
               注册日期
             </div>
             <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.registrationDate)}</p>
-          </div>
-          <div className="rounded-lg border p-4">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Globe className="h-4 w-4" />
-              公司官网
-            </div>
-            <p className="mt-2 text-sm font-medium text-gray-900">{displayProfileValue(issuerUser.website)}</p>
           </div>
           <div className="rounded-lg border p-4">
             <div className="flex items-center gap-2 text-sm text-gray-500">
