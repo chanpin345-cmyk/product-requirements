@@ -370,7 +370,14 @@ export default function ScfPledgesPage() {
       await new Promise((resolve) => setTimeout(resolve, 600));
       const result = secondApprovePledge(selectedReceiptId, { note: secondApproveNote }, getScfOperator());
       if (!result) {
-        toast.error('复核失败', { description: '复核人须与初审人不同岗位，或该记录状态已变更' });
+        // 数据层三类 null：换人校验 / 状态已变更 / V9.58 授信占用超限（初审→复核窗口期占用变化）——给具体口径
+        const head = getRemainingCredit();
+        const overCredit = head.hasCredit && head.occupied > head.limit;
+        toast.error('复核失败', {
+          description: overCredit
+            ? `授信占用超限：在途占用 ${formatReceiptValue(head.occupied)} 已超生效授信 ${formatReceiptValue(head.limit)}（初审→复核窗口期可能有并行质押生效）——请调整授信额度后重试`
+            : '复核人须与初审人不同岗位，或该记录状态已变更',
+        });
         return;
       }
       const p = selected.pledge;

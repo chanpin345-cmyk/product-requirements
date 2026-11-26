@@ -111,7 +111,7 @@ interface BreadcrumbProps {
 }
 
 export function Breadcrumb({ className }: BreadcrumbProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
   const items = getBreadcrumbItems(pathname);
 
   return (

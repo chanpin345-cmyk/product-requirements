@@ -3356,6 +3356,14 @@ export function escalateRejectPledge(
       amount: pledge.tokenAmount,
       note: `驳回释放返还 · ${pledge.receiptNo}`,
     });
+    // V9.114 修订二：托管事件流水对称记录（B→A 出账，与入池时的 A→B 对应——托管门户持仓勾稽）
+    recordCustodyInstruction({
+      action: '托管指令 · 驳回释放返还',
+      receiptNo: pledge.receiptNo,
+      detail: `${pledge.tokenAmount} 个数字化凭证由金融机构质押池（B）退回商家托管地址（A）——放款确认驳回`,
+      sourcePortal: '金融机构供应链金融后台',
+      confirmedBy: operator.label,
+    });
     record = { ...base, approvalStatus: 'pending' as never, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, tokenTransferredAt: undefined, transferTxHash: undefined, transferSignerWallet: undefined, rejectedToRole: 'biz_supervisor' as never };
   } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
     // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」（放款流程内驳回，approvalStatus 保持 approved）
@@ -3437,6 +3445,14 @@ export function approvePledgeFinSpecialistReject(
     symbol: state.mintDelivery?.tokenSymbol || 'RWA',
     amount: pledge.tokenAmount,
     note: `驳回释放返还 · ${pledge.receiptNo}`,
+  });
+  // V9.114 修订二：托管事件流水对称记录（B→A 出账）
+  recordCustodyInstruction({
+    action: '托管指令 · 驳回释放返还',
+    receiptNo: pledge.receiptNo,
+    detail: `${pledge.tokenAmount} 个数字化凭证由金融机构质押池（B）退回商家托管地址（A）——财务主管同意财务专员驳回`,
+    sourcePortal: '金融机构供应链金融后台',
+    confirmedBy: operator.label,
   });
   const next = upsertWarehouseTokenizationState(receiptId, {
     pledgeStatus: 'approved',

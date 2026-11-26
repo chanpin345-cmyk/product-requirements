@@ -4,7 +4,7 @@ export type SupportTicketCategory =
   | 'transaction_issue'
   | 'other';
 
-export type SupportTicketStatus = 'pending' | 'processed';
+export type SupportTicketStatus = 'pending' | 'processing' | 'processed';
 
 export type SupportTicketPriority = 'urgent' | 'high' | 'normal' | 'low';
 

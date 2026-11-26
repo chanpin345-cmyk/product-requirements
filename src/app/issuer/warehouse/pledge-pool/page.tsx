@@ -1597,6 +1597,9 @@ export default function PledgePoolPage() {
                         {pledge.annualRate !== undefined ? <> · 年化利率 <b>{pledge.annualRate}%</b> · 借款周期 <b>{pledge.loanTermDays ?? pledge.termDays} 天</b></> : null}
                         <span className="block text-xs text-sky-800/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 质押商品 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
                         <span className="block text-xs text-sky-800/80 mt-0.5">仓单数字凭证已铸造并进入你的托管钱包（{state.mintDelivery?.tokenSymbol || '—'}）{state.mintDelivery?.mintTxHash ? <> · 铸造 TxHash <span className="font-mono">{state.mintDelivery.mintTxHash.slice(0, 14)}…</span></> : null}</span>
+                        {pledge.rejectedToRole === 'biz_supervisor' && !pledge.tokenTransferredAt && (
+                          <span className="block text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1">入池数字化凭证已因放款驳回释放返还你的托管钱包（见钱包记录「驳回释放返还」入账）——请重新确认质押将凭证再次入池</span>
+                        )}
                         <span className="flex flex-wrap items-center gap-x-3 mt-0.5 text-xs">
                           接收钱包（放款 USDC 接收）：<CopyableValue value={pledge.stablecoinWalletAddress || '' } label="接收钱包地址" className="text-[11px]" />
                           {/* V9.77 修订四：合同收起——行内「查看合同」链接，点击弹窗预览/下载 */}

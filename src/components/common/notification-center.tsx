@@ -246,6 +246,25 @@ export function NotificationCenter() {
     }
 
     if (isIssuerPortal) {
+      // V9.114 修订二：放款驳回释放实时待办——被驳回释放入池凭证的质押单，提醒商户重新确认质押
+      void warehouseSignal;
+      const releasedBack = getAllReceiptsWithState().filter(({ state }) =>
+        state.pledge
+        && state.pledge.approvalStatus === 'pending'
+        && state.pledge.rejectedToRole === 'biz_supervisor'
+        && !state.pledge.tokenTransferredAt
+        && state.pledgeHistory.some((h) => h.tokenTransferredAt));
+      const releasedNotifications: Notification[] = releasedBack.map(({ receipt, state }) => ({
+        id: `issuer-release-back-${receipt.id}`,
+        type: 'warning' as const,
+        title: '放款驳回：入池凭证已释放返还，请重新确认质押',
+        description: `「${receipt.name}」（${receipt.receiptNo}）质押借款被金融机构驳回，入池数字化凭证已释放返还你的托管钱包；业务主管重审通过后请重新确认质押将凭证再次入池，方可继续放款。`,
+        timestamp: '刚刚',
+        read: false,
+        actionUrl: `/issuer/warehouse/pledge-pool?receipt=${receipt.id}`,
+        actionLabel: '去重新确认质押',
+        source: 'todo' as const,
+      }));
       const issuerNotifications: Notification[] = [
         {
           id: 'issuer-todo-1',
@@ -343,7 +362,7 @@ export function NotificationCenter() {
           source: 'platform',
         },
       ];
-      return issuerNotifications
+      return [...releasedNotifications, ...issuerNotifications]
         .filter(n => !hiddenIds.has(n.id))
         .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
     }

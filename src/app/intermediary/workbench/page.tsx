@@ -116,7 +116,7 @@ const mockTasks: Task[] = [
   { id: 'wh-contract-2', intermediaryType: 'contract_tech_firm', project: '债权收益权凭证合约', taskName: '凭证合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-12-15', client: '汇银 金融机构', description: '债权收益权数字凭证合约（DC 前缀）升级：优化到期强制锁定（ERC-3643）与结清失效逻辑的事件顺序，同步升级维护说明交付金融机构存档。' },
 ];
 
-const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
+const INTERMEDIARY_PROFILE: Partial<Record<IntermediaryType, {
   name: string;
   type: string;
   institutionCode: string;
@@ -125,77 +125,7 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
   accent: string;
   icon: typeof Scale;
   quickNav: Array<{ label: string; href: string; icon: typeof FileText }>;
-}> = {
-  law_firm: {
-    name: '环球律师事务所',
-    type: '律师事务所',
-    institutionCode: 'RWA-LAW-G8Q2D6',
-    approvedAt: '2026-03-18 10:20',
-    contactPerson: '王律师',
-    accent: 'from-blue-500 via-indigo-500 to-sky-600',
-    icon: Scale,
-    quickNav: [
-      { label: '法律意见书', href: '/intermediary/reports', icon: FileText },
-      { label: '电子签章', href: '/intermediary/e-signature', icon: Scale },
-      { label: '知识库', href: '/intermediary/knowledge-base', icon: Briefcase },
-    ],
-  },
-  accounting_firm: {
-    name: '毕马威会计师事务所',
-    type: '会计师事务所',
-    institutionCode: 'RWA-ACC-K7M3P9',
-    approvedAt: '2026-04-22 16:30',
-    contactPerson: '陈总监',
-    accent: 'from-amber-500 via-orange-500 to-yellow-600',
-    icon: Calculator,
-    quickNav: [
-      { label: '审计报告', href: '/intermediary/reports', icon: FileText },
-      { label: '尽调模板', href: '/intermediary/due-diligence', icon: Calculator },
-      { label: '收入统计', href: '/intermediary/revenue', icon: Briefcase },
-    ],
-  },
-  security_audit_firm: {
-    name: '安全链技术审计公司',
-    type: '技术审计机构',
-    institutionCode: 'RWA-SEC-S4N8X1',
-    approvedAt: '2026-04-08 14:10',
-    contactPerson: '刘工程师',
-    accent: 'from-violet-500 via-purple-500 to-fuchsia-600',
-    icon: Shield,
-    quickNav: [
- { label: '资料中心', href: '/intermediary/files', icon: FileText },
-      { label: '合约审计', href: '/intermediary/reports', icon: Shield },
- { label: '合约资料', href: '/intermediary/files', icon: FileText },
-    ],
-  },
-  fund_secretary: {
-    name: '维港基金秘书服务有限公司',
-    type: '基金秘书',
-    institutionCode: 'RWA-FSC-V2H8K4',
-    approvedAt: '2026-04-18 11:20',
-    contactPerson: '周秘书',
-    accent: 'from-cyan-500 via-sky-500 to-blue-600',
-    icon: ClipboardList,
-    quickNav: [
-      { label: '任务中心', href: '/intermediary/workbench', icon: ClipboardList },
-      { label: '秘书总览', href: '/intermediary/secretary-ops', icon: FileText },
- { label: '资料中心', href: '/intermediary/files', icon: FileText },
-    ],
-  },
-  licensed_entity: {
-    name: '香港数字凭证服务有限公司',
-    type: '持牌券商',
-    institutionCode: 'RWA-VASP-H9L2C8',
-    approvedAt: '2026-02-26 09:45',
-    contactPerson: '张明',
-    accent: 'from-emerald-500 via-teal-500 to-cyan-600',
-    icon: Landmark,
-    quickNav: [
-      { label: '运营数据', href: '/intermediary/operations/operations-dashboard', icon: Wallet },
-      { label: '项目管理', href: '/intermediary/operations/fundraising-wallets', icon: Landmark },
-      { label: '白名单管理', href: '/intermediary/operations/whitelist', icon: Snowflake },
-    ],
-  },
+}>> = {
   contract_tech_firm: {
     name: '链合约技术服务有限公司',
     type: '合约技术服务机构',
@@ -211,19 +141,14 @@ const INTERMEDIARY_PROFILE: Record<IntermediaryType, {
   },
 };
 
-const INTERMEDIARY_ROLE_LINK_SLUG: Record<IntermediaryType, string> = {
-  licensed_entity: 'licensed-broker',
-  law_firm: 'law-firm',
-  accounting_firm: 'accounting-firm',
-  security_audit_firm: 'security-audit',
-  fund_secretary: 'fund-secretary',
+const INTERMEDIARY_ROLE_LINK_SLUG: Partial<Record<IntermediaryType, string>> = {
   contract_tech_firm: 'contract-tech',
 };
 
 function withRoleParam(href: string, type: IntermediaryType) {
   const [path, query = ''] = href.split('?');
   const params = new URLSearchParams(query);
-  params.set('role', INTERMEDIARY_ROLE_LINK_SLUG[type]);
+  params.set('role', INTERMEDIARY_ROLE_LINK_SLUG[type] || 'contract-tech');
   const nextQuery = params.toString();
   return nextQuery ? `${path}?${nextQuery}` : path;
 }
@@ -284,16 +209,28 @@ export default function IntermediaryWorkbenchPage() {
     registeredIntermediary?.type === 'rating_agency' || registeredIntermediary?.type === 'valuation_agency'
       ? 'licensed_entity'
       : (registeredIntermediary?.type as keyof typeof INTERMEDIARY_PROFILE);
-  const currentIntermediary = isCustomIntermediary
+  const currentIntermediary = (isCustomIntermediary
     ? {
-        ...INTERMEDIARY_PROFILE[customProfileType],
         name: registeredIntermediary.name,
         type: INTERMEDIARY_TYPE_CONFIG[registeredIntermediary.type].label,
         institutionCode: registeredIntermediary.licenseNumber || registeredIntermediary.id,
         approvedAt: registeredIntermediary.updatedAt.slice(0, 10),
         contactPerson: registeredIntermediary.contactPerson,
+        accent: 'from-orange-500 via-amber-500 to-yellow-600',
+        icon: Cog,
+        quickNav: [],
+        ...(INTERMEDIARY_PROFILE[customProfileType] || {}),
       }
-    : INTERMEDIARY_PROFILE[myType];
+    : (INTERMEDIARY_PROFILE[myType] || {
+        name: '链合约技术服务有限公司',
+        type: '合约技术服务机构',
+        institutionCode: 'RWA-TECH-T3C9H7',
+        approvedAt: '2026-03-15 14:30',
+        contactPerson: '孙工',
+        accent: 'from-orange-500 via-amber-500 to-yellow-600',
+        icon: Cog,
+        quickNav: [],
+      }));
   const [assignmentRefreshKey, setAssignmentRefreshKey] = useState(0);
   // 监听仓单凭证数字化状态信号：发行方提交数字凭证创建申请 → 任务列表实时出现新任务
   const warehouseSignal = useWarehouseTokenizationSignal();

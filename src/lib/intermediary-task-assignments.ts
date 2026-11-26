@@ -180,6 +180,25 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     status: 'assigned',
     deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],
   },
+  {
+    id: 'assign_debt_seed',
+    assetId: 'whr_002',
+    assetName: '百货仓单',
+    assetCode: 'WHX-WHR-2026-002',
+    assetLifecycleStatus: '计息中',
+    intermediaryId: 'intermediary_18',
+    intermediaryName: '链合约技术服务有限公司',
+    intermediaryType: 'contract_tech_firm',
+    taskType: '债权收益权数字凭证铸造',
+    sourceNode: '金融机构 SCF · 放款后债权凭证铸造',
+    description: '债权收益权数字凭证铸造任务：底层资产为仓单 WHX-WHR-2026-002（百货仓单）质押借款，放款本金 42,600 USDC · 年化 8.5% · 借款周期 90 天。完成凭证合约部署与铸造，交付信息（凭证合约地址/铸造 TxHash/凭证符号）回填后凭证进入汇银托管钱包。',
+    dueDate: '2026-12-20',
+    assignedBy: '金融机构 财务管理岗',
+    assignmentMode: 'broker_operation',
+    sourceRecord: 'TASK-DC-MINT-SEED',
+    status: 'assigned',
+    deliverables: ['凭证合约地址', '铸造交易哈希', '凭证符号', '铸造数量'],
+  },
 ];
 
 export function getStoredIssuerTaskAssignments(): IssuerTaskAssignment[] {

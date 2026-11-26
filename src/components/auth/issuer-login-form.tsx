@@ -16,6 +16,7 @@ import { useDemoMode } from '@/contexts/demo-mode-context';
 
 interface StatusMessageProps {
   status: IssuerApprovalStatus;
+  onReset?: () => void;
 }
 
 interface StatusConfig {
