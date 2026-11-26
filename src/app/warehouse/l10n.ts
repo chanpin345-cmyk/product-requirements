@@ -14,7 +14,7 @@ export interface WarehouseL10n {
   featTransparent: string; featDualReview: string; featCustody: string; featWarehouseSync: string;
   faqBadge: string; faqTitle: string;
   contactBadge: string; contactTitle: string; contactLead: string;
-  contactBiz: string; contactSupport: string; contactBizDesc: string; contactSupportDesc: string;
+  contactBiz: string; contactSupport: string; contactBizDesc: string; contactSupportDesc: string; contactService: string; contactServiceDesc: string;
   featTransparentDesc: string; featDualReviewDesc: string; featCustodyDesc: string; featWarehouseSyncDesc: string;
   ctaFinal: string; ctaLead: string;
   faqQ1: string; faqA1: string; faqQ2: string; faqA2: string; faqQ3: string; faqA3: string;
@@ -61,8 +61,10 @@ export const WAREHOUSE_L10N: Record<'zh' | 'zh-Hant' | 'en', WarehouseL10n> = {
     contactLead: "对仓单凭证数字化与质押借款业务有任何疑问，欢迎通过邮箱与我们联系。",
     contactBiz: "业务对接",
     contactSupport: "技术支持",
+    contactService: "客户服务",
     contactBizDesc: "仓单凭证数字化与质押借款业务咨询、合作洽谈",
-    contactSupportDesc: "账户问题、系统使用与操作支持",
+    contactSupportDesc: "系统使用与技术问题支持",
+    contactServiceDesc: "账户问题、业务办理协助与咨询服务",
     ctaFinal: "让仓单里的货物，变成账上的资金",
     ctaLead: "登录发行方门户，发起质押借款申请——保税仓锁仓、金融机构审批、数字凭证入池、USDC 放款，全程线上完成。",
     faqQ1: "什么样的仓单可以质押？",
@@ -121,8 +123,10 @@ export const WAREHOUSE_L10N: Record<'zh' | 'zh-Hant' | 'en', WarehouseL10n> = {
     contactLead: "對倉單代幣化與質押借款業務有任何疑問，歡迎通過郵箱與我們聯絡。",
     contactBiz: "業務對接",
     contactSupport: "技術支援",
+    contactService: "客戶服務",
     contactBizDesc: "倉單代幣化與質押借款業務諮詢、合作洽談",
-    contactSupportDesc: "賬戶問題、系統使用與操作支援",
+    contactSupportDesc: "系統使用與技術問題支援",
+    contactServiceDesc: "賬戶問題、業務辦理協助與諮詢服務",
     ctaFinal: "讓倉單裡的貨物，變成賬上的資金",
     ctaLead: "登入發行方門戶，發起質押借款申請——倉庫鎖倉、金融機構審批、代幣入池、USDC 放款，全程線上完成。",
     faqQ1: "什麼樣的倉單可以質押？",
@@ -181,8 +185,10 @@ export const WAREHOUSE_L10N: Record<'zh' | 'zh-Hant' | 'en', WarehouseL10n> = {
     contactLead: "Questions about receipt tokenization or pledge loans? Reach us by email.",
     contactBiz: "Business",
     contactSupport: "Support",
+    contactService: "Customer Service",
     contactBizDesc: "Business inquiries and partnerships",
-    contactSupportDesc: "Account and system support",
+    contactSupportDesc: "System and technical issues",
+    contactServiceDesc: "Account, business-handling and consultation support",
     ctaFinal: "Turn Warehouse Goods into Working Capital",
     ctaLead: "Log in to the issuer portal to start a pledge — lock-up, approval, token transfer and USDC disbursement all online.",
     faqQ1: "Which receipts are pledgeable?",

@@ -93,7 +93,7 @@ import {
 } from '@/lib/intermediary-session';
 
 // V9.47：商户后台「联系客服」入口展示的客服邮箱（与官网首页「联系我们」一致）
-const SUPPORT_EMAIL = 'support@starrysea.io';
+const SUPPORT_EMAIL = 'service@starryseagroup.com';
 
 type NavItemConfig = {
   href: string;

@@ -216,7 +216,7 @@ export default function WarehouseLandingPage() {
 
       {/* 联系我们 */}
       <section id="contact" className="border-t border-slate-100 py-24">
-        <div className="mx-auto max-w-3xl px-6">
+        <div className="mx-auto max-w-5xl px-6">
           <div className="text-center">
             <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">{L.contactBadge}</span>
             <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{L.contactTitle}</h2>
@@ -224,28 +224,39 @@ export default function WarehouseLandingPage() {
               {L.contactLead}
             </p>
           </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2">
+          <div className="mt-12 grid gap-4 sm:grid-cols-3">
             <a
-              href="mailto:business@starrysea.io"
+              href="mailto:business@starryseagroup.com"
               className="group rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
                 <Mail className="h-6 w-6" />
               </span>
               <p className="mt-4 text-[11px] uppercase tracking-[0.16em] text-slate-400">{L.contactBiz}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">business@starrysea.io</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">business@starryseagroup.com</p>
               <p className="mt-2 text-sm text-slate-500">{L.contactBizDesc}</p>
             </a>
             <a
-              href="mailto:support@starrysea.io"
+              href="mailto:tech@starryseagroup.com"
               className="group rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
                 <Mail className="h-6 w-6" />
               </span>
               <p className="mt-4 text-[11px] uppercase tracking-[0.16em] text-slate-400">{L.contactSupport}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">support@starrysea.io</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">tech@starryseagroup.com</p>
               <p className="mt-2 text-sm text-slate-500">{L.contactSupportDesc}</p>
+            </a>
+            <a
+              href="mailto:service@starryseagroup.com"
+              className="group rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 text-emerald-600 ring-1 ring-emerald-500/25">
+                <Mail className="h-6 w-6" />
+              </span>
+              <p className="mt-4 text-[11px] uppercase tracking-[0.16em] text-slate-400">{L.contactService}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">service@starryseagroup.com</p>
+              <p className="mt-2 text-sm text-slate-500">{L.contactServiceDesc}</p>
             </a>
           </div>
         </div>
