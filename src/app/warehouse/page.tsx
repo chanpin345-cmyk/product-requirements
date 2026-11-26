@@ -13,14 +13,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { WAREHOUSE_L10N } from './l10n';
 import {
   ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent, Mail,
-  BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature, FileText, Cog, Wallet,
+  BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature, FileText, Cog,
 } from 'lucide-react';
 
 export default function WarehouseLandingPage() {
   const { language, setLanguage } = useI18n();
   const L = WAREHOUSE_L10N[language] ?? WAREHOUSE_L10N.zh;
 
-  const stepIcons = [FileCheck2, FileSignature, Lock, ShieldCheck, Cog, Repeat, Coins, FileText, Wallet];
+  const stepIcons = [FileCheck2, FileSignature, Lock, ShieldCheck, Cog, Repeat, Coins, FileText];
   const flowSteps = L.steps.map((s, i) => ({ ...s, icon: stepIcons[i] }));
   const features = [
     { icon: Percent, title: L.featTransparent, desc: L.featTransparentDesc },
