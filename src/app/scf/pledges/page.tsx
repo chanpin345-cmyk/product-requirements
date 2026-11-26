@@ -383,7 +383,7 @@ export default function ScfPledgesPage() {
     }
   };
 
-  /** V9.88 财务主管「同意驳回」：退业务主管重审（已入池凭证不释放） */
+  /** V9.88 财务主管「同意驳回」：释放已入池凭证返还商户 + 退业务主管重审 */
   const handleApproveFinReject = async () => {
     if (!selectedReceiptId || !selected) return;
     setSubmitting(true);
@@ -394,8 +394,8 @@ export default function ScfPledgesPage() {
         toast.error('操作失败', { description: '该记录状态已变更，请刷新后重试' });
         return;
       }
-      toast.success('已同意驳回 · 退回业务主管重审', {
-        description: `${selected.receipt.receiptNo} 退回业务主管（质押复核）重审 · 已铸仓单凭证不受影响（数字化凭证已入池不释放）`,
+      toast.success('已同意驳回 · 已释放入池凭证并退回业务主管重审', {
+        description: `${selected.receipt.receiptNo} 入池数字化凭证已释放返还商户托管钱包 · 退回业务主管（质押复核）重审；重审通过后商户需重新确认质押（凭证入池）`,
       });
       setRejectReviewDialogOpen(false);
     } finally {
@@ -431,7 +431,7 @@ export default function ScfPledgesPage() {
   const rejectToHint = (() => {
     if (!selected) return '';
     const p = selected.pledge;
-    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将退回业务主管（质押复核）重审（已入池凭证不释放）';
+    if (isPledgeAwaitingReleaseConfirm(p)) return '驳回将释放已入池凭证返还商户，并退回业务主管（质押复核）重审';
     if (isPledgeAwaitingReleaseFirstReview(p)) return '驳回后退回业务主管（质押复核）重审';
     if (isPledgeAwaitingSecondReview(p)) return '驳回后退回运营专员（质押初审）重审';
     return '驳回后发行方可修改并重新提交';
@@ -474,7 +474,8 @@ export default function ScfPledgesPage() {
         return;
       }
       const toLabel = { fin_specialist: '财务专员（放款初审）重审', biz_supervisor: '业务主管（质押复核）重审', ops_specialist: '运营专员（质押初审）重审', merchant: '发行方（终驳回，可修改后重新提交）', fin_manager_review: '财务管理岗（复核驳回申请）' }[result.pledge?.rejectedToRole ?? 'merchant'];
-      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel} · 驳回不影响已铸仓单凭证 · 驳回理由：${rejectReason.trim()}` });
+      const releasedPooled = !result.pledge?.tokenTransferredAt && !!selected.pledge.tokenTransferredAt;
+      toast.success('已驳回并退回重审', { description: `${selected.receipt.receiptNo} 退回 ${toLabel}${releasedPooled ? ' · 已入池数字化凭证已释放返还商户（重审通过后商户需重新确认质押）' : ' · 驳回不影响已铸仓单凭证'} · 驳回理由：${rejectReason.trim()}` });
       setRejectDialogOpen(false);
       // V9.36：驳回从审批弹窗内发起——驳回成功后同步关闭审批弹窗（记录已驳回，父弹窗内容失效）
       setApproveDialogOpen(false);
@@ -769,7 +770,7 @@ export default function ScfPledgesPage() {
                             e.stopPropagation();
                             setSelectedReceiptId(receipt.id);
                             // V9.110 演示预填：复核意见（同意可附说明，拒绝时必填拒绝理由）
-                            setRejectReviewNote('同意驳回——入池凭证与核定要素不符属实，释放数字凭证退回业务主管重审');
+                            setRejectReviewNote('同意驳回——入池凭证与核定要素不符属实，释放入池凭证退回业务主管重审');
                             setRejectReviewDialogOpen(true);
                           }}
                         >

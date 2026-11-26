@@ -3276,8 +3276,10 @@ export function secondApprovePledge(
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
   });
-  // V9.114：复核通过后自动派发「仓单代币化铸币」任务给合约技术服务机构（管理员启动自动化部署完成铸造交付）
-  const assignment = createIssuerTaskAssignment({
+  // V9.114：复核通过后自动派发「仓单代币化铸币」任务给合约技术服务机构（管理员启动自动化部署完成铸造交付）。
+  // V9.114 修订二：财务主管驳回释放入池凭证后重审再次复核通过的场景——凭证已铸（mintDelivery 已存在）不重复派发任务，
+  // 商户直接重新触发「确认质押」入池即可。
+  const assignment = state.mintDelivery ? null : createIssuerTaskAssignment({
     assetId: receiptId,
     intermediaryId: 'intermediary_starry',
     intermediaryName: 'Starry 合约技术服务机构',
@@ -3344,9 +3346,17 @@ export function escalateRejectPledge(
   const base: PledgeRecord = { ...pledge, rejectedBy: operator.label, rejectReason: reason, rejectedAt: now };
   let record: PledgeRecord | null = null;
   if (isPledgeAwaitingReleaseConfirm(pledge)) {
-    // V9.111 修订四：财务主管（放款确认岗）驳回 → 退业务主管（质押复核）重审——退回复核待办须回到 pending
-    // （approvalStatus 撤回 'approved'，否则业务主管在「待审批」筛选与复核按钮下都看不到该记录；不释放已入池凭证）
-    record = { ...base, approvalStatus: 'pending' as never, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, rejectedToRole: 'biz_supervisor' as never };
+    // V9.114 修订二（口径修正）：财务主管（放款确认岗）驳回 → **释放已入池的仓单数字凭证返还商户**（联动记账：质押池 B → 商户托管 A）
+    // + 清空入池三件套 + 退业务主管（质押复核）重审（approvalStatus 撤回 'pending'，否则业务主管在「待审批」筛选与复核按钮下都看不到该记录）。
+    // 重审通过后商户需重新触发「确认质押」将数字化凭证再次入池，方可继续放款流程。
+    walletDeposit('merchant', {
+      fromAddress: getPledgePoolConfig().rwaReceiveAddress,
+      fromLabel: '金融机构质押池（驳回释放返还）',
+      symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+      amount: pledge.tokenAmount,
+      note: `驳回释放返还 · ${pledge.receiptNo}`,
+    });
+    record = { ...base, approvalStatus: 'pending' as never, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, approvedNote: undefined, tokenTransferredAt: undefined, transferTxHash: undefined, transferSignerWallet: undefined, rejectedToRole: 'biz_supervisor' as never };
   } else if (isPledgeAwaitingReleaseFirstReview(pledge)) {
     // V9.88 财务专员（放款初审岗）驳回 → 进入「待财务主管复核驳回」（放款流程内驳回，approvalStatus 保持 approved）
     record = { ...base, releaseReviewedBy: undefined, releaseReviewedAt: undefined, releaseReviewedPosition: undefined, releaseReviewNote: undefined, approvedAt: undefined, approvedBy: undefined, approvedPosition: undefined, rejectedToRole: 'fin_manager_review' as never };
@@ -3364,8 +3374,9 @@ export function escalateRejectPledge(
     // V2.1 驳回即解锁
     pledgeStatus = 'available';
   } else if (record.rejectedToRole === 'biz_supervisor') {
-    // V9.111 修订四：退回复核待办（approvalStatus 已回 pending → pledgeStatus 回 'pledged' 质押审批中）
-    pledgeStatus = 'pledged' as never;
+    // 退回复核待办（approvalStatus 已回 pending → pledgeStatus 回 'pledged' 质押审批中；
+    // 若财务主管驳回已释放入池凭证（tokenTransferredAt 清空），pledgeStatus 回 'approved' 待商户重新确认质押）
+    pledgeStatus = record.tokenTransferredAt ? ('pledged' as never) : ('approved' as never);
   } else {
     // 财务线驳回（fin_manager_review/fin_specialist）：pledgeStatus 保持 'approved'（放款流程内退回，凭证已铸不动）
     pledgeStatus = 'approved';
@@ -3396,7 +3407,8 @@ export function approvePledgeFinSpecialistReject(
   const pledge = state.pledge;
   if (pledge.rejectedToRole !== 'fin_manager_review') return null;
   if (!can(operator.position, 'pledge.second_release')) return null;
-  // V9.111 修订四：财务主管同意财务专员驳回 → 退业务主管重审——退回复核待办须回到 pending（不释放已入池凭证）
+  // V9.114 修订二（口径修正）：财务主管同意财务专员驳回 → **释放已入池凭证返还商户**（联动记账：质押池 B → 商户托管 A）
+  // + 清空入池三件套 + 退业务主管重审（approvalStatus 撤回 'pending'，pledgeStatus 回 'approved' 待商户重新确认质押）
   const now = nowIso();
   const record: PledgeRecord = {
     ...pledge,
@@ -3409,6 +3421,9 @@ export function approvePledgeFinSpecialistReject(
     releaseReviewedAt: undefined,
     releaseReviewedPosition: undefined,
     releaseReviewNote: undefined,
+    tokenTransferredAt: undefined,
+    transferTxHash: undefined,
+    transferSignerWallet: undefined,
     rejectedToRole: 'biz_supervisor',
     rejectReviewNote: opts.note?.trim() || undefined,
     rejectReviewedBy: operator.label,
@@ -3416,8 +3431,15 @@ export function approvePledgeFinSpecialistReject(
     rejectReviewApproved: true,
   };
   const history = state.pledgeHistory.map((p) => (p.id === pledge.id ? record : p));
+  walletDeposit('merchant', {
+    fromAddress: getPledgePoolConfig().rwaReceiveAddress,
+    fromLabel: '金融机构质押池（驳回释放返还）',
+    symbol: state.mintDelivery?.tokenSymbol || 'RWA',
+    amount: pledge.tokenAmount,
+    note: `驳回释放返还 · ${pledge.receiptNo}`,
+  });
   const next = upsertWarehouseTokenizationState(receiptId, {
-    pledgeStatus: 'pledged',
+    pledgeStatus: 'approved',
     pledge: record,
     pledgeHistory: history,
     lastUpdatedBy: operator.label,
