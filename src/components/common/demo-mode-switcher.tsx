@@ -28,6 +28,20 @@ import { useDemoMode, DEMO_ROLE_CONFIGS, type DemoRole } from '@/contexts/demo-m
 import { resetWarehouseDemoData } from '@/lib/warehouse-demo-reset';
 import { toast } from 'sonner';
 
+/** 仓单系统快捷跳转清单（右下角演示控制台 · 不切角色仅跳页） */
+const WAREHOUSE_SYSTEM_LINKS: Array<{ label: string; href: string; desc: string; icon: typeof Building2 }> = [
+  { label: '仓单官网', href: '/warehouse', desc: '仓单数字化 · 质押借款业务介绍', icon: Warehouse },
+  { label: '发行方门户', href: '/issuer/warehouse', desc: '商户：仓单资产 · 质押借款 · 还款解押 · 授信', icon: Building2 },
+  { label: '金融机构后台', href: '/scf/pledges', desc: 'SCF：质押审核 · 放款 · 债权凭证 · 授信', icon: Landmark },
+  { label: '托管系统', href: '/custody', desc: '三类托管地址总览 · 债权凭证托管钱包（D）', icon: Lock },
+  { label: '无锡仓 WMS', href: '/wms/lock-vouchers', desc: '锁仓凭证 · 电子仓单凭证 · 解锁仓凭证', icon: Warehouse },
+  { label: '钱包后台', href: '/wallet', desc: 'MPC 钱包 · 资产 · 转账 · 2FA', icon: Wallet },
+  { label: '中介任务中心', href: '/intermediary/workbench', desc: '仓单铸币任务 · 债权凭证铸造任务（自动化部署）', icon: Cog },
+  { label: '合约工作台', href: '/intermediary/contract-projects', desc: 'WHR/DC 合约部署与升级记录', icon: Cog },
+  { label: '债权凭证', href: '/scf/debt-certificates', desc: '债权收益权数字凭证 · 持仓与生命周期', icon: FileText },
+  { label: '仓单 PRD', href: '/prd/warehouse-tokenization-prd', desc: '仓单需求文档（产品需求总纲）', icon: FileText },
+];
+
 export function DemoModeSwitcher() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -183,6 +197,28 @@ export function DemoModeSwitcher() {
                 </button>
               );
             })}
+          </div>
+
+          {/* 仓单系统快捷跳转（不切角色、仅跳页） */}
+          <div className="px-2 pb-2 border-t border-slate-100 pt-2">
+            <p className="text-xs text-slate-400 px-2 pb-1 font-medium">仓单系统快捷跳转</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {WAREHOUSE_SYSTEM_LINKS.map(link => {
+                const Icon = link.icon;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    title={link.desc}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
           {/* 底部操作 */}

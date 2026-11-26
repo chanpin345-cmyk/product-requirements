@@ -70,6 +70,7 @@ export default function RootLayout({
           <AuthProvider>
             <I18nProvider>
               {children}
+              <DemoModeSwitcher />
             </I18nProvider>
           </AuthProvider>
         </DemoModeProvider>
