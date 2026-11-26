@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Landmark, Wallet, CircleDollarSign, Loader2, AlertTriangle } from 'lucide-react';
+import { Landmark, Wallet, CircleDollarSign, FileText, Loader2, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CopyableValue } from '@/components/warehouse/copyable-value';
@@ -14,8 +14,9 @@ import { getHkdapReceiveAddress, useMpcWalletSignal } from '@/lib/mpc-wallet';
 
 /**
  * 质押池钱包地址（金融机构供应链金融后台 · 独立配置页）
- * 展示质押池的三个接收地址：仓单数字化凭证接收地址（商户质押转币入池托管）、USDC接收地址（商户解押还款收款）、
- * 逾期仓单（仓单数字化凭证）接收地址（到期处置后归金融机构的数字凭证转移地址）。
+ * 展示质押池的四个接收地址：仓单数字化凭证接收地址（商户质押转币入池托管）、USDC接收地址（商户解押还款收款）、
+ * 逾期仓单（仓单数字化凭证）接收地址（到期处置后归金融机构的数字凭证转移地址）、
+ * 债权收益权数字凭证托管钱包（D·金融机构托管，持有全部债权收益权数字凭证）。
  * V9.1：USDC接收地址自动联动金融机构管理员钱包地址（只读展示，不再手输；未激活显示激活引导）；
  * B/C 地址由托管系统分配（只读）。
  */
@@ -59,7 +60,7 @@ export default function ScfPoolWalletsPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               {/* ① 质押池 仓单数字化凭证接收地址（V8.0：托管系统分配 · 只读） */}
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />质押池仓单数字化凭证接收地址<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
@@ -83,6 +84,15 @@ export default function ScfPoolWalletsPage() {
               <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
                 <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><Landmark className="h-3.5 w-3.5" />逾期仓单（仓单数字化凭证）接收地址<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">托管分配 · 只读</span></div>
                 <CopyableValue value={poolConfig.overdueReceiveAddress} label="逾期仓单接收地址" className="text-sm" />
+              </div>
+              {/* ④ 债权收益权数字凭证托管钱包（D · 金融机构托管：持有全部债权收益权数字凭证，联动金融机构管理员钱包 · 自动） */}
+              <div className="rounded-lg border border-gray-200 p-4 space-y-1.5 flex flex-col">
+                <div className="text-[11px] text-gray-400 flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" />债权收益权数字凭证托管钱包（D）<span className="text-[10px] text-emerald-700 border border-emerald-200 bg-emerald-50 rounded px-1 py-0.5">联动金融机构钱包 · 自动</span></div>
+                {hkdapAddress ? (
+                  <CopyableValue value={hkdapAddress} label="债权收益权数字凭证托管钱包地址" className="text-sm" />
+                ) : (
+                  <div className="text-xs text-amber-700">金融机构钱包未激活——激活后自动联动</div>
+                )}
               </div>
             </div>
           </CardContent>
