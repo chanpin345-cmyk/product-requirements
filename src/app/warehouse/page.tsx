@@ -13,14 +13,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { WAREHOUSE_L10N } from './l10n';
 import {
   ArrowRight, Warehouse, Lock, Coins, FileCheck2, ShieldCheck, Percent, Mail,
-  BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature,
+  BadgeCheck, PackageSearch, Landmark, Repeat, FileSignature, FileText, Cog, Wallet,
 } from 'lucide-react';
 
 export default function WarehouseLandingPage() {
   const { language, setLanguage } = useI18n();
   const L = WAREHOUSE_L10N[language] ?? WAREHOUSE_L10N.zh;
 
-  const stepIcons = [FileCheck2, Coins, FileSignature, Lock, BadgeCheck, Repeat, Coins];
+  const stepIcons = [FileCheck2, FileSignature, Lock, ShieldCheck, Cog, Repeat, Coins, FileText, Wallet];
   const flowSteps = L.steps.map((s, i) => ({ ...s, icon: stepIcons[i] }));
   const features = [
     { icon: Percent, title: L.featTransparent, desc: L.featTransparentDesc },
@@ -162,7 +162,7 @@ export default function WarehouseLandingPage() {
             <span className="text-sm font-semibold uppercase tracking-widest text-emerald-600">{L.flowBadge}</span>
             <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{L.flowTitle}</h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-500">
-              全流程线上化：{L.flowLead}
+              {L.flowLead}
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
