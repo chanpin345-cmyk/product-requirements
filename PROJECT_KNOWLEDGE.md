@@ -6,7 +6,7 @@
 
 ## 1. 项目定位
 
-基于 Next.js 16 App Router、React 19、TypeScript、Tailwind CSS v4、shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。主题：仓单代币化 + 质押借款。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构无锡仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
+基于 Next.js 16 App Router、React 19、TypeScript、Tailwind CSS v4、shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。主题：仓单代币化 + 质押借款。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
 
 本分支已剥离投资者门户、管理后台、基金/债券发行线（可回溯 main / dev / warehouse-2.1）。核心业务状态由 mock 数据、context 与 localStorage 驱动，页面间通过共享 lib、context 和 CustomEvent 联动。
 
@@ -33,7 +33,7 @@
 | 发行方（商户） | `/issuer/warehouse` | 仓单资产、`pledge-pool`（质押借款/还款/确认质押）、`credit-application`（授信）、`burn`（销毁）、`wallet`（用户钱包） |
 | 金融机构 SCF | `/scf` | `pledges`（质押审核：初审/复核/放款双审/债权凭证任务）、`redemptions`（解押核算/回款）、`credits`、`debt-certificates`、`receipts`（逾期处置）、`burns`、`pool-wallets`、`wallet` |
 | 托管系统 | `/custody` | 总览 + `holdings`（A/B/C/D 四地址持仓） |
-| 无锡仓 WMS | `/wms` | `lock-vouchers`（锁仓+电子仓单凭证）、`unlock-vouchers` |
+| 南通仓 WMS | `/wms` | `lock-vouchers`（锁仓+电子仓单凭证）、`unlock-vouchers` |
 | 钱包后台 | `/wallet` | WalletDashboard（激活/资产/转账/记录/2FA） |
 | 合约技术服务机构 | `/intermediary/workbench` | 任务中心（自动化部署 10 环节）、`contract-projects` |
 | 营销官网 | `/warehouse` | 仓单业务介绍 + 联合授权 CTA |

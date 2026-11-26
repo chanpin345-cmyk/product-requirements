@@ -168,7 +168,7 @@ const initialMockContracts: ContractRecord[] = [
     id: 'contract_wh_001',
     name: '仓单数字化凭证合约（WHR 系列）',
     project: '仓单代币化 · WHX-WHR-2026 系列',
-    client: '无锡仓商户（汇银联合登录）',
+    client: '南通仓商户（汇银联合登录）',
     type: 'erc3643_token',
     chain: 'starrysea',
     address: '0x2e7B9d4A6f1C3a8E5b0D6c9F2a4B7e1C8d3A5f0b',

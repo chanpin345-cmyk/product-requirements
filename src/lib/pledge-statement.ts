@@ -339,7 +339,7 @@ export async function exportPledgeStatement(
   wb.created = now;
 
   const fileName = `财务对账单_${formatStamp(now)}.xlsx`;
-  const operatorName = operator?.name || '无锡仓商户';
+  const operatorName = operator?.name || '南通仓商户';
   const tables = buildPledgeStatementTables(entries, now, dateRange);
   const rangeLabel = dateRange?.from || dateRange?.to ? ` · 导出期间：${dateRange.from || '起始'} ~ ${dateRange.to || '今日'}` : ' · 导出期间：全部历史';
 

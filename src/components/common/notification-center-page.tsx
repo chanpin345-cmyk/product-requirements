@@ -281,7 +281,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
           source: 'todo',
           priority: 'high',
         },
-        // 仓单系统（金融机构无锡仓）消息提醒样例：与弹出面板保持一致
+        // 仓单系统（金融机构南通仓）消息提醒样例：与弹出面板保持一致
         // 深链口径（V9.13）：actionUrl 带 receipt=<仓单ID>&filter=<质押池状态筛选>&action=<需操作消息的深链动作>，跳转后质押池页自动筛选 + 定位高亮对应仓单卡片，需操作消息自动打开对应弹窗
         {
           id: 'issuer-warehouse-1',
@@ -455,7 +455,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
     }
 
     if (portal === 'wms') {
-      // 金融机构无锡仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
+      // 金融机构南通仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
       void warehouseSignal;
       const all = getAllReceiptsWithState();
       const pendingLock = all.flatMap(({ receipt, state }) =>
@@ -579,7 +579,7 @@ export function NotificationCenterPage({ portal, title }: NotificationCenterPage
       case 'intermediary': return '中介机构消息中心';
       case 'admin': return '通知中心';
       case 'scf': return '金融机构 SCF 消息中心';
-      case 'wms': return '金融机构无锡仓 · 消息中心';
+      case 'wms': return '金融机构南通仓 · 消息中心';
       default: return '消息中心';
     }
   };

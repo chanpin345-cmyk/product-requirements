@@ -38,7 +38,7 @@ import {
 } from '@/lib/warehouse-tokenization';
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
-const OPERATOR = '金融机构无锡仓 · 保税仓管理员';
+const OPERATOR = '金融机构南通仓 · 保税仓管理员';
 const PAGE_SIZE = 10;
 
 /** 已交凭证行 */
@@ -368,7 +368,7 @@ export function VoucherPreviewDialog({ row, onClose }: { row: VoucherRow | null;
       open={row !== null}
       onOpenChange={(open) => !open && onClose()}
       title={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}预览 · ${row.receiptNo}` : '凭证预览'}
-      docLabel={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（金融机构无锡仓 WMS）` : '凭证'}
+      docLabel={row ? `${row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'}（金融机构南通仓 WMS）` : '凭证'}
       rows={row ? [
         ['凭证类型', row.kind === 'lock' ? '锁仓凭证' : '解锁仓凭证'],
         ['仓单号', row.receiptNo],

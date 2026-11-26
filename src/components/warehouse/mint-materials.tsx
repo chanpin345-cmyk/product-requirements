@@ -78,7 +78,7 @@ export function MintMaterialsUploadList({ materials, onChange, title = '数字�
     setBusyKey(key);
     try {
       const dataUrl = await readFileAsDataUrl(f);
-      const file: MintMaterialFile = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' };
+      const file: MintMaterialFile = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' };
       onChange((prev) => ({ ...prev, [key]: file }));
     } finally {
       setBusyKey(null);
@@ -313,7 +313,7 @@ export function PledgeExtraMaterialsUploadList({ files, onChange, appendOnly = f
     setBusy(true);
     try {
       const dataUrl = await readFileAsDataUrl(f);
-      const base = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' };
+      const base = { name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' };
       if (replaceId && appendOnly) {
         // V9.111 appendOnly：铸币后不可重传替换——仅可追加新文件（映射关系更新、代币不变）
         toast.warning('材料已锁定 · 仅可追加', { description: '核心五类材料铸币后锁定不可改；补充材料仅可追加新文件，不可替换或删除已有材料（映射关系更新、代币不变）' });

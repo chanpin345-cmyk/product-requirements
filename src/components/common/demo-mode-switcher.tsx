@@ -34,7 +34,7 @@ const WAREHOUSE_SYSTEM_LINKS: Array<{ label: string; href: string; desc: string;
   { label: '发行方门户', href: '/issuer/warehouse', desc: '商户：仓单资产 · 质押借款 · 还款解押 · 授信', icon: Building2 },
   { label: '金融机构后台', href: '/scf/pledges', desc: 'SCF：质押审核 · 放款 · 债权凭证 · 授信', icon: Landmark },
   { label: '托管系统', href: '/custody', desc: '三类托管地址总览 · 债权凭证托管钱包（D）', icon: Lock },
-  { label: '无锡仓 WMS', href: '/wms/lock-vouchers', desc: '锁仓凭证 · 电子仓单凭证 · 解锁仓凭证', icon: Warehouse },
+  { label: '南通仓 WMS', href: '/wms/lock-vouchers', desc: '锁仓凭证 · 电子仓单凭证 · 解锁仓凭证', icon: Warehouse },
   { label: '钱包后台', href: '/wallet', desc: 'MPC 钱包 · 资产 · 转账 · 2FA', icon: Wallet },
   { label: '中介任务中心', href: '/intermediary/workbench', desc: '仓单铸币任务 · 债权凭证铸造任务（自动化部署）', icon: Cog },
   { label: '合约工作台', href: '/intermediary/contract-projects', desc: 'WHR/DC 合约部署与升级记录', icon: Cog },

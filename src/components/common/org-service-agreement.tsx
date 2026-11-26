@@ -25,7 +25,7 @@ function AgreementBody({ kind }: { kind: OrgAgreementKind }) {
     return (
       <div className="rounded border border-gray-200 p-3 text-xs text-gray-600 leading-relaxed space-y-2">
         <p className="font-medium text-gray-800">一、服务内容</p>
-        <p>Starrysea 为合作机构（金融机构供应链金融 / 无锡仓仓库后台）提供账户注册、岗位权限、业务后台协同与数据看板等服务；各岗位仅能访问与本职权限相符的功能与数据。</p>
+        <p>Starrysea 为合作机构（金融机构供应链金融 / 南通仓仓库后台）提供账户注册、岗位权限、业务后台协同与数据看板等服务；各岗位仅能访问与本职权限相符的功能与数据。</p>
         <p className="font-medium text-gray-800">二、账号与安全</p>
         <p>注册账号仅限本人在授权岗位上使用；须妥善保管账号密码与双因素凭据（邮箱验证码 / 身份验证器动态码）。账号在使用中发生的一切操作视为本账号持有人本人的行为。</p>
         <p className="font-medium text-gray-800">三、电子签署</p>

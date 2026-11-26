@@ -19,7 +19,7 @@ export type DemoRole =
   | 'scf_huiyin'                 // 金融机构供应链金融后台（质押审核/放款）
   | 'custody_system'             // RWA 代币托管钱包系统
   | 'wallet_console'             // Starrysea 钱包后台
-  | 'wms_warehouse'              // 金融机构无锡仓仓库管理系统 WMS;
+  | 'wms_warehouse'              // 金融机构南通仓仓库管理系统 WMS;
 
 // 兼容旧存储值映射（旧 localStorage 可能残留已删角色——统一映射到最近门户）
 
@@ -92,7 +92,7 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
   },
   {
     key: 'wms_warehouse',
-    label: '金融机构无锡仓 · 保税仓管理系统',
+    label: '金融机构南通仓 · 保税仓管理系统',
     description: '锁仓凭证 · 解锁仓凭证上传',
     icon: '🏭',
     color: 'text-amber-600',

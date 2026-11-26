@@ -1516,7 +1516,7 @@ export default function PledgePoolPage() {
                     <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
                       <Loader2 className="h-4 w-4 shrink-0 mt-0.5" />
                       <span className="min-w-0">
-                        质押申请已提交 · 等待金融机构无锡仓锁仓并上传锁仓凭证（凭证上传后进入金融机构人工定价审批）
+                        质押申请已提交 · 等待金融机构南通仓锁仓并上传锁仓凭证（凭证上传后进入金融机构人工定价审批）
                         <span className="block text-xs text-amber-600/80 mt-0.5">质押单 <b className="font-mono">{pledge.id}</b>{pledge.lockedItems.length > 0 && <> · 申请锁定 {pledge.lockedItems.map((li) => `${li.itemName}×${li.quantity}${li.unit}`).join('、')}</>}</span>
                       </span>
                     </div>
@@ -1739,7 +1739,7 @@ export default function PledgePoolPage() {
                           <div key={awaitingUnlock.id} className="flex items-start gap-2 rounded-lg bg-violet-50 border border-violet-200 p-3 text-sm text-violet-700">
                             <Unlock className="h-4 w-4 shrink-0 mt-0.5" />
                             <span className="min-w-0">
-                              金融机构已确认回款 · 仓单数字化凭证已返还你的钱包 · 等待金融机构无锡仓上传解锁仓凭证释放货权
+                              金融机构已确认回款 · 仓单数字化凭证已返还你的钱包 · 等待金融机构南通仓上传解锁仓凭证释放货权
                               <span className="block text-xs text-violet-500/80 mt-0.5">解押单 <b className="font-mono">{awaitingUnlock.id}</b> · 解锁商品 {awaitingUnlock.unlockedItems.map((ui) => `${ui.itemName}×${ui.quantity}${ui.unit}`).join('、')}</span>
                             </span>
                           </div>
@@ -1761,7 +1761,7 @@ export default function PledgePoolPage() {
                           </div>
                         )}
                         {/* V9.72 解押申请已撤销（用户撤销被驳回申请 · 终态留痕）；V9.125 B 类 24h 展示窗口 */}
-                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'cancelled' && r.cancelledBy === '无锡仓商户' && isWithinDisplayWindow(r.cancelledAt)).map((r) => (
+                        {state.redemptionHistory.filter((r) => r.approvalStatus === 'cancelled' && r.cancelledBy === '南通仓商户' && isWithinDisplayWindow(r.cancelledAt)).map((r) => (
                           <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
                             <div className="text-gray-700 flex items-center gap-2">
                               <CheckCircle2 className="h-4 w-4 shrink-0 text-gray-400" />

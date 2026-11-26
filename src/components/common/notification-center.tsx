@@ -277,7 +277,7 @@ export function NotificationCenter() {
           actionLabel: '去查看',
           source: 'todo',
         },
-        // 仓单系统（金融机构无锡仓）消息提醒样例：质押 / 解质押 / 数字凭证创建 / 到期处置
+        // 仓单系统（金融机构南通仓）消息提醒样例：质押 / 解质押 / 数字凭证创建 / 到期处置
         // 深链口径（V9.13）：actionUrl 带 receipt=<仓单ID>&filter=<质押池状态筛选>&action=<需操作消息的弹窗动作>，
         // 质押池页据此自动筛选 + 定位高亮对应仓单卡片，需操作消息自动打开对应弹窗
         {
@@ -368,7 +368,7 @@ export function NotificationCenter() {
     }
 
     if (isWmsPortal) {
-      // 金融机构无锡仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
+      // 金融机构南通仓 WMS 消息：实时统计待锁仓质押申请 / 待解锁解押申请（与凭证工作台待办数一致）
       void warehouseSignal;
       const all = getAllReceiptsWithState();
       const pendingLock = all.flatMap(({ receipt, state }) =>

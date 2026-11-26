@@ -282,7 +282,7 @@ interface AuthContextType {
   getWhitelistWallets: () => WalletInfo[];
   isWalletWhitelisted: (address: string) => boolean;
   issuerLogin: (email: string, password: string, code?: string, twoFactorCode?: string) => Promise<{ success: boolean; message?: string; status?: IssuerApprovalStatus; requireCode?: boolean; requireTwoFactor?: boolean; twoFactorEnabled?: boolean }>;
-  /** 金融机构无锡仓联合登录：仓库系统授权成功后，以「无锡仓商户」身份登录发行方门户 */
+  /** 金融机构南通仓联合登录：仓库系统授权成功后，以「南通仓商户」身份登录发行方门户 */
   huiyinJointLogin: () => Promise<{ success: boolean; message?: string }>;
   registerIssuer: (data: IssuerRegisterData) => Promise<{ success: boolean; message?: string }>;
   issuerChangePassword: (oldPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
@@ -781,7 +781,7 @@ function getMockIssuers(): IssuerUser[] {
     {
       id: 'issuer_huiyin_wuxi',
       email: 'wuxi-merchant@huiyin-warehouse.com',
-      name: '无锡仓商户',
+      name: '南通仓商户',
       role: 'issuer',
       investorType: 'institutional',
       kycStatus: 'kyb_verified',
@@ -1035,7 +1035,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // 金融机构无锡仓联合登录：仓库系统授权成功后直接以「无锡仓商户」登录发行方门户（跳过密码/2FA——信任来自仓库系统授权）
+  // 金融机构南通仓联合登录：仓库系统授权成功后直接以「南通仓商户」登录发行方门户（跳过密码/2FA——信任来自仓库系统授权）
   const huiyinJointLogin = async (): Promise<{ success: boolean; message?: string }> => {
     setIsLoading(true);
     try {

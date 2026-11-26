@@ -15,7 +15,7 @@ import { requestWalletVerificationCode, validateWalletVerificationCode } from '@
 import { OrgRegisterAgreementCheckbox } from '@/components/common/org-service-agreement';
 
 /**
- * 金融机构无锡仓 · 仓库管理系统（WMS）· 白名单邀请注册（V9.113 · V9.111 修订一：结构对齐注册页参考稿）
+ * 金融机构南通仓 · 仓库管理系统（WMS）· 白名单邀请注册（V9.113 · V9.111 修订一：结构对齐注册页参考稿）
  * 居中白卡 + 顶部图标：岗位（注册角色展示）→ 邮箱 → 邮箱验证码 → 密码/确认密码（8-20 位四类字符）→
  * 平台协议勾选（灰底条，严禁默认勾选）→ 全宽琥珀提交钮「注册仓库后台账号」。
  * 机构注册制：仓库合作白名单邮箱 → 自助注册；数据层与 SCF 注册共享 registerOrgAccount（org='wms'）。

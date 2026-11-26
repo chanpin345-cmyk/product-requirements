@@ -68,7 +68,7 @@ export interface WarehouseCreditApplication {
   companyName: string;
   companyCode: string;
   contactEmail: string;
-  /** 所属保税仓（V9.62：金融机构审核时定位商家归属——当前统一金融机构无锡仓，多仓扩展预留） */
+  /** 所属保税仓（V9.62：金融机构审核时定位商家归属——当前统一金融机构南通仓，多仓扩展预留） */
   warehouse: string;
   /** 商户标识（联合登录账号邮箱——多商户扩展预留；当前单商户演示为固定标识） */
   merchantId: string;
@@ -157,7 +157,7 @@ export function getCreditApplications(): WarehouseCreditApplication[] {
   // V9.62 兼容回填：warehouse/merchantId 字段为 V9.62 新增，旧记录缺省补默认值
   let patched = false;
   for (const a of list) {
-    if (!a.warehouse) { a.warehouse = '金融机构无锡仓'; patched = true; }
+    if (!a.warehouse) { a.warehouse = '金融机构南通仓'; patched = true; }
     if (!a.merchantId) { a.merchantId = 'wuxi-merchant@huiyin-warehouse.com'; patched = true; }
   }
   if (patched) writeAll(list);
@@ -261,7 +261,7 @@ export function submitCreditApplication(input: {
     companyName: profile.companyName,
     companyCode: profile.companyCode,
     contactEmail: profile.contactEmail,
-    warehouse: '金融机构无锡仓',
+    warehouse: '金融机构南通仓',
     merchantId: 'wuxi-merchant@huiyin-warehouse.com',
     companyRegion: input.companyRegion,
     contactPerson: input.contactPerson.trim(),
@@ -273,7 +273,7 @@ export function submitCreditApplication(input: {
       return { key: e.key, file: files[0], files };
     }),
     // 历史口径兼容：financeMaterial 落第一份已传文件，保证旧展示路径（SCF 列表行等）不空
-    financeMaterial: (input.regionFiles.find((e) => e.file)?.file ?? { id: `fin_${Date.now()}`, name: '—', uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' }) as PledgeExtraMaterialFile,
+    financeMaterial: (input.regionFiles.find((e) => e.file)?.file ?? { id: `fin_${Date.now()}`, name: '—', uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' }) as PledgeExtraMaterialFile,
     extraMaterials: [],
     expectedAmount: input.expectedAmount && input.expectedAmount > 0 ? input.expectedAmount : undefined,
     status: 'pending_first',

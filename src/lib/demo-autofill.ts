@@ -15,11 +15,11 @@ export function demoFile(name: string, sizeKb = 480): { name: string; size: numb
 /** 铸币五类材料演示全套（上传列表一键填满） */
 export function demoMintMaterials(): MintMaterials {
   const files: Record<string, MintMaterialFile> = {
-    purchase_contract: { ...demoFile('采购合同_无锡德汇-港联贸易_HK-2026-088.pdf'), uploadedBy: '无锡仓商户' },
-    shipment_order: { ...demoFile('发货单_SH-2026-1024.pdf'), uploadedBy: '无锡仓商户' },
-    logistics_doc: { ...demoFile('物流单据_德邦物流_苏K8866.pdf'), uploadedBy: '无锡仓商户' },
-    customs_declaration: { ...demoFile('报关单_海关编号3126202600088.pdf'), uploadedBy: '无锡仓商户' },
-    warehouse_receipt: { ...demoFile('入库单_金融机构无锡仓_WH-RK-2026-045.pdf'), uploadedBy: '无锡仓商户' },
+    purchase_contract: { ...demoFile('采购合同_无锡德汇-港联贸易_HK-2026-088.pdf'), uploadedBy: '南通仓商户' },
+    shipment_order: { ...demoFile('发货单_SH-2026-1024.pdf'), uploadedBy: '南通仓商户' },
+    logistics_doc: { ...demoFile('物流单据_德邦物流_苏K8866.pdf'), uploadedBy: '南通仓商户' },
+    customs_declaration: { ...demoFile('报关单_海关编号3126202600088.pdf'), uploadedBy: '南通仓商户' },
+    warehouse_receipt: { ...demoFile('入库单_金融机构南通仓_WH-RK-2026-045.pdf'), uploadedBy: '南通仓商户' },
   };
   return files as unknown as MintMaterials;
 }
@@ -27,8 +27,8 @@ export function demoMintMaterials(): MintMaterials {
 /** 质押补充材料演示两份 */
 export function demoPledgeExtraMaterials(): ExtraFile[] {
   return [
-    { id: `ext_demo_${Date.now()}_1`, ...demoFile('担保补充协议_无锡德汇-金融机构金融.pdf'), uploadedBy: '无锡仓商户' },
-    { id: `ext_demo_${Date.now()}_2`, ...demoFile('第三方检测报告_数控刀柄批次.pdf'), uploadedBy: '无锡仓商户' },
+    { id: `ext_demo_${Date.now()}_1`, ...demoFile('担保补充协议_无锡德汇-金融机构金融.pdf'), uploadedBy: '南通仓商户' },
+    { id: `ext_demo_${Date.now()}_2`, ...demoFile('第三方检测报告_数控刀柄批次.pdf'), uploadedBy: '南通仓商户' },
   ];
 }
 
@@ -47,7 +47,7 @@ export function demoWmsVoucher(kind: 'lock' | 'unlock', seq = '0001') {
   const name = kind === 'lock'
     ? `WMS-LOCK-2026-${seq}_锁仓凭证_封存照片.pdf`
     : `WMS-UNLOCK-2026-${seq}_出库放行单.pdf`;
-  return { ...demoFile(name), uploadedBy: '金融机构无锡仓 · 仓库管理员' };
+  return { ...demoFile(name), uploadedBy: '金融机构南通仓 · 仓库管理员' };
 }
 
 /** 演示 TOTP 动态码（演示后门口径，与 isValidTwoFaCode 一致） */

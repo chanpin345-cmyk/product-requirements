@@ -26,6 +26,6 @@
 - 包管理器：`pnpm`
 - 开发预览：`DEV_HOST=127.0.0.1 PORT=5001 pnpm run dev`
 - 当前系统是高保真业务原型，核心跨门户状态主要由 mock 数据、context 和 localStorage 驱动。
-- 做需求前先判断影响的是发行方（商户）、金融机构 SCF、托管系统、无锡仓 WMS、Starrysea 钱包，还是跨门户仓单闭环。
+- 做需求前先判断影响的是发行方（商户）、金融机构 SCF、托管系统、南通仓 WMS、Starrysea 钱包，还是跨门户仓单闭环。
 - 修改跨门户状态前，优先检查 `src/lib/warehouse-tokenization.ts`、`src/lib/pledge-pool-config.ts`、`src/lib/scf-roles.ts`、`src/contexts/*`。
 - 不要把白屏简单归因于“页面没内容”；先检查 dev server 是否卡住、浏览器 console、HTTP 响应和 Next 编译状态。

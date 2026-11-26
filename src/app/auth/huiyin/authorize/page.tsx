@@ -14,8 +14,8 @@ import { PlatformFeeAgreementCheckbox } from '@/components/common/platform-fee-a
 import { signFeeAgreement } from '@/lib/platform-fees';
 
 /**
- * 金融机构无锡仓 · 保税仓系统授权页（模拟外部系统独立视觉——翡翠绿主题，区别于平台 indigo）
- * 授权成功 → 以「无锡仓商户」联合登录发行方门户，直达仓单凭证数字化工作台
+ * 金融机构南通仓 · 保税仓系统授权页（模拟外部系统独立视觉——翡翠绿主题，区别于平台 indigo）
+ * 授权成功 → 以「南通仓商户」联合登录发行方门户，直达仓单凭证数字化工作台
  */
 function HuiyinAuthorizeContent() {
   const router = useRouter();
@@ -31,7 +31,7 @@ function HuiyinAuthorizeContent() {
   // V9.112 平台付费协议：联合登录时勾选签署（严禁默认勾选；签署留痕随授权落库）
   const [feeAgreementSigned, setFeeAgreementSigned] = useState(false);
 
-  // 已登录且是无锡仓商户 → 直接进工作台（官网入口除外——官网要求停留展示授权页）
+  // 已登录且是南通仓商户 → 直接进工作台（官网入口除外——官网要求停留展示授权页）
   const fromWarehouseLanding = searchParams?.get('from') === 'warehouse';
   useEffect(() => {
     if (fromWarehouseLanding) return;
@@ -79,7 +79,7 @@ function HuiyinAuthorizeContent() {
               <Warehouse className="h-5 w-5 text-emerald-950" />
             </div>
             <div>
-              <div className="font-bold text-white leading-tight">金融机构无锡仓</div>
+              <div className="font-bold text-white leading-tight">金融机构南通仓</div>
               <div className="text-[11px] text-emerald-300/80">仓储管理系统 · WMS</div>
             </div>
           </div>
@@ -117,7 +117,7 @@ function HuiyinAuthorizeContent() {
                       <h1 className="text-lg font-bold text-gray-900">联合登录授权</h1>
                       <p className="text-sm text-gray-500 mt-0.5">
                         <span className="text-emerald-700 font-medium">无锡德汇贸易有限公司</span>
-                        （金融机构无锡仓商户）
+                        （金融机构南通仓商户）
                       </p>
                     </div>
                   </div>
@@ -212,7 +212,7 @@ function HuiyinAuthorizeContent() {
           </div>
 
           <p className="mt-4 text-center text-[11px] text-emerald-200/40 leading-relaxed">
-            金融机构无锡仓 · 仓储管理系统<br />
+            金融机构南通仓 · 仓储管理系统<br />
             联合登录遵循最小授权原则，仓单数据仅用于数字化发行校验
           </p>
         </div>

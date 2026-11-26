@@ -1039,7 +1039,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       ],
       burnHistory: [],
       lastUpdatedAt: daysAgo(6),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_002',
@@ -1166,7 +1166,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(1),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_008',
@@ -1301,7 +1301,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       ],
       burnHistory: [],
       lastUpdatedAt: daysAgo(2),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_014',
@@ -1334,7 +1334,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         },
       ],
       lastUpdatedAt: daysAgo(4),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_015',
@@ -1390,7 +1390,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       ],
       burnHistory: [],
       lastUpdatedAt: daysAgo(9),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_016',
@@ -1511,7 +1511,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(3),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     },
     {
       receiptId: 'whr_021',
@@ -1618,7 +1618,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
             redemptionHistory: [],
             burnHistory: [],
             lastUpdatedAt: daysAgo(1),
-            lastUpdatedBy: '无锡仓商户',
+            lastUpdatedBy: '南通仓商户',
           };
         }
         // whr_103：待数字凭证入池（质押审批通过，待用户签名转数字凭证入池）
@@ -1881,7 +1881,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         redemptionHistory: [],
         burnHistory: [],
         lastUpdatedAt: daysAgo(1),
-        lastUpdatedBy: '无锡仓商户',
+        lastUpdatedBy: '南通仓商户',
       };
     })(),
     // whr_120：2 创建 1 审批通过待入池 · 1 可质押（部分质押 · 待数字凭证入池）
@@ -2388,7 +2388,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       redemptionHistory: [],
       burnHistory: [],
       lastUpdatedAt: daysAgo(0),
-      lastUpdatedBy: '无锡仓商户',
+      lastUpdatedBy: '南通仓商户',
     })),
     // ── V9.29 仓库方凭证环节演示批 ──
     // whr_124 机床配件仓单：质押申请已提交、保税仓锁仓凭证未上传（WMS 后台「待提供锁仓凭证」待办）
@@ -2419,7 +2419,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         redemptionHistory: [],
         burnHistory: [],
         lastUpdatedAt: daysAgo(0),
-        lastUpdatedBy: '无锡仓商户',
+        lastUpdatedBy: '南通仓商户',
       };
     })(),
     // whr_125 进口奶酪仓单：金融机构已确认回款、数字凭证已返还，保税仓解锁仓凭证未上传（WMS 后台「待提供解锁仓凭证」待办）
@@ -2492,7 +2492,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       name: `${no}_${label}.${ext}`,
       size: 420000 + idx * 137000,
       uploadedAt: at,
-      uploadedBy: '金融机构无锡仓 · 材料归集',
+      uploadedBy: '金融机构南通仓 · 材料归集',
     });
     return {
       ...s,
@@ -2514,7 +2514,7 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
       name: `${no}_${label}.pdf`,
       size: 380000 + idx * 96000,
       uploadedAt: at,
-      uploadedBy: '金融机构无锡仓 · 凭证归档',
+      uploadedBy: '金融机构南通仓 · 凭证归档',
     });
     const pledgeHistory = s.pledgeHistory.map((p, i) => {
       const withLock = p.lockVoucher || p.lockStatus === 'pending' || p.lockStatus === 'failed'
@@ -2567,11 +2567,11 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         : {
             ...p,
             pledgeMaterials: {
-              purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
-              shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
-              logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
-              customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
-              warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+              purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
+              shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
+              logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
+              customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
+              warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
             },
           };
       // V9.50 补充材料种子（whr_016 驳回态演示）：2 份模拟补充材料（无 dataUrl → 预览走模拟文档）
@@ -2579,8 +2579,8 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
         next = {
           ...next,
           extraMaterials: [
-            { id: 'ext_seed_whr_016_0', name: `WHX-WHR-2026-016_补充担保品清单.pdf`, size: 310000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
-            { id: 'ext_seed_whr_016_1', name: `WHX-WHR-2026-016_仓单顺位承诺函.pdf`, size: 384000, uploadedAt: anchoredAt, uploadedBy: '无锡仓商户' },
+            { id: 'ext_seed_whr_016_0', name: `WHX-WHR-2026-016_补充担保品清单.pdf`, size: 310000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
+            { id: 'ext_seed_whr_016_1', name: `WHX-WHR-2026-016_仓单顺位承诺函.pdf`, size: 384000, uploadedAt: anchoredAt, uploadedBy: '南通仓商户' },
           ],
         };
       }
@@ -2622,15 +2622,15 @@ function buildDemoSeedStates(): WarehouseTokenizationState[] {
           termDays: 90,
           startedAt: daysAgo(1),
           lockStatus: 'locked',
-          lockVoucher: { name: `${no}_锁仓凭证.pdf`, size: 400000, uploadedAt: daysAgo(1), uploadedBy: '金融机构无锡仓 · 凭证归档' },
+          lockVoucher: { name: `${no}_锁仓凭证.pdf`, size: 400000, uploadedAt: daysAgo(1), uploadedBy: '金融机构南通仓 · 凭证归档' },
           // V9.123 修订四：补质押申请材料快照（五类模拟材料——复核弹窗「审核文件」面板可见商户初审前上传的材料；
           // V9.50 材料快照 map 在本 map 之前跑，本笔新造 pledge 不会经过它，需在此直落）
           pledgeMaterials: {
-            purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
-            shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
-            logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
-            customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
-            warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: daysAgo(2), uploadedBy: '无锡仓商户' },
+            purchase_contract: { name: `${no}_采购合同.pdf`, size: 420000, uploadedAt: daysAgo(2), uploadedBy: '南通仓商户' },
+            shipment_order: { name: `${no}_发货单.pdf`, size: 388000, uploadedAt: daysAgo(2), uploadedBy: '南通仓商户' },
+            logistics_doc: { name: `${no}_物流单据.pdf`, size: 356000, uploadedAt: daysAgo(2), uploadedBy: '南通仓商户' },
+            customs_declaration: { name: `${no}_报关单.pdf`, size: 402000, uploadedAt: daysAgo(2), uploadedBy: '南通仓商户' },
+            warehouse_receipt: { name: `${no}_入库单.pdf`, size: 444000, uploadedAt: daysAgo(2), uploadedBy: '南通仓商户' },
           },
           firstReviewedBy: '运营专员',
           firstReviewedAt: at,
@@ -2815,7 +2815,7 @@ export function upsertWarehouseTokenizationState(
 /* ============ 业务操作（状态机推进 + 记录追加） ============ */
 
 /** 发行方提交数字凭证创建申请（选仓单 + 五类随附材料必传齐全；跳过券商复核与证监会审核） */
-export function submitMintApplication(receiptId: string, walletAddress: string, materials?: MintMaterials, operator = '无锡仓商户') {
+export function submitMintApplication(receiptId: string, walletAddress: string, materials?: MintMaterials, operator = '南通仓商户') {
   // V9.28 合规拦截：五类材料未齐不落申请（页面已置灰，此处数据层兜底）
   if (!isMintMaterialsComplete(materials)) return null;
   const next = upsertWarehouseTokenizationState(receiptId, {
@@ -3008,7 +3008,7 @@ export function submitPledge(
     /** V9.111 修订三：协议由金融机构业务专员初审核定时上传（contracts 留痕）——商户发起质押不签署，参数保留兼容 */
     agreements?: { loanSignedAt: string; pledgeSignedAt: string };
   },
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {
   const config = getPledgePoolConfig();
   const receipt = getReceiptById(receiptId);
@@ -3115,7 +3115,7 @@ export function submitLockVoucher(
   receiptId: string,
   pledgeId: string,
   voucher: WarehouseVoucherFile,
-  operator = '金融机构无锡仓 · 保税仓管理员',
+  operator = '金融机构南通仓 · 保税仓管理员',
   /** 电子仓单凭证（选传）+ 两类凭证的非必填编码 */
   extras?: { eReceipt?: WarehouseVoucherFile; lockVoucherCode?: string; eReceiptCode?: string },
 ) {
@@ -3152,7 +3152,7 @@ export function reportLockFailure(
   receiptId: string,
   pledgeId: string,
   reason: string,
-  operator = '金融机构无锡仓 · 保税仓管理员',
+  operator = '金融机构南通仓 · 保税仓管理员',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -3502,7 +3502,7 @@ export function rejectPledgeFinSpecialistReject(
   return next;
 }
 
-export function cancelPledge(receiptId: string, pledgeId: string, operator = '无锡仓商户') {
+export function cancelPledge(receiptId: string, pledgeId: string, operator = '南通仓商户') {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.pledgeHistory.find((p) => p.id === pledgeId);
@@ -3534,7 +3534,7 @@ export function submitPledgeCancelUnlockVoucher(
   receiptId: string,
   pledgeId: string,
   voucher: WarehouseVoucherFile,
-  operator = '金融机构无锡仓 · 保税仓管理员',
+  operator = '金融机构南通仓 · 保税仓管理员',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -3759,7 +3759,7 @@ export function confirmReleasePledge(
 export function recordTokenTransferred(
   receiptId: string,
   opts: { signerWallet: string; txHash: string },
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state?.pledge) return null;
@@ -3981,7 +3981,7 @@ export function redeemPledge(
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
   opts: { requestedRepayDate: string; pledgeId?: string },
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);
@@ -4025,7 +4025,7 @@ export function redeemPledge(
  * V9.72 用户撤销被驳回的解押申请：approvalStatus → 'cancelled'（终态，无需仓库配合——
  * 解押申请本身未产生锁仓，货品锁仓仍在原质押上不受影响）。
  */
-export function cancelRedemption(receiptId: string, redemptionId: string, operator = '无锡仓商户') {
+export function cancelRedemption(receiptId: string, redemptionId: string, operator = '南通仓商户') {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   const target = state.redemptionHistory.find((r) => r.id === redemptionId && r.approvalStatus === 'rejected');
@@ -4051,7 +4051,7 @@ export function resubmitRedemption(
   selections: ItemSelection[],
   amounts: { principal: number; interest: number; total: number },
   opts: { requestedRepayDate: string; pledgeId?: string },
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {  const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
   // V9.0：还款钱包地址自动取商户 MPC 钱包地址
@@ -4247,7 +4247,7 @@ export function confirmRedemptionRepayment(
   receiptId: string,
   redemptionId: string,
   opts: { emailCode: string; twoFaCode: string },
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -4430,7 +4430,7 @@ export function submitUnlockVoucher(
   receiptId: string,
   redemptionId: string,
   voucher: WarehouseVoucherFile,
-  operator = '金融机构无锡仓 · 保税仓管理员',
+  operator = '金融机构南通仓 · 保税仓管理员',
 ) {
   const state = getWarehouseTokenizationState(receiptId);
   if (!state) return null;
@@ -4474,7 +4474,7 @@ export function burnTokens(
   receiptId: string,
   burnAmount: number,
   burnTxHash: string,
-  operator = '无锡仓商户',
+  operator = '南通仓商户',
 ) {
   const receipt = getReceiptById(receiptId);
   const state = getWarehouseTokenizationState(receiptId);

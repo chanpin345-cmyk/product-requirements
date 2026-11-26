@@ -135,7 +135,7 @@ export default function TokenBurnPage() {
         receiptNo: selected?.receipt.receiptNo || '—',
         detail: `${amount} 个未质押数字凭证在商家共用地址（A）执行销毁`,
         sourcePortal: '发行方门户',
-        confirmedBy: '无锡仓商户',
+        confirmedBy: '南通仓商户',
       });
       toast.success('数字凭证销毁完成（链上已生效）', {
         description: `销毁 ${formatTokenAmount(amount)} 个数字凭证 · TxHash ${txHash.slice(0, 14)}…`,

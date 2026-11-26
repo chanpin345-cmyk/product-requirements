@@ -152,7 +152,7 @@ function deriveEvents(): CustodyEvent[] {
           operator: p.transferSignerWallet || CUSTODY_SYSTEM_OPERATOR,
           refId: p.id,
           sourcePortal: '发行方门户',
-          confirmedBy: '无锡仓商户',
+          confirmedBy: '南通仓商户',
         });
       }
     }
@@ -217,7 +217,7 @@ function deriveEvents(): CustodyEvent[] {
         txHash: b.burnTxHash,
         operator: CUSTODY_SYSTEM_OPERATOR,
         sourcePortal: b.burnedBy === 'issuer' ? '发行方门户' : '金融机构 SCF 后台',
-        confirmedBy: b.burnedBy === 'issuer' ? '无锡仓商户' : '金融机构财务管理员',
+        confirmedBy: b.burnedBy === 'issuer' ? '南通仓商户' : '金融机构财务管理员',
       });
     }
   }
@@ -255,14 +255,14 @@ export function loadCustodyEvents(): CustodyEvent[] {
       type: 'pledge_in',
       receiptId: 'whr_demo_exec',
       receiptNo: 'WHX-WHR-2026-100',
-      ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+      ownerCompany: '南通仓商户（无锡德汇贸易有限公司）',
       tokenSymbol: 'WHR100',
       amount: 1,
       fromAddress: getMerchantSharedAddress(),
       toAddress: getPledgePoolConfig().rwaReceiveAddress,
       operator: CUSTODY_SYSTEM_OPERATOR,
       sourcePortal: '发行方门户',
-      confirmedBy: '无锡仓商户',
+      confirmedBy: '南通仓商户',
       chainStatus: 'executing',
     },
     {
@@ -271,7 +271,7 @@ export function loadCustodyEvents(): CustodyEvent[] {
       type: 'redeem_release' as const,
       receiptId: 'whr_demo_fail',
       receiptNo: 'WHX-WHR-2026-016',
-      ownerCompany: '无锡仓商户（无锡德汇贸易有限公司）',
+      ownerCompany: '南通仓商户（无锡德汇贸易有限公司）',
       tokenSymbol: 'WHR016',
       amount: 0.3,
       fromAddress: getPledgePoolConfig().rwaReceiveAddress,

@@ -6,7 +6,7 @@
 
 ## 一句话定位
 
-Starrysea 仓单数字化质押借款系统：基于 Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构无锡仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
+Starrysea 仓单数字化质押借款系统：基于 Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
 
 > 注意：本分支已剥离投资者门户、管理后台、基金/债券发行线等非仓单内容（可在 main / dev / warehouse-2.1 回溯）。不要从路由结构重新推断项目定位。
 
@@ -15,7 +15,7 @@ Starrysea 仓单数字化质押借款系统：基于 Next.js 16 + React 19 + Typ
 - **发行方（商户）** `/issuer/warehouse`：仓单资产、质押借款发起、确认质押（入池）、解押还款、授信申请、数字凭证销毁、用户钱包。演示商户 wuxi-merchant@huiyin-warehouse.com（联合登录 `/auth/huiyin/authorize`）。
 - **金融机构供应链金融后台（SCF）** `/scf`：四岗位（运营专员/业务主管/财务专员/财务管理岗）双人复核——质押初审（定价+审批合同+编码）、放款初审/确认（费用明目：gas + 平台服务费千三）、解押核算审核（本金只读）、债权凭证页、授信管理、逾期处置三规则、销毁信息。
 - **RWA 代币托管系统** `/custody`：三类托管地址（商家 A / 质押池 B / 逾期 C）+ 债权凭证托管钱包（D）总览与持仓。
-- **金融机构无锡仓（WMS）** `/wms`：锁仓凭证 + 电子仓单凭证上传（含非必填编码）、解锁仓凭证。
+- **金融机构南通仓（WMS）** `/wms`：锁仓凭证 + 电子仓单凭证上传（含非必填编码）、解锁仓凭证。
 - **Starrysea 钱包后台** `/wallet`：MPC 钱包激活/恢复、资产（USDC/HKDAP/USDT）、转账（双因素凭据）、记录。
 - **合约技术服务机构** `/intermediary/workbench`：接收仓单铸币任务与债权凭证铸造任务，启动自动化部署（10 环节）交付；`/intermediary/contract-projects` 合约工作台。
 

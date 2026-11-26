@@ -376,7 +376,7 @@ export default function ScfRedemptionsPage() {
       });
       const due = getRedemptionDueAmounts(settleSelected.redemption);
       toast.success('回款确认完成 · 数字凭证已返还，待保税仓解锁凭证', {
-        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 仓单数字化凭证到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已通知金融机构无锡仓解锁货权，保税仓后台上传解锁仓凭证后完成解质押流程`,
+        description: `RWA 托管系统已从质押池地址释放 ${formatTokenAmount(settleSelected.redemption.redeemedTokenAmount)} 个被质押 仓单数字化凭证到用户钱包 · 回款本息 ${formatReceiptValue(due.total)} 核对无误 · 已通知金融机构南通仓解锁货权，保税仓后台上传解锁仓凭证后完成解质押流程`,
       });
       setSettleDialogOpen(false);
       setSettleKey(null);

@@ -120,7 +120,7 @@ export default function WarehouseTokenizationPage() {
         {isHuiyinMerchant && (
           <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
             <Warehouse className="h-3.5 w-3.5 mr-1" />
-            金融机构无锡仓 · 联合登录商户
+            金融机构南通仓 · 联合登录商户
           </Badge>
         )}
       </div>

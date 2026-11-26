@@ -378,7 +378,7 @@ export function CreditApplicationDialog({ open, onOpenChange, initialFocusForm =
                                 : <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-200 shrink-0">可选</span>;
                               const applyFile = (f: File) => {
                                 if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
-                                const mkFile = (dataUrl?: string) => ({ id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+                                const mkFile = (dataUrl?: string) => ({ id: `cf_${Date.now()}_${item.key}`, name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' });
                                 if (f.size > 2 * 1024 * 1024) {
                                   setRegionFiles((prev) => {
                                     const cur = prev.find((x) => x.key === item.key);

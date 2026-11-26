@@ -12,7 +12,7 @@ import { getWmsAccount, WMS_DEFAULT_ACCOUNT } from '@/lib/wms-auth';
 import { verifyOrgAccount } from '@/lib/scf-roles';
 
 /**
- * 金融机构无锡仓 · 保税仓管理系统（WMS）· 登录页（V9.29，仓库方独立视觉——琥珀主题，
+ * 金融机构南通仓 · 保税仓管理系统（WMS）· 登录页（V9.29，仓库方独立视觉——琥珀主题，
  * 区别于金融机构 SCF 翡翠绿与托管系统靛蓝）
  * 单一保税仓管理员角色，无需岗位选择。
  * 保持演示直进兼容：/wms 页面本身无登录门槛，本页仅做演示身份登录，不强制路由守卫。
@@ -80,7 +80,7 @@ export default function WmsLoginPage() {
                 <Warehouse className="h-6 w-6 text-amber-950" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">金融机构无锡仓 · 保税仓管理系统</h1>
+                <h1 className="text-lg font-bold text-gray-900">金融机构南通仓 · 保税仓管理系统</h1>
                 <p className="text-xs text-amber-700 mt-0.5">Warehouse Management System · WMS</p>
               </div>
             </div>
@@ -94,7 +94,7 @@ export default function WmsLoginPage() {
                   <LogIn className="h-8 w-8 text-amber-600" />
                 </div>
                 <p className="text-base font-bold text-gray-900">登录成功</p>
-                <p className="text-sm text-gray-500 mt-1">正在进入金融机构无锡仓保税仓管理系统（保税仓管理员）…</p>
+                <p className="text-sm text-gray-500 mt-1">正在进入金融机构南通仓保税仓管理系统（保税仓管理员）…</p>
                 <Loader2 className="h-5 w-5 animate-spin text-amber-600 mx-auto mt-4" />
               </div>
             ) : (
@@ -191,7 +191,7 @@ export default function WmsLoginPage() {
             ← 返回账户入口
           </Link>
           <p className="text-[11px] text-amber-200/40 leading-relaxed">
-            金融机构无锡仓 · 保税仓管理系统 · 仅限授权保税仓管理员访问<br />
+            金融机构南通仓 · 保税仓管理系统 · 仅限授权保税仓管理员访问<br />
             锁仓 / 解锁仓凭证由仓库方上传并全程留痕
           </p>
 

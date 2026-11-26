@@ -175,7 +175,7 @@ const DEFAULT_ASSIGNMENTS: IssuerTaskAssignment[] = [
     assignmentMode: 'broker_operation',
     description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓数字化数字凭证创建任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（演示种子任务——配套发行方门户「待部署」状态仓单）',
     dueDate: '2026-08-28',
-    assignedBy: '无锡仓商户（金融机构联合登录）',
+    assignedBy: '南通仓商户（金融机构联合登录）',
     sourceRecord: 'TASK-WHR-MINT-SEED',
     status: 'assigned',
     deliverables: ['合约地址', '铸币交易哈希', '铸币数量', '交付钱包地址'],

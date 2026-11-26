@@ -2,7 +2,7 @@
 
 这是一个基于 Next.js 16 App Router、React 19、TypeScript、Tailwind CSS v4 和 shadcn/ui 的**仓单代币化质押借款**高保真业务原型（纯仓单需求项目）。
 
-当前分支 `warehouse-2.0` 已收敛为纯仓单线：**发行方仓单门户 / 金融机构供应链金融后台（SCF）/ RWA 代币托管系统 / 金融机构无锡仓（WMS）/ Starrysea 钱包后台** 五端协同，覆盖「联合登录 → 授信 → 质押借款 → 仓库锁仓 → 金融机构双审放款 → 数字化凭证入池 → 解押还款」完整闭环。
+当前分支 `warehouse-2.0` 已收敛为纯仓单线：**发行方仓单门户 / 金融机构供应链金融后台（SCF）/ RWA 代币托管系统 / 金融机构南通仓（WMS）/ Starrysea 钱包后台** 五端协同，覆盖「联合登录 → 授信 → 质押借款 → 仓库锁仓 → 金融机构双审放款 → 数字化凭证入池 → 解押还款」完整闭环。
 
 > 历史上的投资者门户、管理后台、基金/债券发行线等非仓单内容已从本分支移除（可在 main / dev / warehouse-2.1 等分支回溯）。
 
@@ -47,7 +47,7 @@ pnpm run e2e:workflow-guard
 | 发行方（商户） | `/issuer/warehouse` | `/auth/issuer/login`（演示商户）或 `/auth/huiyin/authorize` 联合授权 | 仓单资产、质押借款/还款、授信、数字凭证销毁、用户钱包 |
 | 金融机构供应链金融后台（SCF） | `/scf` | `/auth/scf/login`（白名单注册 `/auth/scf/register`） | 质押审核（初审/复核）、放款（财务双审）、解押核算、债权凭证、授信管理、逾期处置、销毁信息 |
 | RWA 代币托管系统 | `/custody` | `/auth/custody/login` | 三类托管地址总览与持仓明细（含债权凭证托管钱包 D） |
-| 金融机构无锡仓（WMS） | `/wms` | `/auth/wms/login`（白名单注册 `/auth/wms/register`） | 锁仓凭证 / 解锁仓凭证上传 |
+| 金融机构南通仓（WMS） | `/wms` | `/auth/wms/login`（白名单注册 `/auth/wms/register`） | 锁仓凭证 / 解锁仓凭证上传 |
 | Starrysea 钱包后台 | `/wallet` | `/auth/wallet/login` | MPC 钱包激活/恢复、资产、转账、2FA |
 | 合约技术服务机构（中介） | `/intermediary/workbench` | 演示控制台切换角色 | 仓单铸币任务 / 债权凭证铸造任务（启动自动化部署）、合约工作台 |
 

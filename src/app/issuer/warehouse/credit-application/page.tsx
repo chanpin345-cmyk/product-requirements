@@ -44,7 +44,7 @@ const demoManagementRow = (group: IssuerShareholderGroup, i: number): IssuerShar
   ][i % 4];
   return { id: `sh_demo_${group}`, group, ...sample, isController: i === 0 || i === 2 };
 };
-const demoFile = (key: string, name: string): PledgeExtraMaterialFile => ({ id: `cf_demo_${key}`, name, size: 480_000, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+const demoFile = (key: string, name: string): PledgeExtraMaterialFile => ({ id: `cf_demo_${key}`, name, size: 480_000, uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' });
 const DEMO_REGION_FILES: CreditRegionFileEntry[] = [
   { key: 'hk_cert', files: [demoFile('hk_cert', '公司注册证明书_CI.pdf')] },
   { key: 'hk_br', files: [demoFile('hk_br', '商业登记证_BR.pdf')] },
@@ -234,7 +234,7 @@ export default function CreditApplicationPage() {
   /** V9.83 多文件：single 条目替换（仅一份），其余追加 */
   const applyFile = (itemKey: string, f: File, single?: boolean) => {
     if (f.size > 200 * 1024 * 1024) { toast.error('单文件不能超过 200MB'); return; }
-    const mkFile = (dataUrl?: string): PledgeExtraMaterialFile => ({ id: `cf_${Date.now()}_${itemKey}`, name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '无锡仓商户' });
+    const mkFile = (dataUrl?: string): PledgeExtraMaterialFile => ({ id: `cf_${Date.now()}_${itemKey}`, name: f.name, size: f.size, dataUrl, uploadedAt: new Date().toISOString(), uploadedBy: '南通仓商户' });
     const upsert = (files: PledgeExtraMaterialFile[]) => {
       const next = single ? [files[files.length - 1]] : files;
       setRegionFiles((prev) => [...prev.filter((x) => x.key !== itemKey), { key: itemKey, file: next[0], files: next }]);
