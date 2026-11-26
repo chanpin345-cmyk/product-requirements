@@ -9,9 +9,7 @@ import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Calendar, CreditCar
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
-import { IssuerKybInfoPanel } from '@/components/warehouse/issuer-kyb-info-panel';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
-import { getWarehouseIssuerProfile } from '@/lib/warehouse-issuer-profile';
 import {
   getLatestCreditApplication, getActiveCredit, getCreditApplications, useWarehouseCreditSignal, CREDIT_STATUS_LABELS, isCreditInReview,
   getCreditValidity, CREDIT_REGION_LABELS,
@@ -186,58 +184,6 @@ export default function IssuerSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* V9.59 仓单业务侧：KYB 企业信息卡（V9.75 修订二：客户信息清单随授信申请归档，本卡只读展示） */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-1.5">
-            <Building2 className="h-4 w-4 text-emerald-600" /> 客户信息及资料清单（仓单凭证数字化 · 随授信申请归档）
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(() => {
-            void mounted;
-            const profile = getWarehouseIssuerProfile();
-            if (!profile || profile._v !== 2 || !profile.hkCompany || !profile.mainlandCompany) {
-              return (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-                  <div className="text-sm text-amber-800">尚未提交客户信息及资料清单——请在「企业预授信申请」中填写</div>
-                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 shrink-0" onClick={() => setCreditApplyDialogOpen(true)}>去申请授信</Button>
-                </div>
-              );
-            }
-            return (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-medium text-gray-700">清单摘要：</span>
-                  <span>香港公司 {profile.hkCompany.companyName || '—'}</span>
-                  <span className="text-gray-300">·</span>
-                  <span>内地公司 {profile.mainlandCompany.companyName || '—'}</span>
-                  <span className="text-gray-300">·</span>
-                  <span>股东/管理层 {(profile.managementRows ?? []).filter((r) => r.name.trim() && r.idNumber.trim()).length} 人</span>
-                </div>
-                {/* V9.75 修订三：授信负责人（随最近一次授信申请归档） */}
-                {(() => {
-                  const creditLatest = getLatestCreditApplication();
-                  if (!creditLatest?.contactPerson) return null;
-                  return (
-                    <div className="rounded-lg border border-gray-200 bg-gray-50/60 px-3 py-2 text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium text-gray-700">授信负责人（最近一次申请）：</span>
-                      <span>{creditLatest.contactPerson}（{creditLatest.contactTitle || '—'} · {creditLatest.contactPhone || '—'}）</span>
-                      <span className="text-gray-300">·</span>
-                      <span>第 {creditLatest.round} 轮申请 · {creditLatest.submittedAt ? new Date(creditLatest.submittedAt).toLocaleString('zh-CN') : '—'}</span>
-                    </div>
-                  );
-                })()}
-                <IssuerKybInfoPanel />
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400 flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-600" /> 归档于 {new Date(profile.completedAt).toLocaleString('zh-CN')}</span>
-                  <Button variant="outline" size="sm" onClick={() => setCreditApplyDialogOpen(true)}>更新（随授信申请重新提交）</Button>
-                </div>
-              </div>
-            );
-          })()}
-        </CardContent>
-      </Card>
 
       {/* V9.59 仓单业务侧：企业预授信卡（四态完整展示） */}
       <Card>
