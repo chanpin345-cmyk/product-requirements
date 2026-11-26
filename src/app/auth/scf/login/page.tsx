@@ -218,16 +218,6 @@ export default function ScfLoginPage() {
           >
             <User className="h-3.5 w-3.5" /> 白名单邀请注册
           </Link>
-          <Link
-            href="/auth/issuer/login"
-            className="inline-flex items-center gap-1.5 text-sm text-emerald-300/80 hover:text-emerald-200 block"
-          >
-            前往发行方门户（金融机构无锡仓商户联合登录）
-          </Link>
-          <p className="text-[11px] text-emerald-200/40 leading-relaxed">
-            金融机构供应链金融部 · 仅限内部授权人员访问<br />
-            质押融资业务操作全程留痕可审计
-          </p>
 
         </div>
       </div>
