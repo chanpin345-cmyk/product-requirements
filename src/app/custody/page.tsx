@@ -108,7 +108,7 @@ export default function CustodyOverviewPage() {
       )}
 
       {/* 三地址卡 */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {stats.map((s) => {
           return (
             <Card key={s.role}>
