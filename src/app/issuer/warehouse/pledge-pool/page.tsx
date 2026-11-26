@@ -2276,7 +2276,7 @@ export default function PledgePoolPage() {
             <Button variant="outline" onClick={() => { setRepayDialogReceiptId(null); setRepayDialogRedemptionId(null); }}>取消</Button>
             <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleRepayTransfer} disabled={submitting || repayTwoFaLocked || (repayQuote !== null && !repayQuote.sufficient)} title={repayTwoFaLocked ? repayTwoFaLockMessage || undefined : repayQuote && !repayQuote.sufficient ? repayQuote.blockMessage : undefined}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Wallet className="h-4 w-4 mr-1" />}
-              核对无误 · 确认还款 {repayDue ? formatReceiptValue(repayDue.total) : ''}
+              核对无误 · 确认还款
             </Button>
           </DialogFooter>
         </DialogContent>
