@@ -5,11 +5,9 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Calendar, Eye, CreditCard } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone, ShieldCheck, User2, Calendar, CreditCard } from 'lucide-react';
 import { useAuth, type IssuerUser } from '@/contexts/auth-context';
 import { getEnterpriseOnboardingRecord } from '@/lib/enterprise-onboarding';
-import { MaterialPreviewDialog, type MaterialPreviewData } from '@/components/common/material-preview-dialog';
-import { ISSUER_DEMO_MATERIALS } from '@/lib/user-submitted-materials';
 import { CreditApplicationDialog } from '@/components/issuer/credit-application-dialog';
 import { IssuerKybInfoPanel } from '@/components/warehouse/issuer-kyb-info-panel';
 import { CreditProgressDialog } from '@/components/issuer/credit-progress-dialog';
@@ -72,7 +70,6 @@ export default function IssuerSettingsPage() {
   const [mounted, setMounted] = useState(false);
   const creditSignal = useWarehouseCreditSignal();
   useEffect(() => { setMounted(true); }, [creditSignal]);
-  const [previewMaterial, setPreviewMaterial] = useState<MaterialPreviewData | null>(null);
   const issuerUser = user?.role === 'issuer' ? (user as IssuerUser) : null;
 
   if (!issuerUser) {
@@ -101,30 +98,6 @@ export default function IssuerSettingsPage() {
 
   const contactEmail = onboardingRecord?.profile?.contactEmail || issuerUser.contactEmail;
   const jurisdiction = onboardingRecord?.profile?.jurisdiction || issuerUser.jurisdiction;
-
-  const handleMaterialClick = (material: { type: string; label: string; fileName: string }) => {
-    setPreviewMaterial({
-      label: material.label,
-      fileName: material.fileName,
-      uploadedAt: onboardingRecord?.uploadedAt,
-      status: 'uploaded',
-      statusLabel: '已上传',
-    });
-  };
-
-  const demoMaterials = ISSUER_DEMO_MATERIALS;
-
-  const handleDemoMaterialClick = (material: { type: string; label: string; fileName: string }) => {
-    setPreviewMaterial({
-      label: material.label,
-      fileName: material.fileName,
-      uploadedAt: '2026-01-15T09:30:00.000Z',
-      status: 'verified',
-      statusLabel: '已验证',
-      fileSize: '2.4 MB',
-      description: '演示数据：实际用户完善资料时提交的企业证照文件将在正式环境显示内容预览。',
-    });
-  };
 
   return (
     <div className="space-y-6">
@@ -347,75 +320,7 @@ export default function IssuerSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">企业材料状态</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {isRejected && (
-            <div className="flex flex-col gap-4 rounded-lg p-4 lg:flex-row lg:items-center lg:justify-between border border-red-200 bg-red-50">
-              <div>
-                <p className="text-sm font-medium text-red-900">管理后台审核未通过</p>
-                <p className="mt-1 text-sm text-red-800">请根据驳回原因更新企业材料后重新提交审核。</p>
-                <p className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-sm text-red-700">
-                  <span className="font-semibold">驳回原因：</span>{issuerUser.rejectionReason || '企业认证材料未通过，请补充公司授权书、被授权人身份证或企业证照后重新提交。'}
-                </p>
-              </div>
-              <Button asChild size="sm" className="bg-red-600 text-white hover:bg-red-700">
-                <Link href="/auth/issuer/onboarding?redirect=%2Fissuer%2Fsettings">重新提交企业材料</Link>
-              </Button>
-            </div>
-          )}
 
-          {onboardingRecord ? (
-            <div className="space-y-3">
-              {onboardingRecord.materials.map((material) => (
-                <button
-                  key={`${material.type}-${material.fileName}`}
-                  onClick={() => handleMaterialClick(material)}
-                  className="flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
-                >
-                  <div>
-                    <p className="text-sm text-gray-500">{material.label}</p>
-                    <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
-                  </div>
-                  <div className="flex items-center gap-1 text-sm text-indigo-600">
-                    <Eye className="h-4 w-4" />
-                    <span>查看</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {demoMaterials.map((material) => (
-                <button
-                  key={`${material.type}-${material.fileName}`}
-                  onClick={() => handleDemoMaterialClick(material)}
-                  className="flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
-                >
-                  <div>
-                    <p className="text-sm text-gray-500">{material.label}</p>
-                    <p className="mt-2 text-sm font-medium text-gray-900">{material.fileName}</p>
-                  </div>
-                  <div className="flex items-center gap-1 text-sm text-indigo-600">
-                    <Eye className="h-4 w-4" />
-                    <span>查看</span>
-                  </div>
-                </button>
-              ))}
-              <p className="pt-1 text-xs text-muted-foreground">以上为演示数据，实际用户完善资料后提交的企业材料将在此处显示并支持在线预览。</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-
-      <MaterialPreviewDialog
-        open={previewMaterial !== null}
-        onOpenChange={(open) => !open && setPreviewMaterial(null)}
-        material={previewMaterial}
-      />
 
       {/* V9.59 KYB 企业信息 / 授信弹窗（与工作台共用组件） */}
             <CreditApplicationDialog open={creditApplyDialogOpen} onOpenChange={setCreditApplyDialogOpen} />
