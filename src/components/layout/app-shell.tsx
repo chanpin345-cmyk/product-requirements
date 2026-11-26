@@ -505,7 +505,7 @@ base.add('/intermediary/files');
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <p className="font-bold text-sm text-foreground truncate">RWA 平台</p>
+                <p className="font-bold text-sm text-foreground truncate">Starrysea 仓单系统</p>
                 <p className="text-xs text-muted-foreground truncate">{getSectionTitle()}</p>
               </div>
             )}
