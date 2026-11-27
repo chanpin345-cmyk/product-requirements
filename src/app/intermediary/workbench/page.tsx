@@ -36,7 +36,6 @@ import {
   Upload,
   LineChart,
   Cog,
-  FileCode,
   Package,
   Bot,
   CheckCircle2,
@@ -112,8 +111,6 @@ const mockTasks: Task[] = [
   { id: 'wh-mint-1', intermediaryType: 'contract_tech_firm', project: '纺织面料仓单', taskName: '仓单代币化铸币', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-08-28', client: '南通仓商户（汇银联合登录）', description: '仓单 WHX-WHR-2026-005（纺织面料仓单）整仓代币化铸币任务：完成合约部署与铸造，并填写交付信息。接收钱包：0x9Wx4A7c2E8bD51F3a6C09e42B7d85A1c6F3b2E9d4（演示种子任务——配套发行方门户「待部署」状态仓单）' },
   { id: 'wh-debt-1', intermediaryType: 'contract_tech_firm', project: '家纺床品仓单', taskName: '债权收益权数字凭证铸造', type: 'operation', status: 'completed', priority: 'high', deadline: '2026-08-20', client: '汇银 金融机构', description: '债权收益权数字凭证铸造任务：底层资产为仓单 WHX-WHR-2026-008（家纺床品仓单）质押借款，放款本金 70,000 USDC · 年化 8.5% · 借款周期 90 天。完成凭证合约部署与铸造，交付信息回填后凭证进入汇银托管钱包。' },
   { id: 'wh-mint-2', intermediaryType: 'contract_tech_firm', project: '精酿啤酒矿泉水仓单', taskName: '仓单代币化铸币', type: 'operation', status: 'pending', priority: 'high', deadline: '2026-12-05', client: '南通仓商户（汇银联合登录）', description: '仓单 WHX-WHR-2026-021（精酿啤酒·矿泉水仓单）质押借款（借款单 plg_seed_021，核定 28,560 USDC）复核通过后派发的整仓代币化铸币任务：完成合约部署与铸造，交付信息（合约地址/代币符号/铸币 TxHash/接收钱包）回填后，商户即可确认质押。' },
-  { id: 'wh-contract-1', intermediaryType: 'contract_tech_firm', project: '仓单数字化凭证合约', taskName: '录入数字凭证合约信息', type: 'operation', status: 'pending', priority: 'medium', deadline: '2026-12-10', client: '汇银 金融机构', description: '根据仓单质押借款业务参数，录入 仓单数字化凭证合约信息，包括合约地址、数字化凭证名称、符号（WHR 前缀）、精度、数量、链 ID 及合约 ABI，并提交审核后同步至合约工作台。' },
-  { id: 'wh-contract-2', intermediaryType: 'contract_tech_firm', project: '债权收益权凭证合约', taskName: '凭证合约升级与维护说明', type: 'operation', status: 'review', priority: 'medium', deadline: '2026-12-15', client: '汇银 金融机构', description: '债权收益权数字凭证合约（DC 前缀）升级：优化到期强制锁定（ERC-3643）与结清失效逻辑的事件顺序，同步升级维护说明交付金融机构存档。' },
 ];
 
 const INTERMEDIARY_PROFILE: Partial<Record<IntermediaryType, {
@@ -312,22 +309,6 @@ const [uploadNote, setUploadNote] = useState('');
   const [autoDeployRunning, setAutoDeployRunning] = useState(false);
   const autoDeployDone = autoDeployStep >= AUTO_DEPLOY_STEPS.length;
 
-  const [contractEntryForm, setContractEntryForm] = useState({
-    name: '',
-    type: 'erc3643_token' as 'erc3643_token' | 'erc3643_debt' | 'other',
-    chain: 'starrysea' as 'starrysea' | 'ethereum' | 'polygon' | 'arbitrum' | 'optimism' | 'bitcoin',
-    address: '',
-    version: 'v1.0.0',
-    techLead: '',
-    deployDate: new Date().toISOString().slice(0, 10),
-    description: '',
-    tokenInfo: {
-      tokenName: '',
-      tokenSymbol: '',
-      decimals: '18',
-      totalSupply: '',
-    },
-  });
 
  useEffect(() => {
  setTaskAttachments(readTaskAttachments());
@@ -335,9 +316,6 @@ const [uploadNote, setUploadNote] = useState('');
 
 const getAssignmentByTaskId = (taskId: string) =>
 dynamicAssignments.find((assignment) => assignment.id === taskId);
-
-const isContractInfoEntryTask = (task: Task) =>
-  myType === 'contract_tech_firm' && (task.taskName || '').includes('录入') && (task.taskName || '').includes('合约');
 
 /** 仓单凭证数字化数字凭证创建任务：发行方（金融机构联合登录）提交数字凭证创建申请后自动派发给合约技术服务机构 */
 const isWarehouseMintTask = (task: Task) =>
@@ -351,62 +329,6 @@ const isWarehouseMintTask = (task: Task) =>
 /** V9.111 修订八：债权收益权数字凭证铸造任务（金融机构财务主管放款后派发 → 合约技术服务方交付） */
 const isDebtCertMintTask = (task: Task) =>
   myType === 'contract_tech_firm' && (task.taskName || '').includes('债权收益权数字凭证铸造');
-
-const handleContractEntrySubmit = (task: Task, file: File | null, note: string) => {
-    if (!contractEntryForm.name.trim() || !contractEntryForm.address.trim()) {
-      toast.error('请填写合约名称与合约地址');
-      return;
-    }
-    if (contractEntryForm.type === 'erc3643_token' &&
-      (!contractEntryForm.tokenInfo.tokenName.trim() || !contractEntryForm.tokenInfo.tokenSymbol.trim())) {
-      toast.error('请填写数字凭证名称与数字凭证符号');
-      return;
-    }
-    try {
-      const now = new Date();
-      const timestamp = now.getTime();
-      const txHash = `0x${timestamp.toString(16).slice(0, 8)}...${now.getMilliseconds().toString(16).padStart(4, '0')}`;
-      const stored = localStorage.getItem('starrysea_contract_records');
-      const existing = stored ? JSON.parse(stored) : [];
-      const newRecord = {
-        id: `contract_${timestamp}`,
-        name: contractEntryForm.name.trim(),
-        project: task.project,
-        client: task.client,
-        type: contractEntryForm.type,
-        chain: contractEntryForm.chain,
-        address: contractEntryForm.address.trim(),
-        version: contractEntryForm.version.trim() || 'v1.0.0',
-        status: 'deployed',
-        tokenInfo: contractEntryForm.type === 'erc3643_token' ? {
-          tokenName: contractEntryForm.tokenInfo.tokenName.trim(),
-          tokenSymbol: contractEntryForm.tokenInfo.tokenSymbol.trim(),
-          decimals: contractEntryForm.tokenInfo.decimals,
-          totalSupply: contractEntryForm.tokenInfo.totalSupply.trim(),
-        } : undefined,
-        deployer: '0xA6B7...8C9E',
-        deployDate: contractEntryForm.deployDate,
-        techLead: contractEntryForm.techLead.trim() || currentIntermediary?.contactPerson || '孙工',
-        description: contractEntryForm.description.trim() || task.description,
-        upgradeHistory: [
-          {
-            version: contractEntryForm.version.trim() || 'v1.0.0',
-            date: contractEntryForm.deployDate,
-            summary: '初始部署：合约开发完成并部署上链',
-            txHash,
-          },
-        ],
-      };
-      const updated = [newRecord, ...existing];
-      localStorage.setItem('starrysea_contract_records', JSON.stringify(updated));
-      toast.success('合约信息已录入并同步至合约工作台', {
-        description: `${contractEntryForm.name} 已保存，可在合约工作台查看。`,
-      });
-    } catch (_e) {
-      toast.success('合约信息已录入（本地模式）');
-    }
-    handleTaskSubmit(task, file as File, note);
-  };
 
   /** 仓单凭证数字化数字凭证创建任务提交：填写交付信息 → 推进仓单状态机（部署中 → 已交付）→ 同步合约工作台 */
   const handleWarehouseMintSubmit = (task: Task, file: File | null, note: string) => {
@@ -527,7 +449,6 @@ const handleContractEntrySubmit = (task: Task, file: File | null, note: string) 
     // 演示预填：说明文案按任务类型填拟真样例（可修改）
     setUploadNote(
       isWarehouseMintTask(task) ? '合约部署记录与链上截图见交付说明（演示样例）'
-      : isContractInfoEntryTask(task) ? '合约部署环境与审批编号已核对（演示样例）'
       : '报告覆盖范围与版本说明见附件（演示样例）',
     );
     if (isWarehouseMintTask(task) || isDebtCertMintTask(task)) {
@@ -542,24 +463,6 @@ const handleContractEntrySubmit = (task: Task, file: File | null, note: string) 
       });
       setAutoDeployStep(-1);
       setAutoDeployRunning(false);
-    }
-    if (isContractInfoEntryTask(task)) {
-      setContractEntryForm({
-        name: '',
-        type: 'erc3643_token',
-        chain: 'starrysea',
-        address: '',
-        version: 'v1.0.0',
-        techLead: currentIntermediary?.contactPerson || '孙工',
-        deployDate: new Date().toISOString().slice(0, 10),
-        description: '',
-        tokenInfo: {
-          tokenName: '',
-          tokenSymbol: '',
-          decimals: '18',
-          totalSupply: '',
-        },
-      });
     }
     setShowTaskDialog(true);
   };
@@ -1198,156 +1101,10 @@ const onboardingRecord = registeredIntermediary
                       </div>
                     </div>
                   )}
-                  {isContractInfoEntryTask(selectedTask) && (
-                    <div className="space-y-4 rounded-lg border border-blue-200 bg-blue-50/40 p-4">
-                      <div className="flex items-center gap-2">
-                        <FileCode className="h-4 w-4 text-blue-700" />
-                        <p className="text-sm font-semibold text-blue-900">录入合约信息</p>
-                        <p className="text-xs text-gray-500">录入完成后将同步至合约工作台展示</p>
-                      </div>
-                      <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">合约名称 *</Label>
-                        <Input
-                          value={contractEntryForm.name}
-                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, name: e.target.value })}
-                          placeholder="如：仓单数字化凭证合约（WHR 前缀）"
-                        />
-                      </div>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">关联 数字化凭证项目</Label>
-                          <Input
-                            value={selectedTask.project}
-                            disabled
-                            className="bg-slate-50 text-gray-700"
-                          />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">合约类型</Label>
-                          <Select
-                            value={contractEntryForm.type}
-                            onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, type: v as typeof contractEntryForm.type })}
-                          >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="erc3643_token">ERC-3643 仓单数字化凭证合约</SelectItem>
-                              <SelectItem value="erc3643_debt">ERC-3643 债权收益权数字凭证合约</SelectItem>
-                              <SelectItem value="other">其他合约</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">所在链</Label>
-                          <Select
-                            value={contractEntryForm.chain}
-                            onValueChange={(v) => setContractEntryForm({ ...contractEntryForm, chain: v as typeof contractEntryForm.chain })}
-                          >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="starrysea">Starrysea</SelectItem>
-                              <SelectItem value="ethereum">Ethereum</SelectItem>
-                              <SelectItem value="polygon">Polygon</SelectItem>
-                              <SelectItem value="arbitrum">Arbitrum</SelectItem>
-                              <SelectItem value="optimism">Optimism</SelectItem>
-                              <SelectItem value="bitcoin">Bitcoin</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">版本号</Label>
-                          <Input
-                            value={contractEntryForm.version}
-                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, version: e.target.value })}
-                            placeholder="如：v1.0.0"
-                          />
-                        </div>
-                      </div>
-                      <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">合约地址 *</Label>
-                        <Input
-                          value={contractEntryForm.address}
-                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, address: e.target.value })}
-                          placeholder="0x 开头的合约地址"
-                          className="font-mono text-sm"
-                        />
-                      </div>
-                      {contractEntryForm.type === 'erc3643_token' && (
-                        <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
-                          <div className="flex items-center gap-2">
-                            <FileCode className="h-4 w-4 text-emerald-700" />
-                            <p className="text-sm font-semibold text-emerald-900">数字凭证信息</p>
-                          </div>
-                          <div className="grid gap-3 md:grid-cols-2">
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">数字凭证名称 *</Label>
-                              <Input
-                                value={contractEntryForm.tokenInfo.tokenName}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenName: e.target.value } })}
-                                placeholder="如：亚太债券基金数字凭证"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">数字凭证符号 *</Label>
-                              <Input
-                                value={contractEntryForm.tokenInfo.tokenSymbol}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, tokenSymbol: e.target.value } })}
-                                placeholder="如：APBF"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">精度</Label>
-                              <Input
-                                value={contractEntryForm.tokenInfo.decimals}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, decimals: e.target.value } })}
-                                placeholder="18"
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label className="text-xs text-gray-600">数量</Label>
-                              <Input
-                                value={contractEntryForm.tokenInfo.totalSupply}
-                                onChange={(e) => setContractEntryForm({ ...contractEntryForm, tokenInfo: { ...contractEntryForm.tokenInfo, totalSupply: e.target.value } })}
-                                placeholder="如：100000000"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">技术负责人</Label>
-                          <Input
-                            value={contractEntryForm.techLead}
-                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, techLead: e.target.value })}
-                            placeholder="如：孙工"
-                          />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label className="text-xs text-gray-600">部署日期</Label>
-                          <Input
-                            type="date"
-                            value={contractEntryForm.deployDate}
-                            onChange={(e) => setContractEntryForm({ ...contractEntryForm, deployDate: e.target.value })}
-                          />
-                        </div>
-                      </div>
-                      <div className="grid gap-2">
-                        <Label className="text-xs text-gray-600">合约说明</Label>
-                        <Textarea
-                          value={contractEntryForm.description}
-                          onChange={(e) => setContractEntryForm({ ...contractEntryForm, description: e.target.value })}
-                          placeholder="简要描述合约的核心逻辑、集成模块与合规约束"
-                          className="min-h-24"
-                        />
-                      </div>
-                    </div>
-                  )}
 	                  <Textarea
 	                    value={uploadNote}
 	                    onChange={(event) => setUploadNote(event.target.value)}
-	                    placeholder={isContractInfoEntryTask(selectedTask) ? '填写合约录入说明，例如部署环境、审核编号、需审核人关注的事项' : '填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'}
+	                    placeholder='填写交付说明，例如报告覆盖范围、版本说明、需审核人关注的事项'
 	                    className="min-h-24"
 	                  />
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center hover:bg-gray-50">
@@ -1365,7 +1122,7 @@ const onboardingRecord = registeredIntermediary
                       {uploadFile ? uploadFile.name : '选择任务文件'}
                     </span>
                     <span className="mt-1 text-xs text-gray-500">
-	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isWarehouseMintTask(selectedTask) ? '点击选择部署记录、链上截图（可选）' : isContractInfoEntryTask(selectedTask) ? '点击选择合约部署记录、审批文件或链上截图' : '点击选择本次任务对应的交付文件'}
+	                      {uploadFile ? `${(uploadFile.size / 1024 / 1024).toFixed(1)} MB` : isWarehouseMintTask(selectedTask) ? '点击选择部署记录、链上截图（可选）' : '点击选择本次任务对应的交付文件'}
                     </span>
                   </label>
                   <div className="flex justify-end">
@@ -1381,15 +1138,11 @@ const onboardingRecord = registeredIntermediary
 	                          handleWarehouseMintSubmit(selectedTask, uploadFile, uploadNote);
 	                          return;
 	                        }
-	                        if (isContractInfoEntryTask(selectedTask)) {
-	                          handleContractEntrySubmit(selectedTask, uploadFile, uploadNote);
-	                          return;
-	                        }
 	                        handleTaskSubmit(selectedTask, uploadFile as File, uploadNote);
 	                      }}
 	                    >
 	                      <Upload className="mr-1 h-4 w-4" />
-	                      {isWarehouseMintTask(selectedTask) ? '执行自动化部署并提交' : isContractInfoEntryTask(selectedTask) ? '录入合约并提交审核' : '上传并提交审核'}
+	                      {isWarehouseMintTask(selectedTask) ? '执行自动化部署并提交' : '上传并提交审核'}
 	                    </Button>
                   </div>
                 </div>
