@@ -76,7 +76,6 @@ import {
 } from '@/contexts/demo-mode-context';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationCenter } from '@/components/common/notification-center';
-import { PhaseGoalBadge } from '@/components/common/phase-goal-callout';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { Breadcrumb } from '@/components/common/breadcrumb';
 import { getStoredIssuerTaskAssignments } from '@/lib/intermediary-task-assignments';
@@ -100,7 +99,6 @@ type NavItemConfig = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   phase1?: boolean;
-  phase2?: boolean;
 };
 
 type NavSectionConfig = {
@@ -129,8 +127,8 @@ const getCustodyNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSectionC
   {
     title: '托管系统',
     items: [
-      { href: '/custody', label: '数字凭证总览', icon: Vault, phase2: true },
-      { href: '/custody/holdings', label: '地址持仓', icon: Coins, phase2: true },
+      { href: '/custody', label: '数字凭证总览', icon: Vault },
+      { href: '/custody/holdings', label: '地址持仓', icon: Coins },
     ],
   },
 ];
@@ -139,8 +137,8 @@ const getIntermediaryNavSections = (_t: ReturnType<typeof useI18n>['t']): NavSec
   {
     title: '工作台',
     items: [
-      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard, phase2: true },
-      { href: '/intermediary/contract-projects', label: '合约工作台', icon: Cog, phase2: true },
+      { href: '/intermediary/workbench', label: '任务中心', icon: LayoutDashboard },
+      { href: '/intermediary/contract-projects', label: '合约工作台', icon: Cog },
     ],
   },
 ];
@@ -187,10 +185,9 @@ interface NavItemProps {
   collapsed?: boolean;
   hasPending?: boolean;
   phase1?: boolean;
-  phase2?: boolean;
 }
 
-function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending, phase2 }: NavItemProps) {
+function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPending }: NavItemProps) {
   return (
     <Link
       href={href}
@@ -208,7 +205,6 @@ function NavItem({ href, label, icon: Icon, isActive, onClick, collapsed, hasPen
       {!collapsed && (
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="truncate">{label}</span>
-          {phase2 ? <PhaseGoalBadge>二期</PhaseGoalBadge> : null}
         </div>
       )}
       {hasPending && (
@@ -538,7 +534,6 @@ base.add('/intermediary/files');
                     collapsed={sidebarCollapsed}
                     hasPending={pendingNavHrefs.has(item.href)}
                     phase1={item.phase1}
-                    phase2={item.phase2}
                   />
                 ))}
               </div>
@@ -598,7 +593,6 @@ base.add('/intermediary/files');
                   <DropdownMenuItem asChild>
                     <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : isAdminPath ? '/admin/profile' : '/investor/settings'}>
                       <Settings className="mr-2 h-4 w-4" />{isIntermediaryPath ? '机构资料' : '用户资料'}
-                      {(isAdminPath || isIssuerPath || isIntermediaryPath) && <PhaseGoalBadge>二期</PhaseGoalBadge>}
                     </Link>
                   </DropdownMenuItem>
                   {isIssuerPath && (

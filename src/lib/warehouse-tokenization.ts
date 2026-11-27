@@ -540,11 +540,11 @@ if (typeof window !== 'undefined') {
   (globalThis as { __creditOccupiedResolver?: () => number }).__creditOccupiedResolver = getCreditOccupiedAmount;
 }
 
-/* ============ 债权数字凭证（V9.110 二期：铸造生成；SPV/ABS 转让为三期） ============ */
+/* ============ 债权数字凭证（V9.110：铸造生成；SPV/ABS 转让为后续迭代） ============ */
 
 /**
  * 债权数字凭证：放款确认时平台自动铸造（商户无感），独立 token、携带仓单凭证信息（弱关联快照、
- * 非包含关系——债权转出（三期 SPV/ABS）时仓单数字化凭证不跟走、永留金融机构侧）。
+ * 非包含关系——债权转出（SPV/ABS，后续迭代）时仓单数字化凭证不跟走、永留金融机构侧）。
  * 一期我方托管：holder 固定 huiyin_custody；商户侧不展示。
  */
 export interface DebtCertificate {
@@ -576,7 +576,7 @@ export interface DebtCertificate {
   mintedAt: string;
   /** 铸后转入金融机构托管钱包留痕 */
   transferTxHash?: string;
-  /** 一期固定我方托管；三期 SPV/ABS 转让扩展预留 */
+  /** 当前固定我方托管；SPV/ABS 转让扩展预留 */
   holder: 'huiyin_custody';
   holderAddress?: string;
   /** 已解押结清本金累计（部分解押联动累加） */

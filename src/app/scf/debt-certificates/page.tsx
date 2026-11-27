@@ -20,9 +20,9 @@ import { formatReceiptValue } from '@/lib/warehouse-receipts';
 import { getMpcWalletAccount, useMpcWalletSignal } from '@/lib/mpc-wallet';
 
 /**
- * 债权凭证（金融机构供应链金融后台 · V9.110 二期）
+ * 债权凭证（金融机构供应链金融后台 · V9.110）
  * 债权凭证由财务主管放款后发起铸造任务、中介启动自动化部署完成铸造（每笔质押借款一张，整笔粒度），进入金融机构托管钱包（一期我方托管）。
- * 商户不可见（归属权=金融机构）；凭证携带仓单凭证信息（弱关联快照——债权转出（三期 SPV/ABS）时仓单数字化凭证不跟走）。
+ * 商户不可见（归属权=金融机构）；凭证携带仓单凭证信息（弱关联快照——债权转出（SPV/ABS，后续迭代）时仓单数字化凭证不跟走）。
  * 生命周期与质押单一致：结清锁定失效 / 到期 ERC-3643 强制锁定（系统内失效）/ 逾期处置失效。
  */
 export default function ScfDebtCertificatesPage() {
