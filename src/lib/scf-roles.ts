@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { checkAdminWhitelistEmail, WHITELIST_SEED_ENTRIES } from './admin-whitelist';
+export { checkAdminWhitelistEmail };
 
 /**
  * 金融机构 SCF 后台 · 角色权限（演示层，V9.57 四岗位双人复核）

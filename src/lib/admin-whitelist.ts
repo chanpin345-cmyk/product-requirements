@@ -27,6 +27,8 @@ export interface WhitelistEntry {
   status: WhitelistStatus;
   /** 冻结/锁定原因（操作时填写，展示与审计用） */
   statusReason?: string;
+  /** 冻结到期时间（ISO，方案 2：冻结可限时自动恢复；锁定无期限） */
+  frozenUntil?: string;
   addedAt: string;
   addedBy: string;
   updatedAt: string;
@@ -172,19 +174,37 @@ export function removeWhitelistEntry(id: string): boolean {
   return true;
 }
 
-/** 状态流转：冻结 / 锁定 / 恢复正常（可带原因，展示与审计） */
-export function setWhitelistStatus(id: string, status: WhitelistStatus, reason?: string): WhitelistEntry | null {
+/**
+ * 状态流转（V9.133 方案 2：冻结限时/锁定无期限）：
+ * - 冻结：可带 frozenUntil（ISO，到期自动恢复语义由 isEffectivelyActive 判定）；不带则不限期
+ * - 锁定：无期限，须管理员手动恢复正常
+ * - 恢复正常：清 statusReason 与 frozenUntil
+ */
+export function setWhitelistStatus(id: string, status: WhitelistStatus, options?: { reason?: string; frozenUntil?: string }): WhitelistEntry | null {
   const entries = ensureAdminWhitelist();
   const target = entries.find((e) => e.id === id);
   if (!target) return null;
   const updated: WhitelistEntry = {
     ...target,
     status,
-    statusReason: status === 'active' ? undefined : reason?.trim() || undefined,
+    statusReason: status === 'active' ? undefined : options?.reason?.trim() || undefined,
+    frozenUntil: status === 'frozen' ? options?.frozenUntil?.trim() || undefined : undefined,
     updatedAt: new Date().toISOString(),
   };
   writeStore(entries.map((e) => (e.id === id ? updated : e)));
   return updated;
+}
+
+/**
+ * 冻结有效期判定（方案 2）：frozen 且 frozenUntil 已过期 → 到期自动恢复语义。
+ * 纯读判定不写库（展示层与校验层统一走此口径；写库恢复由管理员操作或下次校验时惰性落库）。
+ */
+export function isEffectivelyActive(entry: WhitelistEntry, nowMs = Date.now()): boolean {
+  if (entry.status === 'active') return true;
+  if (entry.status !== 'frozen') return false;
+  if (!entry.frozenUntil) return false;
+  const until = new Date(entry.frozenUntil).getTime();
+  return Number.isFinite(until) && until <= nowMs;
 }
 
 /** 编辑备注 / 大 B 归属标注 */
@@ -221,7 +241,12 @@ export function checkAdminWhitelistEmail(email: string): WhitelistCheckResult {
   const org = legacyOrgOf(hit.orgType);
   const base: WhitelistCheckResult = { ok: false, org, orgType: hit.orgType, note: hit.note };
   if (hit.status === 'frozen') {
-    return { ...base, message: `该邮箱白名单已被冻结${hit.statusReason ? `（${hit.statusReason}）` : ''}，注册被拒绝——请联系平台管理员解冻` };
+    // 方案 2：冻结限时——到期自动恢复（放行）
+    if (isEffectivelyActive(hit, Date.now())) {
+      return { ok: true, org, orgType: hit.orgType, note: hit.note };
+    }
+    const untilText = hit.frozenUntil ? `，${new Date(hit.frozenUntil).toLocaleString('zh-CN')} 自动恢复` : '';
+    return { ...base, message: `该邮箱白名单已被冻结${hit.statusReason ? `（${hit.statusReason}）` : ''}${untilText}，注册被拒绝——请联系平台管理员解冻` };
   }
   if (hit.status === 'locked') {
     return { ...base, message: `该邮箱白名单已被锁定${hit.statusReason ? `（${hit.statusReason}）` : ''}，注册被拒绝——请联系平台管理员处理` };

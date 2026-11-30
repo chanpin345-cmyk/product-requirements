@@ -51,6 +51,10 @@ export default function AdminWhitelistPage() {
   const [addNote, setAddNote] = useState('');
   const [removeTarget, setRemoveTarget] = useState<WhitelistEntry | null>(null);
   const [page, setPage] = useState(1);
+  // V9.133 方案 2：冻结限时（选期限，到期自动恢复）；锁定二次确认（无期限）
+  const [freezeTarget, setFreezeTarget] = useState<WhitelistEntry | null>(null);
+  const [freezeDays, setFreezeDays] = useState<'3' | '7' | '30' | 'unlimited'>('7');
+  const [lockTarget, setLockTarget] = useState<WhitelistEntry | null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -97,14 +101,33 @@ export default function AdminWhitelistPage() {
     setAddNote('');
   };
 
-  const handleStatus = (entry: WhitelistEntry, status: WhitelistStatus) => {
-    const updated = setWhitelistStatus(entry.id, status);
+  const handleFreeze = () => {
+    if (!freezeTarget) return;
+    const until = freezeDays === 'unlimited' ? undefined : new Date(Date.now() + Number(freezeDays) * 86400000).toISOString();
+    const updated = setWhitelistStatus(freezeTarget.id, 'frozen', { frozenUntil: until });
     if (updated) {
-      toast.success(`已${WHITELIST_STATUS_LABELS[status]}`, {
-        description: status === 'active'
-          ? `${entry.email} 已恢复正常，可继续自助注册`
-          : `${entry.email} 已${WHITELIST_STATUS_LABELS[status]}，注册将被拒绝`,
+      toast.success('已冻结', {
+        description: until
+          ? `${freezeTarget.email} 已冻结 ${freezeDays} 天（${new Date(until).toLocaleString('zh-CN')} 自动恢复）`
+          : `${freezeTarget.email} 已冻结（不限期，需手动恢复）`,
       });
+    }
+    setFreezeTarget(null);
+  };
+
+  const handleLock = () => {
+    if (!lockTarget) return;
+    const updated = setWhitelistStatus(lockTarget.id, 'locked');
+    if (updated) {
+      toast.success('已锁定', { description: `${lockTarget.email} 已锁定（无期限）——注册将被拒绝，须管理员手动恢复正常` });
+    }
+    setLockTarget(null);
+  };
+
+  const handleRestore = (entry: WhitelistEntry) => {
+    const updated = setWhitelistStatus(entry.id, 'active');
+    if (updated) {
+      toast.success('已恢复正常', { description: `${entry.email} 已恢复正常，可继续自助注册` });
     }
   };
 
@@ -219,27 +242,35 @@ export default function AdminWhitelistPage() {
                       </td>
                       <td className="py-2.5 text-xs text-gray-500 max-w-[220px] truncate" title={entry.note}>{entry.note || '—'}</td>
                       <td className="py-2.5">
-                        <span
-                          className={`text-xs font-medium border rounded px-1.5 py-0.5 ${STATUS_BADGE_CLASS[entry.status]}`}
-                          title={entry.statusReason ? `${WHITELIST_STATUS_LABELS[entry.status]}原因：${entry.statusReason}` : undefined}
-                        >
-                          {WHITELIST_STATUS_LABELS[entry.status]}
-                        </span>
+                        <div className="flex flex-col gap-0.5">
+                          <span
+                            className={`text-xs font-medium border rounded px-1.5 py-0.5 w-fit ${STATUS_BADGE_CLASS[entry.status]}`}
+                            title={entry.statusReason ? `${WHITELIST_STATUS_LABELS[entry.status]}原因：${entry.statusReason}` : undefined}
+                          >
+                            {WHITELIST_STATUS_LABELS[entry.status]}
+                          </span>
+                          {entry.status === 'frozen' && entry.frozenUntil && (
+                            <span className="text-[10px] text-amber-600">
+                              {new Date(entry.frozenUntil) <= new Date() ? '已到期 · 待恢复' : `${new Date(entry.frozenUntil).toLocaleString('zh-CN')} 自动恢复`}
+                            </span>
+                          )}
+                          {entry.status === 'locked' && <span className="text-[10px] text-red-500">无期限 · 须手动恢复</span>}
+                        </div>
                       </td>
                       <td className="py-2.5 text-xs text-gray-500">{new Date(entry.addedAt).toLocaleDateString('zh-CN')}</td>
                       <td className="py-2.5">
                         <div className="flex items-center justify-end gap-1.5">
                           {entry.status === 'active' ? (
                             <>
-                              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleStatus(entry, 'frozen')}>
+                              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setFreezeTarget(entry); setFreezeDays('7'); }}>
                                 <Snowflake className="h-3 w-3 mr-1" /> 冻结
                               </Button>
-                              <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700" onClick={() => handleStatus(entry, 'locked')}>
+                              <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700" onClick={() => setLockTarget(entry)}>
                                 <Lock className="h-3 w-3 mr-1" /> 锁定
                               </Button>
                             </>
                           ) : (
-                            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleStatus(entry, 'active')}>
+                            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleRestore(entry)}>
                               <RotateCcw className="h-3 w-3 mr-1" /> 恢复正常
                             </Button>
                           )}
@@ -302,6 +333,62 @@ export default function AdminWhitelistPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 冻结 Dialog（V9.133 方案 2：限时到期自动恢复 / 不限期） */}
+      <Dialog open={freezeTarget !== null} onOpenChange={(open) => !open && setFreezeTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>冻结白名单</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              冻结 <span className="font-mono font-semibold">{freezeTarget?.email}</span> ——冻结期间该邮箱无法注册，到期后自动恢复。
+            </p>
+            <div className="space-y-1.5">
+              <Label>冻结期限</Label>
+              <div className="grid grid-cols-4 gap-2">
+                {([
+                  { key: '3' as const, label: '3 天' },
+                  { key: '7' as const, label: '7 天' },
+                  { key: '30' as const, label: '30 天' },
+                  { key: 'unlimited' as const, label: '不限期' },
+                ]).map((opt) => (
+                  <button
+                    key={opt.key}
+                    onClick={() => setFreezeDays(opt.key)}
+                    className={`rounded-lg border-2 px-2 py-2 text-xs font-medium transition-colors ${
+                      freezeDays === opt.key ? 'border-violet-500 bg-violet-50 text-violet-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400">{freezeDays === 'unlimited' ? '不限期冻结需管理员手动恢复正常' : `到期后自动恢复（${new Date(Date.now() + Number(freezeDays) * 86400000).toLocaleString('zh-CN')}）`}</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFreezeTarget(null)}>取消</Button>
+            <Button className="bg-amber-600 hover:bg-amber-700" onClick={handleFreeze}>确认冻结</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 锁定二次确认（V9.133 方案 2：无期限，须手动恢复） */}
+      <AlertDialog open={lockTarget !== null} onOpenChange={(open) => !open && setLockTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认锁定该邮箱白名单？</AlertDialogTitle>
+            <AlertDialogDescription>
+              锁定 <span className="font-mono font-semibold">{lockTarget?.email}</span> 后该邮箱无法注册，且<strong>无自动恢复期限</strong>——须管理员手动恢复正常。锁定用于确认违规、欺诈风险等需强处置的场景。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={handleLock}>确认锁定</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* 删除确认 */}
       <AlertDialog open={removeTarget !== null} onOpenChange={(open) => !open && setRemoveTarget(null)}>

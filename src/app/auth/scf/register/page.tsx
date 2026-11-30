@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import {
-  INVITE_WHITELIST_EMAILS, isWhitelistedEmail, whitelistedRolesFor, registerOrgAccount,
+  INVITE_WHITELIST_EMAILS, isWhitelistedEmail, whitelistedRolesFor, registerOrgAccount, checkAdminWhitelistEmail,
   POSITION_LABELS, type ScfPosition,
 } from '@/lib/scf-roles';
 import { signFeeAgreement } from '@/lib/platform-fees';
@@ -40,7 +40,7 @@ export default function ScfRegisterPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const whitelist = email.trim() ? isWhitelistedEmail(email) : { ok: false as const };
+  const whitelist = email.trim() ? checkAdminWhitelistEmail(email) : { ok: false as const };
   const roles = whitelistedRolesFor('huiyin');
 
   /** V9.111 修订一：发送邮箱验证码（演示回显；发送前校验白名单） */
@@ -165,7 +165,7 @@ export default function ScfRegisterPage() {
                   />
                 </div>
                 {email.trim() && !whitelist.ok && (
-                  <p className="text-[11px] text-amber-600">该邮箱不在白名单内——注册将被拒绝</p>
+                  <p className="text-[11px] text-amber-600">{whitelist.message ?? '该邮箱不在白名单内——注册将被拒绝'}</p>
                 )}
                 {whitelist.ok && whitelist.note && (
                   <p className="text-[11px] text-emerald-600">✓ 白名单命中：{whitelist.note}</p>
