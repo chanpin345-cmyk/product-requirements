@@ -31,6 +31,19 @@ import { getAdminOperatorEmail } from '@/lib/admin-auth';
 
 const PAGE_SIZE = 10;
 
+/** 可注册角色选项（V9.134：带职责备注——运营机构四岗位 / 保税仓仓库管理员） */
+const ROLE_OPTIONS: Record<'operation_org' | 'bonded_warehouse', { key: string; label: string; desc: string }[]> = {
+  operation_org: [
+    { key: 'ops_specialist', label: '业务专员', desc: '质押初审 · 材料核验 · 解押核算 · 授信初审' },
+    { key: 'biz_supervisor', label: '业务主管', desc: '质押复核生效 · 到期处置 · 授信复核' },
+    { key: 'fin_specialist', label: '财务专员', desc: '放款初审 · 回款初审' },
+    { key: 'fin_manager', label: '财务主管', desc: '放款确认 · 回款确认 · 销毁 · 钱包管理' },
+  ],
+  bonded_warehouse: [
+    { key: 'warehouse_keeper', label: '仓库管理员', desc: '锁仓凭证上传 · 解锁仓凭证上传' },
+  ],
+};
+
 const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   frozen: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -49,6 +62,7 @@ export default function AdminWhitelistPage() {
   const [addEmail, setAddEmail] = useState('');
   const [addBelong, setAddBelong] = useState('');
   const [addNote, setAddNote] = useState('');
+  const [addRoles, setAddRoles] = useState<string[]>([]);
   const [removeTarget, setRemoveTarget] = useState<WhitelistEntry | null>(null);
   const [page, setPage] = useState(1);
   // V9.133 方案 2：冻结限时（选期限，到期自动恢复）；锁定二次确认（无期限）
@@ -89,6 +103,7 @@ export default function AdminWhitelistPage() {
       orgType: activeTab === 'intermediary' ? 'intermediary' : activeTab,
       belongLabel: addBelong,
       note: addNote,
+      allowedRoles: addRoles,
     });
     if (!result.ok) {
       toast.error(result.message);
@@ -99,6 +114,7 @@ export default function AdminWhitelistPage() {
     setAddEmail('');
     setAddBelong('');
     setAddNote('');
+    setAddRoles([]);
   };
 
   const handleFreeze = () => {
@@ -325,6 +341,31 @@ export default function AdminWhitelistPage() {
             <div className="space-y-1.5">
               <Label>备注</Label>
               <Textarea value={addNote} onChange={(e) => setAddNote(e.target.value)} placeholder="如：金融机构业务线（可注册运营专员/业务主管）" className="min-h-16" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>可注册机构角色</Label>
+              <div className="space-y-1.5">
+                {ROLE_OPTIONS[activeTab === 'bonded_warehouse' ? 'bonded_warehouse' : 'operation_org'].map((roleOpt) => {
+                  const checked = addRoles.includes(roleOpt.key);
+                  return (
+                    <button
+                      key={roleOpt.key}
+                      type="button"
+                      onClick={() => setAddRoles(checked ? addRoles.filter((r) => r !== roleOpt.key) : [...addRoles, roleOpt.key])}
+                      className={`w-full text-left rounded-lg border-2 px-3 py-2 transition-colors ${checked ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-gray-300'}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={`h-3.5 w-3.5 rounded-sm border flex items-center justify-center ${checked ? 'bg-violet-600 border-violet-600' : 'border-gray-300'}`}>
+                          {checked && <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-white" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                        </span>
+                        <span className={`text-sm font-medium ${checked ? 'text-violet-800' : 'text-gray-700'}`}>{roleOpt.label}</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-0.5 ml-6">{roleOpt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-gray-400">选填——勾选后该邮箱注册时仅可选择勾选的机构角色；不勾选默认开放机构类型全量角色</p>
             </div>
           </div>
           <DialogFooter>

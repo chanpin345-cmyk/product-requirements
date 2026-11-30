@@ -176,10 +176,15 @@ export function isWhitelistedEmail(email: string): { ok: boolean; org?: 'huiyin'
   const r = checkAdminWhitelistEmail(email);
   return { ok: r.ok, org: r.org, note: r.ok ? r.note : undefined };
 }
-/** 白名单内邮箱可注册的角色范围：金融机构四岗位自选（两岗四角色配满）；仓库后台固定仓库管理员 */
-export function whitelistedRolesFor(org: 'huiyin' | 'wms'): { key: string; label: string; line?: string; desc?: string }[] {
-  if (org === 'wms') return [{ key: 'warehouse_keeper', label: '仓库管理员', desc: '锁仓凭证 · 解锁仓凭证' }];
-  return SCF_POSITIONS.map((p) => ({ key: p.key, label: p.label, line: p.line, desc: p.desc }));
+/** 白名单内邮箱可注册的角色范围：金融机构四岗位自选（两岗四角色配满）；仓库后台固定仓库管理员。
+ * V9.134：白名单条目可限定 allowedRoles（后台录入时勾选）——传入时按其过滤，空/不传=机构默认全量。 */
+export function whitelistedRolesFor(org: 'huiyin' | 'wms', allowedRoles?: string[]): { key: string; label: string; line?: string; desc?: string }[] {
+  const all = org === 'wms'
+    ? [{ key: 'warehouse_keeper', label: '仓库管理员', desc: '锁仓凭证 · 解锁仓凭证' }]
+    : SCF_POSITIONS.map((p) => ({ key: p.key, label: p.label, line: p.line, desc: p.desc }));
+  if (!allowedRoles || allowedRoles.length === 0) return all;
+  const filtered = all.filter((r) => allowedRoles.includes(r.key));
+  return filtered.length > 0 ? filtered : all;
 }
 
 /* 注册账户存档（localStorage `starrysea_org_accounts`）：邮箱+密码哈希模拟+机构+角色+注册协议签署留痕 */

@@ -38,7 +38,7 @@ export default function WmsRegisterPage() {
   const [error, setError] = useState<string | null>(null);
 
   const whitelist = email.trim() ? checkAdminWhitelistEmail(email) : { ok: false as const };
-  const roles = whitelistedRolesFor('wms');
+  const roles = whitelistedRolesFor('wms', whitelist.allowedRoles);
 
   /** 发送邮箱验证码（演示回显；发送前校验白名单） */
   const handleSendCode = async () => {

@@ -25,6 +25,8 @@ export interface WhitelistEntry {
   belongLabel: string;
   note: string;
   status: WhitelistStatus;
+  /** 该邮箱可注册的机构角色 key 列表（SCF_POSITIONS key / warehouse_keeper；空=不限制，按机构类型默认范围） */
+  allowedRoles?: string[];
   /** 冻结/锁定原因（操作时填写，展示与审计用） */
   statusReason?: string;
   /** 冻结到期时间（ISO，方案 2：冻结可限时自动恢复；锁定无期限） */
@@ -60,12 +62,13 @@ export const WHITELIST_SEED_ENTRIES: {
   note: string;
   orgType: 'operation_org' | 'bonded_warehouse';
   belongLabel: string;
+  allowedRoles?: string[];
 }[] = [
-  { email: 'ops-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）', orgType: 'operation_org', belongLabel: '汇银金融' },
-  { email: 'fin-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）', orgType: 'operation_org', belongLabel: '汇银金融' },
-  { email: 'supervisor-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）', orgType: 'operation_org', belongLabel: '汇银金融' },
-  { email: 'manager-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）', orgType: 'operation_org', belongLabel: '汇银金融' },
-  { email: 'keeper-new@wuxi-warehouse.com', org: 'wms', note: '南通保税仓（仓库管理员）', orgType: 'bonded_warehouse', belongLabel: '南通保税仓' },
+  { email: 'ops-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）', orgType: 'operation_org', belongLabel: '汇银金融', allowedRoles: ['ops_specialist', 'biz_supervisor'] },
+  { email: 'fin-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）', orgType: 'operation_org', belongLabel: '汇银金融', allowedRoles: ['fin_specialist', 'fin_manager'] },
+  { email: 'supervisor-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）', orgType: 'operation_org', belongLabel: '汇银金融', allowedRoles: ['ops_specialist', 'biz_supervisor'] },
+  { email: 'manager-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）', orgType: 'operation_org', belongLabel: '汇银金融', allowedRoles: ['fin_specialist', 'fin_manager'] },
+  { email: 'keeper-new@wuxi-warehouse.com', org: 'wms', note: '南通保税仓（仓库管理员）', orgType: 'bonded_warehouse', belongLabel: '南通保税仓', allowedRoles: ['warehouse_keeper'] },
 ];
 
 interface WhitelistStore {
@@ -82,6 +85,7 @@ function seedToEntry(seed: (typeof WHITELIST_SEED_ENTRIES)[number], index: numbe
     belongLabel: seed.belongLabel,
     note: seed.note,
     status: 'active',
+    allowedRoles: seed.allowedRoles,
     addedAt: now,
     addedBy: 'system',
     updatedAt: now,
@@ -144,6 +148,8 @@ export function addWhitelistEntry(input: {
   orgType: WhitelistOrgType;
   belongLabel?: string;
   note?: string;
+  /** 可注册角色范围（空/不传=不限制，按机构类型默认范围） */
+  allowedRoles?: string[];
 }): { ok: true; entry: WhitelistEntry } | { ok: false; message: string } {
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { ok: false, message: '邮箱格式不正确' };
@@ -157,6 +163,7 @@ export function addWhitelistEntry(input: {
     belongLabel: input.belongLabel?.trim() || WHITELIST_ORG_TYPE_LABELS[input.orgType],
     note: input.note?.trim() || '',
     status: 'active',
+    allowedRoles: input.allowedRoles && input.allowedRoles.length > 0 ? input.allowedRoles : undefined,
     addedAt: now,
     addedBy: 'admin',
     updatedAt: now,
@@ -208,7 +215,7 @@ export function isEffectivelyActive(entry: WhitelistEntry, nowMs = Date.now()): 
 }
 
 /** 编辑备注 / 大 B 归属标注 */
-export function updateWhitelistEntry(id: string, patch: { note?: string; belongLabel?: string }): WhitelistEntry | null {
+export function updateWhitelistEntry(id: string, patch: { note?: string; belongLabel?: string; allowedRoles?: string[] | null }): WhitelistEntry | null {
   const entries = ensureAdminWhitelist();
   const target = entries.find((e) => e.id === id);
   if (!target) return null;
@@ -216,6 +223,7 @@ export function updateWhitelistEntry(id: string, patch: { note?: string; belongL
     ...target,
     note: patch.note?.trim() ?? target.note,
     belongLabel: patch.belongLabel?.trim() || target.belongLabel,
+    allowedRoles: patch.allowedRoles !== undefined ? (patch.allowedRoles && patch.allowedRoles.length > 0 ? patch.allowedRoles : undefined) : target.allowedRoles,
     updatedAt: new Date().toISOString(),
   };
   writeStore(entries.map((e) => (e.id === id ? updated : e)));
@@ -228,6 +236,8 @@ export interface WhitelistCheckResult {
   org?: 'huiyin' | 'wms';
   orgType?: WhitelistOrgType;
   note?: string;
+  /** 该邮箱可注册的角色范围（未设置=undefined，按机构类型默认范围） */
+  allowedRoles?: string[];
   /** !ok 时的拒绝原因（冻结 / 锁定 / 不在名单） */
   message?: string;
 }
@@ -239,11 +249,11 @@ export function checkAdminWhitelistEmail(email: string): WhitelistCheckResult {
   const hit = entries.find((e) => e.email === normalized);
   if (!hit) return { ok: false, message: '该邮箱不在合作企业白名单内，请联系平台管理员添加后重试' };
   const org = legacyOrgOf(hit.orgType);
-  const base: WhitelistCheckResult = { ok: false, org, orgType: hit.orgType, note: hit.note };
+  const base: WhitelistCheckResult = { ok: false, org, orgType: hit.orgType, note: hit.note, allowedRoles: hit.allowedRoles };
   if (hit.status === 'frozen') {
     // 方案 2：冻结限时——到期自动恢复（放行）
     if (isEffectivelyActive(hit, Date.now())) {
-      return { ok: true, org, orgType: hit.orgType, note: hit.note };
+      return { ok: true, org, orgType: hit.orgType, note: hit.note, allowedRoles: hit.allowedRoles };
     }
     const untilText = hit.frozenUntil ? `，${new Date(hit.frozenUntil).toLocaleString('zh-CN')} 自动恢复` : '';
     return { ...base, message: `该邮箱白名单已被冻结${hit.statusReason ? `（${hit.statusReason}）` : ''}${untilText}，注册被拒绝——请联系平台管理员解冻` };
@@ -251,5 +261,5 @@ export function checkAdminWhitelistEmail(email: string): WhitelistCheckResult {
   if (hit.status === 'locked') {
     return { ...base, message: `该邮箱白名单已被锁定${hit.statusReason ? `（${hit.statusReason}）` : ''}，注册被拒绝——请联系平台管理员处理` };
   }
-  return { ok: true, org, orgType: hit.orgType, note: hit.note };
+  return { ok: true, org, orgType: hit.orgType, note: hit.note, allowedRoles: hit.allowedRoles };
 }
