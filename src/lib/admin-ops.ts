@@ -110,38 +110,6 @@ export function getAdminDashboardStats(orgFilter: AdminOrgFilter = 'all'): Admin
   };
 }
 
-/* ─────────────────── 近 30 天授信申请趋势 ─────────────────── */
-
-export interface AdminTrendPoint {
-  /** 'YYYY-MM-DD'（本地时区） */
-  date: string;
-  /** 'M/D' 展示标签 */
-  label: string;
-  count: number;
-}
-
-/** 近 N 天授信申请趋势（完整日期数组，空数据也有全 0 轴；orgFilter 按 warehouse 过滤） */
-export function getAdminCreditTrend(days = 30, orgFilter: AdminOrgFilter = 'all'): AdminTrendPoint[] {
-  const allApps = getCreditApplications();
-  const apps = orgFilter !== 'all' ? allApps.filter((a) => a.warehouse === orgFilter) : allApps;
-  const byDate = new Map<string, number>();
-  for (const app of apps) {
-    const ts = app.submittedAt ? new Date(app.submittedAt).getTime() : NaN;
-    if (!Number.isFinite(ts)) continue;
-    const d = new Date(ts);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    byDate.set(key, (byDate.get(key) ?? 0) + 1);
-  }
-  const today = new Date();
-  const points: AdminTrendPoint[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    points.push({ date: key, label: `${d.getMonth() + 1}/${d.getDate()}`, count: byDate.get(key) ?? 0 });
-  }
-  return points;
-}
-
 /* ─────────────────── 最近动态 ─────────────────── */
 
 export type AdminActivityKind =

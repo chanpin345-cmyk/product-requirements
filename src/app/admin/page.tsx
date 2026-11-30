@@ -8,10 +8,9 @@ import { useWarehouseCreditSignal } from '@/lib/warehouse-credit-application';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { useAdminWhitelistSignal } from '@/lib/admin-whitelist';
 import {
-  getAdminDashboardStats, getAdminCreditTrend, getAdminRecentActivities, getAdminOrgSummary, adminActivityMeta,
+  getAdminDashboardStats, getAdminRecentActivities, getAdminOrgSummary, adminActivityMeta,
   getAdminOrgOptions, type AdminOrgFilter, type AdminActivityKind,
 } from '@/lib/admin-ops';
-import { CreditTrendChart } from '@/components/admin/credit-trend-chart';
 
 /**
  * 平台管理后台 · B 端运营数据看板（V9.132）
@@ -27,7 +26,6 @@ export default function AdminDashboardPage() {
   useEffect(() => setMounted(true), []);
 
   const stats = useMemo(() => (mounted ? getAdminDashboardStats(orgFilter) : null), [mounted, creditSignal, tokenSignal, wlSignal, orgFilter]);
-  const trend = useMemo(() => (mounted ? getAdminCreditTrend(30, orgFilter) : []), [mounted, creditSignal, orgFilter]);
   const activities = useMemo(() => (mounted ? getAdminRecentActivities(10, orgFilter) : []), [mounted, creditSignal, tokenSignal, orgFilter]);
   const orgSummary = useMemo(() => (mounted ? getAdminOrgSummary(orgFilter) : []), [mounted, creditSignal, tokenSignal, orgFilter]);
   const orgOptions = useMemo(() => (mounted ? getAdminOrgOptions() : []), [mounted, creditSignal, tokenSignal]);
@@ -149,16 +147,6 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* 趋势区 */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-violet-600" />近 30 天授信申请趋势</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CreditTrendChart points={trend} />
-        </CardContent>
-      </Card>
 
       {/* 双列：最近动态 | 机构维度汇总 */}
       <div className="grid gap-4 lg:grid-cols-2">
