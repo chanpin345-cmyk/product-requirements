@@ -155,9 +155,11 @@ function writeAll(list: WarehouseCreditApplication[]) {
 export function getCreditApplications(): WarehouseCreditApplication[] {
   const list = readAll();
   // V9.62 兼容回填：warehouse/merchantId 字段为 V9.62 新增，旧记录缺省补默认值
+  // V9.138 机构口径统一：旧仓库名（更名前的「金融机构无锡仓」等）迁移到现行「金融机构南通仓」——与仓单/质押 warehouse 字段对齐
   let patched = false;
   for (const a of list) {
     if (!a.warehouse) { a.warehouse = '金融机构南通仓'; patched = true; }
+    else if (a.warehouse === '金融机构无锡仓') { a.warehouse = '金融机构南通仓'; patched = true; }
     if (!a.merchantId) { a.merchantId = 'wuxi-merchant@huiyin-warehouse.com'; patched = true; }
   }
   if (patched) writeAll(list);
