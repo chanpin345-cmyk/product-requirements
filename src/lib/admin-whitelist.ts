@@ -21,7 +21,7 @@ export interface WhitelistEntry {
   /** 归一小写存储（trim().toLowerCase()） */
   email: string;
   orgType: WhitelistOrgType;
-  /** 大 B 归属标注（如「汇银金融」「南通保税仓」），缺省取机构类型标签 */
+  /** 机构归属标注（如「汇银金融」「南通保税仓」），缺省取机构类型标签 */
   belongLabel: string;
   note: string;
   status: WhitelistStatus;
@@ -214,7 +214,7 @@ export function isEffectivelyActive(entry: WhitelistEntry, nowMs = Date.now()): 
   return Number.isFinite(until) && until <= nowMs;
 }
 
-/** 编辑备注 / 大 B 归属标注 */
+/** 编辑备注 / 机构归属标注 */
 export function updateWhitelistEntry(id: string, patch: { note?: string; belongLabel?: string; allowedRoles?: string[] | null }): WhitelistEntry | null {
   const entries = ensureAdminWhitelist();
   const target = entries.find((e) => e.id === id);

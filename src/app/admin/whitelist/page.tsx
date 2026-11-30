@@ -261,7 +261,7 @@ export default function AdminWhitelistPage() {
                   <tr className="text-left text-xs text-gray-500 border-b">
                     <th className="pb-2 font-medium">邮箱</th>
                     <th className="pb-2 font-medium">可注册角色</th>
-                    <th className="pb-2 font-medium">大 B 归属</th>
+                    <th className="pb-2 font-medium">机构归属</th>
                     <th className="pb-2 font-medium">备注</th>
                     <th className="pb-2 font-medium">状态</th>
                     <th className="pb-2 font-medium">注册状态</th>
@@ -389,7 +389,7 @@ export default function AdminWhitelistPage() {
               <p className="text-[11px] text-gray-400">录入后该邮箱即可在对应门户白名单注册页自助注册</p>
             </div>
             <div className="space-y-1.5">
-              <Label>大 B 归属标注</Label>
+              <Label>机构归属标注</Label>
               <Input
                 value={addBelong}
                 onChange={(e) => setAddBelong(e.target.value)}

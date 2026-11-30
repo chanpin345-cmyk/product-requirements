@@ -67,7 +67,7 @@ export function FeeAgreementPreviewDialog({ open, onOpenChange, party }: {
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <div className="rounded border border-gray-200 bg-gray-50 p-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
-            <div className="flex justify-between"><span className="text-gray-500">协议方</span><span className="font-medium">{party === 'merchant' ? '商户（融资用户 / 小 B）' : '金融机构（大 B）'}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">协议方</span><span className="font-medium">{party === 'merchant' ? '商户（融资用户）' : '金融机构'}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">生效方式</span><span className="font-medium">{party === 'merchant' ? '创建钱包/联合登录时勾选签署' : '注册时签署一次 · 永久有效'}</span></div>
             <div className="flex justify-between"><span className="text-gray-500">签署效力</span><span className="font-medium">勾选=电子签字 · 法律效力</span></div>
             <div className="flex justify-between"><span className="text-gray-500">计价单位</span><span className="font-medium">USDC</span></div>
