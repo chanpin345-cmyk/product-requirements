@@ -6,7 +6,7 @@
 
 ## 1. 项目定位
 
-基于 Next.js 16 App Router、React 19、TypeScript、Tailwind CSS v4、shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。主题：仓单代币化 + 质押借款。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
+基于 Next.js 16 App Router、React 19、TypeScript、Tailwind CSS v4、shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-1.1.0）。主题：仓单代币化 + 质押借款。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
 
 本分支已剥离投资者门户、管理后台、基金/债券发行线（可回溯 main / dev / warehouse-2.1）。核心业务状态由 mock 数据、context 与 localStorage 驱动，页面间通过共享 lib、context 和 CustomEvent 联动。
 

@@ -1,6 +1,6 @@
 # Agent 工作入口
 
-本项目是 Starrysea 仓单数字化 · 质押借款系统（纯仓单需求项目，分支 warehouse-2.0）。后续任何 Agent 接手本项目时，必须先读取：
+本项目是 Starrysea 仓单数字化 · 质押借款系统（纯仓单需求项目，分支 warehouse-1.1.0）。后续任何 Agent 接手本项目时，必须先读取：
 
 1. `AI_PROJECT_CONTEXT.md`：高频工作所需的精简项目理解。
 2. `README.md`：当前启动方式、项目结构和开发原则。

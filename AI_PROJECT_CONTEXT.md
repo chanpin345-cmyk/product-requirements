@@ -6,7 +6,7 @@
 
 ## 一句话定位
 
-Starrysea 仓单数字化质押借款系统：基于 Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-2.0）。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
+Starrysea 仓单数字化质押借款系统：基于 Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui 的**纯仓单需求**高保真业务原型（分支 warehouse-1.1.0）。五端协同：发行方仓单门户、金融机构供应链金融后台（SCF）、RWA 代币托管系统、金融机构南通仓（WMS）、Starrysea 钱包后台，外加合约技术服务机构中介任务中心。
 
 > 注意：本分支已剥离投资者门户、管理后台、基金/债券发行线等非仓单内容（可在 main / dev / warehouse-2.1 回溯）。不要从路由结构重新推断项目定位。
 
