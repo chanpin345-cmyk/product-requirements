@@ -14,6 +14,23 @@ import {
 import { getAllReceiptsWithState, getCreditOccupiedAmount } from './warehouse-tokenization';
 import { getAdminWhitelist, type WhitelistEntry } from './admin-whitelist';
 
+/* ─────────────────── 机构筛选（V9.138 看板支持查看指定金融机构数据） ─────────────────── */
+
+/** 机构筛选维度：不传/'all' = 全部机构；传 warehouse 名 = 仅看该机构（授信/质押按 warehouse 字段过滤） */
+export type AdminOrgFilter = 'all' | string;
+
+/** 可选机构列表（授信申请 + 仓单质押的 warehouse 并集，按字母排序） */
+export function getAdminOrgOptions(): string[] {
+  const set = new Set<string>();
+  for (const app of getCreditApplications()) {
+    if (app.warehouse) set.add(app.warehouse);
+  }
+  for (const { receipt } of getAllReceiptsWithState()) {
+    if (receipt.warehouse) set.add(receipt.warehouse);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+}
+
 /* ─────────────────── 指标卡 ─────────────────── */
 
 export interface AdminCreditStats {
@@ -53,9 +70,10 @@ export interface AdminDashboardStats {
 
 const IN_REVIEW_STATUSES: CreditApplicationStatus[] = ['pending_first', 'pending_second'];
 
-/** 看板指标卡聚合 */
-export function getAdminDashboardStats(): AdminDashboardStats {
-  const apps = getCreditApplications().slice().sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''));
+/** 看板指标卡聚合（orgFilter：'all'=全部机构，指定 warehouse 名=仅看该机构） */
+export function getAdminDashboardStats(orgFilter: AdminOrgFilter = 'all'): AdminDashboardStats {
+  const allApps = getCreditApplications().slice().sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''));
+  const apps = orgFilter !== 'all' ? allApps.filter((a) => a.warehouse === orgFilter) : allApps;
   const total = apps.length;
   const inReview = apps.filter((a) => IN_REVIEW_STATUSES.includes(a.status)).length;
   const approved = apps.filter((a) => a.status === 'approved').length;
@@ -70,13 +88,20 @@ export function getAdminDashboardStats(): AdminDashboardStats {
   const operationOrgs = new Set(activeEntries.filter((e) => e.orgType === 'operation_org').map((e) => e.belongLabel)).size;
   const bondedWarehouses = new Set(activeEntries.filter((e) => e.orgType === 'bonded_warehouse').map((e) => e.belongLabel)).size;
 
-  // 质押统计：全历史 approved 质押笔数 + 在押金额（与授信占用同口径）
-  const rows = getAllReceiptsWithState();
+  // 质押统计：全历史 approved 质押笔数 + 在押金额（与授信占用同口径；orgFilter 按 warehouse 过滤）
+  const allRows = getAllReceiptsWithState();
+  const rows = orgFilter !== 'all' ? allRows.filter(({ receipt }) => receipt.warehouse === orgFilter) : allRows;
   let pledgeCount = 0;
   for (const { state } of rows) {
     pledgeCount += state.pledgeHistory.filter((p) => p.approvalStatus === 'approved').length;
   }
-  const pledgedAmount = getCreditOccupiedAmount();
+  // 在押金额：全部口径复用 getCreditOccupiedAmount；指定机构时按过滤后的 rows 自行聚合（同口径状态过滤）
+  const pledgedAmount = orgFilter !== 'all'
+    ? rows.reduce((sum, { state }) => {
+        if (!state.pledge || !['pledged', 'approved', 'accruing', 'partially_redeemed', 're_pledged'].includes(state.pledgeStatus)) return sum;
+        return sum + (state.pledge.approvedAmount || 0);
+      }, 0)
+    : getCreditOccupiedAmount();
 
   return {
     credit: { total, inReview, approved, rejected, totalApprovedLimit },
@@ -95,9 +120,10 @@ export interface AdminTrendPoint {
   count: number;
 }
 
-/** 近 N 天授信申请趋势（完整日期数组，空数据也有全 0 轴） */
-export function getAdminCreditTrend(days = 30): AdminTrendPoint[] {
-  const apps = getCreditApplications();
+/** 近 N 天授信申请趋势（完整日期数组，空数据也有全 0 轴；orgFilter 按 warehouse 过滤） */
+export function getAdminCreditTrend(days = 30, orgFilter: AdminOrgFilter = 'all'): AdminTrendPoint[] {
+  const allApps = getCreditApplications();
+  const apps = orgFilter !== 'all' ? allApps.filter((a) => a.warehouse === orgFilter) : allApps;
   const byDate = new Map<string, number>();
   for (const app of apps) {
     const ts = app.submittedAt ? new Date(app.submittedAt).getTime() : NaN;
@@ -144,10 +170,12 @@ export function adminActivityMeta(kind: AdminActivityKind): { color: string; lab
   return ACTIVITY_META[kind];
 }
 
-/** 最近动态（授信 4 类事件 + 质押 2 类事件，按时间降序） */
-export function getAdminRecentActivities(limit = 10): AdminActivity[] {
+/** 最近动态（授信 4 类事件 + 质押 2 类事件，按时间降序；orgFilter 按 warehouse 过滤） */
+export function getAdminRecentActivities(limit = 10, orgFilter: AdminOrgFilter = 'all'): AdminActivity[] {
   const activities: AdminActivity[] = [];
-  for (const app of getCreditApplications()) {
+  const allApps = getCreditApplications();
+  const creditApps = orgFilter !== 'all' ? allApps.filter((a) => a.warehouse === orgFilter) : allApps;
+  for (const app of creditApps) {
     const company = app.companyName || app.contactEmail || app.id;
     if (app.submittedAt) {
       activities.push({
@@ -190,7 +218,9 @@ export function getAdminRecentActivities(limit = 10): AdminActivity[] {
     }
   }
 
-  for (const { receipt, state } of getAllReceiptsWithState()) {
+  const allRowsForActivity = getAllReceiptsWithState();
+  const activityRows = orgFilter !== 'all' ? allRowsForActivity.filter(({ receipt }) => receipt.warehouse === orgFilter) : allRowsForActivity;
+  for (const { receipt, state } of activityRows) {
     for (const p of state.pledgeHistory) {
       if (p.startedAt) {
         activities.push({
@@ -229,8 +259,8 @@ export interface AdminOrgSummaryRow {
   pledgedAmount: number;
 }
 
-/** 机构维度汇总（按 warehouse 字段分组；demo 单仓场景 1 行有数） */
-export function getAdminOrgSummary(): AdminOrgSummaryRow[] {
+/** 机构维度汇总（按 warehouse 字段分组；orgFilter 指定机构时仅返回该机构行） */
+export function getAdminOrgSummary(orgFilter: AdminOrgFilter = 'all'): AdminOrgSummaryRow[] {
   const rows = new Map<string, AdminOrgSummaryRow>();
   const ensure = (warehouse: string): AdminOrgSummaryRow => {
     let row = rows.get(warehouse);
@@ -241,7 +271,9 @@ export function getAdminOrgSummary(): AdminOrgSummaryRow[] {
     return row;
   };
 
-  for (const app of getCreditApplications()) {
+  const allApps = getCreditApplications();
+  const creditApps = orgFilter !== 'all' ? allApps.filter((a) => a.warehouse === orgFilter) : allApps;
+  for (const app of creditApps) {
     const row = ensure(app.warehouse || '未标注机构');
     row.creditTotal += 1;
     if (app.status === 'approved') {
@@ -250,7 +282,9 @@ export function getAdminOrgSummary(): AdminOrgSummaryRow[] {
     }
   }
 
-  for (const { receipt, state } of getAllReceiptsWithState()) {
+  const allRowsForSummary = getAllReceiptsWithState();
+  const summaryRows = orgFilter !== 'all' ? allRowsForSummary.filter(({ receipt }) => receipt.warehouse === orgFilter) : allRowsForSummary;
+  for (const { receipt, state } of summaryRows) {
     for (const p of state.pledgeHistory) {
       if (p.approvalStatus !== 'approved') continue;
       const row = ensure(receipt.warehouse || '未标注机构');
@@ -259,7 +293,7 @@ export function getAdminOrgSummary(): AdminOrgSummaryRow[] {
     }
   }
 
-  // 额度大的排前
+  // 额度大的排前（指定机构时自然只有 1 行）
   return Array.from(rows.values()).sort((a, b) => (b.approvedLimit + b.pledgedAmount) - (a.approvedLimit + a.pledgedAmount));
 }
 

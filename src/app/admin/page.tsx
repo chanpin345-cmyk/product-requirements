@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Landmark, Warehouse as WarehouseIcon, ShieldCheck, TrendingUp, Users, Coins, ArrowRight } from 'lucide-react';
+import { Building2, FileText, Landmark, Warehouse as WarehouseIcon, ShieldCheck, TrendingUp, Users, Coins, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useWarehouseCreditSignal } from '@/lib/warehouse-credit-application';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
 import { useAdminWhitelistSignal } from '@/lib/admin-whitelist';
 import {
   getAdminDashboardStats, getAdminCreditTrend, getAdminRecentActivities, getAdminOrgSummary, adminActivityMeta,
-  type AdminActivityKind,
+  getAdminOrgOptions, type AdminOrgFilter, type AdminActivityKind,
 } from '@/lib/admin-ops';
 import { CreditTrendChart } from '@/components/admin/credit-trend-chart';
 
@@ -23,12 +23,14 @@ export default function AdminDashboardPage() {
   const creditSignal = useWarehouseCreditSignal();
   const tokenSignal = useWarehouseTokenizationSignal();
   const wlSignal = useAdminWhitelistSignal();
+  const [orgFilter, setOrgFilter] = useState<AdminOrgFilter>('all');
   useEffect(() => setMounted(true), []);
 
-  const stats = useMemo(() => (mounted ? getAdminDashboardStats() : null), [mounted, creditSignal, tokenSignal, wlSignal]);
-  const trend = useMemo(() => (mounted ? getAdminCreditTrend(30) : []), [mounted, creditSignal]);
-  const activities = useMemo(() => (mounted ? getAdminRecentActivities(10) : []), [mounted, creditSignal, tokenSignal]);
-  const orgSummary = useMemo(() => (mounted ? getAdminOrgSummary() : []), [mounted, creditSignal, tokenSignal]);
+  const stats = useMemo(() => (mounted ? getAdminDashboardStats(orgFilter) : null), [mounted, creditSignal, tokenSignal, wlSignal, orgFilter]);
+  const trend = useMemo(() => (mounted ? getAdminCreditTrend(30, orgFilter) : []), [mounted, creditSignal, orgFilter]);
+  const activities = useMemo(() => (mounted ? getAdminRecentActivities(10, orgFilter) : []), [mounted, creditSignal, tokenSignal, orgFilter]);
+  const orgSummary = useMemo(() => (mounted ? getAdminOrgSummary(orgFilter) : []), [mounted, creditSignal, tokenSignal, orgFilter]);
+  const orgOptions = useMemo(() => (mounted ? getAdminOrgOptions() : []), [mounted, creditSignal, tokenSignal]);
 
   if (!mounted || !stats) {
     return (
@@ -53,16 +55,40 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* 标题行 */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">B 端运营数据看板</h1>
           <p className="mt-1 text-sm text-gray-500">运营机构 / 保税仓授信 · 质押 · 入驻实时聚合</p>
         </div>
-        <Link href="/admin/whitelist" className="inline-flex items-center gap-1.5 text-sm text-violet-700 hover:underline">
-          <ShieldCheck className="h-4 w-4" /> 入驻白名单管理
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* V9.138 机构筛选：查看指定金融机构的数据 */}
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-gray-400" />
+            <select
+              value={orgFilter}
+              onChange={(e) => setOrgFilter(e.target.value)}
+              className="h-9 rounded-md border border-gray-200 bg-white px-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+            >
+              <option value="all">全部机构</option>
+              {orgOptions.map((org) => <option key={org} value={org}>{org}</option>)}
+            </select>
+          </div>
+          <Link href="/admin/whitelist" className="inline-flex items-center gap-1.5 text-sm text-violet-700 hover:underline">
+            <ShieldCheck className="h-4 w-4" /> 入驻白名单管理
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
+
+      {orgFilter !== 'all' && (
+        <div className="flex items-center gap-2 rounded-lg bg-violet-50 border border-violet-200 px-3 py-2 text-xs text-violet-800">
+          <Building2 className="h-3.5 w-3.5" />
+          当前查看：<span className="font-semibold">{orgFilter}</span> 的授信 / 质押 / 入驻数据
+          <button onClick={() => setOrgFilter('all')} className="ml-auto text-violet-700 hover:text-violet-900 underline-offset-2 hover:underline font-medium">
+            查看全部机构
+          </button>
+        </div>
+      )}
 
       {/* 指标卡区（两行 8 卡） */}
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
