@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Check, FilterX, Download, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +27,7 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
   const [range, setRange] = useState<'all' | 'today' | 'week' | 'month' | 'custom'>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<ReconciliationCategory[]>([]);
+  const [category, setCategory] = useState<ReconciliationCategory | 'all'>('all');
   const [direction, setDirection] = useState<'all' | 'in' | 'out'>('all');
   const [symbol, setSymbol] = useState('all');
   const [page, setPage] = useState(1);
@@ -51,9 +51,9 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
       to: resolveTo(),
       direction,
       symbol: symbol === 'all' ? undefined : symbol,
-      categories: categoryFilter.length > 0 ? categoryFilter : undefined,
+      categories: category !== 'all' ? [category] : undefined,
     });
-  }, [mounted, account, range, customFrom, customTo, direction, symbol, categoryFilter, signal]);
+  }, [mounted, account, range, customFrom, customTo, direction, symbol, category, signal]);
 
   const summary = useMemo(() => getReconciliationSummary(entries), [entries]);
 
@@ -67,8 +67,8 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
   const safePage = Math.min(page, totalPages);
   const pageEntries = entries.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const toggleCategory = (cat: ReconciliationCategory) => {
-    setCategoryFilter((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
+  const selectCategory = (cat: ReconciliationCategory | 'all') => {
+    setCategory(cat);
     setPage(1);
   };
 
@@ -114,28 +114,58 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
         </Card>
       </div>
 
-      {/* 科目小计（可点击筛选） */}
+      {/* 科目小计（点击=仅看该科目，再点同卡或「全部科目」恢复） */}
       <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {summary.byCategory.map((cat) => (
-          <button
-            key={cat.category}
-            onClick={() => toggleCategory(cat.category)}
-            className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-              categoryFilter.includes(cat.category) ? 'border-sky-500 bg-sky-50' : 'border-gray-200 bg-white hover:border-gray-300'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
-              <span className={`h-2 w-2 rounded-full ${cat.color}`} />
-              {cat.label} · {cat.count} 笔
-            </div>
-            <div className="mt-1 text-sm font-semibold text-gray-800">
-              {cat.in > 0 && <span className="text-emerald-700">+{cat.in.toLocaleString('zh-CN')}</span>}
-              {cat.in > 0 && cat.out > 0 && <span className="text-gray-400"> / </span>}
-              {cat.out > 0 && <span className="text-red-700">−{cat.out.toLocaleString('zh-CN')}</span>}
-              <span className="text-[10px] text-gray-400 ml-1">USDC</span>
-            </div>
-          </button>
-        ))}
+        <button
+          onClick={() => selectCategory('all')}
+          className={`relative rounded-lg border-2 px-3 py-2 text-left transition-colors ${
+            category === 'all' ? 'border-sky-600 bg-sky-50' : 'border-gray-200 bg-white hover:border-gray-300'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
+            全部科目 · {entries.length} 笔
+          </div>
+          <div className="mt-1 text-sm font-semibold text-gray-800">
+            <span className="text-emerald-700">+{summary.totalIn.toLocaleString('zh-CN')}</span>
+            <span className="text-gray-400"> / </span>
+            <span className="text-red-700">−{summary.totalOut.toLocaleString('zh-CN')}</span>
+            <span className="text-[10px] text-gray-400 ml-1">USDC</span>
+          </div>
+          {category === 'all' && (
+            <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-sky-600 flex items-center justify-center">
+              <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+            </span>
+          )}
+        </button>
+        {summary.byCategory.map((cat) => {
+          const selected = category === cat.category;
+          return (
+            <button
+              key={cat.category}
+              onClick={() => selectCategory(selected ? 'all' : cat.category)}
+              title={selected ? '再次点击恢复全部科目' : `仅看「${cat.label}」`}
+              className={`relative rounded-lg border-2 px-3 py-2 text-left transition-colors ${
+                selected ? 'border-sky-600 bg-sky-50' : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/60'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                <span className={`h-2 w-2 rounded-full ${cat.color}`} />
+                {cat.label} · {cat.count} 笔
+              </div>
+              <div className="mt-1 text-sm font-semibold text-gray-800">
+                {cat.in > 0 && <span className="text-emerald-700">+{cat.in.toLocaleString('zh-CN')}</span>}
+                {cat.in > 0 && cat.out > 0 && <span className="text-gray-400"> / </span>}
+                {cat.out > 0 && <span className="text-red-700">−{cat.out.toLocaleString('zh-CN')}</span>}
+                <span className="text-[10px] text-gray-400 ml-1">USDC</span>
+              </div>
+              {selected && (
+                <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-sky-600 flex items-center justify-center">
+                  <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* 筛选区 */}
@@ -199,6 +229,42 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
         </div>
       </div>
 
+      {/* 筛选状态条（有非默认筛选时展示 + 一键清除） */}
+      {(category !== 'all' || direction !== 'all' || symbol !== 'all' || range !== 'all') && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 border border-sky-200 px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-sky-800">
+            <FilterX className="h-3.5 w-3.5" /> 当前筛选：
+          </span>
+          {range !== 'all' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sky-200 px-2 py-0.5 text-sky-800">
+              {range === 'today' ? '今日' : range === 'week' ? '近 7 天' : range === 'month' ? '近 30 天' : `自定义${customFrom ? ` ${customFrom} 起` : ''}${customTo ? ` ${customTo} 止` : ''}`}
+            </span>
+          )}
+          {direction !== 'all' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sky-200 px-2 py-0.5 text-sky-800">
+              仅{direction === 'in' ? '流入' : '流出'}
+            </span>
+          )}
+          {symbol !== 'all' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sky-200 px-2 py-0.5 text-sky-800">
+              币种 {symbol}
+            </span>
+          )}
+          {category !== 'all' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white border border-sky-200 px-2 py-0.5 text-sky-800">
+              科目 {RECONCILIATION_CATEGORY_LABELS[category]}
+            </span>
+          )}
+          <button
+            onClick={() => { setRange('all'); setDirection('all'); setSymbol('all'); setCategory('all'); setCustomFrom(''); setCustomTo(''); setPage(1); }}
+            className="ml-auto inline-flex items-center gap-1 text-sky-700 hover:text-sky-900 underline-offset-2 hover:underline font-medium"
+          >
+            <FilterX className="h-3.5 w-3.5" /> 清除全部筛选
+          </button>
+        </div>
+      )}
+
+      {/* 明细表 */}
       {/* 明细表 */}
       <div className="rounded-lg border overflow-x-auto">
         <table className="w-full text-sm">
