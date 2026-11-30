@@ -44,6 +44,11 @@ const ROLE_OPTIONS: Record<'operation_org' | 'bonded_warehouse', { key: string; 
   ],
 };
 
+/** 角色 key → 标签（白名单行内角色标签展示用） */
+const ROLE_LABELS: Record<string, string> = Object.fromEntries(
+  Object.values(ROLE_OPTIONS).flat().map((r) => [r.key, r.label]),
+);
+
 const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   frozen: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -242,6 +247,7 @@ export default function AdminWhitelistPage() {
                 <thead>
                   <tr className="text-left text-xs text-gray-500 border-b">
                     <th className="pb-2 font-medium">邮箱</th>
+                    <th className="pb-2 font-medium">可注册角色</th>
                     <th className="pb-2 font-medium">大 B 归属</th>
                     <th className="pb-2 font-medium">备注</th>
                     <th className="pb-2 font-medium">状态</th>
@@ -253,6 +259,26 @@ export default function AdminWhitelistPage() {
                   {pageEntries.map((entry) => (
                     <tr key={entry.id} className="border-b last:border-0">
                       <td className="py-2.5 font-mono text-xs text-gray-900">{entry.email}</td>
+                      <td className="py-2.5">
+                        <div className="flex flex-wrap gap-1 max-w-[200px]">
+                          {(entry.allowedRoles && entry.allowedRoles.length > 0
+                            ? entry.allowedRoles.map((key) => ROLE_LABELS[key] ?? key)
+                            : ['全量角色']
+                          ).map((label) => (
+                            <span
+                              key={label}
+                              className={`text-[10px] border rounded px-1.5 py-0.5 whitespace-nowrap ${
+                                entry.allowedRoles && entry.allowedRoles.length > 0
+                                  ? 'text-gray-600 border-gray-200 bg-gray-50'
+                                  : 'text-slate-500 border-slate-200 bg-slate-50 italic'
+                              }`}
+                              title={entry.allowedRoles && entry.allowedRoles.length > 0 ? '后台限定的可注册角色范围' : '未限定——注册时可选机构类型全量角色'}
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
                       <td className="py-2.5">
                         <span className="text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded px-1.5 py-0.5">{entry.belongLabel}</span>
                       </td>
@@ -299,7 +325,7 @@ export default function AdminWhitelistPage() {
                   ))}
                   {pageEntries.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-10 text-center text-sm text-gray-400">
+                      <td colSpan={7} className="py-10 text-center text-sm text-gray-400">
                         暂无{WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单记录——点击右上角「新增白名单」录入机构提供邮箱
                       </td>
                     </tr>
