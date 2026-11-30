@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Building2, FileText, Landmark, Warehouse as WarehouseIcon, ShieldCheck, TrendingUp, Users, Coins, ArrowRight } from 'lucide-react';
+import { Building2, FileText, Landmark, Warehouse as WarehouseIcon, ShieldCheck, TrendingUp, Users, Coins } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useWarehouseCreditSignal } from '@/lib/warehouse-credit-application';
 import { useWarehouseTokenizationSignal, getAllReceiptsWithState } from '@/lib/warehouse-tokenization';
@@ -71,10 +71,6 @@ export default function AdminDashboardPage() {
               {orgOptions.map((org) => <option key={org} value={org}>{org}</option>)}
             </select>
           </div>
-          <Link href="/admin/whitelist" className="inline-flex items-center gap-1.5 text-sm text-violet-700 hover:underline">
-            <ShieldCheck className="h-4 w-4" /> 入驻白名单管理
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </div>
       </div>
 
