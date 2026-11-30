@@ -20,8 +20,6 @@ export type ReconciliationCategory =
   | 'repayment'          // 解押还款（商户转出侧）
   | 'merchant_repayment' // 商户还款（金融机构/平台收款侧）
   | 'release_return'     // 解押/驳回返还（RWA 凭证）
-  | 'debt_mint'          // 债权收益权凭证铸造
-  | 'token_pool_in'      // 数字凭证入池
   | 'general_transfer';  // 钱包转账（一般）
 
 export const RECONCILIATION_CATEGORY_LABELS: Record<ReconciliationCategory, string> = {
@@ -29,8 +27,6 @@ export const RECONCILIATION_CATEGORY_LABELS: Record<ReconciliationCategory, stri
   repayment: '解押还款',
   merchant_repayment: '商户还款',
   release_return: '解押/驳回返还',
-  debt_mint: '债权凭证铸造',
-  token_pool_in: '数字凭证入池',
   general_transfer: '钱包转账',
 };
 
@@ -40,8 +36,6 @@ export const RECONCILIATION_CATEGORY_COLORS: Record<ReconciliationCategory, stri
   repayment: 'bg-blue-500',
   merchant_repayment: 'bg-teal-500',
   release_return: 'bg-amber-500',
-  debt_mint: 'bg-violet-500',
-  token_pool_in: 'bg-indigo-500',
   general_transfer: 'bg-slate-400',
 };
 
@@ -51,9 +45,18 @@ const CATEGORY_RULES: { keywords: string[]; category: ReconciliationCategory }[]
   { keywords: ['商户还款'], category: 'merchant_repayment' },
   { keywords: ['解押还款'], category: 'repayment' },
   { keywords: ['解押返还', '驳回释放返还'], category: 'release_return' },
-  { keywords: ['债权收益权凭证铸造'], category: 'debt_mint' },
-  { keywords: ['数字凭证入池'], category: 'token_pool_in' },
 ];
+
+/**
+ * 非资金流水（V9.136 修订二）：凭证类流转（债权收益权凭证铸造/数字凭证入池等，RWA 凭证而非 USDC 资金）
+ * 不属于财务对账口径——从明细中排除。
+ */
+const NON_FUND_KEYWORDS = ['债权收益权凭证铸造', '数字凭证入池'];
+
+function isNonFundRecord(record: WalletTransferRecord): boolean {
+  const note = record.note ?? '';
+  return NON_FUND_KEYWORDS.some((k) => note.includes(k));
+}
 
 export function classifyTransfer(record: WalletTransferRecord): ReconciliationCategory {
   const note = record.note ?? '';
@@ -120,7 +123,9 @@ export function getReconciliationEntries(kind: WalletAccountKind, filter?: Recon
   const fromTs = filter?.from ? new Date(filter.from).getTime() : null;
   const toTs = filter?.to ? new Date(filter.to).getTime() : null;
 
-  const entries: ReconciliationEntry[] = account.transfers.map((r) => ({
+  const entries: ReconciliationEntry[] = account.transfers
+    .filter((r) => !isNonFundRecord(r))
+    .map((r) => ({
     id: r.id,
     at: r.at,
     direction: r.direction,
