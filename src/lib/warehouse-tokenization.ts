@@ -4274,6 +4274,14 @@ export function confirmRedemptionRepayment(
     serviceFeeNote: `还款服务费 0.2%（千二）· 商户支付 · 封顶内计收`,
   });
   if (!transferResult.success) return null;
+  // V9.136 财务对账联动：商户还款到账金融机构钱包（huiyin in 记录——对账科目「商户还款」，与商户 out 记录勾稽）
+  walletDeposit('huiyin', {
+    fromAddress: merchantWallet.mpcAddress,
+    fromLabel: '商户钱包（解押还款）',
+    symbol: 'USDC',
+    amount: due.total,
+    note: `商户还款 · ${target.receiptNo}`,
+  });
   // 新流程商户必用自己 MPC 地址还款，地址一致性恒一致（字段保留兼容历史种子）
   const walletMatched = true;
   // V9.66：还款转账哈希在落库前取（本次转账记录即含 txHash）

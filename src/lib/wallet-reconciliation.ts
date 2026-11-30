@@ -17,7 +17,8 @@ import { getMpcWalletAccount, type WalletAccountKind, type WalletTransferRecord 
 /** 业务科目（对账分类） */
 export type ReconciliationCategory =
   | 'loan_disburse'      // 质押放款
-  | 'repayment'          // 解押还款
+  | 'repayment'          // 解押还款（商户转出侧）
+  | 'merchant_repayment' // 商户还款（金融机构/平台收款侧）
   | 'release_return'     // 解押/驳回返还（RWA 凭证）
   | 'debt_mint'          // 债权收益权凭证铸造
   | 'token_pool_in'      // 数字凭证入池
@@ -26,6 +27,7 @@ export type ReconciliationCategory =
 export const RECONCILIATION_CATEGORY_LABELS: Record<ReconciliationCategory, string> = {
   loan_disburse: '质押放款',
   repayment: '解押还款',
+  merchant_repayment: '商户还款',
   release_return: '解押/驳回返还',
   debt_mint: '债权凭证铸造',
   token_pool_in: '数字凭证入池',
@@ -36,6 +38,7 @@ export const RECONCILIATION_CATEGORY_LABELS: Record<ReconciliationCategory, stri
 export const RECONCILIATION_CATEGORY_COLORS: Record<ReconciliationCategory, string> = {
   loan_disburse: 'bg-emerald-500',
   repayment: 'bg-blue-500',
+  merchant_repayment: 'bg-teal-500',
   release_return: 'bg-amber-500',
   debt_mint: 'bg-violet-500',
   token_pool_in: 'bg-indigo-500',
@@ -45,6 +48,7 @@ export const RECONCILIATION_CATEGORY_COLORS: Record<ReconciliationCategory, stri
 /** note 关键字 → 科目（顺序敏感：先具体后一般） */
 const CATEGORY_RULES: { keywords: string[]; category: ReconciliationCategory }[] = [
   { keywords: ['质押放款'], category: 'loan_disburse' },
+  { keywords: ['商户还款'], category: 'merchant_repayment' },
   { keywords: ['解押还款'], category: 'repayment' },
   { keywords: ['解押返还', '驳回释放返还'], category: 'release_return' },
   { keywords: ['债权收益权凭证铸造'], category: 'debt_mint' },
