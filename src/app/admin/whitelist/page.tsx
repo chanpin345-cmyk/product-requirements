@@ -22,6 +22,7 @@ import {
   type WhitelistEntry, type WhitelistOrgType, type WhitelistStatus,
 } from '@/lib/admin-whitelist';
 import { getAdminOperatorEmail } from '@/lib/admin-auth';
+import { getOrgAccountByEmail, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
 /**
  * 平台管理后台 · 入驻白名单管理（V9.132）
@@ -75,9 +76,21 @@ export default function AdminWhitelistPage() {
   const [freezeDays, setFreezeDays] = useState<'3' | '7' | '30' | 'unlimited'>('7');
   const [lockTarget, setLockTarget] = useState<WhitelistEntry | null>(null);
 
+  // 注册账户变化（注册/重置）联动刷新：org-accounts 有独立事件 key，页面级补监听
+  const [orgAccountsVersion, setOrgAccountsVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setOrgAccountsVersion((v) => v + 1);
+    window.addEventListener('starrysea-org-accounts-changed', bump);
+    window.addEventListener('storage', bump);
+    return () => {
+      window.removeEventListener('starrysea-org-accounts-changed', bump);
+      window.removeEventListener('storage', bump);
+    };
+  }, []);
+
   useEffect(() => setMounted(true), []);
 
-  const entries = useMemo(() => (mounted ? getAdminWhitelist() : []), [mounted, wlSignal]);
+  const entries = useMemo(() => (mounted ? getAdminWhitelist() : []), [mounted, wlSignal, orgAccountsVersion]);
 
   const tabEntries = useMemo(
     () => entries.filter((e) => e.orgType === activeTab),
@@ -251,6 +264,7 @@ export default function AdminWhitelistPage() {
                     <th className="pb-2 font-medium">大 B 归属</th>
                     <th className="pb-2 font-medium">备注</th>
                     <th className="pb-2 font-medium">状态</th>
+                    <th className="pb-2 font-medium">注册状态</th>
                     <th className="pb-2 font-medium">添加时间</th>
                     <th className="pb-2 font-medium text-right">操作</th>
                   </tr>
@@ -299,6 +313,25 @@ export default function AdminWhitelistPage() {
                           {entry.status === 'locked' && <span className="text-[10px] text-red-500">无期限 · 须手动恢复</span>}
                         </div>
                       </td>
+                      <td className="py-2.5">
+                        {(() => {
+                          const account = mounted ? getOrgAccountByEmail(entry.email) : null;
+                          if (!account) {
+                            return <span className="text-xs text-gray-400">未注册</span>;
+                          }
+                          const roleLabel = account.role === 'warehouse_keeper'
+                            ? '仓库管理员'
+                            : POSITION_LABELS[account.role as ScfPosition] ?? account.role;
+                          return (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5 w-fit">已注册</span>
+                              <span className="text-[10px] text-gray-500" title={`注册于 ${account.registeredAt ? new Date(account.registeredAt).toLocaleString('zh-CN') : '—'}`}>
+                                角色：{roleLabel}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td className="py-2.5 text-xs text-gray-500">{new Date(entry.addedAt).toLocaleDateString('zh-CN')}</td>
                       <td className="py-2.5">
                         <div className="flex items-center justify-end gap-1.5">
@@ -325,7 +358,7 @@ export default function AdminWhitelistPage() {
                   ))}
                   {pageEntries.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-sm text-gray-400">
+                      <td colSpan={8} className="py-10 text-center text-sm text-gray-400">
                         暂无{WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单记录——点击右上角「新增白名单」录入机构提供邮箱
                       </td>
                     </tr>

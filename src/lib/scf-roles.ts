@@ -219,6 +219,11 @@ export function isEmailRegistered(email: string): boolean {
   return readOrgAccounts().some((a) => a.email === email.trim().toLowerCase());
 }
 
+/** 按邮箱查注册账户（V9.134 修订三：白名单页展示注册状态与已注册角色；未注册返回 null） */
+export function getOrgAccountByEmail(email: string): OrgAccount | null {
+  return readOrgAccounts().find((a) => a.email === email.trim().toLowerCase()) ?? null;
+}
+
 /** 白名单注册：校验名单 → 设密码 → 选角色 → 注册协议签署（勾选式不默认勾）→ 落账户存档 */
 export function registerOrgAccount(input: {
   email: string;
