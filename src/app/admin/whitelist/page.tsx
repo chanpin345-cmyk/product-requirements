@@ -1,0 +1,324 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Search, ShieldCheck, Snowflake, Lock, RotateCcw, Trash2, Info } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { DataPagination } from '@/components/common/data-pagination';
+import { toast } from 'sonner';
+import {
+  getAdminWhitelist, useAdminWhitelistSignal, addWhitelistEntry, removeWhitelistEntry, setWhitelistStatus,
+  WHITELIST_ORG_TYPE_LABELS, WHITELIST_STATUS_LABELS,
+  type WhitelistEntry, type WhitelistOrgType, type WhitelistStatus,
+} from '@/lib/admin-whitelist';
+import { getAdminOperatorEmail } from '@/lib/admin-auth';
+
+/**
+ * 平台管理后台 · 入驻白名单管理（V9.132）
+ * 运营机构 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 锁定 / 恢复。
+ * 白名单表驱动注册白名单：active 放行注册，frozen/locked 拒绝（SCF/WMS 注册页实时校验）。
+ */
+
+const PAGE_SIZE = 10;
+
+const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
+  active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  frozen: 'bg-amber-50 text-amber-700 border-amber-200',
+  locked: 'bg-red-50 text-red-700 border-red-200',
+};
+
+type TabKey = 'operation_org' | 'bonded_warehouse' | 'intermediary';
+
+export default function AdminWhitelistPage() {
+  const [mounted, setMounted] = useState(false);
+  const wlSignal = useAdminWhitelistSignal();
+  const [activeTab, setActiveTab] = useState<TabKey>('operation_org');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | WhitelistStatus>('all');
+  const [addOpen, setAddOpen] = useState(false);
+  const [addEmail, setAddEmail] = useState('');
+  const [addBelong, setAddBelong] = useState('');
+  const [addNote, setAddNote] = useState('');
+  const [removeTarget, setRemoveTarget] = useState<WhitelistEntry | null>(null);
+  const [page, setPage] = useState(1);
+
+  useEffect(() => setMounted(true), []);
+
+  const entries = useMemo(() => (mounted ? getAdminWhitelist() : []), [mounted, wlSignal]);
+
+  const tabEntries = useMemo(
+    () => entries.filter((e) => e.orgType === activeTab),
+    [entries, activeTab],
+  );
+  const filtered = useMemo(() => {
+    const kw = search.trim().toLowerCase();
+    return tabEntries
+      .filter((e) => (statusFilter === 'all' ? true : e.status === statusFilter))
+      .filter((e) => (!kw ? true : e.email.includes(kw) || e.note.toLowerCase().includes(kw) || e.belongLabel.toLowerCase().includes(kw)));
+  }, [tabEntries, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageEntries = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const counts = useMemo(() => ({
+    operation_org: entries.filter((e) => e.orgType === 'operation_org').length,
+    bonded_warehouse: entries.filter((e) => e.orgType === 'bonded_warehouse').length,
+    all_active: entries.filter((e) => e.status === 'active').length,
+    all_frozen: entries.filter((e) => e.status === 'frozen').length,
+    all_locked: entries.filter((e) => e.status === 'locked').length,
+  }), [entries]);
+
+  const handleAdd = () => {
+    const result = addWhitelistEntry({
+      email: addEmail,
+      orgType: activeTab === 'intermediary' ? 'intermediary' : activeTab,
+      belongLabel: addBelong,
+      note: addNote,
+    });
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
+    }
+    toast.success('白名单已添加', { description: `${result.entry.email} 已加入${WHITELIST_ORG_TYPE_LABELS[result.entry.orgType]}白名单，该邮箱现可自助注册` });
+    setAddOpen(false);
+    setAddEmail('');
+    setAddBelong('');
+    setAddNote('');
+  };
+
+  const handleStatus = (entry: WhitelistEntry, status: WhitelistStatus) => {
+    const updated = setWhitelistStatus(entry.id, status);
+    if (updated) {
+      toast.success(`已${WHITELIST_STATUS_LABELS[status]}`, {
+        description: status === 'active'
+          ? `${entry.email} 已恢复正常，可继续自助注册`
+          : `${entry.email} 已${WHITELIST_STATUS_LABELS[status]}，注册将被拒绝`,
+      });
+    }
+  };
+
+  const handleRemove = () => {
+    if (!removeTarget) return;
+    const ok = removeWhitelistEntry(removeTarget.id);
+    if (ok) toast.success('已删除', { description: `${removeTarget.email} 已移出白名单，该邮箱将无法注册` });
+    setRemoveTarget(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* 标题行 */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">入驻白名单管理</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结 / 锁定）；active 邮箱可在对应门户自助注册，冻结 / 锁定 / 删除后注册被拒绝。
+        </p>
+      </div>
+
+      {/* 机构类型 Tabs */}
+      <div className="flex items-center gap-2 border-b border-gray-200">
+        {([
+          { key: 'operation_org' as const, label: `运营机构 ${counts.operation_org}` },
+          { key: 'bonded_warehouse' as const, label: `保税仓 ${counts.bonded_warehouse}` },
+          { key: 'intermediary' as const, label: '中介机构（预留）' },
+        ]).map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => { setActiveTab(tab.key); setPage(1); }}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === tab.key
+                ? 'border-violet-600 text-violet-700'
+                : 'border-transparent text-gray-500 hover:text-gray-800'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'intermediary' ? (
+        <Card>
+          <CardContent className="py-16 flex flex-col items-center gap-3 text-center">
+            <Info className="h-8 w-8 text-gray-300" />
+            <p className="text-sm text-gray-500">中介机构白名单为规划中能力——数据结构已预留（orgType: 'intermediary'），后续迭代开放。</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <CardTitle className="text-base">
+                {WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单（{filtered.length} / 共 {tabEntries.length}）
+              </CardTitle>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    value={search}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                    placeholder="搜索邮箱 / 归属 / 备注"
+                    className="pl-10 h-9 w-56"
+                  />
+                </div>
+                <Button size="sm" className="bg-violet-600 hover:bg-violet-700" onClick={() => setAddOpen(true)}>
+                  <Plus className="h-4 w-4 mr-1" /> 新增白名单
+                </Button>
+              </div>
+            </div>
+            {/* 状态筛选 chips（带计数，全表口径） */}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([
+                { key: 'all' as const, label: `全部 ${tabEntries.length}` },
+                { key: 'active' as const, label: `正常 ${counts.all_active}` },
+                { key: 'frozen' as const, label: `已冻结 ${counts.all_frozen}` },
+                { key: 'locked' as const, label: `已锁定 ${counts.all_locked}` },
+              ]).map((chip) => (
+                <button
+                  key={chip.key}
+                  onClick={() => { setStatusFilter(chip.key); setPage(1); }}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    statusFilter === chip.key
+                      ? 'bg-violet-600 text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 border-b">
+                    <th className="pb-2 font-medium">邮箱</th>
+                    <th className="pb-2 font-medium">大 B 归属</th>
+                    <th className="pb-2 font-medium">备注</th>
+                    <th className="pb-2 font-medium">状态</th>
+                    <th className="pb-2 font-medium">添加时间</th>
+                    <th className="pb-2 font-medium text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageEntries.map((entry) => (
+                    <tr key={entry.id} className="border-b last:border-0">
+                      <td className="py-2.5 font-mono text-xs text-gray-900">{entry.email}</td>
+                      <td className="py-2.5">
+                        <span className="text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded px-1.5 py-0.5">{entry.belongLabel}</span>
+                      </td>
+                      <td className="py-2.5 text-xs text-gray-500 max-w-[220px] truncate" title={entry.note}>{entry.note || '—'}</td>
+                      <td className="py-2.5">
+                        <span
+                          className={`text-xs font-medium border rounded px-1.5 py-0.5 ${STATUS_BADGE_CLASS[entry.status]}`}
+                          title={entry.statusReason ? `${WHITELIST_STATUS_LABELS[entry.status]}原因：${entry.statusReason}` : undefined}
+                        >
+                          {WHITELIST_STATUS_LABELS[entry.status]}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-xs text-gray-500">{new Date(entry.addedAt).toLocaleDateString('zh-CN')}</td>
+                      <td className="py-2.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {entry.status === 'active' ? (
+                            <>
+                              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleStatus(entry, 'frozen')}>
+                                <Snowflake className="h-3 w-3 mr-1" /> 冻结
+                              </Button>
+                              <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700" onClick={() => handleStatus(entry, 'locked')}>
+                                <Lock className="h-3 w-3 mr-1" /> 锁定
+                              </Button>
+                            </>
+                          ) : (
+                            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleStatus(entry, 'active')}>
+                              <RotateCcw className="h-3 w-3 mr-1" /> 恢复正常
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setRemoveTarget(entry)}>
+                            <Trash2 className="h-3 w-3 mr-1" /> 删除
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {pageEntries.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-sm text-gray-400">
+                        暂无{WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单记录——点击右上角「新增白名单」录入机构提供邮箱
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <DataPagination currentPage={safePage} pageSize={PAGE_SIZE} totalItems={filtered.length} onPageChange={setPage} />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 新增 Dialog */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>新增{activeTab === 'intermediary' ? '中介机构' : WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>机构邮箱 <span className="text-red-500">*</span></Label>
+              <Input
+                value={addEmail}
+                onChange={(e) => setAddEmail(e.target.value)}
+                placeholder={activeTab === 'bonded_warehouse' ? 'name@wuxi-warehouse.com' : 'name@huiyin-warehouse.com'}
+                className="font-mono text-sm"
+              />
+              <p className="text-[11px] text-gray-400">录入后该邮箱即可在对应门户白名单注册页自助注册</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>大 B 归属标注</Label>
+              <Input
+                value={addBelong}
+                onChange={(e) => setAddBelong(e.target.value)}
+                placeholder={activeTab === 'bonded_warehouse' ? '如：南通保税仓' : '如：汇银金融'}
+              />
+              <p className="text-[11px] text-gray-400">选填——留空默认取机构类型名称</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>备注</Label>
+              <Textarea value={addNote} onChange={(e) => setAddNote(e.target.value)} placeholder="如：金融机构业务线（可注册运营专员/业务主管）" className="min-h-16" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>取消</Button>
+            <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleAdd}>确认添加</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除确认 */}
+      <AlertDialog open={removeTarget !== null} onOpenChange={(open) => !open && setRemoveTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除该白名单条目？</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后 <span className="font-mono font-semibold">{removeTarget?.email}</span> 将无法在对应门户自助注册；已注册账户不受影响（如需禁用已注册账户请另行处理）。
+              显式删空白名单后系统不会回填种子。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={handleRemove}>确认删除</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

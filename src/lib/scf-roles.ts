@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { checkAdminWhitelistEmail, WHITELIST_SEED_ENTRIES } from './admin-whitelist';
 
 /**
  * 金融机构 SCF 后台 · 角色权限（演示层，V9.57 四岗位双人复核）
@@ -167,21 +168,13 @@ export function canSecondApprove(
  * 合作企业邮箱白名单：名单内邮箱可自助设密码注册（角色自选、两岗四角色配满）。
  * 演示白名单含金融机构后台四岗位与仓库后台（WMS）管理员样例；正式环境由金融机构合作企业名单维护。
  */
-export const INVITE_WHITELIST_EMAILS: { email: string; org: 'huiyin' | 'wms'; note: string }[] = [
-  { email: 'ops-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）' },
-  { email: 'fin-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）' },
-  { email: 'supervisor-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构业务线（可注册运营专员/业务主管）' },
-  { email: 'manager-new@huiyin-warehouse.com', org: 'huiyin', note: '金融机构财务线（可注册财务专员/财务管理岗）' },
-  { email: 'keeper-new@wuxi-warehouse.com', org: 'wms', note: '无锡保税仓（仓库管理员）' },
-];
+export const INVITE_WHITELIST_EMAILS: { email: string; org: 'huiyin' | 'wms'; note: string }[] = WHITELIST_SEED_ENTRIES.map((s) => ({ email: s.email, org: s.org, note: s.note }));
 
-/** 邮箱是否在合作白名单内（大小写不敏感） */
+/** 邮箱是否在合作白名单内（V9.132 委托平台白名单表：active 放行，冻结/锁定拒绝；签名不变，注册页零改动） */
 export function isWhitelistedEmail(email: string): { ok: boolean; org?: 'huiyin' | 'wms'; note?: string } {
-  const normalized = email.trim().toLowerCase();
-  const hit = INVITE_WHITELIST_EMAILS.find((w) => w.email === normalized);
-  return hit ? { ok: true, org: hit.org, note: hit.note } : { ok: false };
+  const r = checkAdminWhitelistEmail(email);
+  return { ok: r.ok, org: r.org, note: r.ok ? r.note : undefined };
 }
-
 /** 白名单内邮箱可注册的角色范围：金融机构四岗位自选（两岗四角色配满）；仓库后台固定仓库管理员 */
 export function whitelistedRolesFor(org: 'huiyin' | 'wms'): { key: string; label: string; line?: string; desc?: string }[] {
   if (org === 'wms') return [{ key: 'warehouse_keeper', label: '仓库管理员', desc: '锁仓凭证 · 解锁仓凭证' }];
@@ -229,8 +222,8 @@ export function registerOrgAccount(input: {
   agreementSigned: boolean;
 }): { ok: true; account: OrgAccount } | { ok: false; message: string } {
   const email = input.email.trim().toLowerCase();
-  const whitelist = isWhitelistedEmail(email);
-  if (!whitelist.ok) return { ok: false, message: '该邮箱不在合作企业白名单内，请联系金融机构合作对接人添加后重试' };
+  const whitelist = checkAdminWhitelistEmail(email);
+  if (!whitelist.ok) return { ok: false, message: whitelist.message ?? '该邮箱不在合作企业白名单内，请联系平台管理员添加后重试' };
   if (isEmailRegistered(email)) return { ok: false, message: '该邮箱已注册，请直接登录或使用找回密码' };
   // V9.111 修订一：密码规则升级——8-20 位，同时包含大写字母、小写字母、数字和特殊字符
   if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(input.password)) return { ok: false, message: '密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符' };

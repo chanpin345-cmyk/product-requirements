@@ -19,7 +19,8 @@ export type DemoRole =
   | 'scf_huiyin'                 // 金融机构供应链金融后台（质押审核/放款）
   | 'custody_system'             // RWA 代币托管钱包系统
   | 'wallet_console'             // Starrysea 钱包后台
-  | 'wms_warehouse'              // 金融机构南通仓仓库管理系统 WMS;
+  | 'wms_warehouse'              // 金融机构南通仓仓库管理系统 WMS
+  | 'platform_admin'             // 平台管理后台（运营看板 · 入驻白名单）
 
 // 兼容旧存储值映射（旧 localStorage 可能残留已删角色——统一映射到最近门户）
 
@@ -58,6 +59,14 @@ export interface DemoRoleConfig {
 }
 
 export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
+  {
+    key: 'platform_admin',
+    label: '平台管理后台',
+    description: '运营看板 · 入驻白名单管理',
+    icon: '🛡️',
+    color: 'text-violet-600',
+    bgClass: 'bg-violet-50 border-violet-200 hover:bg-violet-100',
+  },
   {
     key: 'issuer_project',
     label: '发行方（仓单质押商户）',
@@ -110,6 +119,7 @@ export const DEMO_ROLE_CONFIGS: DemoRoleConfig[] = [
 
 // ===== 模拟钱包数据 =====
 const DEMO_WALLETS: Record<DemoRole, DemoWallet> = {
+  platform_admin: { address: '0xA0B1C2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7C2D3', chain: 'ethereum', balance: '2.1 ETH', connected: false },
   issuer_project: { address: '0xB9E4...2F1A', chain: 'ethereum', balance: '890.500 ETH', connected: false },
   intermediary_contract_tech: { address: '0xA4B5...6C7D', chain: 'ethereum', balance: '156.800 ETH', connected: false },
   scf_huiyin: { address: '0xC5D6...7E8F', chain: 'ethereum', balance: '64.200 ETH', connected: false },
@@ -221,7 +231,7 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
 
   const isInvestor = false;
   const isIssuer = currentRole === 'issuer_project';
-  const isAdmin = false;
+  const isAdmin = currentRole === 'platform_admin';
 
   const investorType = null;
 

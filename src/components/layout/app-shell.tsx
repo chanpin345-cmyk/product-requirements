@@ -239,7 +239,6 @@ export function AppShell({ children }: AppShellProps) {
   const { currentRole, demoModeEnabled, switchRole } = useDemoMode();
   const isIntermediaryPath = pathname.startsWith('/intermediary');
   const isIssuerPath = pathname.startsWith('/issuer');
-  const isAdminPath = pathname.startsWith('/admin');
   // RWA 代币托管钱包系统门户（V8.0）：同后台布局（左侧栏导航）
   const isCustodyPath = pathname.startsWith('/custody');
   const isBackendLayout = pathname.startsWith('/admin') || pathname.startsWith('/issuer') || isIntermediaryPath || isCustodyPath;
@@ -396,18 +395,6 @@ export function AppShell({ children }: AppShellProps) {
   const pendingNavHrefs = useMemo(() => {
     if (!canShowPendingDots) return new Set<string>();
 
-    if (isAdminPath) {
-      return new Set([
-        '/admin/reviews',
-        '/admin/assets',
-        '/admin/kyc',
-        '/admin/issuers',
-        '/admin/intermediaries',
-        '/admin/risk-alerts',
-        '/admin/ai-review',
-      ]);
-    }
-
     if (isIntermediaryPath) {
       const base = new Set<string>();
 if (intermediaryPendingCount > 0) {
@@ -437,11 +424,10 @@ base.add('/intermediary/files');
     }
 
     return new Set<string>();
-  }, [canShowPendingDots, currentRole, intermediaryPendingCount, isAdminPath, isIntermediaryPath, isIssuerPath, issuerPendingCount]);
+  }, [canShowPendingDots, currentRole, intermediaryPendingCount, isIntermediaryPath, isIssuerPath, issuerPendingCount]);
 
   // Get section title for sidebar layout
   const getSectionTitle = () => {
-    if (isAdminPath) return '管理后台';
     if (isIssuerPath) return '发行方门户';
     if (isIntermediaryPath || isAnyIntermediary(currentRole)) return '中介机构';
     return '发行方门户';
@@ -591,7 +577,7 @@ base.add('/intermediary/files');
                   <DropdownMenuLabel>{backendIdentity.name || '当前账户'}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : isAdminPath ? '/admin/profile' : '/investor/settings'}>
+                    <Link href={isIntermediaryPath ? withIntermediaryRoleParam('/intermediary/profile', effectiveIntermediaryRole) : isIssuerPath ? '/issuer/settings' : '/investor/settings'}>
                       <Settings className="mr-2 h-4 w-4" />{isIntermediaryPath ? '机构资料' : '用户资料'}
                     </Link>
                   </DropdownMenuItem>

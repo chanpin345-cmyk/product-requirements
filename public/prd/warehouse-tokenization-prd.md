@@ -402,6 +402,31 @@
 - 协议要点：机构注册制服务关系、注册账号限本人使用、岗位权限与机构授权绑定
 - **金融机构注册页同页嵌入《平台付费服务协议》勾选**（签署一次永久有效在此收口）
 
+## 5.12 管理后台（V9.132 新增：平台侧管理能力——入驻白名单管理 + B 端运营数据看板）
+
+### 5.12.1 入驻白名单管理（/admin/whitelist，平台管理员维护）
+
+- **两张白名单表**：运营机构（orgType 'operation_org'，注册 org key 'huiyin'——SCF 门户）与保税仓（orgType 'bonded_warehouse'，注册 org key 'wms'——WMS 门户）；中介机构（orgType 'intermediary'）为预留枚举，本期 Tab 显示「规划中能力」空态不做 UI。
+- **条目字段**：id / email（归一小写）/ orgType / belongLabel（**大 B 归属标注**，如「汇银金融」「南通保税仓」，缺省取机构类型名）/ note / status / statusReason（冻结锁定原因）/ addedAt / addedBy / updatedAt。
+- **操作**：新增（Dialog：邮箱必填+格式校验+查重、大 B 归属选填、备注选填，orgType 由当前 Tab 决定）/ 删除（AlertDialog 确认）/ 冻结 / 锁定 / 恢复正常；搜索（邮箱/归属/备注）+ 状态筛选 chips（全部/正常/已冻结/已锁定带计数）+ 分页（每页 10）。
+- **状态机**：`active（正常）↔ frozen（已冻结）/ locked（已锁定）`——frozen/locked 均拒绝注册并展示原因；恢复回到 active。
+- **驱动注册白名单（核心）**：scf-roles.isWhitelistedEmail 委托白名单表（签名不变，注册页零改动）——active 放行（返回兼容 org key），frozen/locked 拒绝且 message 带原因（注册页实时提示与 registerOrgAccount 提交校验两处生效）；registerOrgAccount 拒绝消息透出具体原因。INVITE_WHITELIST_EMAILS 兼容导出改为种子映射。
+- **存储与迁移**：localStorage `rwa_admin_whitelist`（单 key `{_v:1, entries}`，事件 `rwa-admin-whitelist-changed` 跨页广播）；key 缺失/损坏时播种 5 条种子（=原 INVITE_WHITELIST_EMAILS 迁移，演示回归不破）；**显式删空尊重管理员操作不回种**；演示重置（warehouse-demo-reset 清 key）后重读即再迁移。操作留痕 addedBy 取 admin 会话操作人邮箱（未登录演示直进为 'admin'）。
+
+### 5.12.2 B 端运营数据看板（/admin，平台运营视角）
+
+- **指标卡（8 张）**：授信申请总数 / 授信在审（初审+复核）/ 授信生效 / 授信驳回 / 生效授信总额度（Σ finalLimit）/ 入驻机构（白名单 active 按 belongLabel 去重，运营机构·保税仓分列）/ 质押笔数（approved 全历史）/ 在押金额（getCreditOccupiedAmount 同口径）。授信库无种子——空态为一等公民（「暂无授信申请数据——商户在发行方门户提交授信申请后此处实时更新」）。
+- **近 30 天授信申请趋势**：完整日期数组按 submittedAt 本地时区分组；纯 CSS 柱状图（项目虽装 recharts 2.15.4 但零使用零验证，30 柱场景手写 CSS 更稳），title 原生 tooltip，每 5 天一个 x 轴标签。
+- **最近动态（10 条）**：授信 4 类事件（提交/初审/生效/驳回，字段存在才生成）+ 质押 2 类事件（提交/审批通过），按时间降序。
+- **机构维度汇总表**：按 warehouse 字段分组（授信申请数/生效数/生效额度/质押笔数/在押金额，零填充），demo 单仓场景 1 行有数，多仓扩展数据侧天然分组。
+- 数据实时性：页面订阅 credit/tokenization/whitelist 三路 signal 事件，跨门户操作即时反映。
+
+### 5.12.3 平台管理员登录（/auth/admin/login）
+
+- 轻量会话（仿 wms-auth）：sessionStorage `adminPlatformSession` + localStorage `adminPlatformAccount`；演示账户 admin@rwa-platform.com / Admin123!@#（与 auth-context 种子首个账户一致）预填直登；登录成功 switchRole('platform_admin') 联动演示浮窗。
+- admin 门户（/admin）violet 主题独立布局（SCF emerald / WMS amber / 托管 indigo / 钱包 sky / 合约技术 orange 之外的第六色）；无强制登录守卫（演示直进=全功能）；不放 NotificationCenter（其 admin 分支指向不存在的通知页）。
+- 门户入口：/auth 页「管理后台入口」卡接活（投资者/中介两个死链入口卡顺带清理）；demo 浮窗角色清单加「平台管理后台」。
+
 ## 八、接口与第三方对接
 
 ### 8.1 对外接口（真实环境规划）
@@ -684,4 +709,5 @@
 | V9.129 | 2026-11-26 | 产品经理 | **发行方侧栏菜单「仓单数字化工作台」更名「仓单资产」（本需求）**：发行方门户侧栏首项菜单文案由「仓单数字化工作台」改为「仓单资产」（app-shell.tsx 导航配置）——与页面页头「仓单资产」标题口径一致（页面标题此前即为仓单资产），路由与功能不变（/issuer/warehouse 仓单列表）。PRD 修订记录同步 |
 | V9.130 | 2026-11-27 | 产品经理 | **仓单项目移除全部「二期」标识（本需求）**：① UI——侧栏导航「数字凭证总览/地址持仓」（托管）与「任务中心/合约工作台」（中介）四项的「二期」徽章移除（app-shell phase2 标记/prop/传参链路删除）、用户菜单「用户资料」的二期徽章移除；PhaseGoalBadge/PhaseGoalCallout 组件（phase-goal-callout.tsx）全项目零引用后整体删除；② 文案口径——代码注释「V9.110 二期」「三期 SPV/ABS」改「V9.110」「SPV/ABS 为后续迭代」，PRD 5.8 章标题「V9.110 二期新增；SPV/ABS 转让为三期迭代」→「V9.110 新增；SPV/ABS 转让为后续迭代」、「二期范围」→「本期范围」、文档头「适用阶段：二期 · 仓单凭证数字化专项」→「仓单凭证数字化专项」；历史修订记录中的二期表述保留不动（为历史事实记录）。验证：src 内「二期」零残留、tsc 零错误。PRD 修订记录同步 |
 | V9.131 | 2026-11-27 | 产品经理 | **中介任务中心删两条通用合约任务演示数据（本需求）**：任务中心（/intermediary/workbench?role=contract-tech）删除两条与仓单铸币流程无关、需走审核的通用合约任务——「录入数字凭证合约信息」（wh-contract-1 · 待核）与「凭证合约升级与维护说明」（wh-contract-2 · 审核中）——仓单代币化项目中铸币/铸凭证任务均为自动化部署直接交付、不需要人工审核，此二类任务口径与现行流程不符；随删 isContractInfoEntryTask 判定、contractEntryForm state、handleContractEntrySubmit 函数、任务弹窗「录入合约信息」整块表单与相关三元分支、FileCode 死 import（合约工作台 /intermediary/contract-projects 的既有合约记录展示不受影响——演示合约记录仍在）；剩余任务列表 8 条：4 条仓单铸币/债权凭证铸造（自动化部署）+ 4 条历史已处理。PRD 修订记录同步 |
+| V9.132 | 2026-11-30 | 产品经理 | **管理后台启用：入驻白名单管理 + B 端运营数据看板（本需求，新门户）**：① **入驻白名单管理（/admin/whitelist）**——运营机构/保税仓两张白名单表（中介机构预留枚举不做 UI），机构提供邮箱→后台维护：新增（邮箱校验查重+大B归属标注缺省类型名+备注）/删除（AlertDialog）/冻结/锁定/恢复正常；搜索+状态筛选 chips+分页；**驱动注册白名单**——scf-roles.isWhitelistedEmail 委托白名单表（签名不变注册页零改动），active 放行、frozen/locked 拒绝且原因透出（实时提示+提交校验两处生效）；存储 `rwa_admin_whitelist`（单 key {_v,entries}+事件广播），key 缺失播种 5 条种子（原 INVITE_WHITELIST_EMAILS 迁移）、显式删空不回种、演示重置清 key 后再迁移；② **B 端运营数据看板（/admin）**——指标卡 8 张（授信 5+入驻机构+质押 2）/近 30 天授信趋势（纯 CSS 柱状图）/最近动态 10 条（授信 4 类+质押 2 类事件）/机构维度汇总表（warehouse 分组）；授信空态一等公民；三路 signal 实时刷新；③ **平台管理员登录（/auth/admin/login）**——violet 主题、演示账户 admin@rwa-platform.com/Admin123!@# 预填、轻量会话 adminPlatformSession、switchRole('platform_admin') 联动演示浮窗；admin 门户独立 violet 布局（第六主题色）；demo 角色加 platform_admin；auth 页管理后台入口接活+投资者/中介死链卡清理；app-shell isAdminPath 死分支清理。新建 8 文件；PRD 新增 5.12 章 |
 | V9.126 | 2026-11-26 | 产品经理 | **托管系统总览钱包卡每行两张（本需求，版式微调）**：托管数字凭证总览（/custody）顶部四张托管地址卡（A 商家共用/B 质押池/C 逾期接收/D 债权凭证托管）网格由三列改两列（sm:grid-cols-3 → sm:grid-cols-2）——四卡 2×2 对称排布，消除原三列下第 ④ 卡孤行占满一行的版式问题。PRD 修订记录同步 |
