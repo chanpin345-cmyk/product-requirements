@@ -205,7 +205,7 @@ export default function AdminWhitelistPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">入驻白名单管理</h1>
         <p className="mt-1 text-sm text-gray-500">
-          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结）；active 邮箱可在对应门户自助注册；已注册邮箱被冻结 = 不能登录并强制踢出登录态；白名单只拦「注册」——已注册用户的禁用（拉黑）在用户管理操作。
+          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结）；active 邮箱可在对应门户自助注册；白名单只拦「注册」——已注册用户的冻结/禁用（拉黑）在用户管理操作，此处冻结仅对未注册邮箱。
         </p>
       </div>
 
@@ -376,11 +376,18 @@ export default function AdminWhitelistPage() {
                       <td className="py-2.5">
                         <div className="flex items-center justify-end gap-1.5">
                           {entry.status === 'active' ? (
-                            <>
-                              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setFreezeTarget(entry); setFreezeDays('7'); }}>
-                                <Snowflake className="h-3 w-3 mr-1" /> 冻结
-                              </Button>
-                            </>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={`h-7 text-xs ${Boolean(getOrgAccountByEmail(entry.email)) ? 'text-gray-300 cursor-not-allowed' : ''}`}
+                              disabled={Boolean(getOrgAccountByEmail(entry.email))}
+                              title={Boolean(getOrgAccountByEmail(entry.email))
+                                ? '已注册用户不可在白名单冻结——请在用户管理页拉黑（账户保留、操作不了）'
+                                : undefined}
+                              onClick={() => { if (!getOrgAccountByEmail(entry.email)) { setFreezeTarget(entry); setFreezeDays('7'); } }}
+                            >
+                              <Snowflake className="h-3 w-3 mr-1" /> 冻结
+                            </Button>
                           ) : (
                             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleRestore(entry)}>
                               <RotateCcw className="h-3 w-3 mr-1" /> 恢复正常
