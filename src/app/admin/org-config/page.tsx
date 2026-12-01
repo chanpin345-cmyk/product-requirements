@@ -18,10 +18,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import {
-  getAdminOrgConfigs, useAdminOrgConfigsSignal, addAdminOrgConfig, removeAdminOrgConfig,
-  saveAdminOrgEnvConfig,
+  getAdminOrgConfigs, useAdminOrgConfigsSignal, addAdminOrgConfigPair, removeAdminOrgConfigPair,
+  saveAdminOrgEnvConfig, getOrgPairSecrets, saveOrgPairSecrets,
   ADMIN_ORG_TYPE_LABELS, DEPLOY_ENV_LABELS, DEPLOY_ENVS,
-  type AdminOrgConfig, type AdminOrgType, type DeployEnv, type OrgEnvConfig,
+  type AdminOrgConfig, type AdminOrgType, type DeployEnv, type OrgEnvConfig, type OrgPairSecrets,
 } from '@/lib/admin-org-config';
 import { getAdminWhitelist, useAdminWhitelistSignal } from '@/lib/admin-whitelist';
 
@@ -34,13 +34,17 @@ import { getAdminWhitelist, useAdminWhitelistSignal } from '@/lib/admin-whitelis
 
 const PAGE_SIZE = 10;
 
-/** 联合部署清单字段元数据（1.1/1.3/第 3 项来源标注） */
-const ENV_FIELD_META: { key: keyof OrgEnvConfig; label: string; source: string; placeholder: string }[] = [
-  { key: 'warehouseLoginUrl', label: '仓库登录跳转 URL（清单 1.1）', source: '提供方：仓库', placeholder: 'https://cds.candasupply.com:8443/' },
-  { key: 'callbackPageUrl', label: '登录成功后跳转 Starrysea 的回调页面（清单 1.3）', source: '提供方：Starrysea', placeholder: 'https://dev.starrysea.io/*/auth/huiyin/callback' },
-  { key: 'apiKey', label: '访问密钥 · api_key（清单第 3 项）', source: '双方约定', placeholder: 'wh-dev-key' },
-  { key: 'appKey', label: '访问密钥 · app_key（清单第 3 项）', source: '双方约定', placeholder: 'S6EvZEBNHoHblapW' },
-  { key: 'appSecret', label: '访问密钥 · app_secret（清单第 3 项）', source: '双方约定', placeholder: '（安全数据，线下发送）' },
+/** 角色端点字段（清单 1.1/1.3——各角色自配；仓库角色含 1.1，非银角色只有 1.3） */
+const ROLE_ENV_FIELDS: { key: keyof OrgEnvConfig; label: string; source: string; placeholder: string; roles: AdminOrgType[] }[] = [
+  { key: 'warehouseLoginUrl', label: '仓库登录跳转 URL（清单 1.1）', source: '提供方：仓库', placeholder: 'https://cds.candasupply.com:8443/', roles: ['warehouse'] },
+  { key: 'callbackPageUrl', label: '登录成功后跳转 Starrysea 的回调页面（清单 1.3）', source: '提供方：Starrysea', placeholder: 'https://dev.starrysea.io/*/auth/huiyin/callback', roles: ['non_bank_fi', 'warehouse'] },
+];
+
+/** 第 3 项 访问密钥字段（机构对共用——配一次） */
+const SECRET_FIELDS: { key: keyof OrgPairSecrets; label: string; placeholder: string }[] = [
+  { key: 'apiKey', label: 'api_key', placeholder: 'wh-dev-key' },
+  { key: 'appKey', label: 'app_key', placeholder: 'S6EvZEBNHoHblapW' },
+  { key: 'appSecret', label: 'app_secret', placeholder: '（安全数据，线下发送）' },
 ];
 
 export default function AdminOrgConfigPage() {
@@ -50,12 +54,15 @@ export default function AdminOrgConfigPage() {
   const [search, setSearch] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [addName, setAddName] = useState('');
-  const [addType, setAddType] = useState<AdminOrgType>('non_bank_fi');
+  const [addFiName, setAddFiName] = useState('');
+  const [addWhName, setAddWhName] = useState('');
   const [addNote, setAddNote] = useState('');
-  const [addEmails, setAddEmails] = useState('');
+  const [addFiEmails, setAddFiEmails] = useState('');
+  const [addWhEmails, setAddWhEmails] = useState('');
   const [envEditOrg, setEnvEditOrg] = useState<AdminOrgConfig | null>(null);
   const [envTab, setEnvTab] = useState<DeployEnv>('dev');
-  const [envDraft, setEnvDraft] = useState<OrgEnvConfig>(ENV_FIELD_META.reduce((acc, f) => ({ ...acc, [f.key]: '' }), {}) as OrgEnvConfig);
+  const [envDraft, setEnvDraft] = useState<OrgEnvConfig>({ warehouseLoginUrl: '', callbackPageUrl: '' });
+  const [secretsDraft, setSecretsDraft] = useState<OrgPairSecrets>({ apiKey: '', appKey: '', appSecret: '' });
   const [removeTarget, setRemoveTarget] = useState<AdminOrgConfig | null>(null);
   const [page, setPage] = useState(1);
 
@@ -76,47 +83,53 @@ export default function AdminOrgConfigPage() {
   const whitelistFor = (org: AdminOrgConfig) => whitelist.filter((w) => w.belongLabel === org.name);
 
   const handleAdd = () => {
-    const result = addAdminOrgConfig({
+    const result = addAdminOrgConfigPair({
       name: addName,
-      orgType: addType,
+      fiName: addFiName,
+      warehouseName: addWhName,
       note: addNote,
-      whitelistEmails: addEmails,
+      fiWhitelistEmails: addFiEmails,
+      warehouseWhitelistEmails: addWhEmails,
     });
     if (!result.ok) {
       toast.error(result.message);
       return;
     }
-    toast.success('机构已创建', {
-      description: result.whitelistAdded > 0
-        ? `${result.org.name} 已创建，同步添加 ${result.whitelistAdded} 条白名单注册表条目`
-        : `${result.org.name} 已创建（未添加白名单邮箱）`,
+    toast.success('机构对已创建', {
+      description: `${result.fi.name}（非银金融机构）与 ${result.warehouse.name}（保税仓）已创建${result.whitelistAdded > 0 ? `，同步添加 ${result.whitelistAdded} 条白名单注册表条目` : ''}——访问密钥为两角色共用，可在「端点与密钥」配置`,
     });
     setAddOpen(false);
     setAddName('');
-    setAddType('non_bank_fi');
+    setAddFiName('');
+    setAddWhName('');
     setAddNote('');
-    setAddEmails('');
+    setAddFiEmails('');
+    setAddWhEmails('');
   };
 
   const openEnvEdit = (org: AdminOrgConfig) => {
     setEnvEditOrg(org);
     setEnvTab('dev');
     setEnvDraft({ ...org.envs.dev });
+    setSecretsDraft({ ...getOrgPairSecrets().dev });
   };
 
   const handleEnvSave = () => {
     if (!envEditOrg) return;
     const updated = saveAdminOrgEnvConfig(envEditOrg.id, envTab, envDraft);
+    // 访问密钥为机构对共用——保存一次两角色共享
+    saveOrgPairSecrets(envTab, secretsDraft);
     if (updated) {
-      toast.success('端点配置已保存', { description: `${envEditOrg.name} · ${DEPLOY_ENV_LABELS[envTab]} 已更新` });
+      toast.success('配置已保存', { description: `${envEditOrg.name} · ${DEPLOY_ENV_LABELS[envTab]} 端点已更新；访问密钥（共用）已保存` });
       setEnvEditOrg(updated);
     }
   };
 
   const handleRemove = () => {
     if (!removeTarget) return;
-    if (removeAdminOrgConfig(` ${removeTarget.id}`.trim())) {
-      toast.success('机构已删除', { description: `${removeTarget.name} 已移除（其白名单条目不受影响）` });
+    const result = removeAdminOrgConfigPair(removeTarget.id);
+    if (result.removed) {
+      toast.success('机构对已删除', { description: `${removeTarget.name} 及其配对机构已移除（白名单条目不受影响）` });
     }
     setRemoveTarget(null);
   };
@@ -181,12 +194,12 @@ export default function AdminOrgConfigPage() {
                 {/* 端点配置状态摘要（四环境 × 1.1/1.3/密钥） */}
                 <div className="rounded-lg border bg-gray-50/60 px-3 py-2 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
-                    <Globe className="h-3 w-3" /> 端点与密钥（四环境 × 1.1/1.3/密钥）
+                    <Globe className="h-3 w-3" /> 端点配置（四环境 × 1.1/1.3；访问密钥共用）
                   </div>
                   <div className="flex flex-wrap gap-1.5 items-center">
                     {DEPLOY_ENVS.map((env) => {
                       const cfg = org.envs[env];
-                      const filled = Boolean(cfg.warehouseLoginUrl || cfg.callbackPageUrl || cfg.apiKey || cfg.appKey || cfg.appSecret);
+                      const filled = Boolean(cfg.warehouseLoginUrl || cfg.callbackPageUrl);
                       return (
                         <span
                           key={env}
@@ -238,37 +251,37 @@ export default function AdminOrgConfigPage() {
             <DialogTitle>新增机构</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="rounded-lg bg-violet-50 border border-violet-200 px-3 py-2 text-xs text-violet-800">
+              一次创建配对的两个机构角色：<span className="font-semibold">非银金融机构</span>（SCF 门户）与<span className="font-semibold">保税仓</span>（WMS 门户）——互为配对；访问密钥为两角色共用（配一次）。
+            </div>
             <div className="space-y-1.5">
-              <Label>机构类型 <span className="text-red-500">*</span></Label>
-              <div className="grid grid-cols-2 gap-2">
-                {([
-                  { key: 'non_bank_fi' as const, label: '非银金融机构', desc: 'SCF 门户 · 注册 org key「huiyin」' },
-                  { key: 'warehouse' as const, label: '仓库', desc: 'WMS 门户 · 注册 org key「wms」' },
-                ]).map((opt) => (
-                  <button
-                    key={opt.key}
-                    onClick={() => setAddType(opt.key)}
-                    className={`text-left rounded-lg border-2 px-3 py-2 transition-colors ${addType === opt.key ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-gray-300'}`}
-                  >
-                    <div className="text-sm font-medium text-gray-800">{opt.label}</div>
-                    <div className="text-[11px] text-gray-500 mt-0.5">{opt.desc}</div>
-                  </button>
-                ))}
+              <Label>机构主体名 <span className="text-red-500">*</span></Label>
+              <Input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="如：汇银联合体" />
+              <p className="text-[11px] text-gray-400">两角色默认以此为前缀命名（可分别自定义）</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>非银金融机构 · 名称</Label>
+                <Input value={addFiName} onChange={(e) => setAddFiName(e.target.value)} placeholder="默认同机构主体名" />
+                <Label className="text-[11px] text-gray-500 font-normal">白名单邮箱（批量，可选）</Label>
+                <Textarea
+                  value={addFiEmails}
+                  onChange={(e) => setAddFiEmails(e.target.value)}
+                  placeholder={'bank-bm@rwa.local\nbank-ac@rwa.local'}
+                  className="min-h-14 font-mono text-xs"
+                />
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>机构名称 <span className="text-red-500">*</span></Label>
-              <Input value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="如：汇银金融 / 金融机构南通仓" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>白名单邮箱（批量，可选）</Label>
-              <Textarea
-                value={addEmails}
-                onChange={(e) => setAddEmails(e.target.value)}
-                placeholder={'如：bank-bm@rwa.local\nbank-ac@rwa.local（逗号/换行分隔）'}
-                className="min-h-16 font-mono text-xs"
-              />
-              <p className="text-[11px] text-gray-400">选填——录入后同步添加到白名单注册表（机构归属=机构名，orgType 按机构类型映射），该邮箱即可在对应门户自助注册</p>
+              <div className="space-y-1.5">
+                <Label>保税仓 · 名称</Label>
+                <Input value={addWhName} onChange={(e) => setAddWhName(e.target.value)} placeholder="默认：{主体名}（保税仓）" />
+                <Label className="text-[11px] text-gray-500 font-normal">白名单邮箱（批量，可选）</Label>
+                <Textarea
+                  value={addWhEmails}
+                  onChange={(e) => setAddWhEmails(e.target.value)}
+                  placeholder={'keeper-a@wuxi-warehouse.com'}
+                  className="min-h-14 font-mono text-xs"
+                />
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label>备注</Label>
@@ -296,7 +309,7 @@ export default function AdminOrgConfigPage() {
             {DEPLOY_ENVS.map((env) => (
               <button
                 key={env}
-                onClick={() => { setEnvTab(env); setEnvDraft({ ...envEditOrg!.envs[env] }); }}
+                onClick={() => { setEnvTab(env); setEnvDraft({ ...envEditOrg!.envs[env] }); setSecretsDraft({ ...getOrgPairSecrets()[env] }); }}
                 className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
                   envTab === env ? 'border-violet-600 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
@@ -306,20 +319,38 @@ export default function AdminOrgConfigPage() {
             ))}
           </div>
           <div className="space-y-3">
-            {ENV_FIELD_META.map((field) => (
+            {ROLE_ENV_FIELDS.filter((f) => envEditOrg && f.roles.includes(envEditOrg.orgType)).map((field) => (
               <div className="space-y-1.5" key={field.key}>
                 <Label className="flex items-center justify-between">
                   <span>{field.label}</span>
                   <span className="text-[10px] text-gray-400 font-normal">{field.source}</span>
                 </Label>
                 <Input
-                  value={envDraft[field.key]}
+                  value={envDraft[field.key] ?? ''}
                   onChange={(e) => setEnvDraft({ ...envDraft, [field.key]: e.target.value })}
                   placeholder={field.placeholder}
                   className="font-mono text-xs"
                 />
               </div>
             ))}
+            {/* 第 3 项 访问密钥（机构对共用——配一次两角色共享） */}
+            <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm">访问密钥（清单第 3 项 · 两角色共用）</Label>
+                <span className="text-[10px] text-gray-400">双方约定 · 配一次</span>
+              </div>
+              {SECRET_FIELDS.map((field) => (
+                <div className="space-y-1" key={field.key}>
+                  <Label className="text-xs text-gray-600">{field.label}</Label>
+                  <Input
+                    value={secretsDraft[field.key]}
+                    onChange={(e) => setSecretsDraft({ ...secretsDraft, [field.key]: e.target.value })}
+                    placeholder={field.placeholder}
+                    className="font-mono text-xs"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEnvEditOrg(null)}>取消</Button>

@@ -44,31 +44,35 @@ export function orgTypeToLegacyOrgKey(t: AdminOrgType): 'huiyin' | 'wms' {
   return t === 'non_bank_fi' ? 'huiyin' : 'wms';
 }
 
-/** 单环境端点与密钥配置（联合部署清单 1.1 / 1.3 / 第 3 项） */
+/** 单环境角色端点配置（清单 1.1 / 1.3——各角色自配；密钥为机构对共用，见 OrgPairSecrets） */
 export interface OrgEnvConfig {
-  /** 1.1 仓库登录跳转 URL（仓库方提供） */
-  warehouseLoginUrl: string;
+  /** 1.1 仓库登录跳转 URL（仓库方提供；仅仓库角色配置——非银机构角色无此项） */
+  warehouseLoginUrl?: string;
   /** 1.3 仓库登录成功后跳转 Starrysea 的回调页面（Starrysea 提供） */
   callbackPageUrl: string;
-  /** 第 3 项 访问密钥 */
-  apiKey: string;
-  appKey: string;
-  appSecret: string;
 }
 
 export const EMPTY_ENV_CONFIG: OrgEnvConfig = {
   warehouseLoginUrl: '',
   callbackPageUrl: '',
-  apiKey: '',
-  appKey: '',
-  appSecret: '',
 };
+
+/** 第 3 项 访问密钥（机构对共用——配一次，两个角色共享；按四环境配置） */
+export interface OrgPairSecrets {
+  apiKey: string;
+  appKey: string;
+  appSecret: string;
+}
+
+export const EMPTY_SECRETS: OrgPairSecrets = { apiKey: '', appKey: '', appSecret: '' };
 
 export interface AdminOrgConfig {
   id: string;
   name: string;
   orgType: AdminOrgType;
-  /** 四环境端点与密钥 */
+  /** 配对机构 id（同一合作主体的另一角色；单建机构为 undefined） */
+  pairedOrgId?: string;
+  /** 四环境角色端点（1.1/1.3 各自配置） */
   envs: Record<DeployEnv, OrgEnvConfig>;
   /** 备注 */
   note: string;
@@ -113,11 +117,39 @@ export function getAdminOrgConfigs(): AdminOrgConfig[] {
   if (store) return store.orgs;
   const now = new Date().toISOString();
   const seeds: AdminOrgConfig[] = [
-    { id: 'org_seed_huiyin', name: '汇银金融', orgType: 'non_bank_fi', envs: emptyEnvs(), note: '非银金融机构 · SCF 门户合作方', createdAt: now, createdBy: 'system', updatedAt: now },
-    { id: 'org_seed_warehouse', name: '金融机构南通仓', orgType: 'warehouse', envs: emptyEnvs(), note: '保税仓 · WMS 门户合作方', createdAt: now, createdBy: 'system', updatedAt: now },
+    { id: 'org_seed_huiyin', name: '汇银金融', orgType: 'non_bank_fi', pairedOrgId: 'org_seed_warehouse', envs: emptyEnvs(), note: '非银金融机构 · SCF 门户合作方（与金融机构南通仓配对）', createdAt: now, createdBy: 'system', updatedAt: now },
+    { id: 'org_seed_warehouse', name: '金融机构南通仓', orgType: 'warehouse', pairedOrgId: 'org_seed_huiyin', envs: emptyEnvs(), note: '保税仓 · WMS 门户合作方（与汇银金融配对）', createdAt: now, createdBy: 'system', updatedAt: now },
   ];
   writeStore(seeds);
   return seeds;
+}
+
+/** 访问密钥共用存储 key（清单第 3 项——机构对共用，配一次两个角色共享） */
+const SECRETS_KEY = 'rwa_admin_org_secrets';
+
+function readSecrets(): Record<DeployEnv, OrgPairSecrets> {
+  if (typeof window === 'undefined') return { dev: { ...EMPTY_SECRETS }, test: { ...EMPTY_SECRETS }, staging: { ...EMPTY_SECRETS }, prod: { ...EMPTY_SECRETS } };
+  try {
+    const raw = window.localStorage.getItem(SECRETS_KEY);
+    if (!raw) return { dev: { ...EMPTY_SECRETS }, test: { ...EMPTY_SECRETS }, staging: { ...EMPTY_SECRETS }, prod: { ...EMPTY_SECRETS } };
+    const parsed = JSON.parse(raw) as Record<DeployEnv, OrgPairSecrets>;
+    return { dev: parsed.dev ?? { ...EMPTY_SECRETS }, test: parsed.test ?? { ...EMPTY_SECRETS }, staging: parsed.staging ?? { ...EMPTY_SECRETS }, prod: parsed.prod ?? { ...EMPTY_SECRETS } };
+  } catch {
+    return { dev: { ...EMPTY_SECRETS }, test: { ...EMPTY_SECRETS }, staging: { ...EMPTY_SECRETS }, prod: { ...EMPTY_SECRETS } };
+  }
+}
+
+export function getOrgPairSecrets(): Record<DeployEnv, OrgPairSecrets> {
+  return readSecrets();
+}
+
+/** 保存访问密钥（共用——两角色共享；落库 + 广播） */
+export function saveOrgPairSecrets(env: DeployEnv, secrets: OrgPairSecrets): void {
+  if (typeof window === 'undefined') return;
+  const all = readSecrets();
+  all[env] = { ...secrets };
+  window.localStorage.setItem(SECRETS_KEY, JSON.stringify(all));
+  window.dispatchEvent(new CustomEvent(ORG_CONFIGS_EVENT));
 }
 
 export function getAdminOrgConfigById(id: string): AdminOrgConfig | null {
@@ -130,12 +162,74 @@ export function isOrgNameTaken(name: string, excludeId?: string): boolean {
   return getAdminOrgConfigs().some((o) => o.name === normalized && o.id !== excludeId);
 }
 
-/** 新增机构（可同步给该机构建白名单条目） */
+/**
+ * 新增机构（V9.148 配对创建）：一次创建非银金融机构 + 保税仓两个角色（同一合作主体、互为 pairedOrgId）；
+ * 可分别为两个角色同步建白名单条目。访问密钥为机构对共用（saveOrgPairSecrets 单独配置）。
+ */
+export function addAdminOrgConfigPair(input: {
+  /** 主体名（自动派生：{主体名}（非银金融机构）与 {主体名}（保税仓）？——不，直接用主体名作为两卡的机构归属） */
+  name: string;
+  /** 非银金融机构角色显示名（默认 {name}） */
+  fiName?: string;
+  /** 保税仓角色显示名（默认 {name} 保税仓） */
+  warehouseName?: string;
+  note?: string;
+  /** 非银金融机构角色的白名单邮箱（批量） */
+  fiWhitelistEmails?: string;
+  /** 保税仓角色的白名单邮箱（批量） */
+  warehouseWhitelistEmails?: string;
+}): { ok: true; fi: AdminOrgConfig; warehouse: AdminOrgConfig; whitelistAdded: number } | { ok: false; message: string } {
+  const baseName = input.name.trim();
+  if (!baseName) return { ok: false, message: '请填写机构名称' };
+  if (isOrgNameTaken(baseName)) return { ok: false, message: '该机构名称已存在' };
+  const fiName = (input.fiName?.trim() || baseName);
+  const warehouseName = (input.warehouseName?.trim() || `${baseName}（保税仓）`);
+  if (fiName !== baseName && isOrgNameTaken(fiName)) return { ok: false, message: `机构名称「${fiName}」已存在` };
+  if (isOrgNameTaken(warehouseName)) return { ok: false, message: `机构名称「${warehouseName}」已存在` };
+  const now = new Date().toISOString();
+  const fiId = `org_${Date.now()}_fi`;
+  const whId = `org_${Date.now()}_wh`;
+
+  const addWl = (emails: string | undefined, orgType: 'operation_org' | 'bonded_warehouse', belongLabel: string): number => {
+    let added = 0;
+    for (const email of (emails ?? '').split(/[,，\n;；]/).map((s) => s.trim()).filter(Boolean)) {
+      const r = addWhitelistEntry({ email, orgType, belongLabel, note: `${ADMIN_ORG_TYPE_LABELS[orgType === 'operation_org' ? 'non_bank_fi' : 'warehouse']}白名单（机构配置添加）` });
+      if (r.ok) added += 1;
+    }
+    return added;
+  };
+  let whitelistAdded = 0;
+  whitelistAdded += addWl(input.fiWhitelistEmails, 'operation_org', fiName);
+  whitelistAdded += addWl(input.warehouseWhitelistEmails, 'bonded_warehouse', warehouseName);
+
+  const fi: AdminOrgConfig = {
+    id: fiId, name: fiName, orgType: 'non_bank_fi', pairedOrgId: whId,
+    envs: emptyEnvs(), note: input.note?.trim() || '', createdAt: now, createdBy: 'admin', updatedAt: now,
+  };
+  const warehouse: AdminOrgConfig = {
+    id: whId, name: warehouseName, orgType: 'warehouse', pairedOrgId: fiId,
+    envs: emptyEnvs(), note: input.note?.trim() || '', createdAt: now, createdBy: 'admin', updatedAt: now,
+  };
+  writeStore([fi, warehouse, ...getAdminOrgConfigs()]);
+  return { ok: true, fi, warehouse, whitelistAdded };
+}
+
+/** 删除机构对（成对删除；白名单条目不受影响） */
+export function removeAdminOrgConfigPair(orgId: string): { removed: [string, string] | null } {
+  const orgs = getAdminOrgConfigs();
+  const target = orgs.find((o) => o.id === orgId);
+  if (!target) return { removed: null };
+  const ids = [target.id, target.pairedOrgId].filter(Boolean) as string[];
+  const next = orgs.filter((o) => !ids.includes(o.id));
+  writeStore(next);
+  return { removed: [target.id, target.pairedOrgId ?? ''] };
+}
+
+/** 旧单机构新增接口（保留兼容——不再被页面使用） */
 export function addAdminOrgConfig(input: {
   name: string;
   orgType: AdminOrgType;
   note?: string;
-  /** 同步添加白名单条目（邮箱逗号/换行分隔；每条录入白名单表，allowedRoles 不限定） */
   whitelistEmails?: string;
 }): { ok: true; org: AdminOrgConfig; whitelistAdded: number } | { ok: false; message: string } {
   const name = input.name.trim();
