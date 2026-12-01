@@ -134,7 +134,6 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
                 <div className="font-bold text-emerald-800">{recon.closingBalance.toLocaleString('zh-CN')} <span className="text-[10px] text-gray-400">USDC</span></div>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-gray-400">对账口径：链上交易记录 + 复式记账（流出含链上 gas 费）；筛选范围内核对。更多维度统计请导出 Excel 自行核算（第一期不做复杂）。</p>
           </CardContent>
         </Card>
       )}
