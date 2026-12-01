@@ -728,6 +728,8 @@
 
 | V9.139 | 2026-12-01 | 产品经理 | **SCF 注册页删岗位选择（本需求）**：金融机构注册页（/auth/scf/register）首项「岗位」下拉整体移除——注册表单收敛为：邮箱（白名单校验）→ 邮箱验证码 → 密码/确认密码 → 协议勾选；注册账户 role 固定默认 ops_specialist（登录页仍可选岗位登录；白名单条目 allowedRoles 限定可注册角色的机制保留，供后台维护）；随删 whitelistedRolesFor import 与 ChevronDown/User 图标死代码。PRD 5.10 同步 |
 | V9.139 修订一 | 2026-12-01 | 产品经理 | **注册页去重「已有账户？去登录」入口（本需求）**：三个注册页各出现两处登录跳转入口——SCF/WMS 注册页（主按钮下「已有账户？去登录」+ 页脚「已有账号？返回登录」→ /auth 门户总览）与发行方注册页（EmailCodeRegisterForm 表单卡内 + page 层 Quick Login Link）——统一保留**主按钮下/表单卡内的一处**：SCF/WMS 删页脚「已有账号？返回登录」块（Building2 死 import 随删）；发行方注册页删 page 层 Quick Login Link（保留表单组件内的）。验证：三页「已有账户/账号」计数均=1。PRD 5.10 同步 |
+| V9.140 | 2026-12-01 | 产品经理 | **管理后台新增「机构配置」入口（本需求，汇银联合部署清单落地）**：① **机构配置页（/admin/org-config）**——非银金融机构（SCF 门户/org key huiyin）与仓库（WMS 门户/org key wms）两类机构卡片式管理（搜索/分页/新增/删除/端点配置/添加白名单），种子两家（汇银金融·非银/金融机构南通仓·仓库）；② **新增机构同步建白名单注册表**——新增 Dialog 支持批量白名单邮箱（逗号/换行分隔），orgType 按机构类型映射（非银→operation_org、仓库→bonded_warehouse）、机构归属=机构名，另可对既有机构「添加白名单」批量追加；③ **四环境×三项端点配置（清单 1.1/1.3/第 3 项）**——每机构按开发/测试/预生产/生产四环境 Tab 配置：1.1 仓库登录跳转 URL（提供方：仓库）、1.3 登录成功后跳转 Starrysea 的回调页面（提供方：Starrysea，含 */auth/huiyin/callback 路径与 en/zh-TW 前缀变体）、第 3 项访问密钥（api_key/app_key/app_secret 双方约定）；卡片摘要行展示四环境已配置/未配置徽章与白名单条目数；④ 存储 localStorage `rwa_admin_org_configs`（单 key {_v,orgs}+事件广播），侧栏加「机构配置」菜单项（运营看板/机构配置/入驻白名单三项）。数据层新建 admin-org-config.ts；来源文档《汇银联合部署清单.docx》。PRD 新增 5.14 机构配置章 |
+
 
 
 
