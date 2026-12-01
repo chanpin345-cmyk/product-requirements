@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Search, ShieldCheck, Snowflake, RotateCcw, Trash2, Info, Ban } from 'lucide-react';
+import { Plus, Search, ShieldCheck, Snowflake, RotateCcw, Trash2, Ban } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +27,7 @@ import { getOrgAccountByEmail, POSITION_LABELS, type ScfPosition } from '@/lib/s
 
 /**
  * 平台管理后台 · 入驻白名单管理（V9.132）
- * 非银金融机构 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 恢复。
+ * 非银金融机构 / 保税仓两张白名单表，机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 恢复。
  * 白名单表驱动注册白名单：active 放行注册，frozen/locked 拒绝（SCF/WMS 注册页实时校验）。
  */
 
@@ -56,7 +56,7 @@ const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
   frozen: 'bg-amber-50 text-amber-700 border-amber-200',
 };
 
-type TabKey = 'operation_org' | 'bonded_warehouse' | 'intermediary';
+type TabKey = 'operation_org' | 'bonded_warehouse';
 
 /** 机构名 → 机构类型（下拉归属筛选用；未登记的机构名归 unknown） */
 function orgTypeOfOrg(name: string): 'non_bank_fi' | 'warehouse' | 'unknown' {
@@ -108,7 +108,7 @@ export default function AdminWhitelistPage() {
       setBelongFilter(org);
       // 按 org 名匹配白名单条目的 orgType 自动切 Tab
       const hit = getAdminWhitelist().find((e) => e.belongLabel === org);
-      if (hit) setActiveTab(hit.orgType);
+      if (hit && (hit.orgType === 'operation_org' || hit.orgType === 'bonded_warehouse')) setActiveTab(hit.orgType);
     }
   }, [mounted, searchParams]);
 
@@ -154,7 +154,7 @@ export default function AdminWhitelistPage() {
   const handleAdd = () => {
     const result = addWhitelistEntry({
       email: addEmail,
-      orgType: activeTab === 'intermediary' ? 'intermediary' : activeTab,
+      orgType: activeTab,
       belongLabel: addBelong,
       note: addNote,
       allowedRoles: addRoles,
@@ -229,7 +229,6 @@ export default function AdminWhitelistPage() {
         {([
           { key: 'operation_org' as const, label: `非银金融机构 ${counts.operation_org}` },
           { key: 'bonded_warehouse' as const, label: `保税仓 ${counts.bonded_warehouse}` },
-          { key: 'intermediary' as const, label: '中介机构（预留）' },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -245,15 +244,7 @@ export default function AdminWhitelistPage() {
         ))}
       </div>
 
-      {activeTab === 'intermediary' ? (
-        <Card>
-          <CardContent className="py-16 flex flex-col items-center gap-3 text-center">
-            <Info className="h-8 w-8 text-gray-300" />
-            <p className="text-sm text-gray-500">中介机构白名单为规划中能力——数据结构已预留（orgType: 'intermediary'），后续迭代开放。</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
+      <Card>
           <CardHeader className="pb-3">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <CardTitle className="text-base">
@@ -425,13 +416,12 @@ export default function AdminWhitelistPage() {
             <DataPagination currentPage={safePage} pageSize={PAGE_SIZE} totalItems={filtered.length} onPageChange={setPage} />
           </CardContent>
         </Card>
-      )}
 
       {/* 新增 Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>新增{activeTab === 'intermediary' ? '中介机构' : WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单</DialogTitle>
+            <DialogTitle>新增{WHITELIST_ORG_TYPE_LABELS[activeTab]}白名单</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
