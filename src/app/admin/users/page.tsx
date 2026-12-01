@@ -15,6 +15,7 @@ import {
   BANNED_KIND_LABELS,
   type PlatformUserRow,
 } from '@/lib/admin-user-ban';
+import { getOrgAccountByEmail, POSITION_LABELS, type ScfPosition } from '@/lib/scf-roles';
 
 /**
  * 平台管理后台 · 用户管理（V9.142）
@@ -80,27 +81,50 @@ export default function AdminUsersPage() {
           {bans.length === 0 ? (
             <div className="py-8 text-center text-sm text-gray-400">暂无拉黑用户</div>
           ) : (
-            <div className="space-y-2">
-              {bans.map((ban) => (
-                <div key={ban.id} className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50/60 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="font-medium text-gray-900 truncate">{ban.name}</span>
-                      <span className="font-mono text-xs text-gray-500">{ban.email}</span>
-                      <span className="text-[10px] border rounded px-1.5 py-0.5 bg-red-50 text-red-700 border-red-200">{BANNED_KIND_LABELS[ban.kind]}</span>
-                    </div>
-                    <div className="text-xs text-gray-500 mt-0.5">拉黑原因：{ban.reason} · {new Date(ban.bannedAt).toLocaleString('zh-CN')} · 操作人 {ban.bannedBy}</div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-7 text-xs shrink-0"
-                    onClick={() => setUnbanTarget({ email: ban.email, name: ban.name, kind: ban.kind, address: null, banned: true, banReason: ban.reason })}
-                  >
-                    <RotateCcw className="h-3 w-3 mr-1" /> 解除拉黑
-                  </Button>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 border-b">
+                    <th className="pb-2 font-medium">邮箱</th>
+                    <th className="pb-2 font-medium">用户名</th>
+                    <th className="pb-2 font-medium">用户端</th>
+                    <th className="pb-2 font-medium">注册角色</th>
+                    <th className="pb-2 font-medium">拉黑原因</th>
+                    <th className="pb-2 font-medium">拉黑时间</th>
+                    <th className="pb-2 font-medium text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bans.map((ban) => {
+                    const account = mounted ? getOrgAccountByEmail(ban.email) : null;
+                    const roleLabel = account
+                      ? (account.role === 'warehouse_keeper' ? '仓库管理员' : POSITION_LABELS[account.role as ScfPosition] ?? account.role)
+                      : '—';
+                    return (
+                      <tr key={ban.id} className="border-b last:border-0 bg-red-50/40">
+                        <td className="py-2.5 font-mono text-xs text-gray-900">{ban.email}</td>
+                        <td className="py-2.5 text-xs text-gray-700">{ban.name}</td>
+                        <td className="py-2.5">
+                          <span className="text-[10px] border rounded px-1.5 py-0.5 bg-red-50 text-red-700 border-red-200 whitespace-nowrap">{BANNED_KIND_LABELS[ban.kind]}</span>
+                        </td>
+                        <td className="py-2.5 text-xs text-gray-600 whitespace-nowrap">{roleLabel}</td>
+                        <td className="py-2.5 text-xs text-gray-600 max-w-[180px] truncate" title={ban.reason}>{ban.reason}</td>
+                        <td className="py-2.5 text-xs text-gray-500 whitespace-nowrap" title={`操作人 ${ban.bannedBy}`}>{new Date(ban.bannedAt).toLocaleString('zh-CN')}</td>
+                        <td className="py-2.5 text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs shrink-0"
+                            onClick={() => setUnbanTarget({ email: ban.email, name: ban.name, kind: ban.kind, address: null, banned: true, banReason: ban.reason })}
+                          >
+                            <RotateCcw className="h-3 w-3 mr-1" /> 解除拉黑
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>
@@ -111,32 +135,67 @@ export default function AdminUsersPage() {
         <CardHeader className="pb-2">
           <CardTitle className="text-base">平台用户（{users.length}）</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {users.map((user) => (
-            <div key={user.email} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="font-medium text-gray-900 truncate">{user.name}</span>
-                  <span className="font-mono text-xs text-gray-500">{user.email}</span>
-                  <span className="text-[10px] border rounded px-1.5 py-0.5 bg-gray-50 text-gray-600 border-gray-200">{BANNED_KIND_LABELS[user.kind]}</span>
-                  {user.banned && <span className="text-[10px] border rounded px-1.5 py-0.5 bg-red-50 text-red-700 border-red-200">已拉黑</span>}
-                </div>
-                <div className="font-mono text-[10px] text-gray-400 mt-0.5 truncate">{user.address || '—'}</div>
-                {user.banned && <div className="text-[11px] text-red-600 mt-0.5">拉黑原因：{user.banReason}</div>}
-              </div>
-              {user.banned ? (
-                <Button variant="outline" size="sm" className="h-7 text-xs shrink-0" onClick={() => setUnbanTarget(user)}>
-                  <RotateCcw className="h-3 w-3 mr-1" /> 解除拉黑
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700 shrink-0" onClick={() => { setBanTarget(user); setBanReason(''); }}>
-                  <Ban className="h-3 w-3 mr-1" /> 拉黑
-                </Button>
-              )}
-            </div>
-          ))}
-          {users.length === 0 && (
+        <CardContent>
+          {users.length === 0 ? (
             <div className="py-8 text-center text-sm text-gray-400">暂无平台用户（钱包未激活）</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 border-b">
+                    <th className="pb-2 font-medium">邮箱</th>
+                    <th className="pb-2 font-medium">用户名</th>
+                    <th className="pb-2 font-medium">用户端</th>
+                    <th className="pb-2 font-medium">注册角色</th>
+                    <th className="pb-2 font-medium">MPC 地址</th>
+                    <th className="pb-2 font-medium">状态</th>
+                    <th className="pb-2 font-medium text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user) => {
+                    const account = mounted ? getOrgAccountByEmail(user.email) : null;
+                    const roleLabel = account
+                      ? (account.role === 'warehouse_keeper' ? '仓库管理员' : POSITION_LABELS[account.role as ScfPosition] ?? account.role)
+                      : '—';
+                    return (
+                      <tr key={user.email} className={`border-b last:border-0 ${user.banned ? 'bg-red-50/40' : 'hover:bg-gray-50/60'}`}>
+                        <td className="py-2.5 font-mono text-xs text-gray-900">{user.email}</td>
+                        <td className="py-2.5 text-xs text-gray-700">{user.name}</td>
+                        <td className="py-2.5">
+                          <span className="text-[10px] border rounded px-1.5 py-0.5 bg-gray-50 text-gray-600 border-gray-200 whitespace-nowrap">{BANNED_KIND_LABELS[user.kind]}</span>
+                        </td>
+                        <td className="py-2.5 text-xs text-gray-600 whitespace-nowrap">{roleLabel}</td>
+                        <td className="py-2.5 font-mono text-[10px] text-gray-400 max-w-[140px] truncate" title={user.address ?? undefined}>{user.address || '—'}</td>
+                        <td className="py-2.5">
+                          <div className="flex flex-col gap-0.5">
+                            {user.banned ? (
+                              <>
+                                <span className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5 w-fit">已拉黑</span>
+                                <span className="text-[10px] text-red-600 truncate max-w-[160px]" title={user.banReason}>{user.banReason}</span>
+                              </>
+                            ) : (
+                              <span className="text-xs text-gray-500">正常</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          {user.banned ? (
+                            <Button variant="outline" size="sm" className="h-7 text-xs shrink-0" onClick={() => setUnbanTarget(user)}>
+                              <RotateCcw className="h-3 w-3 mr-1" /> 解除拉黑
+                            </Button>
+                          ) : (
+                            <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700 shrink-0" onClick={() => { setBanTarget(user); setBanReason(''); }}>
+                              <Ban className="h-3 w-3 mr-1" /> 拉黑
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
