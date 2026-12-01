@@ -27,7 +27,7 @@ import { getOrgAccountByEmail, POSITION_LABELS, type ScfPosition } from '@/lib/s
 
 /**
  * 平台管理后台 · 入驻白名单管理（V9.132）
- * 非银机构用户邮箱 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 恢复。
+ * 非银金融机构 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 恢复。
  * 白名单表驱动注册白名单：active 放行注册，frozen/locked 拒绝（SCF/WMS 注册页实时校验）。
  */
 
@@ -205,7 +205,7 @@ export default function AdminWhitelistPage() {
       {/* 机构类型 Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200">
         {([
-          { key: 'operation_org' as const, label: `非银机构用户邮箱 ${counts.operation_org}` },
+          { key: 'operation_org' as const, label: `非银金融机构 ${counts.operation_org}` },
           { key: 'bonded_warehouse' as const, label: `保税仓 ${counts.bonded_warehouse}` },
           { key: 'intermediary' as const, label: '中介机构（预留）' },
         ]).map((tab) => (

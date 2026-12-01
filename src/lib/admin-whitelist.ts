@@ -38,7 +38,7 @@ export interface WhitelistEntry {
 }
 
 export const WHITELIST_ORG_TYPE_LABELS: Record<WhitelistOrgType, string> = {
-  operation_org: '运营机构',
+  operation_org: '非银金融机构',
   bonded_warehouse: '保税仓',
   intermediary: '中介机构',
 };
