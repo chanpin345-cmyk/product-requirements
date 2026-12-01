@@ -12,6 +12,7 @@ import {
   type ReconciliationEntry,
 } from '@/lib/wallet-reconciliation';
 import { getMpcWalletAccount, useMpcWalletSignal, type WalletAccountKind } from '@/lib/mpc-wallet';
+import { ExplorerLink } from '@/components/warehouse/explorer-link';
 
 /**
  * 钱包后台 · 财务对账（V9.146，财务后台专用——完全独立系统口径，界面给会计尽量简洁）
@@ -236,7 +237,7 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
                 </td>
                 <td className="px-3 py-2 text-xs text-gray-500 max-w-[180px] truncate" title={e.note}>{e.note || '—'}</td>
                 <td className="px-3 py-2 text-xs text-gray-600 whitespace-nowrap">{e.gasFee > 0 ? e.gasFee.toLocaleString('zh-CN') : '—'}</td>
-                <td className="px-3 py-2 font-mono text-[10px] text-gray-400 max-w-[120px] truncate" title={e.txHash}>{e.txHash.slice(0, 10)}…</td>
+                <td className="px-3 py-2"><ExplorerLink kind="tx" value={e.txHash} label="TxHash" /></td>
               </tr>
             ))}
             {pageEntries.length === 0 && (
