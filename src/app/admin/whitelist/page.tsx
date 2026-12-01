@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Plus, Search, ShieldCheck, Snowflake, Lock, RotateCcw, Trash2, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,8 @@ export default function AdminWhitelistPage() {
   const [mounted, setMounted] = useState(false);
   const wlSignal = useAdminWhitelistSignal();
   const [activeTab, setActiveTab] = useState<TabKey>('operation_org');
+  /** 机构筛选（V9.141：机构配置页跳转带入 ?org=机构名，自动锁定该机构的白名单条目） */
+  const [belongFilter, setBelongFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | WhitelistStatus>('all');
   const [addOpen, setAddOpen] = useState(false);
@@ -90,6 +93,19 @@ export default function AdminWhitelistPage() {
 
   useEffect(() => setMounted(true), []);
 
+  // V9.141：URL 参数 ?org=机构名 → 自动切 Tab 并锁定机构筛选
+  const searchParams = useSearchParams() ?? new URLSearchParams();
+  useEffect(() => {
+    if (!mounted) return;
+    const org = searchParams.get('org');
+    if (org) {
+      setBelongFilter(org);
+      // 按 org 名匹配白名单条目的 orgType 自动切 Tab
+      const hit = getAdminWhitelist().find((e) => e.belongLabel === org);
+      if (hit) setActiveTab(hit.orgType);
+    }
+  }, [mounted, searchParams]);
+
   const entries = useMemo(() => (mounted ? getAdminWhitelist() : []), [mounted, wlSignal, orgAccountsVersion]);
 
   const tabEntries = useMemo(
@@ -99,9 +115,10 @@ export default function AdminWhitelistPage() {
   const filtered = useMemo(() => {
     const kw = search.trim().toLowerCase();
     return tabEntries
+      .filter((e) => (!belongFilter ? true : e.belongLabel === belongFilter))
       .filter((e) => (statusFilter === 'all' ? true : e.status === statusFilter))
       .filter((e) => (!kw ? true : e.email.includes(kw) || e.note.toLowerCase().includes(kw) || e.belongLabel.toLowerCase().includes(kw)));
-  }, [tabEntries, statusFilter, search]);
+  }, [tabEntries, statusFilter, search, belongFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -181,6 +198,21 @@ export default function AdminWhitelistPage() {
           机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结 / 锁定）；active 邮箱可在对应门户自助注册，冻结 / 锁定 / 删除后注册被拒绝。
         </p>
       </div>
+
+      {/* V9.141 机构筛选提示条（机构配置页跳转带入） */}
+      {belongFilter && (
+        <div className="flex items-center gap-2 rounded-lg bg-violet-50 border border-violet-200 px-3 py-2 text-xs text-violet-800">
+          <span>当前查看机构：</span>
+          <span className="font-semibold">{belongFilter}</span>
+          <span className="text-violet-600">的白名单条目（{filtered.length} 条）</span>
+          <button
+            onClick={() => { setBelongFilter(''); setPage(1); }}
+            className="ml-auto text-violet-700 hover:text-violet-900 underline-offset-2 hover:underline font-medium"
+          >
+            查看全部
+          </button>
+        </div>
+      )}
 
       {/* 机构类型 Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200">

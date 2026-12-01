@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Plus, Search, Building2, Trash2, Settings2, Users, Globe } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ import {
 import { toast } from 'sonner';
 import {
   getAdminOrgConfigs, useAdminOrgConfigsSignal, addAdminOrgConfig, removeAdminOrgConfig,
-  saveAdminOrgEnvConfig, addWhitelistEmailsForOrg,
+  saveAdminOrgEnvConfig,
   ADMIN_ORG_TYPE_LABELS, DEPLOY_ENV_LABELS, DEPLOY_ENVS,
   type AdminOrgConfig, type AdminOrgType, type DeployEnv, type OrgEnvConfig,
 } from '@/lib/admin-org-config';
@@ -56,8 +57,6 @@ export default function AdminOrgConfigPage() {
   const [envTab, setEnvTab] = useState<DeployEnv>('dev');
   const [envDraft, setEnvDraft] = useState<OrgEnvConfig>(ENV_FIELD_META.reduce((acc, f) => ({ ...acc, [f.key]: '' }), {}) as OrgEnvConfig);
   const [removeTarget, setRemoveTarget] = useState<AdminOrgConfig | null>(null);
-  const [emailsOrg, setEmailsOrg] = useState<AdminOrgConfig | null>(null);
-  const [emailsInput, setEmailsInput] = useState('');
   const [page, setPage] = useState(1);
 
   useEffect(() => setMounted(true), []);
@@ -122,16 +121,6 @@ export default function AdminOrgConfigPage() {
     setRemoveTarget(null);
   };
 
-  const handleAddEmails = () => {
-    if (!emailsOrg) return;
-    const result = addWhitelistEmailsForOrg(emailsOrg.id, emailsInput);
-    if (result) {
-      toast.success('白名单已更新', { description: `添加 ${result.added} 条${result.skipped > 0 ? `，跳过 ${result.skipped} 条（重复/格式）` : ''}` });
-    }
-    setEmailsOrg(null);
-    setEmailsInput('');
-  };
-
   if (!mounted) return null;
 
   return (
@@ -178,9 +167,9 @@ export default function AdminOrgConfigPage() {
                     <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => openEnvEdit(org)}>
                       <Settings2 className="h-3 w-3 mr-1" /> 端点与密钥
                     </Button>
-                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setEmailsOrg(org); setEmailsInput(''); }}>
+                    <Link href={`/admin/whitelist?org=${encodeURIComponent(org.name)}`} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-xs font-medium transition-colors">
                       <Users className="h-3 w-3 mr-1" /> 添加白名单
-                    </Button>
+                    </Link>
                     <Button variant="ghost" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setRemoveTarget(org)}>
                       <Trash2 className="h-3 w-3" />
                     </Button>
@@ -209,7 +198,12 @@ export default function AdminOrgConfigPage() {
                     })}
                   </div>
                   <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                    <span>白名单注册表：{wlCount} 条</span>
+                    <span>
+                      白名单注册表：
+                      <Link href={`/admin/whitelist?org=${encodeURIComponent(org.name)}`} className="text-violet-600 hover:underline font-medium">
+                        {wlCount} 条
+                      </Link>
+                    </span>
                     <span>·</span>
                     <span>更新于 {new Date(org.updatedAt).toLocaleDateString('zh-CN')}</span>
                   </div>
@@ -330,28 +324,6 @@ export default function AdminOrgConfigPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEnvEditOrg(null)}>取消</Button>
             <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleEnvSave}>保存当前环境配置</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 机构添加白名单 Dialog */}
-      <Dialog open={emailsOrg !== null} onOpenChange={(open) => !open && setEmailsOrg(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>添加白名单 · {emailsOrg?.name}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500">批量添加该机构的白名单注册表条目（orgType 按机构类型映射，机构归属=机构名）</p>
-            <Textarea
-              value={emailsInput}
-              onChange={(e) => setEmailsInput(e.target.value)}
-              placeholder={'bank-bm@rwa.local\nbank-ac-sup@rwa.local（逗号/换行分隔）'}
-              className="min-h-24 font-mono text-xs"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEmailsOrg(null)}>取消</Button>
-            <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleAddEmails}>确认添加</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
