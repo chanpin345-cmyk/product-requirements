@@ -58,6 +58,12 @@ const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
 
 type TabKey = 'operation_org' | 'bonded_warehouse' | 'intermediary';
 
+/** 机构名 → 机构类型（下拉归属筛选用；未登记的机构名归 unknown） */
+function orgTypeOfOrg(name: string): 'non_bank_fi' | 'warehouse' | 'unknown' {
+  if (name.includes('仓') || name.includes('保税')) return 'warehouse';
+  return 'non_bank_fi';
+}
+
 export default function AdminWhitelistPage() {
   const [mounted, setMounted] = useState(false);
   const wlSignal = useAdminWhitelistSignal();
@@ -69,6 +75,8 @@ export default function AdminWhitelistPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [addEmail, setAddEmail] = useState('');
   const [addBelong, setAddBelong] = useState('');
+  // V9.143：机构归属下拉选项（机构配置页的机构清单）
+  const [orgOptions, setOrgOptions] = useState<{ name: string; orgType: 'non_bank_fi' | 'warehouse' }[]>([]);
   const [addNote, setAddNote] = useState('');
   const [addRoles, setAddRoles] = useState<string[]>([]);
   const [removeTarget, setRemoveTarget] = useState<WhitelistEntry | null>(null);
@@ -105,6 +113,20 @@ export default function AdminWhitelistPage() {
   }, [mounted, searchParams]);
 
   const entries = useMemo(() => (mounted ? getAdminWhitelist() : []), [mounted, wlSignal, orgAccountsVersion]);
+
+  // V9.143：机构归属下拉选项（来自机构配置 rwa_admin_org_configs）
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      const raw = localStorage.getItem('rwa_admin_org_configs');
+      const parsed = raw ? JSON.parse(raw) as { _v: number; orgs: { name: string; orgType: 'non_bank_fi' | 'warehouse' }[] } : null;
+      if (parsed && Array.isArray(parsed.orgs)) {
+        setOrgOptions(parsed.orgs.map((o) => ({ name: o.name, orgType: o.orgType })));
+      }
+    } catch {
+      setOrgOptions([]);
+    }
+  }, [mounted, wlSignal]);
 
   const tabEntries = useMemo(
     () => entries.filter((e) => e.orgType === activeTab),
@@ -417,12 +439,17 @@ export default function AdminWhitelistPage() {
             </div>
             <div className="space-y-1.5">
               <Label>机构归属标注</Label>
-              <Input
+              <select
                 value={addBelong}
                 onChange={(e) => setAddBelong(e.target.value)}
-                placeholder={activeTab === 'bonded_warehouse' ? '如：南通保税仓' : '如：汇银金融'}
-              />
-              <p className="text-[11px] text-gray-400">选填——留空默认取机构类型名称</p>
+                className="h-11 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+              >
+                <option value="">默认（{activeTab === 'bonded_warehouse' ? '保税仓' : '非银金融机构'}）</option>
+                {orgOptions.filter((o) => (activeTab === 'bonded_warehouse' ? o.orgType === 'warehouse' : o.orgType === 'non_bank_fi')).map((o) => (
+                  <option key={o.name} value={o.name}>{o.name}</option>
+                ))}
+              </select>
+              <p className="text-[11px] text-gray-400">下拉选择归属机构（来自「机构配置」页）；默认取机构类型名称</p>
             </div>
             <div className="space-y-1.5">
               <Label>备注</Label>
