@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, ArrowRight, Building2, User } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ArrowRight, Building2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useDemoMode } from '@/contexts/demo-mode-context';
 import {
-  INVITE_WHITELIST_EMAILS, isWhitelistedEmail, whitelistedRolesFor, registerOrgAccount, checkAdminWhitelistEmail,
+  INVITE_WHITELIST_EMAILS, isWhitelistedEmail, registerOrgAccount, checkAdminWhitelistEmail,
   POSITION_LABELS, type ScfPosition,
 } from '@/lib/scf-roles';
 import { signFeeAgreement } from '@/lib/platform-fees';
@@ -41,7 +41,6 @@ export default function ScfRegisterPage() {
   const [error, setError] = useState<string | null>(null);
 
   const whitelist = email.trim() ? checkAdminWhitelistEmail(email) : { ok: false as const };
-  const roles = whitelistedRolesFor('huiyin', whitelist.allowedRoles);
 
   /** V9.111 修订一：发送邮箱验证码（演示回显；发送前校验白名单） */
   const handleSendCode = async () => {
@@ -131,25 +130,6 @@ export default function ScfRegisterPage() {
               {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</div>
               )}
-
-              {/* 岗位（下拉 · 两岗四角色配满） */}
-              <div className="space-y-1.5">
-                <Label htmlFor="scf-reg-role">岗位</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <select
-                    id="scf-reg-role"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as ScfPosition)}
-                    className="h-11 w-full rounded-md border border-gray-200 bg-white pl-10 pr-9 text-sm text-gray-900 appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                  >
-                    {roles.map((r) => (
-                      <option key={r.key} value={r.key}>{r.label}（{r.line === 'business' ? '业务线' : '财务线'} · {r.desc}）</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-                </div>
-              </div>
 
               {/* 邮箱（白名单校验） */}
               <div className="space-y-1.5">
