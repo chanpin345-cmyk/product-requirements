@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Search, ShieldCheck, Snowflake, Lock, RotateCcw, Trash2, Info } from 'lucide-react';
+import { Plus, Search, ShieldCheck, Snowflake, RotateCcw, Trash2, Info, Ban } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +27,7 @@ import { getOrgAccountByEmail, POSITION_LABELS, type ScfPosition } from '@/lib/s
 
 /**
  * 平台管理后台 · 入驻白名单管理（V9.132）
- * 运营机构 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 锁定 / 恢复。
+ * 非银机构用户邮箱 / 保税仓两张白名单表（中介机构预留空态），机构提供邮箱 → 后台维护：增 / 删 / 冻结 / 恢复。
  * 白名单表驱动注册白名单：active 放行注册，frozen/locked 拒绝（SCF/WMS 注册页实时校验）。
  */
 
@@ -54,7 +54,6 @@ const ROLE_LABELS: Record<string, string> = Object.fromEntries(
 const STATUS_BADGE_CLASS: Record<WhitelistStatus, string> = {
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   frozen: 'bg-amber-50 text-amber-700 border-amber-200',
-  locked: 'bg-red-50 text-red-700 border-red-200',
 };
 
 type TabKey = 'operation_org' | 'bonded_warehouse' | 'intermediary';
@@ -74,10 +73,9 @@ export default function AdminWhitelistPage() {
   const [addRoles, setAddRoles] = useState<string[]>([]);
   const [removeTarget, setRemoveTarget] = useState<WhitelistEntry | null>(null);
   const [page, setPage] = useState(1);
-  // V9.133 方案 2：冻结限时（选期限，到期自动恢复）；锁定二次确认（无期限）
+  // V9.142 状态收敛：冻结限时/不限期；锁定已删（与冻结重叠）；拉黑移用户管理
   const [freezeTarget, setFreezeTarget] = useState<WhitelistEntry | null>(null);
   const [freezeDays, setFreezeDays] = useState<'3' | '7' | '30' | 'unlimited'>('7');
-  const [lockTarget, setLockTarget] = useState<WhitelistEntry | null>(null);
 
   // 注册账户变化（注册/重置）联动刷新：org-accounts 有独立事件 key，页面级补监听
   const [orgAccountsVersion, setOrgAccountsVersion] = useState(0);
@@ -129,7 +127,6 @@ export default function AdminWhitelistPage() {
     bonded_warehouse: entries.filter((e) => e.orgType === 'bonded_warehouse').length,
     all_active: entries.filter((e) => e.status === 'active').length,
     all_frozen: entries.filter((e) => e.status === 'frozen').length,
-    all_locked: entries.filter((e) => e.status === 'locked').length,
   }), [entries]);
 
   const handleAdd = () => {
@@ -166,15 +163,6 @@ export default function AdminWhitelistPage() {
     setFreezeTarget(null);
   };
 
-  const handleLock = () => {
-    if (!lockTarget) return;
-    const updated = setWhitelistStatus(lockTarget.id, 'locked');
-    if (updated) {
-      toast.success('已锁定', { description: `${lockTarget.email} 已锁定（无期限）——注册将被拒绝，须管理员手动恢复正常` });
-    }
-    setLockTarget(null);
-  };
-
   const handleRestore = (entry: WhitelistEntry) => {
     const updated = setWhitelistStatus(entry.id, 'active');
     if (updated) {
@@ -195,7 +183,7 @@ export default function AdminWhitelistPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">入驻白名单管理</h1>
         <p className="mt-1 text-sm text-gray-500">
-          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结 / 锁定）；active 邮箱可在对应门户自助注册，冻结 / 锁定 / 删除后注册被拒绝。
+          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结）；active 邮箱可在对应门户自助注册；已注册邮箱被冻结 = 不能登录并强制踢出登录态；白名单只拦「注册」——已注册用户的禁用（拉黑）在用户管理操作。
         </p>
       </div>
 
@@ -217,7 +205,7 @@ export default function AdminWhitelistPage() {
       {/* 机构类型 Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200">
         {([
-          { key: 'operation_org' as const, label: `运营机构 ${counts.operation_org}` },
+          { key: 'operation_org' as const, label: `非银机构用户邮箱 ${counts.operation_org}` },
           { key: 'bonded_warehouse' as const, label: `保税仓 ${counts.bonded_warehouse}` },
           { key: 'intermediary' as const, label: '中介机构（预留）' },
         ]).map((tab) => (
@@ -270,7 +258,6 @@ export default function AdminWhitelistPage() {
                 { key: 'all' as const, label: `全部 ${tabEntries.length}` },
                 { key: 'active' as const, label: `正常 ${counts.all_active}` },
                 { key: 'frozen' as const, label: `已冻结 ${counts.all_frozen}` },
-                { key: 'locked' as const, label: `已锁定 ${counts.all_locked}` },
               ]).map((chip) => (
                 <button
                   key={chip.key}
@@ -342,7 +329,6 @@ export default function AdminWhitelistPage() {
                               {new Date(entry.frozenUntil) <= new Date() ? '已到期 · 待恢复' : `${new Date(entry.frozenUntil).toLocaleString('zh-CN')} 自动恢复`}
                             </span>
                           )}
-                          {entry.status === 'locked' && <span className="text-[10px] text-red-500">无期限 · 须手动恢复</span>}
                         </div>
                       </td>
                       <td className="py-2.5">
@@ -372,18 +358,27 @@ export default function AdminWhitelistPage() {
                               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setFreezeTarget(entry); setFreezeDays('7'); }}>
                                 <Snowflake className="h-3 w-3 mr-1" /> 冻结
                               </Button>
-                              <Button variant="outline" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700" onClick={() => setLockTarget(entry)}>
-                                <Lock className="h-3 w-3 mr-1" /> 锁定
-                              </Button>
                             </>
                           ) : (
                             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleRestore(entry)}>
                               <RotateCcw className="h-3 w-3 mr-1" /> 恢复正常
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setRemoveTarget(entry)}>
-                            <Trash2 className="h-3 w-3 mr-1" /> 删除
-                          </Button>
+                          {(() => {
+                            const registered = Boolean(getOrgAccountByEmail(entry.email));
+                            return (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className={`h-7 text-xs ${registered ? 'text-gray-300 cursor-not-allowed' : 'text-red-600 hover:text-red-700 hover:bg-red-50'}`}
+                                disabled={registered}
+                                title={registered ? '已注册的白名单条目不可删除（填错场景仅限未注册条目）——如需禁用该用户请在用户管理拉黑' : undefined}
+                                onClick={() => !registered && setRemoveTarget(entry)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> 删除
+                              </Button>
+                            );
+                          })()}
                         </div>
                       </td>
                     </tr>
@@ -506,30 +501,13 @@ export default function AdminWhitelistPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 锁定二次确认（V9.133 方案 2：无期限，须手动恢复） */}
-      <AlertDialog open={lockTarget !== null} onOpenChange={(open) => !open && setLockTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认锁定该邮箱白名单？</AlertDialogTitle>
-            <AlertDialogDescription>
-              锁定 <span className="font-mono font-semibold">{lockTarget?.email}</span> 后该邮箱无法注册，且<strong>无自动恢复期限</strong>——须管理员手动恢复正常。锁定用于确认违规、欺诈风险等需强处置的场景。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={handleLock}>确认锁定</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       {/* 删除确认 */}
       <AlertDialog open={removeTarget !== null} onOpenChange={(open) => !open && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除该白名单条目？</AlertDialogTitle>
             <AlertDialogDescription>
-              删除后 <span className="font-mono font-semibold">{removeTarget?.email}</span> 将无法在对应门户自助注册；已注册账户不受影响（如需禁用已注册账户请另行处理）。
-              显式删空白名单后系统不会回填种子。
+              删除仅限未注册的白名单条目（填错场景）——删除后 <span className="font-mono font-semibold">{removeTarget?.email}</span> 将无法在对应门户自助注册；显式删空白名单后系统不会回填种子。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

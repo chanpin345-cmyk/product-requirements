@@ -14,7 +14,8 @@ const WHITELIST_EVENT = 'rwa-admin-whitelist-changed';
 const WHITELIST_VERSION = 1;
 
 export type WhitelistOrgType = 'operation_org' | 'bonded_warehouse' | 'intermediary';
-export type WhitelistStatus = 'active' | 'frozen' | 'locked';
+/** V9.142 状态语义收敛：冻结=临时性处置（可指定时长到期自动恢复——支持上线前预录白名单定时生效；不限期=长期冻结）；已注册邮箱被冻结时不能登录并强制踢出登录态；白名单只拦「注册」，已注册用户的禁用走用户管理拉黑 */
+export type WhitelistStatus = 'active' | 'frozen';
 
 export interface WhitelistEntry {
   id: string;
@@ -45,7 +46,6 @@ export const WHITELIST_ORG_TYPE_LABELS: Record<WhitelistOrgType, string> = {
 export const WHITELIST_STATUS_LABELS: Record<WhitelistStatus, string> = {
   active: '正常',
   frozen: '已冻结',
-  locked: '已锁定',
 };
 
 /** 旧白名单 org key 兼容映射（注册页/注册账户体系使用 'huiyin' | 'wms'） */
@@ -257,9 +257,6 @@ export function checkAdminWhitelistEmail(email: string): WhitelistCheckResult {
     }
     const untilText = hit.frozenUntil ? `，${new Date(hit.frozenUntil).toLocaleString('zh-CN')} 自动恢复` : '';
     return { ...base, message: `该邮箱白名单已被冻结${hit.statusReason ? `（${hit.statusReason}）` : ''}${untilText}，注册被拒绝——请联系平台管理员解冻` };
-  }
-  if (hit.status === 'locked') {
-    return { ...base, message: `该邮箱白名单已被锁定${hit.statusReason ? `（${hit.statusReason}）` : ''}，注册被拒绝——请联系平台管理员处理` };
   }
   return { ok: true, org, orgType: hit.orgType, note: hit.note, allowedRoles: hit.allowedRoles };
 }

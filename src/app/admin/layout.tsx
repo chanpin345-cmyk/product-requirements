@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, Shield, LayoutDashboard, ShieldCheck, ChevronLeft, LogIn, LogOut, Globe } from 'lucide-react';
+import { Users, Building2, Shield, LayoutDashboard, ShieldCheck, ChevronLeft, LogIn, LogOut, Globe } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { getAdminSessionInfo, clearAdminLogin } from '@/lib/admin-auth';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ const NAV_SECTIONS = [
     items: [
       { href: '/admin', label: '运营看板', icon: LayoutDashboard },
       { href: '/admin/org-config', label: '机构配置', icon: Building2 },
+      { href: '/admin/users', label: '用户管理', icon: Users },
       { href: '/admin/whitelist', label: '入驻白名单', icon: ShieldCheck },
     ],
   },
