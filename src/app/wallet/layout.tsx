@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Wallet, Menu, X, LogIn, LogOut } from 'lucide-react';
+import { Scale, Wallet, Menu, X, LogIn, LogOut } from 'lucide-react';
 import { getWalletConsoleSessionInfo, clearWalletConsoleLogin, type WalletConsoleSessionInfo } from '@/lib/wallet-console-auth';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +15,10 @@ import { cn } from '@/lib/utils';
 const NAV_SECTIONS = [
   {
     title: '钱包后台',
-    items: [{ href: '/wallet', label: '钱包总览', icon: Wallet }],
+    items: [
+      { href: '/wallet', label: '钱包总览', icon: Wallet },
+      { href: '/wallet/reconciliation', label: '财务对账', icon: Scale },
+    ],
   },
 ];
 
@@ -160,7 +163,7 @@ export default function WalletConsoleLayout({ children }: { children: React.Reac
               <Wallet className="h-4 w-4 text-sky-600" />
               <span>Starrysea 钱包后台</span>
               <span className="text-gray-300">/</span>
-              <span className="text-gray-900 font-medium">钱包总览</span>
+              <span className="text-gray-900 font-medium">{pathname === '/wallet/reconciliation' ? '财务对账' : '钱包总览'}</span>
             </div>
           </div>
         </header>

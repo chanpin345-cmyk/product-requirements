@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { formatUsdcAmount } from '@/lib/decimal-rules';
-import { Scale, Wallet, Coins, ArrowLeftRight, Download, History, Users, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy, LogOut } from 'lucide-react';
+import { Wallet, Coins, ArrowLeftRight, Download, History, Users, ArrowLeft, ArrowDownLeft, ArrowUpRight, Copy, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +15,6 @@ import { WalletTransferPanel } from './wallet-transfer-panel';
 import { WalletRecordsPanel } from './wallet-records-panel';
 import { WalletAssetsPanel } from './wallet-assets-panel';
 import { WalletContactsPanel } from './wallet-contacts-panel';
-import { WalletReconciliationPanel } from './wallet-reconciliation-panel';
 import { WalletTransferDetailDialog } from './wallet-transfer-detail-dialog';
 
 /**
@@ -148,14 +147,13 @@ export function WalletDashboard({ account, accountLabel, boundEmail }: {
             <TabsTrigger value="receive" className="gap-1 text-xs"><Download className="h-3.5 w-3.5" />收款</TabsTrigger>
             <TabsTrigger value="records" className="gap-1 text-xs"><History className="h-3.5 w-3.5" />记录</TabsTrigger>
             <TabsTrigger value="contacts" className="gap-1 text-xs"><Users className="h-3.5 w-3.5" />联系人</TabsTrigger>
-            <TabsTrigger value="reconciliation" className="gap-1 text-xs"><Scale className="h-3.5 w-3.5" />对账</TabsTrigger>
+
           </TabsList>
           <TabsContent value="assets"><WalletAssetsPanel account={account} onAssetClick={(symbol) => setDetailSymbol(symbol)} /></TabsContent>
           <TabsContent value="transfer"><WalletTransferPanel account={account} preselectSymbol={transferPreselect} /></TabsContent>
           <TabsContent value="receive"><WalletTransferPanel account={account} mode="receive" /></TabsContent>
           <TabsContent value="records"><WalletRecordsPanel account={account} /></TabsContent>
           <TabsContent value="contacts"><WalletContactsPanel account={account} /></TabsContent>
-          <TabsContent value="reconciliation"><WalletReconciliationPanel account={account} /></TabsContent>
         </Tabs>
       )}
     </div>
