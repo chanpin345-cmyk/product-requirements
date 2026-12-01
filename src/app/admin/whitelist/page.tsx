@@ -428,7 +428,7 @@ export default function AdminWhitelistPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>机构邮箱 <span className="text-red-500">*</span></Label>
+              <Label>机构用户邮箱 <span className="text-red-500">*</span></Label>
               <Input
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
