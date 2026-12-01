@@ -109,7 +109,7 @@ export function WalletReconciliationPanel({ account }: { account: WalletAccountK
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center justify-between">
-              复式记账核对（USDC）
+              记账核对（USDC）
               <span className={`text-xs font-medium border rounded px-2 py-0.5 ${recon.checkOk ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-red-700 border-red-200 bg-red-50'}`}>
                 {recon.checkOk ? '✓ 期初 + 流入 − 流出 = 期末 · 勾稽一致' : '✗ 勾稽不平——请核查流水'}
               </span>
