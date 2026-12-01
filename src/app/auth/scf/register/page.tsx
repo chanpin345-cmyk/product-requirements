@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ArrowRight, Building2 } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, ArrowRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -245,11 +245,6 @@ export default function ScfRegisterPage() {
           )}
         </div>
 
-        <div className="pb-6 text-center">
-          <Link href="/auth" className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-600">
-            <Building2 className="h-3.5 w-3.5" /> 已有账号？返回登录
-          </Link>
-        </div>
       </div>
     </div>
   );

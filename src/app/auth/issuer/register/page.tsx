@@ -32,14 +32,6 @@ export default function IssuerRegisterPage() {
             <IssuerRegisterForm />
           </Suspense>
           
-          {/* Quick Login Link */}
-          <div className="text-center mt-4">
-            <span className="text-sm text-gray-500">已有账户？</span>
-            <Link href="/auth/issuer/login" className="text-sm text-indigo-600 hover:text-indigo-700 font-medium ml-1">
-              去登录
-            </Link>
-          </div>
-
           {/* Back to Home */}
           <div className="text-center mt-6">
             <Link href="/" className="text-sm text-gray-500 hover:text-indigo-600">
