@@ -751,7 +751,6 @@ const onboardingRecord = registeredIntermediary
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">中介机构任务中心</h1>
-          <p className="mt-1 text-gray-500">新注册机构默认暂无业务数据，请先补齐企业材料并提交审核，状态将更新为审核中。</p>
         </div>
 
         <Card className={isRejected ? 'border-red-200 bg-red-50/70' : 'border-amber-200 bg-amber-50/70'}>

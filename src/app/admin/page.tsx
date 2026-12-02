@@ -36,7 +36,6 @@ export default function AdminDashboardPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">B 端运营数据看板</h1>
-            <p className="mt-1 text-sm text-gray-500">运营机构 / 保税仓授信 · 质押 · 入驻实时聚合</p>
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-4">
@@ -56,7 +55,6 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">B 端运营数据看板</h1>
-          <p className="mt-1 text-sm text-gray-500">运营机构 / 保税仓授信 · 质押 · 入驻实时聚合</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* V9.138 机构筛选：查看指定金融机构的数据 */}

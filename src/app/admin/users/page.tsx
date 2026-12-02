@@ -158,9 +158,6 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">用户管理</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          全平台**已注册**用户清单与拉黑（表格格式与字段与入驻白名单页一致，操作列仅为拉黑/解除拉黑；未注册白名单条目不在此显示，管理在入驻白名单页）：拉黑 = 账户保留、操作不了（登录被拒 + 已登录强制踢登录态），并同步冻结白名单状态；解除同步恢复。
-        </p>
       </div>
 
       {/* 黑名单外用户（不在白名单的已拉黑记录） */}

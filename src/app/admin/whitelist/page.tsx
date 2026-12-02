@@ -204,9 +204,6 @@ export default function AdminWhitelistPage() {
       {/* 标题行 */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">入驻白名单管理</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          机构提供邮箱 → 平台维护白名单表（增 / 删 / 冻结）；active 邮箱可在对应门户自助注册；白名单只拦「注册」——已注册用户的冻结/禁用（拉黑）在用户管理操作，此处冻结仅对未注册邮箱。
-        </p>
       </div>
 
       {/* V9.141 机构筛选提示条（机构配置页跳转带入） */}
