@@ -60,7 +60,7 @@ export default function AdminOrgConfigPage() {
   const [addFiEmails, setAddFiEmails] = useState('');
   const [addWhEmails, setAddWhEmails] = useState('');
   const [envEditOrg, setEnvEditOrg] = useState<AdminOrgConfig | null>(null);
-  const [envTab, setEnvTab] = useState<DeployEnv>('dev');
+
   const [envDraft, setEnvDraft] = useState<OrgEnvConfig>({ warehouseLoginUrl: '', callbackPageUrl: '' });
   const [secretsDraft, setSecretsDraft] = useState<OrgPairSecrets>({ apiKey: '', appKey: '', appSecret: '' });
   const [removeTarget, setRemoveTarget] = useState<AdminOrgConfig | null>(null);
@@ -109,18 +109,17 @@ export default function AdminOrgConfigPage() {
 
   const openEnvEdit = (org: AdminOrgConfig) => {
     setEnvEditOrg(org);
-    setEnvTab('dev');
     setEnvDraft({ ...org.envs.dev });
     setSecretsDraft({ ...getOrgPairSecrets().dev });
   };
 
   const handleEnvSave = () => {
     if (!envEditOrg) return;
-    const updated = saveAdminOrgEnvConfig(envEditOrg.id, envTab, envDraft);
+    const updated = saveAdminOrgEnvConfig(envEditOrg.id, 'dev', envDraft);
     // 访问密钥为机构对共用——保存一次两角色共享
-    saveOrgPairSecrets(envTab, secretsDraft);
+    saveOrgPairSecrets('dev', secretsDraft);
     if (updated) {
-      toast.success('配置已保存', { description: `${envEditOrg.name} · ${DEPLOY_ENV_LABELS[envTab]} 端点已更新；访问密钥（共用）已保存` });
+      toast.success('配置已保存', { description: `${envEditOrg.name} · 开发环境端点已更新；访问密钥（共用）已保存` });
       setEnvEditOrg(updated);
     }
   };
@@ -306,20 +305,6 @@ export default function AdminOrgConfigPage() {
               端点与密钥 · {envEditOrg?.name}
             </DialogTitle>
           </DialogHeader>
-          {/* 四环境 Tab */}
-          <div className="flex items-center gap-2 border-b border-gray-200">
-            {DEPLOY_ENVS.map((env) => (
-              <button
-                key={env}
-                onClick={() => { setEnvTab(env); setEnvDraft({ ...envEditOrg!.envs[env] }); setSecretsDraft({ ...getOrgPairSecrets()[env] }); }}
-                className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
-                  envTab === env ? 'border-violet-600 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
-              >
-                {DEPLOY_ENV_LABELS[env]}
-              </button>
-            ))}
-          </div>
           <div className="space-y-3">
             {ROLE_ENV_FIELDS.filter((f) => envEditOrg && f.roles.includes(envEditOrg.orgType)).map((field) => (
               <div className="space-y-1.5" key={field.key}>
