@@ -138,9 +138,6 @@ export default function AdminOrgConfigPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">机构配置</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          非银金融机构 / 仓库两类机构的配置入口：新增机构可同步添加白名单注册表；按开发/测试/预生产/生产四环境配置仓库登录跳转 URL（1.1）、登录成功回调页面（1.3）与访问密钥（第 3 项）。
-        </p>
       </div>
 
       {/* 工具行 */}
