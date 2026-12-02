@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Search, Building2, Trash2, Settings2, Users, Globe } from 'lucide-react';
+import { Plus, Search, Building2, Trash2, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,9 +19,8 @@ import {
 import { toast } from 'sonner';
 import {
   getAdminOrgConfigs, useAdminOrgConfigsSignal, addAdminOrgConfigPair, removeAdminOrgConfigPair,
-  saveAdminOrgEnvConfig, getOrgPairSecrets, saveOrgPairSecrets,
-  ADMIN_ORG_TYPE_LABELS, DEPLOY_ENV_LABELS, DEPLOY_ENVS,
-  type AdminOrgConfig, type AdminOrgType, type DeployEnv, type OrgEnvConfig, type OrgPairSecrets,
+  ADMIN_ORG_TYPE_LABELS,
+  type AdminOrgConfig, type AdminOrgType,
 } from '@/lib/admin-org-config';
 import { getAdminWhitelist, useAdminWhitelistSignal } from '@/lib/admin-whitelist';
 
@@ -34,18 +33,7 @@ import { getAdminWhitelist, useAdminWhitelistSignal } from '@/lib/admin-whitelis
 
 const PAGE_SIZE = 10;
 
-/** 角色端点字段（清单 1.1/1.3——各角色自配；仓库角色含 1.1，非银角色只有 1.3） */
-const ROLE_ENV_FIELDS: { key: keyof OrgEnvConfig; label: string; source: string; placeholder: string; roles: AdminOrgType[] }[] = [
-  { key: 'warehouseLoginUrl', label: '仓库登录跳转 URL（清单 1.1）', source: '提供方：仓库', placeholder: 'https://cds.candasupply.com:8443/', roles: ['warehouse'] },
-  { key: 'callbackPageUrl', label: '登录成功后跳转 Starrysea 的回调页面（清单 1.3）', source: '提供方：Starrysea', placeholder: 'https://dev.starrysea.io/*/auth/huiyin/callback', roles: ['non_bank_fi', 'warehouse'] },
-];
 
-/** 第 3 项 访问密钥字段（机构对共用——配一次） */
-const SECRET_FIELDS: { key: keyof OrgPairSecrets; label: string; placeholder: string }[] = [
-  { key: 'apiKey', label: 'api_key', placeholder: 'wh-dev-key' },
-  { key: 'appKey', label: 'app_key', placeholder: 'S6EvZEBNHoHblapW' },
-  { key: 'appSecret', label: 'app_secret', placeholder: '（安全数据，线下发送）' },
-];
 
 export default function AdminOrgConfigPage() {
   const [mounted, setMounted] = useState(false);
@@ -59,10 +47,6 @@ export default function AdminOrgConfigPage() {
   const [addNote, setAddNote] = useState('');
   const [addFiEmails, setAddFiEmails] = useState('');
   const [addWhEmails, setAddWhEmails] = useState('');
-  const [envEditOrg, setEnvEditOrg] = useState<AdminOrgConfig | null>(null);
-  const [envTab, setEnvTab] = useState<DeployEnv>('dev');
-  const [envDraft, setEnvDraft] = useState<OrgEnvConfig>({ warehouseLoginUrl: '', callbackPageUrl: '' });
-  const [secretsDraft, setSecretsDraft] = useState<OrgPairSecrets>({ apiKey: '', appKey: '', appSecret: '' });
   const [removeTarget, setRemoveTarget] = useState<AdminOrgConfig | null>(null);
   const [page, setPage] = useState(1);
 
@@ -96,7 +80,7 @@ export default function AdminOrgConfigPage() {
       return;
     }
     toast.success('机构对已创建', {
-      description: `${result.fi.name}（非银金融机构）与 ${result.warehouse.name}（保税仓）已创建${result.whitelistAdded > 0 ? `，同步添加 ${result.whitelistAdded} 条白名单注册表条目` : ''}——访问密钥为两角色共用，可在「端点与密钥」配置`,
+      description: `${result.fi.name}（非银金融机构）与 ${result.warehouse.name}（保税仓）已创建${result.whitelistAdded > 0 ? `，同步添加 ${result.whitelistAdded} 条白名单注册表条目` : ''}`,
     });
     setAddOpen(false);
     setAddName('');
@@ -105,24 +89,6 @@ export default function AdminOrgConfigPage() {
     setAddNote('');
     setAddFiEmails('');
     setAddWhEmails('');
-  };
-
-  const openEnvEdit = (org: AdminOrgConfig) => {
-    setEnvEditOrg(org);
-    setEnvTab('dev');
-    setEnvDraft({ ...org.envs.dev });
-    setSecretsDraft({ ...getOrgPairSecrets().dev });
-  };
-
-  const handleEnvSave = () => {
-    if (!envEditOrg) return;
-    const updated = saveAdminOrgEnvConfig(envEditOrg.id, envTab, envDraft);
-    // 访问密钥为机构对共用——保存一次两角色共享
-    saveOrgPairSecrets(envTab, secretsDraft);
-    if (updated) {
-      toast.success('配置已保存', { description: `${envEditOrg.name} · ${DEPLOY_ENV_LABELS[envTab]} 端点已更新；访问密钥（共用）已保存` });
-      setEnvEditOrg(updated);
-    }
   };
 
   const handleRemove = () => {
@@ -141,7 +107,7 @@ export default function AdminOrgConfigPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">机构配置</h1>
         <p className="mt-1 text-sm text-gray-500">
-          非银金融机构 / 仓库两类机构的配置入口：新增机构可同步添加白名单注册表；按开发/测试/预生产/生产四环境配置仓库登录跳转 URL（1.1）、登录成功回调页面（1.3）与访问密钥（第 3 项）。
+          非银金融机构 / 仓库两类机构的配置入口：新增机构（配对创建）可同步添加白名单注册表。
         </p>
       </div>
 
@@ -177,9 +143,6 @@ export default function AdminOrgConfigPage() {
                     <Badge className="bg-violet-50 text-violet-700 border-violet-200 shrink-0">{ADMIN_ORG_TYPE_LABELS[org.orgType]}</Badge>
                   </CardTitle>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => openEnvEdit(org)}>
-                      <Settings2 className="h-3 w-3 mr-1" /> 端点与密钥
-                    </Button>
                     <Link href={`/admin/whitelist?org=${encodeURIComponent(org.name)}`} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground h-7 px-2.5 text-xs font-medium transition-colors">
                       <Users className="h-3 w-3 mr-1" /> 添加白名单
                     </Link>
@@ -191,35 +154,15 @@ export default function AdminOrgConfigPage() {
               </CardHeader>
               <CardContent className="space-y-2.5">
                 {org.note && <p className="text-xs text-gray-500">{org.note}</p>}
-                {/* 端点配置状态摘要（四环境 × 1.1/1.3/密钥） */}
-                <div className="rounded-lg border bg-gray-50/60 px-3 py-2 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
-                    <Globe className="h-3 w-3" /> 端点配置（四环境 × 1.1/1.3；访问密钥共用）
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 items-center">
-                    {DEPLOY_ENVS.map((env) => {
-                      const cfg = org.envs[env];
-                      const filled = Boolean(cfg.warehouseLoginUrl || cfg.callbackPageUrl);
-                      return (
-                        <span
-                          key={env}
-                          className={`text-[10px] border rounded px-1.5 py-0.5 ${filled ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-gray-400 border-gray-200'}`}
-                        >
-                          {env}: {filled ? '已配置' : '未配置'}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <div className="flex items-center gap-2 text-[10px] text-gray-400">
-                    <span>
-                      白名单注册表：
-                      <Link href={`/admin/whitelist?org=${encodeURIComponent(org.name)}`} className="text-violet-600 hover:underline font-medium">
-                        {wlCount} 条
-                      </Link>
-                    </span>
-                    <span>·</span>
-                    <span>更新于 {new Date(org.updatedAt).toLocaleDateString('zh-CN')}</span>
-                  </div>
+                <div className="flex items-center gap-2 text-[10px] text-gray-400">
+                  <span>
+                    白名单注册表：
+                    <Link href={`/admin/whitelist?org=${encodeURIComponent(org.name)}`} className="text-violet-600 hover:underline font-medium">
+                      {wlCount} 条
+                    </Link>
+                  </span>
+                  <span>·</span>
+                  <span>更新于 {new Date(org.updatedAt).toLocaleDateString('zh-CN')}</span>
                 </div>
               </CardContent>
             </Card>
@@ -295,77 +238,13 @@ export default function AdminOrgConfigPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 端点与密钥配置 Dialog（四环境 Tab × 1.1/1.3/第 3 项） */}
-      <Dialog open={envEditOrg !== null} onOpenChange={(open) => !open && setEnvEditOrg(null)}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Settings2 className="h-4 w-4 text-violet-600" />
-              端点与密钥 · {envEditOrg?.name}
-            </DialogTitle>
-          </DialogHeader>
-          {/* 四环境 Tab */}
-          <div className="flex items-center gap-2 border-b border-gray-200">
-            {DEPLOY_ENVS.map((env) => (
-              <button
-                key={env}
-                onClick={() => { setEnvTab(env); setEnvDraft({ ...envEditOrg!.envs[env] }); setSecretsDraft({ ...getOrgPairSecrets()[env] }); }}
-                className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors ${
-                  envTab === env ? 'border-violet-600 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
-              >
-                {DEPLOY_ENV_LABELS[env]}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-3">
-            {ROLE_ENV_FIELDS.filter((f) => envEditOrg && f.roles.includes(envEditOrg.orgType)).map((field) => (
-              <div className="space-y-1.5" key={field.key}>
-                <Label className="flex items-center justify-between">
-                  <span>{field.label}</span>
-                  <span className="text-[10px] text-gray-400 font-normal">{field.source}</span>
-                </Label>
-                <Input
-                  value={envDraft[field.key] ?? ''}
-                  onChange={(e) => setEnvDraft({ ...envDraft, [field.key]: e.target.value })}
-                  placeholder={field.placeholder}
-                  className="font-mono text-xs"
-                />
-              </div>
-            ))}
-            {/* 第 3 项 访问密钥（机构对共用——配一次两角色共享） */}
-            <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm">访问密钥（清单第 3 项 · 两角色共用）</Label>
-                <span className="text-[10px] text-gray-400">双方约定 · 配一次</span>
-              </div>
-              {SECRET_FIELDS.map((field) => (
-                <div className="space-y-1" key={field.key}>
-                  <Label className="text-xs text-gray-600">{field.label}</Label>
-                  <Input
-                    value={secretsDraft[field.key]}
-                    onChange={(e) => setSecretsDraft({ ...secretsDraft, [field.key]: e.target.value })}
-                    placeholder={field.placeholder}
-                    className="font-mono text-xs"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEnvEditOrg(null)}>取消</Button>
-            <Button className="bg-violet-600 hover:bg-violet-700" onClick={handleEnvSave}>保存当前环境配置</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* 删除确认 */}
       <AlertDialog open={removeTarget !== null} onOpenChange={(p) => !p && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除该机构配置？</AlertDialogTitle>
             <AlertDialogDescription>
-              删除后 <span className="font-semibold">{removeTarget?.name}</span> 的端点与密钥配置将一并移除；其名下白名单条目不受影响（白名单独立维护）。
+              删除后 <span className="font-semibold">{removeTarget?.name}</span> 将被移除（成对删除，含其配对机构）；其名下白名单条目不受影响（白名单独立维护）。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
