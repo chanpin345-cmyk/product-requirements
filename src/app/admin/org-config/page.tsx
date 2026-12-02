@@ -37,7 +37,6 @@ const PAGE_SIZE = 10;
 /** 角色端点字段（清单 1.1/1.3——各角色自配；仓库角色含 1.1，非银角色只有 1.3） */
 const ROLE_ENV_FIELDS: { key: keyof OrgEnvConfig; label: string; source: string; placeholder: string; roles: AdminOrgType[] }[] = [
   { key: 'warehouseLoginUrl', label: '仓库登录跳转 URL（清单 1.1）', source: '提供方：仓库', placeholder: 'https://cds.candasupply.com:8443/', roles: ['warehouse'] },
-  { key: 'callbackPageUrl', label: '登录成功后跳转 Starrysea 的回调页面（清单 1.3）', source: '提供方：Starrysea', placeholder: 'https://dev.starrysea.io/*/auth/huiyin/callback', roles: ['non_bank_fi', 'warehouse'] },
 ];
 
 /** 第 3 项 访问密钥字段（机构对共用——配一次） */
