@@ -12,7 +12,7 @@ import {
   INVITE_WHITELIST_EMAILS, isWhitelistedEmail, whitelistedRolesFor, registerOrgAccount, checkAdminWhitelistEmail,
 } from '@/lib/scf-roles';
 import { requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
-import { OrgRegisterAgreementCheckbox } from '@/components/common/org-service-agreement';
+import { BondedWarehouseAgreementCheckbox } from '@/components/common/bonded-warehouse-agreement';
 
 /**
  * 金融机构南通仓 · 仓库管理系统（WMS）· 白名单邀请注册（V9.113 · V9.111 修订一：结构对齐注册页参考稿）
@@ -224,11 +224,10 @@ export default function WmsRegisterPage() {
                 </div>
               </div>
 
-              {/* 平台协议勾选（灰底条 · 严禁默认勾选 · 协议可查看预览）：用户服务协议 */}
-              <OrgRegisterAgreementCheckbox
+              {/* 保税仓端用户注册与服务协议勾选（灰底条 · 严禁默认勾选 · 可查看预览）——不勾选不能注册 */}
+              <BondedWarehouseAgreementCheckbox
                 checked={registerAgreement}
                 onChecked={(v) => { setRegisterAgreement(v); if (error) setError(null); }}
-                kinds={['user']}
               />
 
               {/* 全宽琥珀提交钮 */}
