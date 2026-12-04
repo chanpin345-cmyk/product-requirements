@@ -746,6 +746,8 @@
 
 | V9.151 修订一 | 2026-12-03 | 产品经理 | **钱包激活向导删「平台付费服务协议」勾选模块（本需求）**：商户创建钱包第 2 步确认区仅保留 V9.151 双协议勾选（《商户端用户注册与服务协议》+《平台钱包使用协议》）——PlatformFeeAgreementCheckbox 移除、feeAgreementSigned state 删、确认激活按钮校验收敛为双协议两条件（disabled=未勾注册协议 OR 未勾钱包协议）、confirmRecoveryAndActivate 兜底校验同步删付费协议分支与 signFeeAgreement 留痕调用（platform-fee-agreement.tsx 组件与 platform-fees.ts 数据层保留——汇银联合登录授权页与 SCF 注册页两处入口不动）。验证：激活第 2 步无付费协议模块、双协议勾选后完整激活流程走通（钱包重建成功）。PRD 5.13 钱包激活同步 |
 
+| V9.152 | 2026-12-04 | 产品经理 | **非银金融机构端双协议接入（本需求，依据《非银金融机构端用户注册与服务协议.pdf》与《平台钱包使用协议_非银金融机构端.pdf》香港合规版 V1.0 · 2026-12-02）**：① **SCF 注册页（/auth/scf/register）注册时须勾选同意《非银金融机构端用户注册与服务协议》**才能完成注册——新组件 nbfi-agreements.tsx（NbfiRegisterAgreementCheckbox 单勾 + NbfiAgreementPreviewDialog 预览：注册协议七条+两附件摘编——独立持牌放债人牌照/业务流程与独立职责/平台责任上限港币 10,000/HKIAC 仲裁·香港·中文；替换原通用 OrgRegisterAgreementCheckbox，org-service-agreement.tsx 删除）；② **SCF 钱包激活向导（huiyin 账户）创建钱包时须勾选同意《平台钱包使用协议》（非银端）**才能完成钱包创建——wallet-activation-panel.tsx 按账户区分协议勾选：merchant=双协议（V9.151 不变）、huiyin=仅钱包协议单勾（NbfiWalletAgreementCheckbox，注册协议已在注册页签署；钱包协议十条摘编：MPC 自托管 2-of-2/放款服务费 0.3% 同笔扣除不动放款本金/年度基础服务费 USD 100·合格业务事件免收/出金服务费不适用非银端/责任上限港币 10,000）；确认激活按钮与兜底校验同步分支。验证：注册页未勾报错+预览弹窗+完整注册成功；huiyin 激活向导仅显钱包协议、完整激活流程走通；tsc 零错误。PRD 5.10/5.13 同步 |
+
 
 
 

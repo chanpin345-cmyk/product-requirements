@@ -18,6 +18,7 @@ import {
 import { DEMO_TOTP_CODE, verifyTOTP } from '@/lib/totp';
 import { TotpQrCode } from '@/components/wallet/totp-qr-code';
 import { MerchantWalletAgreementsCheckbox } from '@/components/common/merchant-wallet-agreements';
+import { NbfiWalletAgreementCheckbox } from '@/components/common/nbfi-agreements';
 
 /**
  * 钱包激活向导（共享组件，商户/金融机构/平台三账户复用）：
@@ -57,10 +58,11 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // V9.112 平台付费协议：勾选=签字（法律效力 · 严禁默认勾选）——签署留痕随激活落库；已签署（换绑/恢复场景）自动回显
   // V9.151 商户端双协议：《商户端用户注册与服务协议》+《平台钱包使用协议》——均须勾选才能创建钱包
   const [merchantRegAgreed, setMerchantRegAgreed] = useState(false);
   const [merchantWalletAgreed, setMerchantWalletAgreed] = useState(false);
+  // V9.152 非银金融机构（huiyin）：创建/激活钱包须勾选《平台钱包使用协议》（注册协议已在 SCF 注册页签署）
+  const [nbfiWalletAgreed, setNbfiWalletAgreed] = useState(false);
   /** V9.23：创建 / 恢复进行中加载态（'create' | 'recover' | null） */
   const [provisioning, setProvisioning] = useState<'create' | 'recover' | null>(null);
   const [provisionProgress, setProvisionProgress] = useState(0);
@@ -300,9 +302,13 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
     setSubmitting(true);
     try {
       await runProvisioning('create');
-      // V9.151 商户端双协议兜底：两份文件须同时勾选
-      if (!merchantRegAgreed || !merchantWalletAgreed) {
+      // V9.151/V9.152 协议兜底：商户双协议 / 非银钱包协议（按账户区分）
+      if (account === 'merchant' && (!merchantRegAgreed || !merchantWalletAgreed)) {
         setError('请先阅读并勾选同意《商户端用户注册与服务协议》与《平台钱包使用协议》（勾选即视为电子签字）');
+        return;
+      }
+      if (account === 'huiyin' && !nbfiWalletAgreed) {
+        setError('请先阅读并勾选同意《平台钱包使用协议》（勾选即视为电子签字）');
         return;
       }
       activateWallet(account, {
@@ -667,14 +673,22 @@ export function WalletActivationPanel({ account, accountLabel, onActivated, boun
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span>该口令将用于钱包丢失后的找回功能（恢复流程需校验），请务必妥善保存；下一步将强制下载口令文件备份。</span>
               </div>
-              {/* V9.151 商户端双协议：勾选=签字（法律效力 · 严禁默认勾选）——两份均须勾选才能创建钱包 */}
-              <MerchantWalletAgreementsCheckbox
-                regChecked={merchantRegAgreed}
-                walletChecked={merchantWalletAgreed}
-                onChange={(next) => { setMerchantRegAgreed(next.reg); setMerchantWalletAgreed(next.wallet); if (error) setError(null); }}
-              />
+              {/* V9.151/V9.152 协议勾选（按账户区分 · 严禁默认勾选）：商户=双协议；非银金融机构=钱包协议 */}
+              {account === 'merchant' && (
+                <MerchantWalletAgreementsCheckbox
+                  regChecked={merchantRegAgreed}
+                  walletChecked={merchantWalletAgreed}
+                  onChange={(next) => { setMerchantRegAgreed(next.reg); setMerchantWalletAgreed(next.wallet); if (error) setError(null); }}
+                />
+              )}
+              {account === 'huiyin' && (
+                <NbfiWalletAgreementCheckbox
+                  checked={nbfiWalletAgreed}
+                  onChecked={(v) => { setNbfiWalletAgreed(v); if (error) setError(null); }}
+                />
+              )}
             </div>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleActivate} disabled={submitting || !merchantRegAgreed || !merchantWalletAgreed} title={!merchantRegAgreed || !merchantWalletAgreed ? '请先阅读并勾选同意《商户端用户注册与服务协议》与《平台钱包使用协议》' : undefined}>
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={handleActivate} disabled={submitting || (account === 'merchant' ? (!merchantRegAgreed || !merchantWalletAgreed) : (account === 'huiyin' && !nbfiWalletAgreed))} title={account === 'merchant' && (!merchantRegAgreed || !merchantWalletAgreed) ? '请先阅读并勾选同意《商户端用户注册与服务协议》与《平台钱包使用协议》' : (account === 'huiyin' && !nbfiWalletAgreed ? '请先阅读并勾选同意《平台钱包使用协议》' : undefined)}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
               确认激活钱包
             </Button>

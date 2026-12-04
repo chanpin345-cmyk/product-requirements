@@ -14,7 +14,7 @@ import {
 } from '@/lib/scf-roles';
 import { signFeeAgreement } from '@/lib/platform-fees';
 import { requestWalletVerificationCode, validateWalletVerificationCode } from '@/lib/mpc-wallet';
-import { OrgRegisterAgreementCheckbox } from '@/components/common/org-service-agreement';
+import { NbfiRegisterAgreementCheckbox } from '@/components/common/nbfi-agreements';
 
 /**
  * 金融机构供应链金融后台 · 白名单邀请注册（V9.113 · V9.111 修订一：结构对齐注册页参考稿）
@@ -34,8 +34,8 @@ export default function ScfRegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  // V9.113 注册协议：勾选式（用户自己勾、严禁默认勾）
-  const [registerAgreement, setRegisterAgreement] = useState(false);
+  // V9.113 注册协议：勾选式（用户自己勾、严禁默认勾）——V9.152 改《非银金融机构端用户注册与服务协议》单勾
+  const [nbfiRegAgreed, setNbfiRegAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,11 +83,11 @@ export default function ScfRegisterPage() {
     if (!codeCheck.valid) { setError(codeCheck.message); return; }
     if (!isValidPassword(password)) { setError('密码需为 8-20 位，且同时包含大写字母、小写字母、数字和特殊字符'); return; }
     if (password !== confirmPassword) { setError('两次输入的密码不一致'); return; }
-    if (!registerAgreement) { setError('请阅读并勾选同意平台服务协议、隐私政策与电子签署授权条款（勾选即视为电子签字，不可默认勾选）'); return; }
+    if (!nbfiRegAgreed) { setError('请先阅读并勾选同意《非银金融机构端用户注册与服务协议》（勾选即视为电子签字）'); return; }
     setLoading(true);
     try {
       await new Promise((r) => setTimeout(r, 600));
-      const result = registerOrgAccount({ email, password, org: 'huiyin', role, agreementSigned: registerAgreement });
+      const result = registerOrgAccount({ email, password, org: 'huiyin', role, agreementSigned: nbfiRegAgreed });
       if (!result.ok) { setError(result.message); return; }
       // 付费协议签署留痕（注册时签一次永久有效；随注册协议一并勾选成立）
       signFeeAgreement({ party: 'huiyin', signedBy: email.trim().toLowerCase(), source: 'scf_register' });
@@ -218,11 +218,10 @@ export default function ScfRegisterPage() {
                 </div>
               </div>
 
-              {/* 平台协议勾选（灰底条 · 严禁默认勾选 · 协议可查看预览）：用户服务协议 + 钱包平台服务协议 */}
-              <OrgRegisterAgreementCheckbox
-                checked={registerAgreement}
-                onChecked={(v) => { setRegisterAgreement(v); if (error) setError(null); }}
-                kinds={['user', 'wallet']}
+              {/* V9.152 注册协议勾选（灰底条 · 严禁默认勾选 · 预览弹窗）：不勾选不能注册（钱包协议在钱包激活环节勾选） */}
+              <NbfiRegisterAgreementCheckbox
+                checked={nbfiRegAgreed}
+                onChecked={(v) => { setNbfiRegAgreed(v); if (error) setError(null); }}
               />
 
               {/* 全宽绿色提交钮 */}
