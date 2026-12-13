@@ -65,6 +65,14 @@ function orgTypeOfOrg(name: string): 'non_bank_fi' | 'warehouse' | 'unknown' {
 }
 
 export default function AdminWhitelistPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">加载中…</div>}>
+      <AdminWhitelistPageInner />
+    </Suspense>
+  );
+}
+
+function AdminWhitelistPageInner() {
   const [mounted, setMounted] = useState(false);
   const wlSignal = useAdminWhitelistSignal();
   const [activeTab, setActiveTab] = useState<TabKey>('operation_org');

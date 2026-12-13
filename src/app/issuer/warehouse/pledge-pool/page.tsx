@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -458,6 +458,14 @@ function LoanInterestTable({ state, receiptId }: { state: Pick<import('@/lib/war
  * 下方支持查看自己的全部质押 / 解质押历史记录。
  */
 export default function PledgePoolPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">加载中…</div>}>
+      <PledgePoolPageInner />
+    </Suspense>
+  );
+}
+
+function PledgePoolPageInner() {
   // 池钱包地址（V5.6）：仓单数字化凭证接收地址（托管）与 USDC接收地址（还款收款）——金融机构财务管理员配置，此处只读展示
   usePledgePoolConfigSignal();
   const warehouseSignal = useWarehouseTokenizationSignal();

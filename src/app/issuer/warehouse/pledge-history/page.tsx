@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { History, Search, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,6 +20,14 @@ import { PledgeHistoryEntry, RedemptionHistoryEntry } from '@/components/issuer/
  * 渲染复用共享组件 PledgeHistoryEntry / RedemptionHistoryEntry，与卡片口径一致。
  */
 export default function PledgeHistoryPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">加载中…</div>}>
+      <PledgeHistoryPageInner />
+    </Suspense>
+  );
+}
+
+function PledgeHistoryPageInner() {
   const warehouseSignal = useWarehouseTokenizationSignal();
   usePledgePoolConfigSignal();
   const [mounted, setMounted] = useState(false);

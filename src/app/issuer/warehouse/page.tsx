@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -30,6 +30,14 @@ import { CopyableValue } from '@/components/warehouse/copyable-value';
  * 质押链：复核通过后台派发「仓单代币化铸币」任务（合约技术服务方自动化部署完成铸造）→ 商户确认质押（数字化凭证入池）→ 财务双审放款。
  */
 export default function WarehouseTokenizationPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">加载中…</div>}>
+      <WarehouseTokenizationPageInner />
+    </Suspense>
+  );
+}
+
+function WarehouseTokenizationPageInner() {
   const router = useRouter();
   const { user } = useAuth();
   useWarehouseTokenizationSignal();

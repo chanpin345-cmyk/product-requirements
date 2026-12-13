@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -97,6 +97,11 @@ export function NotificationCenter() {
   const isWmsPortal = pathname.startsWith('/wms');
   // WMS 保税仓后台：实时读取仓单状态机待办（待锁仓 / 待解锁凭证），与凭证工作台数字一致
   const warehouseSignal = useWarehouseTokenizationSignal();
+  // 挂载守卫：通知列表在渲染期读取 localStorage（getAllReceiptsWithState 等），
+  // 服务端拿不到 localStorage 会与客户端首渲不一致，触发 hydration mismatch（React #418）。
+  // 首渲返回空列表与服务端对齐，挂载后再填充真实数据。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
@@ -113,6 +118,7 @@ export function NotificationCenter() {
   }, [currentRole, isIntermediaryPortal]);
 
   const notifications = useMemo<Notification[]>(() => {
+    if (!mounted) return [];
     if (isInvestorPortal) {
       return [];
     }
@@ -503,6 +509,7 @@ export function NotificationCenter() {
       .filter(n => !hiddenIds.has(n.id))
       .map(n => ({ ...n, read: n.read || readIds.has(n.id) }));
   }, [
+    mounted,
     hiddenIds,
     isInvestorPortal,
     isIntermediaryPortal,
