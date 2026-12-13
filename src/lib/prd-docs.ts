@@ -44,6 +44,7 @@ export const PRD_DOCS: PrdDocMeta[] = [
     summary: '覆盖投资者门户、发行方门户、中介机构门户、管理后台的一体化产品需求汇总文档。',
     accent: 'slate',
     prototypeLinks: [
+      { label: '演示控制台（需求文档）', href: '/', description: '全站右下角演示控制台提供 RWA 资产发行平台需求文档入口；无需开启演示模式或切换角色即可查看平台汇总 PRD。' },
       { label: '发行新资产', href: '/issuer/assets/new', description: '发行方创建资产、配置服务机构与合规参数。' },
       { label: '发行方资产详情', href: '/issuer/assets/1', description: '查看项目状态、协作进度与券商审核流转。' },
       { label: '中介项目协作', href: '/intermediary/projects?role=law-firm', description: '查看同一资产在中介侧的任务、资料和补正状态。' },

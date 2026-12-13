@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Settings,
@@ -18,7 +19,6 @@ import {
   Landmark,
   FileText,
   CheckCircle2,
-  Circle,
   Cog,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -87,6 +87,22 @@ export function DemoModeSwitcher() {
         return Briefcase;
     }
   };
+
+  const prdDocumentEntry = (
+    <Link
+      href="/prd/platform-summary-prd"
+      onClick={() => setOpen(false)}
+      className="group flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-blue-200 hover:bg-blue-50"
+    >
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-blue-100 group-hover:text-blue-700">
+        <FileText className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-slate-800">RWA 资产发行平台需求文档</p>
+        <p className="mt-0.5 text-xs text-slate-500">查看平台汇总 PRD 与四门户需求</p>
+      </div>
+    </Link>
+  );
 
   return (
     <div className="fixed right-4 bottom-4 z-[100] flex flex-col items-end gap-2">
@@ -197,6 +213,11 @@ export function DemoModeSwitcher() {
             })}
           </div>
 
+          {/* 平台需求文档 */}
+          <div className="border-t border-slate-100 p-2">
+            {prdDocumentEntry}
+          </div>
+
           {/* 底部操作 */}
           <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
             <button
@@ -259,6 +280,9 @@ export function DemoModeSwitcher() {
               <p className="font-semibold text-sm text-slate-900">演示控制台</p>
               <p className="text-xs text-slate-500">切换角色快速体验不同门户功能</p>
             </div>
+          </div>
+          <div className="mb-3">
+            {prdDocumentEntry}
           </div>
           <button
             onClick={() => {
