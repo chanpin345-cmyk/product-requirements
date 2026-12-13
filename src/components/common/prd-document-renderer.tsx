@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PrdDocMeta, PrdFlowDiagram } from '@/lib/prd-docs';
 import { PrdFlowDiagrams } from '@/components/common/prd-flow-diagram';
+import { PrdFlowGraph } from '@/components/common/prd-flow-graph';
 import { PrdMermaidDiagram } from '@/components/common/prd-mermaid-diagram';
 import { buildHeadingTree, slugifyHeading, type HeadingNode } from '@/lib/prd-rendering';
 
@@ -216,6 +217,22 @@ function renderBlocks(lines: string[], accent: PrdDocMeta['accent']) {
 
     if (block.type === 'code') {
       if (block.language === 'mermaid') {
+        const firstLine = block.content
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .find(Boolean) ?? '';
+        const useConnectionGraph = /^(flowchart|graph)\s+(LR|TD|RL|BT)\b/i.test(firstLine);
+
+        if (useConnectionGraph) {
+          return (
+            <PrdFlowGraph
+              key={`code-${blockIndex}`}
+              source={block.content}
+              accent={accent}
+            />
+          );
+        }
+
         return (
           <PrdMermaidDiagram
             key={`code-${blockIndex}`}
